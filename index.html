@@ -643,6 +643,13 @@
     <div id="claudeInt" class="sub"></div>
   </section>
   </div>
+  <div class="blk" data-blk="costs">
+  <section class="card c12" id="sec-costs">
+    <h2>What commands cost <span class="sub" id="costsSub"></span></h2>
+    <div id="costs"></div>
+    <p class="plain">When a coding agent runs a command, DevMon follows everything it starts and notes the most memory it used, per project. Next time, the guard goes by that instead of guessing from the name: a command that fits runs even when memory is tight, and one that wouldn't fit is held back even when memory looks fine.</p>
+  </section>
+  </div>
   <div class="blk" data-blk="crashes">
   <section class="card c12" id="sec-crashes">
     <h2>What crashed <span class="sp"></span><button onclick="clearEvents()">Clear list</button></h2>
@@ -926,6 +933,7 @@ function render(d) {
   const usedPct = m.freePct >= 0 ? 100 - m.freePct : Math.round(100 * m.used / m.total); // the gauge's number, everywhere
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
   renderBrief(d);
+  renderCosts(d);
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${100 - usedPct}% available`;
   $('auto').checked = d.autoCleanup; $('notify').checked = d.notifyOn; $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
@@ -942,13 +950,13 @@ function render(d) {
   const sw2 = (id, on) => `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} onchange="post('/api/settings',{${id}:this.checked})"> On</label>`;
   const filesOld = h.guard && (d.agentHooks?.claude || {}).files === false; // installed before file tools were watched
   $('claudeInt').innerHTML = `<div class="kv"><span>Security check</span><span>${sw2('guardSecurity', d.guardSecurity)} asks before risky actions: running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections</span>
-    <span>Low-memory guard</span><span>${sw2('guardClaude', d.guardClaude)} holds back builds, test suites and dev servers when memory is low</span>
+    <span>Low-memory guard</span><span>${sw2('guardClaude', d.guardClaude)} holds back builds, test suites and dev servers that wouldn't fit, going by what each needed here before</span>
     <span>Claude Code hooks</span><span>${okb(h.guard)} ${hc.lastPretool ? `last checked ${ago(hc.lastPretool)} · ${hc.pretool} checks since restart` : 'not called yet'}</span>
     <span>Status line</span><span>${okb(h.statusLine)} memory % and this chat's size under the prompt</span>
     <span>Low-memory note</span><span>${okb(h.prompt)} added to your message when memory is low</span></div>
     ${h.statusLine && h.guard && h.prompt && !filesOld ? '' : `<p style="margin:10px 0 0">${filesOld ? '<span class="sub">Connected before DevMon checked file reads and edits. </span>' : ''}<button class="primary" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${filesOld ? 'Connect again' : 'Connect Claude Code'}</button></p>`}
     ${otherAgentsHtml(d.agentHooks || {})}
-    <p style="margin:10px 0 6px">Claude Code asks you before a risky action; Codex and Gemini CLI can't ask, so they're stopped and told to leave it to you. When memory is low, heavy commands wait until something is freed (tell the agent "run it anyway" to override; that doesn't skip the security check).</p>
+    <p style="margin:10px 0 6px">Claude Code asks you before a risky action; Codex and Gemini CLI can't ask, so they're stopped and told to leave it to you. A command that wouldn't fit waits until something is freed (DevMon goes by what it needed before; see What commands cost below) (tell the agent "run it anyway" to override; that doesn't skip the security check).</p>
     ${d.blocked.length ? '<div style="margin-top:8px"><b style="color:var(--tx)">Recently stopped or asked about</b>' + d.blocked.map((b) => {
       const who = b.agent && b.agent !== 'Claude' ? esc(b.agent) + ' · ' : '';
       return b.kind === 'security'
@@ -1476,6 +1484,20 @@ function renderRunway(d, lv, fc) {
   $('rwDo').innerHTML = todo.length ? `<h3>${lv === 'ok' ? 'Worth a look' : 'Do this now'}${more > 0 ? ` <button class="linkish" onclick="openAsk('What can I close?')">and ${more} more</button>` : ''}</h3>` + todo.slice(0, 3).map((t, i) => `<div class="item"${t.detail ? ` title="${esc(String(t.detail).replace(/<[^>]*>/g, ''))}"` : ''}><div>${t.text}${t.detail ? `<span class="sub">${t.detail}</span>` : ''}</div>${t.btn ? `<button class="${t.danger ? 'danger' : ''}" onclick="_todo[${i}].run()">${t.btn}</button>` : ''}</div>`).join('') : '';
   window._todo = todo;
 }
+// what agents' commands really needed (snap.costs), and which wouldn't fit right now
+function renderCosts(d) {
+  const list = d.costs || [], avail = d.mem.freePct >= 0 ? d.mem.total * d.mem.freePct / 100 : d.mem.total - d.mem.used;
+  const crit = (TH || {}).criticalFreePct ?? 12, fitsNow = (c) => c.mb < 150 || 100 * (avail - c.mb * 2 ** 20) / d.mem.total >= crit;
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const took = (s) => (s < 90 ? `${s} s` : `${Math.round(s / 60)} min`);
+  const bad = list.filter((c) => !fitsNow(c)).length;
+  $('costsSub').textContent = list.length ? (bad ? `${bad} wouldn't fit right now` : 'everything here fits right now') : '';
+  $('costs').innerHTML = list.length ? `<table><thead><tr><th>Command</th><th>Project</th><th class="n" title="The most it used in its last three runs: what the guard plans for">Needs up to</th><th class="n" title="Its middle run">Usually</th><th class="n">Runs</th><th class="n">Takes</th><th>Last run</th><th></th></tr></thead><tbody>${list.map((c) => `<tr>
+      <td><code>${esc(c.key)}</code></td><td class="sub">${esc(c.where || '')}</td><td class="n mono">${fmt(c.mb * 2 ** 20)}</td><td class="n mono sub">${fmt(c.typical * 2 ** 20)}</td>
+      <td class="n mono">${c.runs}</td><td class="n mono sub">${took(c.secs)}</td><td class="sub">${ago(c.lastT)}</td>
+      <td>${fitsNow(c) ? '<span class="tag ok">fits now</span>' : `<span class="tag bad" title="With ${fmt(avail)} available, this would leave less than ${crit}% free">won't fit now</span>`}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="sub">Nothing measured yet. When a coding agent next runs a build, a test run or a server, DevMon notes what it needed here.</p>';
+}
 // The fixes that would help most right now, biggest first, each with the button that does it
 function doList(d, lv) {
   const out = [], name = (s) => esc(s), tight = lv !== 'ok';
@@ -1731,6 +1753,7 @@ const BLOCKS = { // [name, what it holds, page]
   growing: ['Growing fast', 'Possible memory leaks, and leftovers', 'servers'],
   dbs: ['Databases & containers', 'Postgres and Docker', 'servers'],
   agents: ['Sessions and the guard', 'Running agent sessions, next to the guard for coding agents', 'agents'],
+  costs: ['What commands cost', 'The most memory each command your agents ran really needed', 'agents'],
   crashes: ['What crashed', 'Sessions and servers that ended because memory ran out', 'agents'],
   sessions: ['Recent Claude sessions', 'Resume commands for closed sessions', 'agents'],
   diskmap: ['Disk map', 'What uses your storage', 'disk'],
@@ -2347,6 +2370,7 @@ function askRun(a) {
   const away = (f) => { closeAsk(); f(); };
   switch (x.do) {
     case 'go': return away(() => go(x.page));
+    case 'ask': return void openAsk(x.q); // a follow-up question, answered in place
     case 'settings': return away(openSettings);
     case 'hist': return away(() => showHist(x.pid));
     case 'tabs': return away(() => { go('processes'); loadTabs(); });

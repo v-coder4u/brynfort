@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { answer, suggestions } = require('../lib/ask.js');
+const Ask = require('../lib/ask.js');
+const { answer, suggestions } = Ask;
 
 const MB = 2 ** 20, GB = 2 ** 30, NOW = 1_800_000_000_000;
 const leakTrend = { kind: 'leak', slope: 29, span: 30, toCapMin: 25, say: 'It has grown a steady 29 MB/min over the last 30 min without levelling off: most likely a memory leak.' };
@@ -158,4 +159,18 @@ test('every question on the menu gets a real answer, filled in with this machine
   assert.equal(answer('flibbertigibbet', ctx).help, true);
   assert.ok(related('restart', ctx).includes('Restart shop-web'));
   assert.deepEqual(related('', ctx), []);
+});
+
+test('what commands cost: the list, one command, and nothing measured yet', () => {
+  const MB = 2 ** 20, total = 8 * 2 ** 30;
+  const d = { mem: { total, used: total * 0.7, freePct: 30 }, thresholds: { warnFreePct: 25, criticalFreePct: 12 }, claude: [], agents: [], services: [], detected: [], groups: [], orphans: [],
+    costs: [{ key: 'npm run build', where: '~/code/web', mb: 1900, typical: 1700, runs: 4, counted: 3, secs: 60, lastT: Date.now() }, { key: 'pytest', where: '~/code/ml', mb: 300, typical: 280, runs: 2, counted: 2, secs: 9, lastT: Date.now() }] };
+  const a = (q, dd = d) => Ask.answer(q, { d: dd });
+  assert.match(a('What do my commands cost?').say, /^2 commands measured; 1 wouldn't fit right now/);
+  const one = a('Can I run npm run build now?');
+  assert.match(one.say, /^npm run build needed up to 1\.86 GB \(usually 1\.66 GB, 4 runs\)\. With 2\.4 GB available, it would leave about 7% free/);
+  assert.equal(one.tone, 'bad'); assert.equal(one.acts[0].act.do, 'ask');
+  assert.match(a('how much memory does pytest need').say, /fits now/);
+  assert.match(a('what do my commands cost', { ...d, costs: [] }).say, /^Nothing measured yet/);
+  assert.ok(Ask.catalog({ d }).some((g) => g.qs.includes('Can I run npm run build now?')));
 });

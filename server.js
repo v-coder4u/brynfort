@@ -557,6 +557,7 @@ async function sample() {
     claudeHooks: claudeHooksInstalled(), agentHooks: agentHooks(), hookCalls: HOOK_CALLS, blocked: blockedList(),
   };
   snap.patterns = safePatterns(snap, now); // unusual for you, and how many suggestions are waiting
+  snap.costs = safeCosts(list, now); // what agents' commands really needed (lib/costs.js)
   for (const x of snap.services) if (x.running && x.rss > 0) LAST_SEEN[x.id] = Math.round(x.rss / MB);
   const prev = prevSnap; prevSnap = snap;
   persistHistory(snap);
@@ -2383,6 +2384,45 @@ function rangeHistory(r) {
   return { from: now - ms, to: now, points: pts, events: EVENTS.filter((e) => now - e.t <= ms).map((e) => ({ t: e.t, title: e.title, likely: e.likely })) };
 }
 
+// ---------- smarter, step 4: what each command really costs ----------
+// The pretool hook adds a watch for every shell command an agent runs; the sampler follows the shell the agent started
+// for it and keeps its peak (lib/costs.js). The guard then decides by that, per project. Kept in data/command-costs.json.
+const COSTS = require('./lib/costs.js');
+const COSTS_FILE = path.join(DATA_DIR, 'command-costs.json');
+const WATCHES = [];
+let CSTORE = null, CTOP = null;
+const loadCosts = () => { if (CSTORE) return CSTORE; try { CSTORE = COSTS.clean(JSON.parse(fs.readFileSync(COSTS_FILE, 'utf8'))); } catch { CSTORE = COSTS.empty(); } return CSTORE; };
+const resetCosts = () => { CSTORE = COSTS.empty(); CTOP = null; WATCHES.length = 0; try { fs.rmSync(COSTS_FILE, { force: true }); } catch {} };
+// the project a command runs in: its leading `cd`, else the agent's folder
+function projectOfCmd(body, cmd) {
+  const cwd = typeof body?.cwd === 'string' ? body.cwd : '', cd = COSTS.cdOf(cmd);
+  const dir = cd ? path.resolve(cwd || HOME, cd.replace(/^~(?=\/|$)/, HOME)) : cwd;
+  return (dir && projectRoot(dir)) || dir;
+}
+function watchCommand(body, pid, cmd, heavy) {
+  if (!(pid > 0)) return;
+  const k = COSTS.keyOf(cmd); if (!k) return;
+  WATCHES.push({ agentPid: pid, t: Date.now(), key: k.key, word: k.word, project: projectOfCmd(body, cmd), heavy });
+  if (WATCHES.length > 30) WATCHES.shift();
+}
+function costOf(body, cmd) {
+  const k = COSTS.keyOf(cmd); if (!k) return null;
+  return COSTS.estimate(loadCosts(), projectOfCmd(body, cmd), k.key);
+}
+// for the sampler: never stops it. Returns the heaviest commands for the page.
+function safeCosts(list, now) {
+  try {
+    if (WATCHES.length) {
+      const done = COSTS.step(WATCHES, list, now);
+      if (done.filter((r) => COSTS.record(loadCosts(), r, now)).length) {
+        CTOP = null;
+        fs.mkdirSync(DATA_DIR, { recursive: true }); const tmp = `${COSTS_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(CSTORE)); fs.renameSync(tmp, COSTS_FILE);
+      }
+    }
+    if (!CTOP) CTOP = COSTS.top(loadCosts(), 12).map((e) => ({ ...e, where: e.project ? short(e.project) : '' }));
+    return CTOP;
+  } catch (e) { console.error('costs:', e.message); return []; }
+}
 // ---------- smarter, step 1: what's normal for you ----------
 // Every 5 minutes, one point per running dev server goes into data/baselines.json (14 days, lib/patterns.js).
 // From it: memory that's unusual for you, suggested limits that fit this Mac, and suggested profiles.
@@ -2911,10 +2951,14 @@ function applyQuickSettings(b) {
 }
 function preToolDecision(body, pid, agent = 'claude') {
   const sec = securityDecision(body, agent); if (sec) return sec;
-  const s = snap; if (!s || !config.guardClaude || !isShellTool(body && body.tool_name)) return null; // file reads/edits never start builds
-  const cmd = commandOf(body);
+  if (!isShellTool(body && body.tool_name)) return null; // file reads/edits never start builds
+  const cmd = commandOf(body), hit = [...customHeavy(), ...HEAVY].find(([re]) => re.test(cmd));
+  if (agent !== 'cli') watchCommand(body, pid, cmd, !!hit); // learn what it costs, whatever is decided (the terminal's guard runs it itself)
+  const s = snap; if (!s || !config.guardClaude) return null;
   if (/DEVMON_FORCE=1/.test(cmd)) return null;
-  const hit = [...customHeavy(), ...HEAVY].find(([re]) => re.test(cmd));
+  // what it really needed here before beats a guess from its name
+  const est = costOf(body, cmd);
+  if (est) return learnedDecision(s, body, cmd, est, agent, pid);
   if (!hit) return null;
   const [, what, needGb] = hit;
   const freePct = s.mem.freePct; const availB = freePct >= 0 ? s.mem.total * freePct / 100 : s.mem.total - s.mem.used;
@@ -2929,6 +2973,27 @@ function preToolDecision(body, pid, agent = 'claude') {
   BLOCKED.push({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct, agent: AGENT_NAMES[agent] || 'Claude' });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }, systemMessage: `DevMon: held back ${what}, memory is low (${freePct >= 0 ? `${freePct}% free` : `about ${gb(availB)} available`})` };
+}
+// the guard with a measured cost: a command that fits runs, even when memory is tight; one that would make memory
+// critical is held back (memory already low, or an agent that can't ask) or asked about (Claude, memory still fine)
+function learnedDecision(s, body, cmd, est, agent, pid) {
+  const T = config.thresholds, freePct = s.mem.freePct, availB = freePct >= 0 ? s.mem.total * freePct / 100 : s.mem.total - s.mem.used;
+  const j = COSTS.judge(est, { availMb: availB / MB, totalMb: s.mem.total / MB, criticalFreePct: T.criticalFreePct });
+  if (j.fits) return null;
+  const low = freePct >= 0 ? freePct < T.warnFreePct : availB < s.mem.total * T.warnFreePct / 100, ask = agent === 'claude' && !low;
+  const cwd = typeof body?.cwd === 'string' ? body.cwd : '', key = `${cwd}|${est.key}`;
+  if (ask) { if (Date.now() - (ASKED.get(key) || 0) < 15 * 60000) return null; ASKED.set(key, Date.now()); }
+  const left = Math.max(0, Math.round(j.afterPct)), where = est.project ? ` in ${plain(short(est.project), 60)}` : '';
+  const sug = suggestions(s, pid);
+  const why = `${COSTS.say(est)}${where}, and about ${gb(availB)} is available: running it now would leave about ${left}% free (critical is below ${T.criticalFreePct}%; ${IS_LINUX ? 'the system' : 'macOS'} would start swapping hard or closing apps).`;
+  const reason = ask
+    ? `DevMon: memory is fine now, but ${why}` + (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.'
+    : `DevMon blocked this: ${why} ` + (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
+      (agent === 'cli' ? 'Then try again, or run it anyway with: devmon guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.');
+  BLOCKED.push({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what: `\`${est.key}\` (needed ${COSTS.fmt(est.mb)})`, freePct, agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude'), learned: true, ...(ask ? { asked: true } : {}) });
+  if (BLOCKED.length > 50) BLOCKED.shift();
+  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ask ? 'ask' : 'deny', permissionDecisionReason: reason },
+    ...(agent === 'codex' ? {} : { systemMessage: `DevMon: \`${est.key}\` needed ${COSTS.fmt(est.mb)} before; that would leave about ${left}% memory free` }) };
 }
 // memory is fine now, but this command would tip it under "tight": Claude asks the person (its hook can); agents
 // whose hooks can't ask aren't blocked while memory is still fine
@@ -3373,7 +3438,7 @@ module.exports = {
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
   historyExtras, explainView, whyAt, rangeHistory,
-  recordPatterns, patternsView, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
+  recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
