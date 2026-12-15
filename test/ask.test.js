@@ -116,6 +116,11 @@ test('words DevMon uses are explained; questions about now are not mistaken for 
   assert.match(ask('what does compressed mean').say, /Squeezed to fit/);
   assert.match(ask('explain cache').lines[0].text, /disk space, not memory/);
   assert.match(ask('what is a memory leak').say, /Memory leak/);
+  // the ? on each Overview card
+  const parts = ask('What do the memory parts mean?');
+  assert.equal(parts.say, 'Where your memory is.'); assert.equal(parts.lines.length, 6); assert.match(parts.lines[5].text, /^Available/);
+  assert.match(ask('What does disk space have to do with memory?').say, /^Disk space and memory/);
+  assert.match(ask('What is the processor?').say, /^Processor/);
   assert.match(ask('what is using my memory').say, /Memory is getting tight/); // not the glossary
   assert.match(ask('what is leaking').say, /is leaking/);
 });
