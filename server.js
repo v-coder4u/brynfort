@@ -11,6 +11,7 @@ const IS_LINUX = process.platform === 'linux';
 // Linux counterparts of the macOS readings below
 const LINUX = require('./lib/linux.js');
 const { cacheInfo } = require('./lib/cache-info.js');
+const TREND = require('./lib/trend.js');
 const DM = require('./lib/disk-map.js');
 const OS_NAME = IS_LINUX ? 'Linux' : 'macOS';
 const OTHER_GROUP = `${OS_NAME} + other apps`;
@@ -322,6 +323,8 @@ async function adoptService(id) {
 // ---------- history + growth ----------
 const SYS_HIST = [];               // 1 hour at 5 s
 const PROC_HIST = new Map();       // pid -> { name, group, samples: [[t, rss]] } (10 min)
+const LONG_HIST = new Map();       // pid -> [[t, rss]] every 30 s for 30 min: a leak or just warming up (lib/trend.js)
+const SVC_HIST = new Map();        // server id -> its whole process tree's memory, the same way
 const LAST_ACTIVE = new Map();     // pid -> last time cpu > 2%
 function slopeMbPerMin(samples, windowMs = 10 * 60000) {
   const now = Date.now();
@@ -332,6 +335,12 @@ function slopeMbPerMin(samples, windowMs = 10 * 60000) {
   for (const [t, v] of s) { num += (t - mx) * (v - my); den += (t - mx) ** 2; }
   return den ? (num / den) * 60000 / MB : null;
 }
+
+// growing in a way worth acting on: a leak, a climb that isn't settling, or fast growth too new to judge
+// (without 30-min readings yet, fall back to the 10-minute slope, as before)
+const isGrowing = (p) => { const k = p.trend?.kind;
+  return k === 'leak' || (k === 'rising' && (p.trend.slope >= 5 || p.growth > 15)) || ((!k || k === 'new') && p.growth != null && p.growth > 15); };
+const leakRank = (p) => (p.trend?.kind === 'leak' ? 1e6 : 0) + (p.trend?.slope || p.growth || 0);
 
 // ---------- services ----------
 const spawned = {}; // id -> pid of the process group we started
@@ -482,6 +491,7 @@ async function sample() {
   for (const p of list) if (p.mine && p.rss > 100 * MB) track.add(p.pid);
   const livePids = new Set(list.map((p) => p.pid));
   for (const pid of PROC_HIST.keys()) if (!livePids.has(pid)) PROC_HIST.delete(pid);
+  for (const pid of LONG_HIST.keys()) if (!livePids.has(pid) || !track.has(pid)) LONG_HIST.delete(pid);
   for (const pid of LAST_ACTIVE.keys()) if (!livePids.has(pid)) LAST_ACTIVE.delete(pid);
   for (const p of list) {
     if (p.cpu > 2 || !LAST_ACTIVE.has(p.pid)) LAST_ACTIVE.set(p.pid, now);
@@ -490,6 +500,7 @@ async function sample() {
     h.name = p.name; h.group = p.group; h.samples.push([now, p.rss]);
     while (h.samples.length && now - h.samples[0][0] > 10 * 60000) h.samples.shift();
     PROC_HIST.set(p.pid, h);
+    TREND.record(LONG_HIST, p.pid, now, p.rss);
   }
 
   await cwds(list.filter((p) => (p.group === 'Claude Code' || p.group === 'Other AI agents') && p.mine).map((p) => p.pid));
@@ -502,6 +513,7 @@ async function sample() {
       command: p.command.slice(0, 400), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
+      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now }) : null,
       idleMin: Math.round((now - (LAST_ACTIVE.get(p.pid) ?? now)) / 60000),
       ...(p.group === 'Other AI agents' ? { agent: agentName(p.command) } : {}),
     };
@@ -516,6 +528,12 @@ async function sample() {
 
   const mine = byRss.filter((p) => p.mine).map(decorate);
   const services = serviceStatus(list, pm);
+  const detected = await detectServers(list, pm, new Set(services.flatMap((x) => x.pids)));
+  for (const x of [...services, ...detected]) { // a leak or warming up, for the server as a whole
+    TREND.record(SVC_HIST, x.id, now, x.rss, x.running);
+    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0 }) : null;
+  }
+  for (const id of SVC_HIST.keys()) if (![...services, ...detected].some((x) => x.id === id)) SVC_HIST.delete(id);
   const live = new Set(list.map((p) => p.pid));
   for (const k in cwdMap) if (!live.has(+k)) delete cwdMap[k];
   snap = {
@@ -526,10 +544,11 @@ async function sample() {
     claude: mine.filter((p) => p.group === 'Claude Code'),
     // other coding agents: only the top process of each session (their helpers are children of it)
     agents: mine.filter((p) => p.group === 'Other AI agents' && !mine.some((q) => q.pid === p.ppid && q.group === 'Other AI agents')),
-    leaks: mine.filter((p) => p.growth != null && p.growth > 15 && p.rss > 250 * MB).sort((a, b) => b.growth - a.growth).slice(0, 8),
+    // a steady climb, or one still too new to judge that grows fast; not one that has levelled off or comes and goes
+    leaks: mine.filter((p) => p.rss > 250 * MB && isGrowing(p)).sort((a, b) => leakRank(b) - leakRank(a)).slice(0, 8),
     orphans: mine.filter((p) => p.ppid === 1 && ORPHAN_GROUPS.includes(p.group)),
     groups: Object.values(groups).sort((a, b) => b.rss - a.rss),
-    services, detected: await detectServers(list, pm, new Set(services.flatMap((x) => x.pids))),
+    services, detected,
     autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
     notices: NOTICES, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
     profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateInfo, port: PORT,
@@ -3349,6 +3368,7 @@ if (require.main === module) start();
 
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
+  isGrowing,
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
   historyExtras, explainView, whyAt, rangeHistory,
