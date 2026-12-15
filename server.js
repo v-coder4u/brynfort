@@ -1080,7 +1080,7 @@ const QUARANTINE = path.join(STATE_DIR, 'quarantine');
 const SHELL_FILES = ['.zshrc', '.zprofile', '.zshenv', '.zlogin', '.bash_profile', '.bashrc', '.profile'];
 // Seams for tests: every command the scan or a quarantine runs.
 const _secHooks = {
-  platform: process.platform, systemDirs: null, exists: (p) => fs.existsSync(p),
+  platform: process.platform, systemDirs: null, etc: '/etc', exists: (p) => fs.existsSync(p),
   plist: async (f) => {
     const r = await run('plutil', ['-convert', 'json', '-o', '-', f]);
     if (r.ok) return JSON.parse(r.out);
@@ -1092,6 +1092,7 @@ const _secHooks = {
   },
   codesign: async (f) => (await run('codesign', ['-dv', '--verbose=2', f])).err,
   launchctl: (args) => run('launchctl', args),
+  launchPrint: (target) => run('launchctl', ['print', target]), // read-only: what launchd has loaded
   systemctl: (args) => run('systemctl', ['--user', ...args]),
   crontabRead: () => run('crontab', ['-l']),
   crontabWrite: (text) => new Promise((res) => { const c = execFile('crontab', ['-'], (e, out, err) => res({ ok: !e, out: String(out || ''), err: String(err || (e && e.message) || '') })); c.stdin.end(text); }),
@@ -1100,8 +1101,13 @@ let SECV = { view: null, running: null };
 const clearSecurity = () => { SECV.view = null; }; // a scan already running finishes; the next one waits for it
 const secMac = () => _secHooks.platform !== 'linux';
 const userDirs = () => (secMac() ? [path.join(SEC_HOME, 'Library/LaunchAgents')] : [path.join(SEC_HOME, '.config/systemd/user'), path.join(SEC_HOME, '.config/autostart')]);
-const systemDirs = () => _secHooks.systemDirs || (secMac() ? ['/Library/LaunchAgents', '/Library/LaunchDaemons'] : ['/etc/xdg/autostart']);
-const listDir = (d, ext) => { try { return fs.readdirSync(d).filter((f) => f.endsWith(ext)).map((f) => path.join(d, f)); } catch { return []; } };
+const systemDirs = () => _secHooks.systemDirs || (secMac() ? ['/Library/LaunchAgents', '/Library/LaunchDaemons'] : ['/etc/xdg/autostart', '/etc/systemd/system']);
+// shell startup files DevMon may disable a line in: the usual ones, plus fish's config and its conf.d snippets
+const userShellFiles = () => [...SHELL_FILES.map((n) => path.join(SEC_HOME, n)), path.join(SEC_HOME, '.config/fish/config.fish'), ...listDir(path.join(SEC_HOME, '.config/fish/conf.d'), '.fish')];
+// read-only, system-wide: shell files every login reads, and what cron runs for every user
+const ETC_SHELL = ['profile', 'zshrc', 'zprofile', 'zshenv', 'zlogin', 'bashrc', 'bash.bashrc'];
+const CRON_SCRIPT_DIRS = ['cron.hourly', 'cron.daily', 'cron.weekly', 'cron.monthly'];
+const listDir = (d, ext) => { try { return fs.readdirSync(d).filter((f) => f.endsWith(ext) && !f.startsWith('.')).map((f) => path.join(d, f)); } catch { return []; } }; // cron and run-parts skip dot files too
 const trustedIds = () => new Set((config.securityTrust || []).map((t) => t.id));
 const ageDays = (f) => { try { return (Date.now() - fs.statSync(f).mtimeMs) / 86400000; } catch { return null; } };
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -1115,6 +1121,7 @@ function finish(item, trusted) {
   if (/^local\.devmon\./.test(item.label || '') && ownCmd)
     return { ...item, level: null, reasons: [], own: true, trusted: false, shortFile: item.file.startsWith(SEC_HOME + '/') ? '~' + item.file.slice(SEC_HOME.length) : item.file };
   const j = item.level !== undefined ? { level: item.level, reasons: item.reasons } : SEC.judge({ ...item, home: SEC_HOME });
+  for (const [lv, why] of item.extra || []) { j.reasons = [...j.reasons, why]; if (!j.level || ['high', 'medium', 'low'].indexOf(lv) < ['high', 'medium', 'low'].indexOf(j.level)) j.level = lv; }
   return { ...item, ...j, trusted: trusted.has(item.id), shortFile: item.file.startsWith(SEC_HOME + '/') ? '~' + item.file.slice(SEC_HOME.length) : item.file };
 }
 async function launchItem(file, system, signs) {
@@ -1139,6 +1146,54 @@ function unitItem(file, system) {
     command, program, programExists: path.isAbsolute(program) ? _secHooks.exists(program) : null, ageDays: ageDays(file),
     fix: system ? `sudo mv ${shq(file)} ~/Desktop/` : null };
 }
+// a systemd timer runs its unit on a schedule: judge it by the command of that unit
+function timerItem(file, system) {
+  const raw = fs.readFileSync(file, 'utf8'), t = SEC.parseTimer(raw);
+  const unit = t.unit || path.basename(file).replace(/\.timer$/, '.service');
+  const vendor = system ? ['/usr/lib/systemd/system', '/lib/systemd/system'] : ['/usr/lib/systemd/user'];
+  let command = '';
+  for (const d of [path.dirname(file), ...(system ? systemDirs() : userDirs()), ...vendor]) {
+    try { command = String(SEC.parseUnit(fs.readFileSync(path.join(d, unit), 'utf8')).exec || '').replace(/\s%[a-zA-Z]/g, ''); break; } catch {}
+  }
+  const program = SEC.programOf(command);
+  return { id: SEC.itemId(file, raw), kind: 'timer', file, system, canQuarantine: false, label: `${t.description || path.basename(file)}${t.when ? ` (${t.when})` : ''}`,
+    command, program, programExists: path.isAbsolute(program) ? _secHooks.exists(program) : null, ageDays: ageDays(file),
+    level: command ? undefined : 'low', reasons: command ? undefined : [`starts ${unit}, which DevMon couldn't find`],
+    fix: system ? `sudo systemctl disable --now ${shq(path.basename(file))}` : `systemctl --user disable --now ${shq(path.basename(file))}`, fixWhy: system ? null : 'DevMon leaves timers to you. To stop it, in Terminal:' };
+}
+// macOS: background items launchd has loaded from anywhere but the startup folders read above: an app's own
+// helpers (registered with Login Items) and anything loaded by hand, e.g. from /tmp. Apple's own are skipped.
+async function loadedItems(seen, signs) {
+  const out = [], uid = typeof process.getuid === 'function' ? process.getuid() : 0;
+  for (const [domain, system] of [[`gui/${uid}`, false], ['system', true]]) {
+    const list = await _secHooks.launchPrint(domain);
+    if (!list.ok) continue;
+    for (const label of SEC.launchLabels(list.out)) {
+      if (/^(com\.apple\.|application\.)/.test(label)) continue;
+      const r = await _secHooks.launchPrint(`${domain}/${label}`);
+      if (!r.ok) continue;
+      const s = SEC.launchService(r.out);
+      if (s.path && (s.path.startsWith('/System/') || seen.has(s.path))) continue;
+      const program = s.program || '', app = SEC.appOf(s.path) || SEC.appOf(program);
+      const exists = path.isAbsolute(program) ? _secHooks.exists(program) : null;
+      let signature;
+      if (exists && !/\.(sh|py|rb|pl|js)$/.test(program)) signature = signs.get(program) || SEC.parseCodesign(await _secHooks.codesign(program)), signs.set(program, signature);
+      const where = app ? null : !s.path ? 'was loaded without a file on disk, which installers never do' : 'was loaded from a file outside the usual startup folders';
+      out.push({ id: SEC.itemId(`${domain}/${label}`, `${s.path}\0${s.args.join('\0')}`), kind: 'loaded', file: s.path || `${domain}/${label}`, system, canQuarantine: false,
+        label: app ? `${label} (part of ${path.basename(app)})` : label, command: s.args.join(' ') || program, args: s.args, program, programExists: exists, signature,
+        extra: where ? [['medium', where]] : [], noFile: !s.path,
+        ...(app ? { fix: null, fixWhy: `It belongs to ${path.basename(app)}: turn it off in System Settings → General → Login Items, or remove the app.` }
+          : { fix: `${system ? 'sudo ' : ''}launchctl bootout ${shq(`${domain === 'system' ? 'system' : `gui/${uid}`}/${label}`)}`, fixWhy: system ? null : 'DevMon leaves this one to you. To stop it, in Terminal:' }) });
+    }
+  }
+  return out;
+}
+// shell lines in a file only read here (system-wide): the same dangerous-line check as your own startup files
+function shellLineItems(file, kind, labelOf, system) {
+  let text; try { text = fs.readFileSync(file, 'utf8'); } catch { return []; }
+  return SEC.shellFindings(text, file).map((x) => ({ id: SEC.itemId(file, x.text), kind, file, line: x.line, text: x.text, label: `${labelOf}, line ${x.line}`, command: x.text,
+    level: x.level, reasons: x.reasons, system, canQuarantine: !system, fix: system ? `sudoedit ${shq(file)}   # line ${x.line}` : null }));
+}
 async function securityScan() {
   if (SECV.running) return SECV.running;
   SECV.running = (async () => {
@@ -1148,16 +1203,27 @@ async function securityScan() {
         for (const d of dirs)
           for (const f of [...listDir(d, '.plist'), ...listDir(d, '.service'), ...listDir(d, '.desktop')])
             try { items.push(f.endsWith('.plist') ? await launchItem(f, system, signs) : unitItem(f, system)); } catch {}
+      if (!secMac()) for (const [dirs, system] of [[userDirs(), false], [systemDirs(), true]])
+        for (const d of dirs) for (const f of listDir(d, '.timer')) try { items.push(timerItem(f, system)); } catch {}
+      if (secMac()) items.push(...await loadedItems(new Set(items.map((i) => i.file)), signs));
+      const etc = _secHooks.etc;
+      for (const f of [path.join(etc, 'crontab'), ...listDir(path.join(etc, 'cron.d'), '')]) {
+        let text; try { if (!fs.statSync(f).isFile()) continue; text = fs.readFileSync(f, 'utf8'); } catch { continue; }
+        for (const c of SEC.systemCronLines(text)) {
+          const program = SEC.programOf(c.command);
+          items.push({ id: SEC.itemId(f, c.text), kind: 'cron-system', file: f, line: c.line, text: c.text, label: `${c.command} (as ${c.user})`, command: c.command, program,
+            programExists: path.isAbsolute(program) ? _secHooks.exists(program) : null, system: true, canQuarantine: false, ageDays: ageDays(f), fix: `sudoedit ${shq(f)}   # line ${c.line}` });
+        }
+      }
+      for (const d of CRON_SCRIPT_DIRS) for (const f of listDir(path.join(etc, d), '')) items.push(...shellLineItems(f, 'cron-script', `${d}/${path.basename(f)}`, true));
+      for (const f of [...ETC_SHELL.map((n) => path.join(etc, n)), ...listDir(path.join(etc, 'profile.d'), '.sh')]) items.push(...shellLineItems(f, 'shell', path.relative(etc, f), true));
       const cron = await _secHooks.crontabRead();
       for (const c of SEC.cronLines(cron.ok ? cron.out : '')) {
         const program = SEC.programOf(c.command);
         items.push({ id: SEC.itemId('crontab', c.text), kind: 'cron', file: 'crontab', line: c.line, text: c.text, label: c.text, command: c.command, program,
           programExists: path.isAbsolute(program) ? _secHooks.exists(program) : null, system: false, canQuarantine: true });
       }
-      for (const name of SHELL_FILES) {
-        const f = path.join(SEC_HOME, name); let text; try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
-        for (const s of SEC.shellFindings(text, f)) items.push({ id: SEC.itemId(f, s.text), kind: 'shell', file: f, line: s.line, text: s.text, label: `${name}, line ${s.line}`, command: s.text, level: s.level, reasons: s.reasons, system: false, canQuarantine: true });
-      }
+      for (const f of userShellFiles()) items.push(...shellLineItems(f, 'shell', path.relative(SEC_HOME, f).replace(/^\.config\/fish\//, 'fish '), false));
       const order = { high: 0, medium: 1, low: 2 };
       const view = items.map((i) => finish(i, trusted)).sort((a, b) => (order[a.level] ?? 3) - (order[b.level] ?? 3) || String(a.label).localeCompare(String(b.label)));
       SECV.view = { scannedAt: Date.now(), platform: _secHooks.platform, items: view };
@@ -1187,7 +1253,7 @@ const fileSha = (f) => { const h = crypto.createHash('sha256'), fd = fs.openSync
 function recordProblem(rec) {
   const clean = (p) => typeof p === 'string' && path.isAbsolute(p) && path.normalize(p) === p && !p.split('/').includes('..');
   if (rec.kind === 'cron') return null;
-  if (rec.kind === 'shell') return SHELL_FILES.map((n) => path.join(SEC_HOME, n)).includes(rec.from) ? null : 'This quarantine record points at a file DevMon never disables. Nothing was restored.';
+  if (rec.kind === 'shell') return userShellFiles().includes(rec.from) ? null : 'This quarantine record points at a file DevMon never disables. Nothing was restored.';
   if (['launchagent', 'systemd', 'autostart'].includes(rec.kind)) return clean(rec.from) && userDirs().includes(path.dirname(rec.from)) && rec.name === path.basename(rec.from) ? null : 'This quarantine record points outside your startup folders. Nothing was restored.';
   if (rec.kind === 'file') return clean(rec.from) && rec.name === 'item' && /^[0-9a-f]{64}$/.test(rec.sha256 || '') && !fileRootProblem(rec.from) ? null : 'This quarantine record has been changed or points outside your home folder. Nothing was restored.';
   return 'Unknown kind of quarantine record. Nothing was restored.';
@@ -1278,7 +1344,7 @@ function trustItem(id) {
 }
 async function revealSecurityItem(id) {
   const it = findSecItem(id);
-  if (!it || it.kind === 'cron') return { ok: false, msg: 'Nothing to show there.' };
+  if (!it || it.kind === 'cron' || it.noFile) return { ok: false, msg: 'Nothing to show there.' };
   const r = secMac() ? await run('open', ['-R', it.file]) : await run('xdg-open', [path.dirname(it.file)]);
   return r.ok ? { ok: true, msg: 'Opened.' } : { ok: false, msg: r.err.split('\n')[0] };
 }
@@ -3231,7 +3297,7 @@ module.exports = {
   start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
-  securityScan, securityView, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
+  securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
   startFileScan, waitFileScan, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,

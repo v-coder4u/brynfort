@@ -130,3 +130,17 @@ test('review: a codesign that failed means "unknown", never "not signed"', () =>
   for (const t of ['/x: No such file or directory', 'codesign: timed out', '', '/x: Operation not permitted']) assert.equal(S.parseCodesign(t), null, t);
   assert.deepEqual(S.parseCodesign(CS_NONE), { signed: false, adhoc: false, apple: false, team: null, name: null });
 });
+
+test('F-8 parsers: system cron, timers and launchctl output', () => {
+  const S = require('../lib/security/persistence.js');
+  assert.deepEqual(S.systemCronLines('SHELL=/bin/sh\n# x\n17 * * * * root cd / && run-parts x\n@reboot bob /tmp/y\n* * * * *\n').map((c) => [c.line, c.user, c.command]),
+    [[3, 'root', 'cd / && run-parts x'], [4, 'bob', '/tmp/y']]);
+  assert.deepEqual(S.parseTimer('[Unit]\nDescription=D\n[Timer]\nOnCalendar=daily\nOnBootSec=5min\nUnit=a.service\n'), { unit: 'a.service', description: 'D', when: 'OnCalendar=daily, OnBootSec=5min' });
+  assert.deepEqual(S.parseTimer('[Timer]\n'), { unit: null, description: null, when: null });
+  assert.deepEqual(S.launchLabels('gui/501 = {\n\tservices = {\n\t\t     123      - \ta.b\n\t\t       0      0 \tc.d\n\t}\n\tother = {\n\t\tx\n\t}\n}'), ['a.b', 'c.d']);
+  assert.deepEqual(S.launchLabels('nothing'), []);
+  const s = S.launchService('x = {\n\tpath = /Library/LaunchAgents/a b.plist\n\tprogram = /opt/x/run\n\targuments = {\n\t\t/opt/x/run\n\t\t--flag with space\n\t}\n\tinherited environment = {\n\t\tA => 1\n\t}\n}');
+  assert.deepEqual(s, { path: '/Library/LaunchAgents/a b.plist', program: '/opt/x/run', args: ['/opt/x/run', '--flag with space'] });
+  assert.equal(S.appOf('/Applications/Zoom One.app/Contents/Library/LaunchAgents/x.plist'), '/Applications/Zoom One.app');
+  assert.equal(S.appOf('/tmp/x.plist'), null);
+});
