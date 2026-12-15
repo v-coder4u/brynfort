@@ -69,6 +69,8 @@ What to do with a finding:
 - **Quarantine** moves the file into a private folder where it can't run. **Restore** checks it is unchanged, then puts it back.
 - **Move to Trash** is offered for whole apps.
 - **Not a problem** stops that rule flagging that exact file again.
+- **Trust this developer** (macOS) stops findings in apps signed by that developer, while the signature is intact. A copy changed after signing is still flagged, and so is an app named like another company's.
+- **Skip a folder** (under "Skipped and trusted", or `devmon security skip add PATH`) keeps a folder or file out of quick, Downloads, Applications and full scans. Scanning it on purpose still checks it.
 
 Every finding goes into an incident log whose entries are chained together by hashes, so editing or deleting a line shows up. Agent-guard catches go there too. Nothing is ever run, uploaded or deleted. The rules are bundled with DevMon and nothing is downloaded. Files unchanged since the last scan aren't read again, so a second scan takes seconds.
 

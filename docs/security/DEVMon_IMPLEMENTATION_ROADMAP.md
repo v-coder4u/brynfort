@@ -52,7 +52,6 @@ Each phase is its own PR (or a few), built test-first. Every phase follows the s
 - The "Scan files" card.
 
 **Not done in Phase 1:**
-- Path and publisher exclusions (only per-file false positives).
 - Scheduled scans.
 - Notarization checks (`spctl` may go online; `stapler` needs Xcode tools).
 - DMG contents (they are only typed).
