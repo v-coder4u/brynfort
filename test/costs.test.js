@@ -142,3 +142,20 @@ test('a command DevMon measured as small runs even when memory is tight', () => 
   assert.equal(m.preToolDecision({ tool_name: 'Bash', tool_input: { command: 'npm test' }, cwd: tempDir('p3') }, 0, 'claude').hookSpecificOutput.permissionDecision, 'deny');
   m.resetCosts();
 });
+
+test('listening ports: owned by a server, macOS\'s own, and DevMon itself', () => {
+  const m = loadServer('ports');
+  const list = [
+    { pid: 10, ppid: 1, rss: 30 * MB, etime: '1-00:00:00', command: '/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter', name: 'ControlCenter', group: 'macOS + other apps', mine: true },
+    { pid: 20, ppid: 1, rss: 300 * MB, etime: '10:00', command: 'node next dev', name: 'node', group: 'Node (other)', mine: true },
+    { pid: process.pid, ppid: 1, rss: 60 * MB, etime: '05:00', command: 'node server.js', name: 'node', group: 'Node (other)', mine: true },
+  ];
+  const pm = { 10: ['5000', '7000', '5000'], 20: ['3000'], [process.pid]: ['7777'] };
+  const web = { id: 'web', name: 'web (Next.js)', pids: [20], rss: 900 * MB, project: '/code/web' };
+  const out = m.listening(list, pm, [web], []);
+  assert.deepEqual(out.map((p) => p.port), [3000, 5000, 7000, 7777]);
+  const by = Object.fromEntries(out.map((p) => [p.port, p]));
+  assert.equal(by[3000].server.id, 'web'); assert.equal(by[3000].rss, 900 * MB); assert.equal(by[3000].dir, '/code/web');
+  assert.equal(by[5000].sys, true); assert.equal(by[3000].sys, false);
+  assert.equal(by[7777].self, true);
+});

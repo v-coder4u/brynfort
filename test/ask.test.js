@@ -174,3 +174,10 @@ test('what commands cost: the list, one command, and nothing measured yet', () =
   assert.match(a('what do my commands cost', { ...d, costs: [] }).say, /^Nothing measured yet/);
   assert.ok(Ask.catalog({ d }).some((g) => g.qs.includes('Can I run npm run build now?')));
 });
+
+test('the new pages open by name', () => {
+  const d = { mem: { total: 8 * 2 ** 30, used: 2 ** 32, freePct: 50 }, claude: [], services: [], detected: [], groups: [], orphans: [] };
+  for (const [q, page, say] of [['open ports', 'ports', 'Ports'], ['go to docker', 'data', 'Docker & DBs'], ['show history', 'history', 'History'], ['open learned', 'learned', 'Learned']]) {
+    const a = answer(q, { d }); assert.equal(a.auto.page, page, q); assert.equal(a.say, `Opening ${say}.`);
+  }
+});
