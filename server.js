@@ -309,6 +309,39 @@ async function detectServers(list, pm, known) {
     };
   });
 }
+// ---------- network (lib/network.js) ----------
+// Totals every sample (cheap); per app only when the Network page asks (/api/network: nettop takes ~0.7 s)
+const NET = require('./lib/network.js');
+const NET_HIST = []; let NET_LAST = null, LAST_PS = [];
+const NET_PREV = new Map(); // pid → its bytes at the last /api/network, for rates
+async function netTotals() {
+  try {
+    if (IS_LINUX) return NET.parseProcNetDev(fs.readFileSync('/proc/net/dev', 'utf8'));
+    const r = await run('netstat', ['-ibn'], 4000); return r.ok ? NET.parseNetstat(r.out) : null;
+  } catch { return null; }
+}
+function netSample(cur, now) {
+  if (!cur) return null;
+  const r = NET_LAST && NET.rate(NET_LAST.v, cur, (now - NET_LAST.t) / 1000);
+  NET_LAST = { t: now, v: cur };
+  if (r) { NET_HIST.push({ t: now, down: Math.round(r.down), up: Math.round(r.up), local: Math.round(r.local) }); while (NET_HIST.length > 120) NET_HIST.shift(); }
+  const last = NET_HIST[NET_HIST.length - 1];
+  return { down: last ? last.down : 0, up: last ? last.up : 0, local: last ? last.local : 0, hist: NET_HIST.slice(-120) };
+}
+async function networkView() {
+  // nettop -t external: Wi-Fi/Ethernet only (a browser talking to a dev server isn't network use)
+  const [nt, tcp] = await Promise.all([
+    IS_LINUX ? Promise.resolve(null) : run('nettop', ['-P', '-L', '1', '-x', '-t', 'external', '-J', 'bytes_in,bytes_out'], 6000),
+    IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000),
+  ]);
+  const conns = tcp && tcp.ok ? (IS_LINUX ? NET.parseSsTcp(tcp.out) : NET.parseLsofTcp(tcp.out)) : [];
+  const procs = new Map(LAST_PS.map((p) => [p.pid, { name: p.name, group: p.group }]));
+  const apps = NET.apps({ nettop: nt && nt.ok ? NET.parseNettop(nt.out) : [], conns, procs, prev: NET_PREV, now: Date.now() });
+  const servers = [...(snap?.services || []), ...(snap?.detected || [])].filter((x) => x.running);
+  const vis = NET.visitors(conns, servers.flatMap((x) => x.ports || (x.port ? [x.port] : [])));
+  return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length,
+    servers: servers.map((x) => ({ id: x.id, name: x.name, ports: x.ports || [x.port], visitors: (x.ports || [x.port]).reduce((a, p) => a + (vis[p] || 0), 0), rss: x.rss })) };
+}
 // every listening port with what holds it: the server it belongs to (whole tree's memory) or the process alone
 function listening(list, pm, services, detected) {
   const byPid = new Map(list.map((p) => [p.pid, p])), owner = new Map();
@@ -495,7 +528,8 @@ async function restartService(id) {
 // ---------- sampler (runs even with no page open) ----------
 let snap = null, prevSnap = null;
 async function sample() {
-  const [mem, list, pm, dk] = await Promise.all([memory(), psList(), ports(), disk()]);
+  const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
+  LAST_PS = list;
   const c = cpu();
   const now = Date.now();
   const avail = mem.total - mem.used;
@@ -567,6 +601,7 @@ async function sample() {
     groups: Object.values(groups).sort((a, b) => b.rss - a.rss),
     services, detected,
     ports: listening(list, pm, services, detected), // every port something of yours listens on (the Ports page)
+    net: netSample(net, now), // bytes per second now, and the last 10 minutes (the Network page)
     autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
     notices: NOTICES, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
     profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateInfo, port: PORT,
@@ -3349,6 +3384,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/disk-map/access') return send(res, 200, diskAccess());
       if (url.pathname === '/api/sessions') return send(res, 200, sessions());
       if (url.pathname === '/api/databases') return send(res, 200, await databases());
+      if (url.pathname === '/api/network') return send(res, 200, await networkView());
       if (url.pathname === '/api/history') {
         const h = PROC_HIST.get(+url.searchParams.get('pid'));
         return send(res, 200, h ? { name: h.name, group: h.group, samples: h.samples, growth: slopeMbPerMin(h.samples) } : { samples: [] });
@@ -3464,7 +3500,7 @@ module.exports = {
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
   historyExtras, explainView, whyAt, rangeHistory,
-  listening, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
+  listening, networkView, netSample, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
