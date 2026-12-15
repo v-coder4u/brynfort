@@ -155,6 +155,15 @@ You can also connect and disconnect them from the dashboard.
 - The hooks never get in the way when DevMon is off: if it isn't running, every command goes ahead.
 - To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `DEVMON_FORCE=1`.
 
+### It learns what each command costs
+
+The first time an agent runs a command, DevMon goes by its name (a Next.js build needs about 3 GB, a test run about 1 GB). From then on it goes by what that command really used in that project. DevMon follows everything the command starts and notes the most memory it used. The guard then decides by those numbers:
+
+- `npm test` used 200 MB in this project, so it runs even when memory is tight.
+- `npx next build` used 2.1 GB. With 1.8 GB available, it's held back, or Claude asks you first, even though memory looks fine.
+
+The **What commands cost** card on the Coding agents page lists every command DevMon has measured, and whether each fits right now. You can also ask DevMon (⌘K) *"Can I run npm run build now?"*. The numbers stay in `data/command-costs.json` on your computer.
+
 ![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused, and what crashed](docs/claude-guard.png?v=0.4.1)
 
 ### Any other tool
