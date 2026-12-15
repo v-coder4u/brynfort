@@ -438,6 +438,14 @@
   .ask-foot{padding:9px 18px 11px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--line)}
   @media (max-width:760px){.ask-btn span,.ask-btn kbd{display:none}.ask{padding-top:8px}.ask-in input{font-size:16px}}
   @media (prefers-reduced-motion:reduce){.ask-panel,.ask.think .ask-orb{animation:none}}
+
+  .ask-menu{margin-top:6px}
+  .ask-h{margin:14px 0 4px;font-size:12px;font-weight:600;color:var(--soft-tx)}
+  .ask-cat{margin:8px 0 10px}.ask-cat h4{margin:0 0 6px;font-size:12px;font-weight:500;color:var(--mut)}
+  .ask-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .ask-chips button{font-size:12.5px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--hud) 6%,var(--btn));border-color:color-mix(in srgb,var(--hud) 18%,var(--btn-line));color:var(--soft-tx)}
+  .ask-chips button:hover,.ask-chips button.on{border-color:var(--hud);color:var(--tx);background:color-mix(in srgb,var(--hud) 14%,var(--btn))}
+  .ask-rel{margin-top:4px;padding-top:10px;border-top:1px dashed color-mix(in srgb,var(--hud) 18%,var(--line))}
 </style>
 </head>
 <body>
@@ -684,7 +692,7 @@
 
 <div class="ask" id="ask" hidden onclick="if(event.target===this)closeAsk()">
   <div class="ask-panel" role="dialog" aria-modal="true" aria-label="Ask DevMon">
-    <div class="ask-in"><span class="ask-orb" aria-hidden="true"></span><input id="askQ" type="text" autocomplete="off" spellcheck="false" placeholder="Ask about memory, servers, caches, crashes…" aria-describedby="askOut"><kbd>esc</kbd></div>
+    <div class="ask-in"><span class="ask-orb" aria-hidden="true"></span><input id="askQ" type="text" autocomplete="off" spellcheck="false" placeholder="Pick a question below, or type to find one…" aria-describedby="askOut"><kbd>esc</kbd></div>
     <div class="ask-out" id="askOut" aria-live="polite"></div>
     <div class="ask-foot">Answered from what DevMon measures on this computer. Nothing is sent anywhere, and nothing runs until you press a button.</div>
   </div>
@@ -2237,22 +2245,32 @@ function openAsk(q) {
   if (!window._caches) loadCaches().catch(() => {});
   askRender();
 }
+function askSel() { const b = [...$('askOut').querySelectorAll('[data-q]')]; b.forEach((x, i) => x.classList.toggle('on', i === ASKSEL)); b[ASKSEL]?.scrollIntoView({ block: 'nearest' }); }
 function closeAsk() { $('ask').hidden = true; ASKLAST = null; }
 function askRender() {
   const q = $('askQ').value.trim(), out = $('askOut');
+  // the questions DevMon can answer, as chips: every one of them gets a real answer
+  const chips = (qs) => `<div class="ask-chips">${qs.map((t) => `<button data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  const menu = () => Ask.catalog(askCtx()).map((g) => `<div class="ask-cat"><h4>${esc(g.topic)}</h4>${chips(g.qs)}</div>`).join('');
+  const wire = () => out.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { $('askQ').value = b.dataset.q; ASKSEL = -1; askRender(); $('askQ').focus(); }));
   if (!q) {
-    const sug = Ask.suggestions(askCtx()); ASKSEL = Math.min(ASKSEL, sug.length - 1);
-    out.className = 'ask-out'; out.innerHTML = `<div class="ask-sug"><h4>Try asking</h4>${sug.map((t, i) => `<button class="${i === ASKSEL ? 'on' : ''}" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
-    out.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { $('askQ').value = b.dataset.q; askRender(); $('askQ').focus(); }));
-    return;
+    const now = Ask.suggestions(askCtx()).slice(0, 3);
+    out.className = 'ask-out';
+    out.innerHTML = `<div class="ask-sug"><h4>Right now</h4>${now.map((t) => `<button data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="ask-menu"><h4 class="ask-h">Questions DevMon can answer</h4>${menu()}</div>`;
+    wire(); askSel(); return;
   }
   let r; try { r = Ask.answer(q, askCtx()); } catch (e) { r = { say: 'Something went wrong answering that.', lines: [{ text: String(e.message || e) }], acts: [], tone: '' }; }
   ASKLAST = r; window._askActs = r.acts;
   out.className = 'ask-out ' + (r.tone || '');
   const head = out.querySelector('.ask-say') || null;
+  const rel = Ask.related(q, askCtx()).filter((x) => x.toLowerCase().replace(/\?$/, '') !== q.toLowerCase().replace(/\?$/, ''));
   out.innerHTML = `<div class="ask-say" id="askSay"></div>
+    ${r.help ? `<div class="ask-menu">${rel.length ? `<div class="ask-cat"><h4>Closest questions</h4>${chips(rel)}</div>` : ''}<h4 class="ask-h">${rel.length ? 'Or any of these' : 'Questions DevMon can answer'}</h4>${menu()}</div>` : ''}
     ${r.lines.length ? `<ul class="ask-lines">${r.lines.map((l) => `<li>${esc(l.text)}${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</li>`).join('')}</ul>` : ''}
-    ${r.acts.length ? `<div class="ask-acts">${r.acts.map((a, i) => `<button class="${a.danger ? 'danger' : i === 0 ? 'primary' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}`;
+    ${r.acts.length ? `<div class="ask-acts">${r.acts.map((a, i) => `<button class="${a.danger ? 'danger' : i === 0 ? 'primary' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}
+    ${!r.help && rel.length ? `<div class="ask-cat ask-rel"><h4>Related questions</h4>${chips(rel.slice(0, 4))}</div>` : ''}`;
+  wire(); ASKSEL = -1;
   const say = $('askSay'); // the same sentence again (a refresh) appears at once; a new one types itself
   if (head && head.dataset.full === r.say) { say.dataset.full = r.say; say.textContent = r.say; } else sayTitle(say, r.say, true);
   out.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => askRun(r.acts[+b.dataset.a])));
@@ -2279,7 +2297,7 @@ $('askQ').addEventListener('input', () => { ASKSEL = -1; clearTimeout($('askQ').
 $('askQ').addEventListener('keydown', (e) => {
   const sug = [...$('askOut').querySelectorAll('[data-q]')];
   if (e.key === 'Escape') { e.preventDefault(); closeAsk(); }
-  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && sug.length) { e.preventDefault(); ASKSEL = (ASKSEL + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length; sug.forEach((b, i) => b.classList.toggle('on', i === ASKSEL)); }
+  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && sug.length) { e.preventDefault(); ASKSEL = (ASKSEL + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length; askSel(); }
   else if (e.key === 'Enter') {
     e.preventDefault();
     if (sug.length && ASKSEL >= 0) { $('askQ').value = sug[ASKSEL].dataset.q; ASKSEL = -1; return askRender(); }
