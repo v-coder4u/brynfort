@@ -311,6 +311,7 @@ http.createServer((req, res) => {
   if (url.pathname === '/') return send(200, fs.readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8');
   if (url.pathname === '/api/stats') return send(200, stats());
   if (url.pathname === '/treemap.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
+  if (url.pathname === '/ask.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/api/disk-map/places') return send(200, PLACES);
   if (url.pathname === '/api/security') return send(200, { ...demoSecurity(), files: demoFileScan(), incidents: (({ open, total, chain }) => ({ open, total, chainOk: chain.ok }))(demoIncidents()) });
   if (url.pathname === '/api/security/scan-files') return send(200, demoFileScan());

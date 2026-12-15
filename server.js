@@ -3130,7 +3130,7 @@ function checkForUpdate() {
 // hook routes only) the hook key, the raw token, or a browser session. Signed requests get a proof in the answer.
 // Browsers get a session of their own (kept in the page's localStorage, which belongs to this port alone), never a
 // cookie: cookies are sent to every localhost port, where another account's server could pick them up.
-const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /favicon.ico', 'POST /api/session']);
+const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /favicon.ico', 'POST /api/session']);
 const HOOK_ROUTES = new Set(['GET /api/claude/statusline', 'POST /api/claude/pretool', 'POST /api/claude/prompt']);
 const AUTHS = { nonces: new Map(), codes: new Map(), fails: [] };
 // sessions.json keeps only a hash of each session, so the file can't be used to sign in; at most 20, least used dropped
@@ -3225,6 +3225,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET') {
       if (url.pathname === '/') return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
       if (url.pathname === '/treemap.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
+      if (url.pathname === '/ask.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/favicon.ico') return send(res, 204, '');
       if (url.pathname === '/api/config') return send(res, 200, settingsView());
       if (url.pathname === '/api/stats') {

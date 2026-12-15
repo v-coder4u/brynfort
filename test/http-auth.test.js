@@ -30,6 +30,7 @@ test('without proof every API route is locked; the page shell still loads', asyn
   assert.equal((await req('/api/kill', { method: 'POST', body: { pid: 1 } })).statusCode, 401);
   assert.equal((await req('/')).statusCode, 200);
   assert.equal((await req('/treemap.js')).statusCode, 200);
+  assert.equal((await req('/ask.js')).statusCode, 200); // code only: the answers are built in the page from data that needs a session
 });
 
 test('a request signed with the token gets in, and the answer proves it came from DevMon', async () => {

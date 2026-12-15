@@ -1,0 +1,137 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { answer, suggestions } = require('../lib/ask.js');
+
+const MB = 2 ** 20, GB = 2 ** 30, NOW = 1_800_000_000_000;
+const leakTrend = { kind: 'leak', slope: 29, span: 30, toCapMin: 25, say: 'It has grown a steady 29 MB/min over the last 30 min without levelling off: most likely a memory leak.' };
+function snap(over = {}) {
+  return {
+    t: NOW, thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5 },
+    mem: { total: 16 * GB, used: 13 * GB, freePct: 21, swapUsed: 3 * GB },
+    cpu: { avg: 37 }, forecast: { minutesLeft: 14 }, disk: { avail: 103 * GB, total: 494 * GB },
+    groups: [{ name: 'macOS + other apps', rss: 2.8 * GB, count: 410 }, { name: 'Claude Code', rss: 2.3 * GB, count: 2 }, { name: 'Chrome', rss: 2.1 * GB, count: 30 }, { name: 'Next.js', rss: 1.3 * GB, count: 1 }],
+    top: [
+      { pid: 53110, name: 'next-server', group: 'Next.js', rss: 1.3 * GB, ports: ['3000'], mine: true, trend: leakTrend, growth: 31 },
+      { pid: 611, name: 'Google Chrome Helper', group: 'Chrome', rss: 690 * MB, mine: true },
+      { pid: 41210, name: 'claude', group: 'Claude Code', rss: 1.7 * GB, mine: true, trend: { ...leakTrend, slope: 22 } },
+    ],
+    services: [
+      { id: 'web', name: 'shop-web (Next.js)', label: 'web', port: 3000, capMb: 2048, running: true, managed: true, rss: 1.3 * GB, pids: [53110], trend: leakTrend },
+      { id: 'api', name: 'shop-api (Spring Boot)', label: 'api', port: 8080, capMb: 1024, running: true, managed: true, rss: 1.45 * GB, pids: [52001], trend: { kind: 'settled', say: 'levelled off' } },
+      { id: 'admin', name: 'admin (Next.js)', label: 'admin', port: 3001, capMb: 1536, running: false, managed: false, rss: 0, pids: [] },
+    ],
+    detected: [], profiles: [{ id: 'p1', name: 'API + web', services: ['api', 'web'] }],
+    claude: [{ pid: 41210, cwd: '/Users/someone/code/shop', rss: 1.7 * GB, idleMin: 0 }, { pid: 39877, cwd: '/Users/someone/code/shop/api', rss: 640 * MB, idleMin: 180 }],
+    agents: [], orphans: [{ pid: 9, rss: 400 * MB }],
+    leaks: [{ pid: 53110, name: 'next-server', group: 'Next.js', rss: 1.3 * GB, trend: leakTrend, growth: 31 }, { pid: 41210, name: 'claude', group: 'Claude Code', rss: 1.7 * GB, growth: 22 }],
+    events: [{ t: NOW - 47 * 60000, kind: 'claude', title: 'Claude session ended (~/code/shop/web)', likely: true, why: { summary: 'shop-api started (+1.4 GB)', advice: ['Type /compact in the biggest session.'] } }],
+    ...over,
+  };
+}
+const caches = [
+  { kind: 'Gradle caches', path: '/Users/someone/.gradle/caches', project: '~', size: 2.3 * GB, cost: 'download', what: 'Libraries Gradle downloaded.', after: 'The next build downloads them again.' },
+  { kind: 'Vite dependency cache', path: '/Users/someone/code/shop/web/node_modules/.vite', project: 'shop/web', size: 96 * MB, cost: 'safe', what: 'Pre-bundled packages.' },
+];
+const ask = (q, over, ctx = {}) => answer(q, { d: snap(over), caches, secTotal: null, mac: true, ...ctx });
+const acts = (r) => r.acts.map((a) => a.act.do);
+
+test('an empty question has no answer; one before the first reading says so', () => {
+  assert.equal(ask(''), null);
+  assert.match(answer('why slow', { d: null }).say, /first readings/);
+});
+
+test('"why is my Mac slow?" names the level, the biggest apps (not the catch-all) and the leak', () => {
+  const r = ask('Why is my Mac so slow?');
+  assert.equal(r.tone, 'warn');
+  assert.match(r.say, /getting tight/); assert.match(r.say, /14 min/);
+  const text = r.lines.map((l) => l.text).join(' | ');
+  assert.match(text, /Claude Code 2\.3 GB/); assert.doesNotMatch(text, /other apps/);
+  assert.match(text, /shop-web \(Next\.js\) is leaking/);
+  assert.match(text, /spilled onto the disk/);
+  assert.ok(acts(r).includes('restart'));
+});
+
+test('with plenty free, a slow Mac is not blamed on memory', () => {
+  const r = ask('my computer is sluggish', { mem: { total: 16 * GB, used: 6 * GB, freePct: 60, swapUsed: 0 }, forecast: { minutesLeft: null }, services: [], leaks: [], claude: [], orphans: [] });
+  assert.equal(r.tone, 'ok');
+  assert.ok(r.lines.some((l) => /isn't the problem/.test(l.text)));
+});
+
+test('"what can I close?" puts the biggest win first and every item has a button', () => {
+  const r = ask('what can I close?');
+  assert.match(r.lines[0].text, /shop-web/);
+  assert.ok(r.lines.some((l) => /idle 3 h/.test(l.text)));
+  assert.ok(acts(r).includes('free')); // leftovers
+  assert.ok(r.acts.length >= r.lines.length - 1);
+});
+
+test('a cache by name: what clearing costs, and a Clear button for that one', () => {
+  const r = ask('is it safe to clear gradle?');
+  assert.match(r.say, /^Gradle caches: Safe, but the next install downloads it again/);
+  const clear = r.acts.find((a) => a.act.do === 'clear');
+  assert.equal(clear.act.i, 0); assert.equal(clear.danger, true);
+  assert.match(ask('clear the vite cache').say, /^Vite dependency cache: Safe to clear/);
+  assert.match(ask('can I delete pnpm store').say, /doesn't see a cache called "pnpm store"/);
+  assert.match(ask('caches').say, /disk space, not memory/);
+  assert.match(answer('caches', { d: snap(), caches: null }).say, /still measuring/);
+});
+
+test('leaks name the leaking server with its reason; levelled-off servers are not leaks', () => {
+  const r = ask('anything leaking?');
+  assert.match(r.say, /shop-web \(Next\.js\) is leaking/);
+  assert.ok(r.lines.some((l) => l.sub === leakTrend.say));
+  const calm = ask('is anything leaking', { services: [snap().services[1]], leaks: [] });
+  assert.equal(calm.say, 'Nothing is leaking.'); assert.match(calm.lines[0].text, /levelled off/);
+});
+
+test('a coding agent session growing is never listed as a leak', () => {
+  const r = ask('what is leaking');
+  assert.ok(!r.lines.some((l) => /^claude/.test(l.text)));
+});
+
+test('ports, crashes, disk, security and agents', () => {
+  assert.match(ask("what's on port 3000?").say, /shop-web \(Next\.js\) is on port 3000/);
+  assert.ok(acts(ask('localhost:3000')).includes('open'));
+  assert.match(ask('port 9999').say, /Nothing DevMon can see/);
+  assert.match(ask('what crashed?').say, /Claude session ended 47 min ago, most likely because memory ran out/);
+  assert.match(ask('how much disk space do I have').say, /103 GB free of 494 GB/);
+  assert.match(ask('am I hacked').say, /hasn't checked yet/);
+  assert.match(ask('any malware?', {}, { secTotal: 2 }).say, /2 things to look at/);
+  assert.match(ask('claude sessions').say, /2 sessions using/);
+});
+
+test('start, stop and restart offer a button; they never act on their own', () => {
+  const s = ask('start api + web');
+  assert.match(s.say, /Start the "API \+ web" profile/); assert.deepEqual(acts(s), ['profile']); assert.equal(s.auto, undefined);
+  assert.match(ask('start admin').say, /Start admin \(Next\.js\)\?/);
+  assert.match(ask('start web').say, /already running/);
+  assert.match(ask('restart web').say, /Restart shop-web/);
+  const st = ask('stop chrome helper');
+  assert.match(st.say, /Stop Google Chrome Helper\?/); assert.equal(st.acts[0].danger, true);
+  assert.match(ask('start banana').say, /doesn't have a saved server or profile called "banana"/);
+});
+
+test('words DevMon uses are explained; questions about now are not mistaken for them', () => {
+  assert.match(ask('what is swap?').say, /^Swap\./);
+  assert.match(ask('what does compressed mean').say, /Squeezed to fit/);
+  assert.match(ask('explain cache').lines[0].text, /disk space, not memory/);
+  assert.match(ask('what is a memory leak').say, /Memory leak/);
+  assert.match(ask('what is using my memory').say, /Memory is getting tight/); // not the glossary
+  assert.match(ask('what is leaking').say, /is leaking/);
+});
+
+test('page names open the page; anything unknown gets help', () => {
+  const r = ask('go to caches');
+  assert.deepEqual(r.auto, { do: 'go', page: 'caches' });
+  assert.deepEqual(ask('open settings').auto, { do: 'settings' });
+  assert.match(ask('chrome').say, /Chrome is using 2\.1 GB, 13%/);
+  assert.match(ask('flibbertigibbet').say, /Ask about your memory/);
+});
+
+test('suggestions start with what is going on', () => {
+  const s = suggestions({ d: snap() });
+  assert.equal(s[0], 'Why is memory tight?');
+  assert.ok(s.includes('What is leaking?')); assert.ok(s.includes('What crashed?'));
+  assert.ok(s.length <= 5);
+  assert.equal(suggestions({ d: null })[0], 'Why is my Mac slow?');
+});

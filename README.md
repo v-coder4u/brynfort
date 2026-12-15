@@ -28,6 +28,12 @@ Servers you start yourself are found automatically, whatever the stack. Save one
 **Learns what's normal for you, and warns before trouble.**
 DevMon keeps 14 days of what each dev server usually uses, when you run it, and which ones you run together (on your Mac, nothing leaves it). From that it flags a server that's unusually big for *it*, suggests memory limits and work profiles (you apply them), and before you start a server or a profile it estimates what it will use: if memory would end up tight, it offers to stop something first, start anyway, or cancel. Claude Code gets the same check before a heavy build.
 
+**Answers questions.**
+Press ⌘K and ask: "why is my Mac slow?", "what can I close?", "is it safe to clear gradle?", "what's on port 3000?", "what is swap?", "restart web". DevMon answers from what it measures, in a sentence or two, with a button for the fix. The answers come from rules on your Mac, not from an AI service: nothing is sent anywhere, and nothing runs until you press the button.
+
+**Tells a leak from a warm-up.**
+A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn't. DevMon watches 30 minutes of each server's memory and says which it is ("leaking 29 MB/min for 30 min; reaches its limit in about 25 min"), so builds and start-ups don't raise false alarms. A coding agent's session growing with its conversation is never called a leak.
+
 **Explains slowdowns.**
 The Overview lists each time memory got tight in the last 24 hours and why: what started or grew just before it ("shop-api started, +1.4 GB; Claude Code grew +1 GB"), and what would avoid it next time. Crashes and the "memory critical" notification name the likely cause too.
 
