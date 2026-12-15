@@ -473,7 +473,7 @@
 <div class="page" data-page="overview">
   <section class="runway" id="runway">
     <div>
-      <div class="core" id="core" role="meter" aria-label="Free memory" aria-valuemin="0" aria-valuemax="100">
+      <div class="core" id="core" role="meter" aria-label="Memory available" aria-valuemin="0" aria-valuemax="100">
         <svg viewBox="0 0 220 220" aria-hidden="true">
           <g class="ticks" id="coreTicks"></g>
           <circle class="halo" cx="110" cy="110" r="99"/>
@@ -481,8 +481,6 @@
           <circle class="zone-b" id="zoneB" cx="110" cy="110" r="97" stroke-width="2.5" pathLength="100" transform="rotate(135 110 110)"/>
           <circle class="zone-w" id="zoneW" cx="110" cy="110" r="97" stroke-width="2.5" pathLength="100" transform="rotate(135 110 110)"/>
           <circle class="val" id="coreVal" cx="110" cy="110" r="90" stroke-width="10" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 110 110)"/>
-          <circle class="track" cx="110" cy="110" r="74" stroke-width="4" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 110 110)"/>
-          <circle class="cpu" id="coreCpu" cx="110" cy="110" r="74" stroke-width="4" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 110 110)"/>
         </svg>
         <div class="core-mid"><div class="rw-num" id="rwFree">—</div><div class="sub" id="rwAvail"></div></div>
       </div>
@@ -497,20 +495,18 @@
 
   <div class="blk" data-blk="vitals">
   <section class="card c3">
-    <h2>Memory</h2>
+    <h2>Where your memory is</h2>
     <div class="big" id="memBig">—</div>
-    <div class="sub" id="memSub"></div>
     <div class="bar" id="memBar"></div>
     <div class="parts" id="memParts"></div>
   </section>
 
   <section class="card c3">
-    <h2>Spilled onto the disk <span class="sub">(swap)</span></h2>
+    <h2>Moved to disk <span class="sub">(swap)</span></h2>
     <div class="big" id="pressBig">—</div>
     <div class="bar"><i id="swapBar"></i></div>
+    <p class="plain" id="swapVerdict"></p>
     <p class="plain" id="swapPlain"></p>
-    <p class="plain" id="pressSub"></p>
-    <p class="plain" id="forecastSub"></p>
   </section>
 
   <section class="card c3">
@@ -535,7 +531,7 @@
   <div class="blk" data-blk="history">
   <section class="card c12" id="sec-history">
     <h2><span id="rangeTitle">Last 10 minutes</span> <span class="seg" id="ranges"><button data-r="10m" class="on">10 min</button><button data-r="1h">1 h</button><button data-r="6h">6 h</button><button data-r="24h">24 h</button></span><span class="sp"></span>
-      <span class="legend" style="text-transform:none;letter-spacing:0"><span><b style="background:#ff5468"></b>Memory used %</span><span><b style="background:#5b9dff"></b>CPU %</span><span><b style="background:#ffb547"></b>Pressure (100 − free %)</span><span><b style="background:#ff5d8f;width:2px"></b>Crash</span></span></h2>
+      <span class="legend" style="text-transform:none;letter-spacing:0"><span><b style="background:#ff5468"></b>Memory in use % (100 − available)</span><span><b style="background:#5b9dff"></b>Processor busy %</span><span><b style="background:#ff5d8f;width:2px"></b>Crash</span></span></h2>
     <canvas id="chart" style="height:140px"></canvas>
     <div class="sub" id="pattern" style="margin-top:8px"></div>
     <div id="happened" class="happened"></div>
@@ -794,7 +790,7 @@ async function loadRange() {
 function drawRange() {
   const d = window._range; if (!d) return;
   const c = $('chart');
-  drawChart(c, d.points.map((h) => [h.mem, h.cpu, h.press]), ['#ff5468', '#5b9dff', '#ffb547'], [1, 0, 2], 100, null, d.points.map((h) => h.t), d.from, d.to, d.events);
+  drawChart(c, d.points.map((h) => [h.press ?? h.mem, h.cpu]), ['#ff5468', '#5b9dff'], [1, 0], 100, null, d.points.map((h) => h.t), d.from, d.to, d.events);
   // simple pattern hint from history: which servers were running when memory was above 90%
   const hot = d.points.filter((p) => p.svc && p.mem >= 90);
   if (range !== '10m' && hot.length) {
@@ -866,10 +862,10 @@ function render(d) {
   $('update').style.display = d.update ? '' : 'none';
   if (d.update) { $('update').textContent = `DevMon ${d.update.version} is out`; $('update').href = d.update.url; $('update').title = `You have ${d.version}. Click for what's new and how to update.`; }
   const m = d.mem, f = d.forecast, lv = level(m, f);
-  const usedPct = Math.round(100 * m.used / m.total);
+  const usedPct = m.freePct >= 0 ? 100 - m.freePct : Math.round(100 * m.used / m.total); // the gauge's number, everywhere
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
   renderBrief(d);
-  document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${usedPct}%`;
+  document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${100 - usedPct}% available`;
   $('auto').checked = d.autoCleanup; $('notify').checked = d.notifyOn; $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
   $('profileRow').style.display = d.services.length ? 'flex' : 'none';
@@ -900,23 +896,24 @@ function render(d) {
     }).join('') + '</div>' : '<div>Nothing stopped yet.</div>'}`;
   const tm = f.minutesLeft ?? f.trendMinutes;
   const fc = tm != null ? `At this rate memory runs out in about ${Math.round(tm)} min${f.minutesLeft == null ? ' (plenty free for now)' : ''}` : f.availSlopeMbMin == null ? 'Collecting a trend (2 min)…' : 'Memory use is steady';
-  $('forecastSub').textContent = f.availSlopeMbMin == null ? 'Trend: collecting (2 min)…' : Math.abs(f.availSlopeMbMin) < 5 ? 'Trend: free memory is steady' : `Trend: free memory ${f.availSlopeMbMin > 0 ? 'rising' : 'falling'} ${Math.abs(f.availSlopeMbMin).toFixed(0)} MB/min`;
 
   const os = d.osName || 'macOS';
-  $('memBig').innerHTML = `${R(fmt(m.used))}<small>of ${fmt(m.total)} in use</small>`;
-  $('memSub').textContent = `${usedPct}% in use. Memory that's ready to reuse counts as free.`;
+  $('memBig').innerHTML = `${R(fmt(m.total))}<small>in all</small>`;
   const parts = memParts(m, os);
   $('memBar').innerHTML = parts.map((x) => `<i style="width:${100 * x.v / m.total}%;background:${x.c}"></i>`).join('');
-  $('memParts').innerHTML = parts.map((x) => `<div><b style="background:${x.c}"></b><span>${x.n}</span><em>${fmt(x.v)}</em><small>${x.what}</small></div>`).join('');
+  $('memParts').innerHTML = parts.map((x) => `<div><b style="background:${x.c}"></b><span>${x.n}</span><em>${fmt(x.v)}</em><small>${x.what}</small></div>`).join('')
+    + `<p class="plain" style="margin-top:4px"><b>Available</b> in the gauge (${fmt(m.freePct >= 0 ? m.total * m.freePct / 100 : m.total - m.used)}) is what apps can still get: the empty part, what's ready to reuse, and a little your apps can hand back.</p>`;
 
   const swapHeavy = m.swapUsed > m.total * .5, swapSome = m.swapUsed > m.total * .15;
-  $('pressBig').innerHTML = m.swapUsed > 0 ? `${R(fmt(m.swapUsed))}<small>on the disk</small>` : `0<small>nothing on the disk</small>`;
+  $('pressBig').innerHTML = m.swapUsed > 0 ? `${R(fmt(m.swapUsed))}<small>moved to disk</small>` : `0<small>nothing moved</small>`;
   $('pressBig').style.color = swapHeavy ? 'var(--bad)' : swapSome ? 'var(--warn)' : '';
-  Object.assign($('swapBar').style, { width: (m.swapTotal ? 100 * m.swapUsed / m.swapTotal : 0) + '%', background: swapHeavy ? 'var(--bad)' : swapSome ? 'var(--warn)' : 'var(--acc)' });
-  $('swapPlain').innerHTML = m.swapUsed > 0
-    ? `When memory runs short, ${esc(os)} moves what you haven't touched lately onto the disk. The disk is much slower than memory, so ${swapHeavy ? '<b>this much makes everything sluggish</b>' : swapSome ? '<b>switching back to those apps will be slow</b>' : 'a little is normal'}.`
-    : `When memory runs short, ${esc(os)} moves what you haven't touched lately onto the disk, which is much slower. Nothing is there now.`;
-  $('pressSub').innerHTML = m.compressed ? `Before that, it squeezes memory to fit more in: <b>${fmt(m.compressedStored)}</b> is packed into ${fmt(m.compressed)} right now.` : '';
+  // the bar is against the size of memory: half of it on the disk is as bad as it gets
+  Object.assign($('swapBar').style, { width: Math.min(100, 200 * m.swapUsed / m.total) + '%', background: swapHeavy ? 'var(--bad)' : swapSome ? 'var(--warn)' : 'var(--acc)' });
+  $('swapVerdict').innerHTML = !m.swapUsed ? '<b>Nothing is on the disk.</b> That\'s ideal.'
+    : swapHeavy ? '<b>This much makes everything slow.</b> Close something big to bring it back.'
+    : swapSome ? '<b>Apps you haven\'t used for a while will be slow to come back.</b>'
+    : '<b>A little is normal.</b> You won\'t notice it.';
+  $('swapPlain').textContent = `When memory is full, ${os} takes what you haven't used lately and parks it on the disk, like moving papers off a full desk into a drawer. The disk is much slower than memory, so getting them back takes time.`;
 
   $('cpuBig').innerHTML = `${d.cpu.avg}<small>% busy</small>`;
   const nc = d.cpu.cores.length, waiting = d.cpu.load[0];
@@ -929,7 +926,7 @@ function render(d) {
   $('diskBig').style.color = dk.avail < 10 * GB ? 'var(--bad)' : dk.avail < 25 * GB ? 'var(--warn)' : '';
   $('diskSub').textContent = `${fmt(dk.used)} used of ${fmt(dk.total)}`;
   $('diskBar').style.width = (100 * dk.used / dk.total) + '%';
-  $('diskPlain').innerHTML = dk.avail < 10 * GB ? `<b>Low.</b> ${esc(os)} needs free disk to spill memory onto; with this little, apps get closed sooner when memory runs out.` : `Plenty for ${esc(os)} to spill memory onto when it runs short. Under 10 GB free, apps get closed sooner.`;
+  $('diskPlain').innerHTML = dk.avail < 10 * GB ? `<b>Low.</b> ${esc(os)} needs free disk to move memory onto when memory is full; with this little, apps get closed sooner when memory runs out.` : `Plenty of room for ${esc(os)} to move memory onto when memory is full. Under 10 GB free, apps get closed sooner.`;
 
   // banner
   const bigClaude = [...d.claude].sort((a, b) => b.rss - a.rss)[0];
@@ -1376,6 +1373,7 @@ function memParts(m, os) {
     { n: `Kept by ${esc(os)}`, v: m.wired, c: cssVar('--m-sys'), what: "The system's own share. Nothing can free it." },
     { n: 'Squeezed to fit', v: m.compressed, c: cssVar('--m-sq'), what: 'Packed smaller to make room. A lot of it means memory is tight.' },
     { n: 'Ready to reuse', v: m.cached, c: cssVar('--muted-fill'), what: 'Files you opened recently, handed back the moment an app needs room.' },
+    { n: 'Empty', v: Math.max(0, m.total - m.app - m.wired - m.compressed - m.cached), c: cssVar('--inset'), what: 'Not holding anything.' },
   ].filter((x) => x.v > 0);
 }
 // type a sentence out once, like someone saying it; later changes just appear
@@ -1392,7 +1390,7 @@ function renderRunway(d, lv, fc) {
   const m = d.mem, free = Math.max(0, Math.min(100, m.freePct));
   const avail = m.freePct >= 0 ? m.total * m.freePct / 100 : m.total - m.used;
   $('runway').className = 'runway ' + (lv === 'ok' ? '' : lv);
-  $('rwFree').innerHTML = m.freePct >= 0 ? `${m.freePct}%<small>free</small>` : fmt(avail);
+  $('rwFree').innerHTML = m.freePct >= 0 ? `${m.freePct}%<small>available</small>` : `${fmt(avail)}<small>available</small>`;
   $('rwFree').style.color = `var(--${lv})`;
   $('rwAvail').textContent = `${fmt(avail)} of ${fmt(m.total)}`;
   sayTitle($('rwTitle'), lv === 'ok' ? 'Plenty of memory.' : lv === 'warn' ? 'Memory is getting tight.' : 'Memory is critically low.');
@@ -1403,13 +1401,12 @@ function renderRunway(d, lv, fc) {
   $('zoneW').setAttribute('stroke-dasharray', `0 ${crit * A} ${(warn - crit) * A} ${100 - warn * A}`);
   $('coreVal').setAttribute('stroke-dasharray', `${Math.max(.4, free * A)} 100`);
   $('core').setAttribute('aria-valuenow', String(free));
-  $('core').setAttribute('aria-valuetext', `${free}% free, ${fmt(avail)} of ${fmt(m.total)}`);
+  $('core').setAttribute('aria-valuetext', `${free}% available, ${fmt(avail)} of ${fmt(m.total)}`);
   $('core').style.setProperty('--lv', `var(--${lv})`);
   const ticks = $('coreTicks');
   if (!ticks.children.length) ticks.innerHTML = Array.from({ length: 72 }, (_, i) => { const a = i * 5 * Math.PI / 180, r1 = i % 6 ? 104 : 101, r2 = 107; return `<line class="${i % 6 ? '' : 'maj'}" x1="${110 + r1 * Math.cos(a)}" y1="${110 + r1 * Math.sin(a)}" x2="${110 + r2 * Math.cos(a)}" y2="${110 + r2 * Math.sin(a)}"/>`; }).join('');
-  // inner ring: how busy the processor is, so the two things that make a machine slow sit in one place
-  $('coreCpu').setAttribute('stroke-dasharray', `${Math.max(.4, d.cpu.avg * A)} 100`);
-  $('coreKey').innerHTML = `<span><b style="background:var(--${lv})"></b>Memory free</span><span><b style="background:var(--hud)"></b>Processor busy ${Number(d.cpu.avg)}%</span>`;
+  // what the marks on the ring mean: the same thresholds the warnings use
+  $('coreKey').innerHTML = `<span><b style="background:var(--warn)"></b>tight below ${Number(warn)}%</span><span><b style="background:var(--bad)"></b>critical below ${Number(crit)}%</span>`;
   const todo = doList(d, lv);
   $('rwDo').innerHTML = todo.length ? `<h3>${lv === 'ok' ? 'Worth a look' : 'Do this now'}</h3>` + todo.map((t, i) => `<div class="item"><div>${t.text}${t.detail ? `<span class="sub">${t.detail}</span>` : ''}</div>${t.btn ? `<button class="${t.danger ? 'danger' : ''}" onclick="_todo[${i}].run()">${t.btn}</button>` : ''}</div>`).join('') : '';
   window._todo = todo;
@@ -1567,8 +1564,8 @@ const BRIEF = {
     const k = d.disk, lv = k.avail < 10 * GB ? 'bad' : k.avail < 25 * GB ? 'warn' : 'ok';
     return {
       lv, say: lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
-      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory spilled here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches']],
-      what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} spills onto the disk (swap), and that needs free space. Click a block below to look inside it.`,
+      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches']],
+      what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} moves some of it onto the disk (swap), and that needs free space. Click a block below to look inside it.`,
     };
   },
   caches(d) {
@@ -1642,7 +1639,7 @@ function renderTiles(d) {
   if (PAGE !== 'overview') return;
   const servers = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
   const agents = [...d.claude, ...(d.agents || [])], crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length;
-  const top = d.groups[0], guard = d.claudeHooks?.guard && d.guardSecurity !== false;
+  const top = d.groups.find((g) => !/ \+ other apps$/.test(g.name)) || d.groups[0], guard = d.claudeHooks?.guard && d.guardSecurity !== false;
   const tile = (k, v, sub, cls = '') => `<a class="tile ${cls}" href="#/${k}"><span class="t">${svg(k)}${esc(PAGES[k])}</span><span class="v">${v}</span><span class="s">${sub}</span></a>`;
   const sum = (l) => l.reduce((a, x) => a + (x.rss || 0), 0);
   const html = [

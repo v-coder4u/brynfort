@@ -47,7 +47,7 @@ test('"why is my Mac slow?" names the level, the biggest apps (not the catch-all
   const text = r.lines.map((l) => l.text).join(' | ');
   assert.match(text, /Claude Code 2\.3 GB/); assert.doesNotMatch(text, /other apps/);
   assert.match(text, /shop-web \(Next\.js\) is leaking/);
-  assert.match(text, /spilled onto the disk/);
+  assert.match(text, /moved to disk/);
   assert.ok(acts(r).includes('restart'));
 });
 
@@ -112,7 +112,7 @@ test('start, stop and restart offer a button; they never act on their own', () =
 });
 
 test('words DevMon uses are explained; questions about now are not mistaken for them', () => {
-  assert.match(ask('what is swap?').say, /^Swap\./);
+  assert.match(ask('what is swap?').say, /^Swap \(moved to disk\)\./);
   assert.match(ask('what does compressed mean').say, /Squeezed to fit/);
   assert.match(ask('explain cache').lines[0].text, /disk space, not memory/);
   assert.match(ask('what is a memory leak').say, /Memory leak/);
