@@ -66,9 +66,12 @@ function demoFileScan() {
       evidence: ['matched "display dialog" at byte 112', 'matched "hidden answer" at byte 171', 'matched "osascript" at byte 98'], falsePositives: 'admin scripts that ask for a password this way; rare' },
     { incident: 'inc-8b40f3e1a6d7', path: `${H}/Downloads/Google Chrome.app`, rule: 'Impersonates_Known_App', severity: 'high', confidence: 'high', signature: 'not signed',
       title: "Named like Google's app, but not signed by Google", evidence: ['the real Google Chrome.app is signed by team EQHXZ8M8AV (Google)', 'this one: not signed', 'downloaded by Safari on ' + new Date(t - 86400e3).toISOString().slice(0, 10)] },
+    { incident: 'inc-3e7a91c0b5d2', path: '/Applications/Visual Studio Code.app/Contents/Resources/app/out/vs/workbench/contrib/terminal/browser/media/shellIntegration-bash.sh', rule: 'Hidden_Base64_Command', severity: 'medium', confidence: 'low',
+      signature: 'Microsoft Corporation (UBF8T346G9)', team: 'UBF8T346G9', title: 'Runs a command hidden in base64',
+      evidence: ['matched "base64 -d" at byte 4120', 'part of Visual Studio Code.app, which is signed by Microsoft Corporation (UBF8T346G9) and unchanged since'], falsePositives: 'shell integration scripts in editors and terminals' },
   ];
-  return { engine: FS_ENGINE, job: { id: '7c1d2e3f', kind: 'quick', roots: ['~/Downloads', '~/Desktop', '~/Library/LaunchAgents', '/Library/LaunchAgents', '/Library/LaunchDaemons', '/Users/Shared', '/tmp'], status: 'done',
-    startedAt: t, endedAt: t + 41000, files: 2318, scanned: 412, skipped: 1874, cached: 32, skippedDirs: 6, current: null, found, errors: [], errorCount: 0, rules: FS_ENGINE.version, notChecked: null } };
+  return { engine: FS_ENGINE, exclusions: { skip: ['~/datasets', '~/Projects/old-vms'], devs: [{ team: 'EQHXZ8M8AV', name: 'Google LLC' }], files: 2 }, job: { id: '7c1d2e3f', kind: 'quick', roots: ['~/Downloads', '~/Desktop', '~/Library/LaunchAgents', '/Library/LaunchAgents', '/Library/LaunchDaemons', '/Users/Shared', '/tmp'], status: 'done',
+    startedAt: t, endedAt: t + 41000, files: 2318, scanned: 412, skipped: 1874, cached: 32, skippedDirs: 6, current: null, found, errors: [], errorCount: 0, rules: FS_ENGINE.version, notChecked: '2 paths you chose to skip' } };
 }
 function demoIncidents() {
   const f = demoFileScan().job.found.map((x, i) => ({ type: 'incident', id: x.incident, at: Date.now() - (6 + i) * MIN, category: x.rule === 'Impersonates_Known_App' ? 'application' : 'malware', severity: x.severity, confidence: x.confidence, title: x.title, path: x.path, rule: x.rule, evidence: x.evidence, status: 'open', history: [], source: 'file-scan' }));

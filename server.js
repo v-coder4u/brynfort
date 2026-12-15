@@ -1845,15 +1845,70 @@ function scanRoots(kind, p) {
 // dependency and build folders: downloaded from package registries or made by your own builds, and very large.
 // Quick, Downloads, Applications and full scans skip them (and say so); scanning a project folder checks them.
 const DEP_DIRS = new Set(['node_modules', '.m2', '.gradle', 'Pods', '.venv', 'venv', '__pycache__', '.tox', 'site-packages', 'vendor', 'target', 'build', 'dist', '.next', '.nuxt', '.turbo', '.cache', 'DerivedData', '.cargo', '.rustup', '.npm', '.pnpm-store', '.yarn', 'bower_components', '.terraform']);
+// What you chose not to scan (config.scanSkip: folders or files) and whose apps you trust (config.scanTrustDevs:
+// Apple team ids). Both apply to the scans DevMon picks the places for; a file or folder you point a scan at is
+// always read whole. A trusted developer's app counts only while its signature is intact, so a changed copy is
+// still checked, and an app named like another company's is still flagged.
+const TEAM_ID = /^[A-Z0-9]{10}$/;
+const scanSkip = () => (Array.isArray(config.scanSkip) ? config.scanSkip.filter((p) => typeof p === 'string') : []);
+const trustedDevs = () => (Array.isArray(config.scanTrustDevs) ? config.scanTrustDevs.filter((d) => d && TEAM_ID.test(d.team)) : []);
+const devTrusted = (team) => !!team && trustedDevs().some((d) => d.team === team);
+function scanSkipProblem(p) {
+  if (typeof p !== 'string' || !p.trim()) return 'Give the full path of a folder or file.';
+  const abs = p.trim().replace(/^~(?=\/|$)/, SEC_HOME).replace(/\/+$/, '');
+  if (!path.isAbsolute(abs) || path.normalize(abs) !== abs || abs.split('/').includes('..')) return 'Give the full path, like ~/Projects/big-data or /opt/tools.';
+  if (abs === '' || abs === SEC_HOME || abs === path.dirname(SEC_HOME) || ['/Applications', '/Library', '/usr', '/opt', '/tmp', '/private', '/Users', '/home'].includes(abs))
+    return `Skipping ${abs || '/'} would leave most of what the scans are for unchecked. Pick a folder inside it.`;
+  if (!fs.existsSync(abs)) return `Nothing at ${abs}.`;
+  return null;
+}
+function setScanSkip(p, remove) {
+  const list = scanSkip();
+  if (remove) {
+    const abs = String(p || '').replace(/^~(?=\/|$)/, SEC_HOME);
+    if (!list.includes(abs)) return { ok: false, msg: 'That path is not skipped.' };
+    config.scanSkip = list.filter((x) => x !== abs); saveConfig();
+    return { ok: true, msg: `Scans check ${secShort(abs)} again.` };
+  }
+  const bad = scanSkipProblem(p); if (bad) return { ok: false, msg: bad };
+  const abs = p.trim().replace(/^~(?=\/|$)/, SEC_HOME).replace(/\/+$/, '');
+  if (list.includes(abs)) return { ok: true, msg: 'Already skipped.' };
+  if (list.length >= 200) return { ok: false, msg: 'That is 200 skipped paths already. Remove some first.' };
+  config.scanSkip = [...list, abs]; saveConfig();
+  return { ok: true, msg: `Quick, Downloads, Applications and full scans skip ${secShort(abs)} from now on. Scanning it on purpose still checks it.` };
+}
+// trust a developer from an incident whose app was signed and intact (never from a typed id), or stop trusting one
+function setTrustDev(incidentId, removeTeam) {
+  if (removeTeam) {
+    if (!devTrusted(removeTeam)) return { ok: false, msg: 'That developer is not trusted.' };
+    config.scanTrustDevs = trustedDevs().filter((d) => d.team !== removeTeam); saveConfig();
+    SCANJ.cache = null; try { fs.unlinkSync(SCAN_CACHE_FILE); } catch {}
+    return { ok: true, msg: 'Their apps are checked like any other again, from the next scan.' };
+  }
+  const it = INC.list(INCIDENTS_FILE).find((i) => i.id === incidentId);
+  if (!it || !it.team) return { ok: false, msg: "That finding isn't about an app with an intact signature, so there's no developer to trust." };
+  if (it.rule === 'Impersonates_Known_App') return { ok: false, msg: "This app is named like another company's app. DevMon won't let a developer's signature excuse that." };
+  const name = String(it.signer || it.team).replace(/\s*\([A-Z0-9]{10}\)$/, '').slice(0, 120);
+  if (!devTrusted(it.team)) config.scanTrustDevs = [...trustedDevs(), { team: it.team, name, at: Date.now() }].slice(-200);
+  saveConfig(); SCANJ.cache = null; try { fs.unlinkSync(SCAN_CACHE_FILE); } catch {}
+  const why = `you trust apps signed by ${name} (${it.team})`;
+  for (const i of INC.list(INCIDENTS_FILE)) if (i.team === it.team && i.status === 'open' && i.rule !== 'Impersonates_Known_App') INC.setStatus(INCIDENTS_FILE, i.id, 'false-positive', why);
+  addIncident({ category: 'exclusion', severity: 'info', team: it.team, signer: it.signer, title: `You trust apps signed by ${name}`, source: 'you' });
+  INC_KEYS = null;
+  return { ok: true, msg: `Apps signed by ${name} aren't flagged while their signature is intact. A changed copy, or one named like another company's app, still is.` };
+}
 function skipDirs(smart) {
   const H = SEC_HOME, out = new Set([STATE_DIR, __dirname, '/System', '/proc', '/sys', '/dev', path.join(H, 'Library/Mobile Documents'), path.join(H, 'Library/CloudStorage'), path.join(H, 'Library/Containers'), path.join(H, 'Library/Group Containers'), path.join(H, '.Trash')]);
   if (smart) out.add(path.join(H, 'Library/Caches'));
   if (_scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk()) for (const f of TCC_FOLDERS) out.add(path.join(H, f));
   return out;
 }
+// what you chose to skip, for the scans DevMon picks the places for
+const userSkip = (job) => (job.smart ? new Set(scanSkip()) : new Set());
 async function* walk(roots, job) {
-  const skip = skipDirs(job.smart);
+  const skip = skipDirs(job.smart), mine = userSkip(job);
   for (const root of roots) {
+    if (mine.has(root)) { job.userSkipped++; continue; }
     let st; try { st = fs.lstatSync(root); } catch (e) { job.errors.push({ path: root, error: e.code || e.message }); continue; }
     if (st.isFile()) { yield root; continue; }
     if (!st.isDirectory()) continue;
@@ -1865,6 +1920,7 @@ async function* walk(roots, job) {
       for (const e of ents) {
         const p = path.join(dir, e.name);
         if (e.isSymbolicLink()) continue;
+        if (mine.has(p)) { job.userSkipped++; continue; }
         if (e.isDirectory()) {
           if (skip.has(p) || e.name === '.git' || /\.photoslibrary$/.test(e.name)) { job.skippedDirs++; continue; }
           if (job.smart && DEP_DIRS.has(e.name)) { job.depDirs++; continue; }
@@ -1943,12 +1999,14 @@ async function osChecks(file, r, job) {
   if (app) {
     let b = job.bundles.get(app), first = false;
     if (!b) { first = true; b = await signatureOf(app); job.bundles.set(app, b); }
-    r.signature = b.label;
+    r.signature = b.label; if (b.trusted) r.team = b.sig.team || undefined;
+    if (b.trusted && devTrusted(b.sig.team)) { r.findings = []; r.trustedDev = true; return first ? signatureFindings(app, b, true).filter((f) => f.rule === 'Impersonates_Known_App') : []; }
     if (b.trusted) r.findings = (r.findings || []).filter((f) => f.confidence !== 'low').map((f) => ({ ...f, evidence: [...f.evidence, `part of ${path.basename(app)}, which is signed by ${b.label} and unchanged since`] }));
     return first ? signatureFindings(app, b, true) : [];
   }
   if (r.type === 'macho' || r.type === 'macho-fat') {
-    const s = await signatureOf(file); r.signature = s.label;
+    const s = await signatureOf(file); r.signature = s.label; if (s.trusted) r.team = s.sig.team || undefined;
+    if (s.trusted && devTrusted(s.sig.team)) { r.findings = []; r.trustedDev = true; return []; }
     return signatureFindings(file, s, false);
   }
   if (r.type === 'xar' && /\.m?pkg$/i.test(file)) {
@@ -1964,8 +2022,8 @@ async function osChecks(file, r, job) {
 const jobView = (j) => j && ({ id: j.id, kind: j.kind, roots: j.roots.map((r) => (r.startsWith(SEC_HOME + '/') ? '~' + r.slice(SEC_HOME.length) : r)), status: j.status, startedAt: j.startedAt, endedAt: j.endedAt,
   files: j.files, scanned: j.scanned, skipped: j.skipped, cached: j.cached, skippedDirs: j.skippedDirs, current: j.status === 'running' ? j.current : null,
   found: j.found, foundMore: j.foundMore || 0, errors: j.errors.slice(0, 50), errorCount: j.errors.length, rules: j.rules, depDirs: j.depDirs,
-  notChecked: [j.notChecked, j.depDirs ? `${j.depDirs} dependency or build folder${j.depDirs === 1 ? '' : 's'} (node_modules, .m2, build…): scan a project folder to check those` : null, j.kind === 'quick' ? 'Desktop below two folders deep' : null].filter(Boolean).join('; ') || null });
-const fileScanView = () => ({ job: jobView(SCANJ.job || SCANJ.last), engine: { version: ENGINE.bundled().version, rules: ENGINE.bundled().rules.count, hashes: ENGINE.bundled().hashes.size } });
+  notChecked: [j.notChecked, j.depDirs ? `${j.depDirs} dependency or build folder${j.depDirs === 1 ? '' : 's'} (node_modules, .m2, build…): scan a project folder to check those` : null, j.kind === 'quick' ? 'Desktop below two folders deep' : null, j.userSkipped ? `${j.userSkipped} path${j.userSkipped === 1 ? '' : 's'} you chose to skip` : null].filter(Boolean).join('; ') || null });
+const fileScanView = () => ({ job: jobView(SCANJ.job || SCANJ.last), exclusions: { skip: scanSkip().map(secShort), devs: trustedDevs().map(({ team, name }) => ({ team, name })), files: (config.scanExclusions || []).length }, engine: { version: ENGINE.bundled().version, rules: ENGINE.bundled().rules.count, hashes: ENGINE.bundled().hashes.size } });
 
 async function startFileScan(kind, p) {
   if (!SCAN_KINDS.includes(kind)) return { ok: false, msg: `Unknown scan "${kind}". Use one of: ${SCAN_KINDS.join(', ')}.` };
@@ -1982,7 +2040,7 @@ async function startFileScan(kind, p) {
   const roots = scanRoots(kind, p).map((r) => { try { return fs.lstatSync(r).isSymbolicLink() ? fs.realpathSync(r) : r; } catch { return r; } });
   if (!roots.length) return { ok: false, msg: 'Nothing to scan there.' };
   const job = { id: crypto.randomBytes(4).toString('hex'), kind, roots, smart: !['file', 'folder'].includes(kind), status: 'running', startedAt: Date.now(), files: 0, scanned: 0, skipped: 0, cached: 0, skippedDirs: 0,
-    found: [], errors: [], current: null, cancelled: false, bundles: new Map(), depDirs: 0, sinceWorker: 0, foundMore: 0,
+    found: [], errors: [], current: null, cancelled: false, bundles: new Map(), depDirs: 0, sinceWorker: 0, foundMore: 0, userSkipped: 0,
     depthOf: (r) => (kind === 'quick' && r === path.join(SEC_HOME, 'Desktop') ? 2 : undefined), rules: ENGINE.bundled().version,
     notChecked: _scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk() ? 'Desktop, Documents, Downloads and other private folders (DevMon needs Full Disk Access to read them)' : null };
   SCANJ.job = job;
@@ -2013,7 +2071,7 @@ async function runFileScan(job) {
       if (++job.sinceWorker >= 3000 && SCANJ.worker) { job.sinceWorker = 0; await SCANJ.worker.terminate().catch(() => {}); SCANJ.worker = null; } // hand its memory back
       r = await workerScan(file, job.smart);
       if (job.cancelled) break;
-      if (!r.error) { const extra = await osChecks(file, r, job); r.findings = [...(r.findings || []), ...extra]; if (!r.changed) { if (r.skipped) cache.skipped.add(key); else if (!r.findings.length) cache.clean.add(key); else cache.flagged.set(key, { sha256: r.sha256, findings: r.findings, signature: r.signature }); } }
+      if (!r.error) { const extra = await osChecks(file, r, job); r.findings = [...(r.findings || []), ...extra]; if (!r.changed) { if (r.skipped) cache.skipped.add(key); else if (!r.findings.length) cache.clean.add(key); else cache.flagged.set(key, { sha256: r.sha256, findings: r.findings, signature: r.signature, team: r.team }); } }
     }
     if (r.error) {
       job.errors.push({ path: file, error: r.error });
@@ -2028,10 +2086,10 @@ async function runFileScan(job) {
     for (const f of r.findings || []) {
       const where = f.path || file;
       const inc = addIncident({ category: f.provider === 'signature' ? 'application' : 'malware', source: 'file-scan', severity: f.severity, confidence: f.confidence, rule: f.rule, title: f.title,
-        path: where, sha256: where === file ? r.sha256 : undefined, evidence: [...(f.member ? [`inside the archive: ${f.member}`] : []), ...f.evidence], signer: r.signature,
+        path: where, sha256: where === file ? r.sha256 : undefined, evidence: [...(f.member ? [`inside the archive: ${f.member}`] : []), ...f.evidence], signer: r.signature, team: r.team,
         recommended: r.changed ? 'Scan again: the file changed while it was read.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
       pushFound(job, { incident: inc?.id || null, path: where, rule: f.rule, title: f.title, severity: f.severity, confidence: f.confidence, evidence: f.evidence, member: f.member,
-        sha256: where === file ? r.sha256 : undefined, signature: r.signature, changed: !!r.changed, falsePositives: f.falsePositives }); // a finding about a whole app has no file hash
+        sha256: where === file ? r.sha256 : undefined, signature: r.signature, team: f.rule === 'Impersonates_Known_App' ? undefined : r.team, changed: !!r.changed, falsePositives: f.falsePositives }); // a finding about a whole app has no file hash
     }
   }
 }
@@ -3189,6 +3247,8 @@ const server = http.createServer(async (req, res) => {
         '/api/security/scan-files': () => startFileScan(String(b.kind || ''), b.path),
         '/api/security/scan-files/cancel': () => cancelFileScan(),
         '/api/security/incident': () => incidentAction(String(b.id || ''), String(b.action || ''), b.reason),
+        '/api/security/scan-skip': () => setScanSkip(b.path, !!b.remove),
+        '/api/security/trust-developer': () => setTrustDev(String(b.id || ''), b.remove ? String(b.remove) : null),
         '/api/security/quarantine-file': () => quarantineFile(String(b.id || '')),
         '/api/security/trash-file': () => trashScanItem(String(b.id || '')),
         '/api/disk-map/reveal': () => revealDiskItem(b.path),
@@ -3233,7 +3293,7 @@ module.exports = {
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   securityScan, securityView, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
-  startFileScan, waitFileScan, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
+  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,
   server, getConfig: () => config, setSnapshot: (s) => { snap = s; },
 };

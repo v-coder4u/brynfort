@@ -1069,6 +1069,18 @@ async function fsAct(what, id, label) {
   const j = what === 'quarantine' ? await post('/api/security/quarantine-file', { id }) : what === 'trash' ? await post('/api/security/trash-file', { id }) : await post('/api/security/incident', { id, action: what });
   if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
 }
+async function fsSkip(p, remove) {
+  if (!remove) { p = prompt("A folder or file the automatic scans should skip (~ works for your home folder).\n\nScanning it on purpose still checks it.", '~/'); if (!p) return; }
+  else if (!confirm(`Check ${p} in scans again?`)) return;
+  const j = await post('/api/security/scan-skip', { path: p, remove });
+  if (j.ok) loadFileScan();
+}
+async function fsTrustDev(id, name, remove) {
+  if (remove) { if (!confirm(`Stop trusting ${name}?\n\nTheir apps are checked like any other from the next scan.`)) return; }
+  else if (!confirm(`Trust every app signed by ${name}?\n\nDevMon won't flag their apps while the signature is intact. A copy changed after signing, or an app named like another company's, is still flagged. Their open findings are marked as false positives.`)) return;
+  const j = await post('/api/security/trust-developer', remove ? { remove: id } : { id });
+  if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
+}
 function drawFileScan(v, inc) {
   const j = v.job, e = v.engine, short = (p) => String(p || '').replace(/^\/(Users|home)\/[^/]+/, '~');
   const running = j?.status === 'running';
@@ -1086,6 +1098,7 @@ function drawFileScan(v, inc) {
         ${f.incident && f.sha256 && !f.changed ? `<button class="danger" onclick="fsAct('quarantine','${nq(f.incident)}','${nq(short(f.path).split('/').pop())}')">Quarantine</button>` : ''}
         ${f.incident && !f.sha256 && /^\/(Users|home)\//.test(f.path) ? `<button class="danger" onclick="fsAct('trash','${nq(f.incident)}','${nq(short(f.path).split('/').pop())}')">Move to Trash</button>` : ''}
         ${f.incident && f.sha256 ? `<button onclick="fsAct('false-positive','${nq(f.incident)}')">Not a problem</button>` : ''}
+        ${f.incident && f.team ? `<button title="Trust every app this developer signed, while the signature is intact" onclick="fsTrustDev('${nq(f.incident)}','${nq(String(f.signature || f.team).replace(/\s*\([A-Z0-9]{10}\)$/, ''))}')">Trust this developer</button>` : ''}
         ${f.incident ? `<button onclick="fsAct('reviewed','${nq(f.incident)}')">Reviewed</button>` : ''}
       </div>
     </div>`;
@@ -1103,6 +1116,13 @@ function drawFileScan(v, inc) {
     ${found.length ? `<div class="sec-list">${found.map(row).join('')}</div>` : j && !running ? '<div style="margin-top:8px">Nothing suspicious found in what was checked.</div>' : ''}
     ${j?.foundMore ? `<div class="sub" style="margin-top:6px">And ${j.foundMore} more, not listed here; they are all in the incident history.</div>` : ''}
     ${notes}
+    ${(() => { const x = v.exclusions || { skip: [], devs: [], files: 0 }, n = x.skip.length + x.devs.length + x.files;
+      return `<details${n ? '' : ' class="sub"'}><summary>Skipped and trusted (${n})</summary><div class="sec-fine">
+        ${x.skip.map((p) => `<div>${esc(p)} <span class="sub">· skipped by quick, Downloads, Applications and full scans</span></div><div><button onclick="fsSkip('${nq(p)}', true)">Check again</button></div>`).join('')}
+        ${x.devs.map((d) => `<div>${esc(d.name)} <span class="sub">· trusted developer (${esc(d.team)})</span></div><div><button onclick="fsTrustDev('${nq(d.team)}','${nq(d.name)}', true)">Stop trusting</button></div>`).join('')}
+        ${x.files ? `<div>${x.files} file${x.files === 1 ? '' : 's'} you marked "Not a problem" <span class="sub">· each only for the rule that flagged it, until the file changes</span></div><div></div>` : ''}
+        <div><button onclick="fsSkip()">Skip a folder…</button></div><div></div>
+      </div></details>`; })()}
     ${hist.length ? `<details><summary>Incident history (${inc.total}${inc.open ? `, ${inc.open} open` : ''})</summary><div class="sec-fine">${hist.map((i) => `<div><span class="sec-lv ${esc(i.severity)}">${esc(i.severity)}</span> ${esc(i.title || i.rule || i.category)} <span class="sub">· ${esc(short(i.path) || i.source || '')} · ${ago(i.at)}</span></div><div class="sub">${esc(i.status)}</div>`).join('')}</div>
       ${inc.chain && !inc.chain.ok ? `<div class="dm-note">The incident log was changed outside DevMon (line ${inc.chain.brokenAt}). Something may be covering its tracks.</div>` : ''}</details>` : ''}
     <div class="sub" style="margin-top:10px">Rules ${esc(e.version)}: ${e.rules} rules, ${e.hashes} known-bad file${e.hashes === 1 ? '' : 's'}, bundled with DevMon (no internet). It checks files when you ask: it doesn't watch new files as they arrive, and no scanner catches every new piece of malware.</div>`;

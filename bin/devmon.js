@@ -10,6 +10,7 @@
 // devmon security status | scan (--file P | --folder P | --downloads | --apps | --quick | --full) [--json]
 //                 | incidents [--all] [--json] | incident <id> reviewed|false-positive|ignored|resolved [reason]
 //                 | quarantine list | quarantine add <incident-id> | quarantine restore <id>
+//                 | skip [list | add P | remove P] | trust-developer <incident-id> | trust-developer --remove <team>
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -126,7 +127,7 @@ const when = (t) => (t ? new Date(t).toLocaleString() : 'never');
 const SEV_ORDER = ['critical', 'high', 'medium', 'low', 'info'];
 async function security(args) {
   const [sub, ...rest] = args, json = rest.includes('--json');
-  const usage = (msg) => { if (msg) console.error(msg); console.error('Usage: devmon security status | scan (--file PATH | --folder PATH | --downloads | --apps | --quick | --full) [--json] | incidents [--all] [--json] | incident ID ACTION [reason] | quarantine list | quarantine add INCIDENT | quarantine restore ID'); process.exit(2); };
+  const usage = (msg) => { if (msg) console.error(msg); console.error('Usage: devmon security status | scan (--file PATH | --folder PATH | --downloads | --apps | --quick | --full) [--json] | incidents [--all] [--json] | incident ID ACTION [reason] | quarantine list | quarantine add INCIDENT | quarantine restore ID | skip [list | add PATH | remove PATH] | trust-developer INCIDENT | trust-developer --remove TEAM'); process.exit(2); };
   let ping; try { ping = await api('/api/security/scan-files'); } catch (e) { console.error(why(e)); process.exit(2); }
   if (sub === 'scan') {
     const flags = { '--file': 'file', '--folder': 'folder', '--downloads': 'downloads', '--apps': 'apps', '--quick': 'quick', '--full': 'full' };
@@ -170,6 +171,23 @@ async function security(args) {
   if (sub === 'incident') {
     const [id, action, ...why] = rest.filter((a) => a !== '--json'); if (!id || !action) usage();
     const r = await api('/api/security/incident', { id, action, reason: why.join(' ') }); console.log(plain(r.msg)); process.exit(r.ok ? 0 : 1);
+  }
+  if (sub === 'skip') {
+    const [what, p] = rest.filter((a) => a !== '--json');
+    if (!what || what === 'list') {
+      const x = ping.exclusions;
+      if (json) { console.log(JSON.stringify(x, null, 2)); return; }
+      console.log(x.skip.length ? `Skipped by automatic scans:\n${x.skip.map((s) => `  ${plain(s)}`).join('\n')}` : 'Automatic scans skip nothing you chose.');
+      if (x.devs.length) console.log(`Trusted developers:\n${x.devs.map((d) => `  ${plain(d.name)} (${d.team})`).join('\n')}`);
+      if (x.files) console.log(`${x.files} file${x.files === 1 ? '' : 's'} marked "not a problem".`);
+      return;
+    }
+    if ((what === 'add' || what === 'remove') && p) { const r = await api('/api/security/scan-skip', { path: p.startsWith('~') ? p : path.resolve(p), remove: what === 'remove' }); console.log(plain(r.msg)); process.exit(r.ok ? 0 : 1); }
+    usage();
+  }
+  if (sub === 'trust-developer') {
+    const i = rest.indexOf('--remove'), r = i >= 0 ? await api('/api/security/trust-developer', { remove: rest[i + 1] }) : rest[0] ? await api('/api/security/trust-developer', { id: rest[0] }) : usage();
+    console.log(plain(r.msg)); process.exit(r.ok ? 0 : 1);
   }
   if (sub === 'quarantine') {
     const [what, id] = rest;
@@ -251,7 +269,7 @@ async function main() {
       process.exit(list.some((x) => x.level === 'fail') ? 1 : 0);
     }
     default:
-      console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 12).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+      console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 13).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   }
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });
