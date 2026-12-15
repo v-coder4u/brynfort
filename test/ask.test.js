@@ -125,7 +125,7 @@ test('page names open the page; anything unknown gets help', () => {
   assert.deepEqual(r.auto, { do: 'go', page: 'caches' });
   assert.deepEqual(ask('open settings').auto, { do: 'settings' });
   assert.match(ask('chrome').say, /Chrome is using 2\.1 GB, 13%/);
-  assert.match(ask('flibbertigibbet').say, /Ask about your memory/);
+  assert.equal(ask('flibbertigibbet').help, true);
 });
 
 test('suggestions start with what is going on', () => {
@@ -134,4 +134,23 @@ test('suggestions start with what is going on', () => {
   assert.ok(s.includes('What is leaking?')); assert.ok(s.includes('What crashed?'));
   assert.ok(s.length <= 5);
   assert.equal(suggestions({ d: null })[0], 'Why is my Mac slow?');
+});
+
+test('every question on the menu gets a real answer, filled in with this machine\'s own names', () => {
+  const ctx = { d: snap(), caches, secTotal: null, mac: true };
+  const { catalog, related } = require('../lib/ask.js');
+  const groups = catalog(ctx), all = groups.flatMap((g) => g.qs);
+  assert.ok(all.includes('Restart shop-web') && all.includes('Start admin') && all.includes('Start API + web'), all.join(' | '));
+  assert.ok(all.includes('What is on port 3000?') && all.includes('Is it safe to clear Gradle?'), all.join(' | '));
+  for (const q of all) {
+    const r = answer(q, ctx);
+    assert.ok(r && !r.help, `"${q}" got the help answer`);
+  }
+  assert.match(answer('How much memory is Chrome using?', ctx).say, /^Chrome is using/);
+  assert.match(answer('Is my Mac safe?', ctx).say, /hasn't checked yet/);
+  assert.match(answer('What is kept by the system?', ctx).say, /Kept by the system/);
+  // nothing matched: the help answer, and the menu questions that share a word
+  assert.equal(answer('flibbertigibbet', ctx).help, true);
+  assert.ok(related('restart', ctx).includes('Restart shop-web'));
+  assert.deepEqual(related('', ctx), []);
 });
