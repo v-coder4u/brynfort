@@ -22,3 +22,4 @@ node_modules/
 
 # local agent scratch
 .superpowers/
+sessions.json
