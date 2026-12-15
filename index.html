@@ -917,7 +917,7 @@ function showEvent(i) {
 }
 let tabApp = null;
 // ---------- security: what starts by itself ----------
-const SEC_KIND = { launchagent: 'Launch agent', launchdaemon: 'Launch daemon (system)', systemd: 'systemd service', autostart: 'Autostart entry', cron: 'Scheduled job (crontab)', shell: 'Shell startup file' };
+const SEC_KIND = { launchagent: 'Launch agent', launchdaemon: 'Launch daemon (system)', systemd: 'systemd service', autostart: 'Autostart entry', cron: 'Scheduled job (crontab)', shell: 'Shell startup file', timer: 'systemd timer', loaded: 'Background item', 'cron-system': 'Scheduled job (system)', 'cron-script': 'Scheduled script (system)' };
 async function secScan() {
   $('security').innerHTML = 'Scanning…';
   await post('/api/security/scan');
@@ -1005,11 +1005,11 @@ async function loadSecurity() {
         ${i.command ? `<div class="sec-cmd">${esc(i.command.length > 220 ? i.command.slice(0, 220) + '…' : i.command)}</div>` : ''}
         <ul class="sec-why">${i.reasons.map((r) => `<li>${esc(r[0].toUpperCase() + r.slice(1))}</li>`).join('')}</ul></div>
       <div class="sec-acts">
-        ${i.kind !== 'cron' ? `<button onclick="post('/api/security/reveal',{id:'${i.id}'})">Show in ${IS_MAC() ? 'Finder' : 'Files'}</button>` : ''}
+        ${i.kind !== 'cron' && !i.noFile ? `<button onclick="post('/api/security/reveal',{id:'${i.id}'})">Show in ${IS_MAC() ? 'Finder' : 'Files'}</button>` : ''}
         ${i.canQuarantine ? `<button class="danger" onclick="secAct('quarantine','${i.id}')">Disable</button>` : ''}
         <button onclick="secAct('trust','${i.id}')">Trust</button>
       </div>
-      ${i.fix ? `<div class="sec-fix">Needs admin rights, so DevMon won't touch it. To disable it yourself, in Terminal: ${esc(i.fix)}</div>` : ''}
+      ${i.fix || i.fixWhy ? `<div class="sec-fix">${esc(i.fixWhy || "Needs admin rights, so DevMon won't touch it. To disable it yourself, in Terminal:")}${i.fix ? ' ' + esc(i.fix) : ''}</div>` : ''}
     </div>`;
   const who = (i) => i.own ? 'DevMon itself' : i.trusted ? 'you trusted it' : i.signature?.name ? `signed by ${esc(i.signature.name)}` : i.signature?.adhoc ? 'Homebrew' : '';
   const linkRow = (i) => `<div class="sec-item">

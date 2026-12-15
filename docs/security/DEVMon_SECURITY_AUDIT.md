@@ -107,7 +107,7 @@ Severity is the effect on a user if exploited, assuming an attacker who is **not
 | F-5 | Low (fixed: signed answers) | The hook scripts trust whatever answers on the port when DevMon is down. | `claude/common.sh` | Same token, verified in the response (Phase 4) |
 | F-6 | Info | Releases are unsigned; no provenance. | npm publish | `npm publish --provenance` from CI (Phase 7) |
 | F-7 | Info (fixed in Phase 1) | The agent guard's `BLOCKED` list is lost on restart, so there's no investigation history. | `server.js:2287` | Write it to the incident log (Phase 1) |
-| F-8 | Low | Persistence coverage gaps (login items, system units and timers, `/etc/cron.*`). | §4 | Phase 3 |
+| F-8 | Low (mostly fixed) | Persistence coverage gaps (login items, system units and timers, `/etc/cron.*`). Now read: systemd timers, `/etc/systemd/system`, `/etc/crontab`, `/etc/cron.d`, `cron.*` scripts, `/etc/profile.d` and system shell files, fish config, and on macOS every loaded launchd item outside the startup folders (apps' login-item helpers, items loaded by hand). Still open: `at` jobs, and "Open at Login" apps (`sfltool dumpbtm` needs admin). | §4 | Phase 3 |
 
 ## 6. Duplicate or reusable components
 
