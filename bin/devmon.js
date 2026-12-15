@@ -34,7 +34,9 @@ function linuxInstall() {
   execFileSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'inherit' });
   execFileSync('systemctl', ['--user', 'enable', '--now', 'devmon.service'], { stdio: 'inherit' });
   console.log(require(path.join(app, 'claude', 'install-hooks.js')).all(false, PORT).msg);
-  console.log(`Done. DevMon starts at login: ${URL}  (menu-bar icon and browser tabs are macOS-only)`);
+  console.log('Done. DevMon starts at login (the menu-bar icon and browser tabs are macOS-only).');
+  // the plain URL would open on the lock screen: `devmon` signs the browser in
+  console.log(`To open it, run: ${APP.includes(`${path.sep}_npx${path.sep}`) ? 'npx devmon-mac' : 'devmon'}`);
 }
 function linuxUninstall() {
   try { execFileSync('systemctl', ['--user', 'disable', '--now', 'devmon.service'], { stdio: 'inherit' }); } catch {}
