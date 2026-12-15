@@ -3217,7 +3217,7 @@ function start() {
     console.error(`DevMon: port ${PORT} is already in use${/devmon/.test(process.env.XPC_SERVICE_NAME || '') || process.env.DEVMON_SUPERVISED ? '' : ' (is DevMon already running? Open http://localhost:' + PORT + ')'}. Set another with PORT=… or "port" in ${CONFIG_FILE}.`);
     process.exit(1);
   });
-  server.listen(PORT, '127.0.0.1', () => { console.log(`DevMon → http://localhost:${PORT}  (settings: ${CONFIG_FILE})`); sample().catch(console.error); });
+  server.listen(PORT, '127.0.0.1', () => { console.log(`DevMon → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: devmon  (from a clone: node bin/devmon.js)`); sample().catch(console.error); });
 }
 if (require.main === module) start();
 

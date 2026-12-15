@@ -71,4 +71,13 @@ if [ -d "$HOME/.claude" ] || [ -d "$HOME/.codex" ] || [ -d "$HOME/.gemini" ] || 
     echo "To connect your coding agents later: node \"$DIR/claude/install-hooks.js\" all"
   fi
 fi
-echo "Done. DevMon runs at login: http://localhost:$PORT$([ "$BAR" = 1 ] && echo ' and a memory % icon in the menu bar')."
+# The plain URL would open on the lock screen, so point at what signs the browser in instead, and open it now
+# when someone is at this screen (not over ssh, and not when DEVMON_NO_OPEN is set).
+if command -v devmon >/dev/null 2>&1; then OPEN_CMD="devmon"; else OPEN_CMD="npx devmon-mac"; fi
+echo "Done. DevMon starts at login$([ "$BAR" = 1 ] && echo ', with a memory % icon in the menu bar')."
+echo "To open it, $([ "$BAR" = 1 ] && echo 'click Open DevMon in the menu bar or ')run: $OPEN_CMD"
+if [ -t 1 ] && [ -z "$SSH_CONNECTION" ] && [ -z "$DEVMON_NO_OPEN" ]; then
+  i=0; until lsof -tiTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 || [ $i -ge 30 ]; do sleep 0.5; i=$((i+1)); done
+  # only once the login item is listening: otherwise devmon.js would start a second server that fights it for the port
+  if [ $i -lt 30 ]; then "$NODE" "$DIR/bin/devmon.js" || true; fi
+fi
