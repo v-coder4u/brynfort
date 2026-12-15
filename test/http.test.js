@@ -59,6 +59,13 @@ test('DevMon server', { skip: !mac && 'macOS and Linux only' }, async (t) => {
     assert.match(await r.text(), /squarify/);
   });
 
+  await t.test('serves the Ask DevMon script', async () => {
+    const r = await get(port, '/ask.js');
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /^text\/javascript/);
+    assert.match(await r.text(), /function answer/);
+  });
+
   await t.test('refuses requests for another host name (DNS rebinding)', async () => {
     assert.equal(await rawStatus(port, '/api/stats', 'GET', { Host: 'evil.example.com' }), 403);
     assert.equal(await rawStatus(port, '/api/settings', 'POST', { Host: `evil.example.com:${port}`, 'X-DevMon': '1', 'Content-Type': 'application/json' }), 403);
@@ -106,6 +113,7 @@ test('demo serves the disk map', { skip: !mac && 'macOS and Linux only' }, async
   const kinds = new Set(); const walk = (n) => { kinds.add(n.kind); n.children.forEach(walk); }; walk(v.tree);
   for (const k of ['cache', 'deps', 'devtools', 'docs', 'media', 'trash']) assert.ok(kinds.has(k), `demo has a ${k} block`);
   assert.equal((await get(port, '/treemap.js')).status, 200);
+  assert.equal((await get(port, '/ask.js')).status, 200);
 });
 
 test('devmon guard and status, for tools without hooks', { skip: !mac && 'macOS and Linux only' }, async () => {
