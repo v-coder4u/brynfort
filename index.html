@@ -372,6 +372,40 @@
   }
   .tile .v{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
   @media (prefers-reduced-motion:reduce){.core .ticks,.rw-title .caret{animation:none}.core .val,.core .cpu{transition:none}}
+
+  /* page briefing: one sentence on what's going on, a few readouts, and what the page is for */
+  .brief{grid-column:1/-1;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 28px;align-items:center;padding:16px 20px 15px 22px;border:1px solid color-mix(in srgb,var(--hud) 20%,var(--line));border-radius:12px;background:linear-gradient(100deg,color-mix(in srgb,var(--hud) calc(7% * var(--glow) + 2%),var(--card)),var(--card) 60%);overflow:hidden}
+  .brief[hidden]{display:none}
+  .brief::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--b-lv,var(--hud));box-shadow:0 0 calc(10px * var(--glow)) var(--b-lv,var(--hud))}
+  .brief::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--hud) 9%,transparent),transparent);width:40%;transform:translateX(-110%);opacity:var(--glow)}
+  .brief.scan::after{animation:briefscan 1.1s cubic-bezier(.3,.6,.3,1) 1}
+  @keyframes briefscan{to{transform:translateX(260%)}}
+  .brief.warn{--b-lv:var(--warn)}.brief.bad{--b-lv:var(--bad)}.brief.ok{--b-lv:var(--ok)}
+  .brief-say{font-size:19px;font-weight:600;letter-spacing:-.01em;color:var(--tx);min-height:1.3em;line-height:1.3}
+  .brief-what{grid-column:1;margin:0;font-size:13px;line-height:1.5;color:var(--mut);max-width:78ch}
+  .brief-what b{color:var(--soft-tx);font-weight:600}
+  .brief-ro{grid-column:2;grid-row:1/3;display:flex;gap:6px}
+  .brief-ro div{min-width:92px;padding:8px 12px;border-left:1px solid color-mix(in srgb,var(--hud) 18%,var(--line))}
+  .brief-ro b{display:block;font:600 18px/1.2 var(--mono);font-variant-numeric:tabular-nums;color:var(--tx);white-space:nowrap}
+  .brief-ro b.warn{color:var(--warn)}.brief-ro b.bad{color:var(--bad)}.brief-ro b.ok{color:var(--ok)}
+  .brief-ro span{display:block;font-size:11.5px;color:var(--mut);margin-top:2px;white-space:nowrap}
+  @media (max-width:980px){.brief{grid-template-columns:1fr}.brief-ro{grid-column:1;grid-row:auto;flex-wrap:wrap;order:2}.brief-ro div{min-width:0;flex:1 1 40%;padding:6px 10px}.brief-what{order:3}}
+  @media (max-width:560px){.brief{padding:13px 14px 13px 16px}.brief-say{font-size:16.5px}.brief-ro b{font-size:15.5px}}
+  /* keys: what the words on a card mean, always in view */
+  dl.key{margin:14px 0 0;padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--hud) 18%,var(--line));display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 22px;font-size:12.5px;line-height:1.45}
+  dl.key div{min-width:0}dl.key dt{color:var(--tx);font-weight:600;margin-bottom:1px}dl.key dt .tag{font-weight:500}dl.key dd{margin:0;color:var(--mut)}
+  /* caches: how much each kind of clearing would free */
+  .mix{margin:2px 0 14px}
+  .mix-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--inset);gap:2px}
+  .mix-bar i{display:block;min-width:3px;transition:flex-grow .7s cubic-bezier(.2,.8,.2,1)}
+  .mix-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 22px;margin-top:10px}
+  .mix-key div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 9px;align-items:baseline}
+  .mix-key b{width:9px;height:9px;border-radius:2px;align-self:center}
+  .mix-key span{font-size:13px;color:var(--tx)}.mix-key em{font:600 12.5px var(--mono);font-style:normal;color:var(--soft-tx);font-variant-numeric:tabular-nums}
+  .mix-key small{grid-column:2/4;font-size:12px;color:var(--mut);line-height:1.4}
+  .kind[title]{cursor:help;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
+  @media (max-width:560px){#sec-caches thead{display:none}#caches tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;border-bottom:1px solid var(--line)}#caches td{border:0}#caches td:first-child{grid-column:1/-1;padding-bottom:2px!important}#caches td:nth-child(2){padding-top:0}#caches td:nth-child(3),#caches td:nth-child(4){padding-top:0}}
+  @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}.mix-bar i{transition:none}}
 </style>
 </head>
 <body>
@@ -398,6 +432,11 @@
   <button id="themeBtn" onclick="cycleTheme()" title="Theme: follow the system, light or dark (T)">Auto</button>
 </header>
 <main>
+<section class="brief" id="brief" hidden aria-live="polite">
+  <div class="brief-say" id="briefSay"></div>
+  <div class="brief-ro" id="briefRo"></div>
+  <p class="brief-what" id="briefWhat"></p>
+</section>
 <div class="page" data-page="overview">
   <section class="runway" id="runway">
     <div>
@@ -475,15 +514,14 @@
   <section class="card c12" id="sec-servers">
     <h2>Dev servers <span class="sp"></span><label class="sw" style="text-transform:none;letter-spacing:0" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, DevMon restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label></h2>
     <div id="profileRow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><span class="sub">Work profile:</span><span id="profiles"></span><span class="sub" id="profileJob"></span></div>
-    <p class="sub" style="margin:0 0 8px">Dev servers you start yourself show up here automatically. <b>Save</b> one so DevMon can start it with a memory limit (a new limit applies on the next start). A profile stops what's not in it and starts the rest one at a time.</p>
     <table><thead><tr><th title="Your saved servers (DevMon can start them), then servers found running that you started yourself">Server</th><th>Status</th><th class="n" title="Memory of the server plus everything it started (e.g. npm → node)">Memory</th><th class="n" title="100% = one full processor core">CPU</th><th class="n" title="How fast memory is rising, in MB per minute. Steady growth over many minutes can mean a memory leak">Growth</th><th class="n" title="The most memory the server may use. Node gets --max-old-space-size; Java uses {cap} in its command (e.g. -Xmx{cap}m). Applies from the next start">Limit (MB)</th><th></th></tr></thead><tbody id="services"></tbody></table>
-    <details class="explain"><summary>What do these mean?</summary><dl>
-      <dt>started here</dt><dd>DevMon started it, so it can restart it and keep its output in the Log.</dd>
-      <dt>found</dt><dd>Running, but you started it yourself (e.g. in a terminal). Stop works; <b>Save</b> adds it to your servers so DevMon can start it with a limit.</dd>
-      <dt>Limit</dt><dd>Stops one server from eating all the memory. Memory shown in orange is over its limit.</dd>
-      <dt>Work profile</dt><dd>A named set of servers. Choosing one stops the servers not in it, then starts the rest one at a time.</dd>
-      <dt>Restart … past its limit</dt><dd>When on, a server more than 30% over its limit (50% for Java) that is still growing gets restarted, at most once every 15 min.</dd>
-    </dl></details>
+    <dl class="key">
+      <div><dt>started here</dt><dd>DevMon started it, so it can restart it and keep its output in the Log.</dd></div>
+      <div><dt>found</dt><dd>You started it yourself, in a terminal for example. Stop works; <b>Save</b> lets DevMon start it with a limit next time.</dd></div>
+      <div><dt>Limit</dt><dd>The most memory one server may use. Memory in orange is over it.</dd></div>
+      <div><dt>Growth</dt><dd>How fast its memory is rising. A server that never levels off may be leaking.</dd></div>
+      <div><dt>Work profile</dt><dd>A named set of servers. Picking one stops the others, then starts these one at a time.</dd></div>
+    </dl>
   </section>
   </div>
   <div class="blk" data-blk="suggest">
@@ -497,10 +535,10 @@
     <h2>Growing fast <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">possible leaks, last 10 min</span></h2>
     <table><tbody id="leaks"></tbody></table>
     <div id="orphans" style="margin-top:12px"></div>
-    <details class="explain"><summary>What do these mean?</summary><dl>
-      <dt>Growing fast</dt><dd>Programs whose memory kept rising over the last 10 minutes. A dev server that never levels off may have a memory leak; restarting it gives the memory back.</dd>
-      <dt>Leftovers</dt><dd>Test runners or automated browsers whose parent program has already ended. Nothing uses them any more, so stopping them is safe.</dd>
-    </dl></details>
+    <dl class="key">
+      <div><dt>Growing fast</dt><dd>Memory kept rising for 10 minutes. Restarting the program gives that memory back.</dd></div>
+      <div><dt>Leftovers</dt><dd>Test runners or test browsers whose parent has ended. Nothing uses them, so stopping them is safe.</dd></div>
+    </dl>
   </section>
   </div>
   <div class="blk" data-blk="dbs">
@@ -528,11 +566,11 @@
     <h2>What crashed <span class="sp"></span><button onclick="clearEvents()">Clear list</button></h2>
     <div class="scroll" style="max-height:420px"><table><tbody id="events"></tbody></table></div>
     <p class="sub" style="margin:10px 0 0">Recorded when a Claude session or dev server disappears while memory is tight, or when <span class="osname">macOS</span> kills something for memory. Click one for the full picture at that moment.</p>
-    <details class="explain"><summary>What do these mean?</summary><dl>
-      <dt>⚠ red title</dt><dd>It most likely ended because memory ran out: the system killed it, or memory was critically low when it disappeared.</dd>
-      <dt>Restarted</dt><dd>DevMon restarted a dev server that kept growing past its limit.</dd>
-      <dt>Copy resume command</dt><dd>Copies the command that reopens that Claude session with its full conversation. Paste it in a terminal.</dd>
-    </dl></details>
+    <dl class="key">
+      <div><dt>⚠ red title</dt><dd>Most likely ended because memory ran out: the system killed it, or memory was critically low.</dd></div>
+      <div><dt>Restarted</dt><dd>DevMon restarted a dev server that kept growing past its limit.</dd></div>
+      <div><dt>Copy resume command</dt><dd>Reopens that Claude session with its whole conversation. Paste it in a terminal.</dd></div>
+    </dl>
   </section>
   </div>
   <div class="blk" data-blk="sessions">
@@ -554,12 +592,9 @@
   <div class="blk" data-blk="caches">
   <section class="card c12" id="sec-caches">
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
+    <div class="mix" id="cacheMix"></div>
     <table><thead><tr><th>Cache</th><th>Used by</th><th class="n">Size</th><th></th></tr></thead><tbody id="caches"><tr><td class="sub" colspan="4">Scanning…</td></tr></tbody></table>
-    <p class="sub" style="margin:10px 0 0">Clearing frees <b>disk space</b>, not memory (RAM); it matters when the disk is nearly full, because the <span class="osname">macOS</span> swap file needs room.
-      <span class="tag ok">Safe</span> rebuilt automatically, you hardly notice ·
-      <span class="tag">Slower next build</span> the next build or start redoes the work ·
-      <span class="tag warn">Re-downloads</span> the next install fetches it again from the internet.
-      A project's cache is never cleared while its dev server is running.</p>
+    <p class="plain">A project's cache is never cleared while its dev server is running.</p>
   </section>
   </div>
   <div class="blk" data-blk="packages">
@@ -591,12 +626,12 @@
     <div class="scroll">
       <table><thead><tr><th title="Process id: the number the system uses for this program">PID</th><th title="Its name, then the full command it was started with">Process</th><th title="The group it belongs to (see By app)">App</th><th class="n" title="Memory it is holding in RAM right now">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="100% = one full processor core; can go above 100% with several cores">CPU</th><th class="n" title="Network ports it listens on, e.g. 3000 = http://localhost:3000">Ports</th><th class="n" title="How long it has been running (hours:minutes:seconds; days-… if longer)">Running</th><th></th></tr></thead><tbody id="procs"></tbody></table>
     </div>
-    <details class="explain"><summary>What do these mean?</summary><dl>
-      <dt>Stop</dt><dd>Asks the program to quit, so it can save its work and close cleanly.</dd>
-      <dt>Force</dt><dd>Ends it at once. Anything unsaved is lost; use it only when Stop doesn't work.</dd>
-      <dt>Xmx / heap</dt><dd>The memory limit a Java or Node program was started with.</dd>
-      <dt>system</dt><dd>The process belongs to the system or another user, so DevMon leaves it alone.</dd>
-    </dl></details>
+    <dl class="key">
+      <div><dt>Stop</dt><dd>Asks the program to quit, so it can save its work and close cleanly.</dd></div>
+      <div><dt>Force</dt><dd>Ends it at once and anything unsaved is lost. Use it only when Stop doesn't work.</dd></div>
+      <div><dt>Xmx / heap</dt><dd>The memory limit a Java or Node program was started with.</dd></div>
+      <div><dt>system</dt><dd>Belongs to the system or another user, so DevMon leaves it alone.</dd></div>
+    </dl>
   </section>
   </div>
   <div class="blk" data-blk="apps">
@@ -784,6 +819,7 @@ function render(d) {
   const m = d.mem, f = d.forecast, lv = level(m, f);
   const usedPct = Math.round(100 * m.used / m.total);
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
+  renderBrief(d);
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${usedPct}%`;
   $('auto').checked = d.autoCleanup; $('notify').checked = d.notifyOn; $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
@@ -979,6 +1015,20 @@ function showEvent(i) {
 let tabApp = null;
 // ---------- security: what starts by itself ----------
 const SEC_KIND = { launchagent: 'Launch agent', launchdaemon: 'Launch daemon (system)', systemd: 'systemd service', autostart: 'Autostart entry', cron: 'Scheduled job (crontab)', shell: 'Shell startup file', timer: 'systemd timer', loaded: 'Background item', 'cron-system': 'Scheduled job (system)', 'cron-script': 'Scheduled script (system)' };
+// what each kind of startup item is, in plain words (shown on hover)
+const SEC_WHAT = {
+  launchagent: 'A program macOS starts for you every time you log in. Apps use these for updaters and helpers; malware uses them to come back after a restart.',
+  launchdaemon: 'Like a launch agent, but started by the system for every user, before anyone logs in, with full rights.',
+  systemd: 'A program Linux starts for you in the background, at login or at boot.',
+  autostart: 'A program your desktop starts every time you log in.',
+  cron: 'A command set to run on a timetable, for example every hour.',
+  shell: 'A file your terminal reads each time it opens. Anything in it runs in every new terminal window.',
+  timer: 'A timetable that tells Linux to start a program at set times.',
+  loaded: 'A program running in the background right now, started by the system\'s launcher.',
+  'cron-system': 'A command the system runs on a timetable, for every user.',
+  'cron-script': 'A script the system runs hourly, daily, weekly or monthly.',
+};
+const secKind = (k) => `<span class="kind" title="${esc(SEC_WHAT[k] || '')}">${esc(SEC_KIND[k] || k)}</span>`;
 async function secScan() {
   $('security').innerHTML = 'Scanning…';
   await post('/api/security/scan');
@@ -1011,7 +1061,7 @@ async function loadSecurity() {
   const sysHtml = Y.idle ? '' : `<h3 class="sec-h">System protection</h3>${Y.error ? `<div class="dm-note" style="margin:0 0 6px">${esc(Y.error)}</div>` : ''}<div class="sys-list">${sysMain.map(sysRow).join('')}</div>
     ${sysInfo.length ? `<div class="sub" style="margin:8px 0 2px">Worth knowing</div><div class="sys-list">${sysInfo.map(sysRow).join('')}</div>` : ''}`;
   $('secSum').textContent = v.idle ? '' : total ? `${total} to look at` : 'nothing suspicious';
-  SEC_TOTAL = v.idle ? null : total; if (last) { renderSide(last); renderTiles(last); }
+  SEC_TOTAL = v.idle ? null : total; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   const progRow = (i) => `<div class="sec-item">
       <span class="sec-lv ${i.level}">${i.level}</span>
       <div><b>${esc(i.label)}</b> <span class="sub">· running · pid ${i.pids.map(Number).join(', ')}${i.mine ? '' : (i.myPids || []).length ? ' · some copies run as another user' : ' · another user or the system'}</span>
@@ -1062,7 +1112,7 @@ async function loadSecurity() {
   const where = (i) => i.kind === 'cron' ? 'your crontab' : esc(i.shortFile || i.file) + (i.line && i.kind !== 'shell' ? `, line ${i.line}` : '');
   const row = (i) => `<div class="sec-item">
       <span class="sec-lv ${i.level}">${i.level}</span>
-      <div><b>${esc(i.label)}</b> <span class="sub">· ${esc(SEC_KIND[i.kind] || i.kind)} · ${where(i)}</span>
+      <div><b>${esc(i.label)}</b> <span class="sub">· ${secKind(i.kind)} · ${where(i)}</span>
         ${i.command ? `<div class="sec-cmd">${esc(i.command.length > 220 ? i.command.slice(0, 220) + '…' : i.command)}</div>` : ''}
         <ul class="sec-why">${i.reasons.map((r) => `<li>${esc(r[0].toUpperCase() + r.slice(1))}</li>`).join('')}</ul></div>
       <div class="sec-acts">
@@ -1094,7 +1144,7 @@ async function loadSecurity() {
       : '<div>Nothing that starts by itself looks suspicious.</div>')}
     ${v.quarantine.length ? `<details open><summary>In quarantine (${v.quarantine.length})</summary><div class="sec-fine">${v.quarantine.map((q) => `<div><b>${esc(q.label)}</b> <span class="sub">· from ${esc(q.from)} · ${ago(q.at)}</span></div>
       <div><button onclick="secAct('restore','${nq(q.qid)}')">Restore</button></div>`).join('')}</div></details>` : ''}
-    ${fine.length ? `<details><summary>Looks fine (${fine.length})</summary><div class="sec-fine">${fine.map((i) => `<div>${esc(i.label)} <span class="sub">· ${esc(SEC_KIND[i.kind] || i.kind)}</span></div><div class="sub">${who(i)}</div>`).join('')}</div></details>` : ''}
+    ${fine.length ? `<details><summary>Looks fine (${fine.length})</summary><div class="sec-fine">${fine.map((i) => `<div>${esc(i.label)} <span class="sub">· ${secKind(i.kind)}</span></div><div class="sub">${who(i)}</div>`).join('')}</div></details>` : ''}
     ${progHtml}
     ${secretsHtml}
     ${v.idle ? '' : `<div class="sub" style="margin-top:10px">Checked ${ago(v.scannedAt)}. Login items in System Settings → General → Login Items aren't checked yet. Files themselves are checked in "Scan files" below; macOS's own malware check (XProtect) runs too.</div>`}`;
@@ -1281,12 +1331,12 @@ function memParts(m, os) {
 }
 // type a sentence out once, like someone saying it; later changes just appear
 let TYPED = false;
-function sayTitle(el, text) {
+function sayTitle(el, text, again) { // again: type every new sentence, not only the first one on the page
   if (el.dataset.full === text) return;
   el.dataset.full = text; el.setAttribute('aria-label', text);
   clearInterval(el._t);
-  if (TYPED || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
-  TYPED = true; let n = 0;
+  if ((TYPED && !again) || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+  if (!again) TYPED = true; let n = 0;
   el._t = setInterval(() => { n += 1; el.innerHTML = esc(text.slice(0, n)) + (n < text.length ? '<span class="caret"></span>' : ''); if (n >= text.length) clearInterval(el._t); }, 28);
 }
 function renderRunway(d, lv, fc) {
@@ -1430,6 +1480,81 @@ function showPage(p) {
 function route() { showPage(pageFromHash()); const id = location.hash.slice(1); if (/^[\w-]+$/.test(id) && $(id)?.closest('.page')) $(id).scrollIntoView({ block: 'start' }); }
 addEventListener('hashchange', route);
 addEventListener('popstate', route);
+// ---------- page briefing: what's going on here, in one sentence, a few readouts, and what the page is for ----------
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const cacheBy = (cost) => (window._caches || []).filter((c) => (c.cost || 'custom') === cost).reduce((a, c) => a + c.size, 0);
+const BRIEF = {
+  servers(d) {
+    const run = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
+    const mem = run.reduce((a, s) => a + (s.rss || 0), 0), fast = Math.max(0, ...run.map((s) => s.growth || 0));
+    const left = (d.orphans || []).length;
+    return {
+      lv: need.servers[1] ? 'warn' : left ? 'warn' : run.length ? 'ok' : '',
+      say: need.servers[1] ? 'A server keeps growing. It may be leaking memory.' : left ? 'Leftover test browsers are holding memory.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
+      ro: [[run.length, 'running'], [fmt(mem), 'their memory'], [fast > 1 ? `+${Math.round(fast)} MB/min` : 'flat', 'fastest growth', fast > 15 ? 'warn' : ''], [left, 'leftovers', left ? 'warn' : '']],
+      what: 'Dev servers you start show up here on their own. <b>Save</b> one and DevMon can start it with a memory limit, so one server can\'t take all your memory.',
+    };
+  },
+  agents(d) {
+    const all = [...d.claude, ...(d.agents || [])], mem = all.reduce((a, x) => a + (x.rss || 0), 0);
+    const crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length, big = all.filter((x) => x.rss > 2 * GB).length;
+    const guard = d.claudeHooks?.guard && d.guardSecurity !== false;
+    return {
+      lv: crashes ? 'bad' : big ? 'warn' : all.length ? 'ok' : '',
+      say: crashes ? `${crashes === 1 ? 'A session' : `${crashes} sessions`} ended today because memory ran out.` : big ? 'A session has grown big. Type /compact in it to shrink it.' : all.length ? 'Your coding agents have room to work.' : 'No coding agent sessions running.',
+      ro: [[all.length, all.length === 1 ? 'session' : 'sessions'], [fmt(mem), 'their memory', big ? 'warn' : ''], [crashes, 'crashes today', crashes ? 'bad' : ''], [guard ? 'on' : 'off', 'guard', guard ? 'ok' : 'warn']],
+      what: 'A coding agent keeps its whole conversation, and every tool it runs, in memory. The <b>guard</b> asks before an agent does something risky, like running downloaded code or touching your keys.',
+    };
+  },
+  disk(d) {
+    const k = d.disk, lv = k.avail < 10 * GB ? 'bad' : k.avail < 25 * GB ? 'warn' : 'ok';
+    return {
+      lv, say: lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
+      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory spilled here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches']],
+      what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} spills onto the disk (swap), and that needs free space. Click a block below to look inside it.`,
+    };
+  },
+  caches(d) {
+    const tot = cacheTotal(), low = d.disk.avail < 10 * GB;
+    return {
+      lv: low && tot > GB ? 'warn' : '',
+      say: !window._caches ? 'Measuring your caches…' : !tot ? 'No caches worth clearing.' : low ? `Clearing caches would free ${fmt(tot)} of disk you need.` : `You could free ${fmt(tot)} of disk space.`,
+      ro: [[window._caches ? fmt(cacheBy('safe')) : '…', 'safe to clear', 'ok'], [window._caches ? fmt(tot) : '…', 'all caches'], [fmt(d.disk.avail), 'disk free', low ? 'bad' : '']],
+      what: 'A cache is a copy a tool keeps so it doesn\'t have to build or download something again. Clearing one frees <b>disk space, not memory</b>: the tool simply makes it again when it needs it.',
+    };
+  },
+  security(d) {
+    const v = window._secView, scanned = v && !v.idle;
+    return {
+      lv: SEC_TOTAL == null ? '' : SEC_TOTAL ? 'warn' : 'ok',
+      say: SEC_TOTAL == null ? `Not checked yet. Click Scan to check this ${IS_MAC() ? 'Mac' : 'computer'}.` : SEC_TOTAL ? `${plural(SEC_TOTAL, 'thing')} to look at.` : 'Nothing suspicious found.',
+      ro: [[SEC_TOTAL == null ? '—' : SEC_TOTAL, 'to look at', SEC_TOTAL ? 'warn' : SEC_TOTAL === 0 ? 'ok' : ''], [scanned ? v.items.length : '—', 'starts by itself'], [v?.quarantine?.length || 0, 'in quarantine'], [scanned ? ago(v.scannedAt) : 'never', 'last checked']],
+      what: 'Malware usually sets itself to start again after a restart, so DevMon checks what starts on its own, what\'s running, and what a bad link leaves behind. <b>Nothing changes until you choose</b>, and nothing is ever deleted.',
+    };
+  },
+  processes(d) {
+    // the catch-all group (the system and apps without a group of their own) isn't an answer to "what's using my memory?"
+    const top = d.groups.find((g) => !/ \+ other apps$/.test(g.name)) || d.groups[0], share = top ? Math.round(100 * top.rss / d.mem.total) : 0;
+    return {
+      lv: share > 40 ? 'warn' : '',
+      say: top ? `${top.name} is using the most memory.` : 'Measuring…',
+      ro: [[top ? fmt(top.rss) : '—', top ? `${top.name.length > 16 ? top.name.slice(0, 15) + '…' : top.name}, ${share}%` : 'biggest app', share > 40 ? 'warn' : ''], [d.groups.length, 'apps'], [fmt(d.mem.used), 'all in use']],
+      what: `Every program on your ${IS_MAC() ? 'Mac' : 'computer'}, biggest first. The memory shown is what it holds right now; <b>Stop</b> gives it back. Programs that belong together, like a browser and its tabs, are added up under By app.`,
+    };
+  },
+};
+let BRIEFPAGE = null;
+function renderBrief(d) {
+  const el = $('brief'), f = BRIEF[PAGE];
+  if (!f) { el.hidden = true; BRIEFPAGE = PAGE; return; }
+  const b = f(d), fresh = BRIEFPAGE !== PAGE; BRIEFPAGE = PAGE;
+  el.hidden = false; el.className = 'brief ' + (b.lv || '');
+  if (fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) { void el.offsetWidth; el.classList.add('scan'); }
+  sayTitle($('briefSay'), b.say, true);
+  const ro = b.ro.map(([v, l, c]) => `<div><b class="${c || ''}">${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('');
+  if ($('briefRo').innerHTML !== ro) $('briefRo').innerHTML = ro;
+  if ($('briefWhat').innerHTML !== b.what) $('briefWhat').innerHTML = b.what;
+}
 // what each page needs from you right now: [count or text, level]
 const cacheTotal = () => (window._caches || []).reduce((a, c) => a + c.size, 0);
 function pageNeeds(d) {
@@ -1523,7 +1648,7 @@ function applyLayout(l = layout()) {
       const [a, c] = ['0', '1'].map((o) => el.querySelector(`:scope > [data-ord="${o}"]`));
       l.swapped.includes(b) ? el.append(c, a) : el.append(a, c); }
   }
-  if (last) { renderSide(last); renderTiles(last); }
+  if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   for (const pg of document.querySelectorAll('.page')) { // every card here hidden: say so instead of a blank page
     const blks = [...pg.querySelectorAll(':scope>.blk')], empty = blks.length && blks.every((b) => b.hidden);
     let note = pg.querySelector(':scope>.page-empty');
@@ -2037,10 +2162,23 @@ addEventListener('keydown', (e) => {
   else if (k === '?') toast(`Shortcuts: 1–${Object.keys(PAGES).length} pages · / filter processes · S settings · T theme · P pause · Esc close`);
 });
 
+// how much clearing would free, split by what clearing costs you
+const MIX = [
+  ['safe', 'var(--ok)', 'Safe', 'Rebuilt on its own. You hardly notice.'],
+  ['rebuild', 'var(--muted-fill)', 'Slower next build', 'The next build or start redoes the work once.'],
+  ['download', 'var(--warn)', 'Re-downloads', 'The next install fetches it again from the internet.'],
+  ['custom', 'var(--off-dot)', 'Your folders', 'Folders you added in Settings.'],
+];
+function renderCacheMix(list) {
+  const tot = list.reduce((a, c) => a + c.size, 0), parts = MIX.map(([k, c, n, w]) => [cacheBy(k), c, n, w]).filter((x) => x[0] > 0);
+  $('cacheMix').innerHTML = !tot ? '' : `<div class="mix-bar" role="img" aria-label="${esc(parts.map((x) => `${x[2]} ${fmt(x[0])}`).join(', '))}">${parts.map((x) => `<i style="flex:${x[0] / tot} 1 0;background:${x[1]}"></i>`).join('')}</div>
+    <div class="mix-key">${parts.map(([v, c, n, w]) => `<div><b style="background:${c}"></b><span>${n}</span><em>${fmt(v)}</em><small>${w}</small></div>`).join('')}</div>`;
+}
 async function loadCaches(refresh) {
   if (refresh) $('caches').innerHTML = '<tr><td class="sub" colspan="4">Scanning…</td></tr>';
   const list = await (await fetch('/api/caches' + (refresh ? '?refresh=1' : ''))).json();
-  window._caches = list; if (last) { renderSide(last); renderTiles(last); }
+  window._caches = list; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
+  renderCacheMix(list);
   $('caches').innerHTML = list.length ? list.map((c, i) => { const [cls, label] = COST[c.cost] || COST.custom; return `<tr><td style="padding-top:8px;padding-bottom:8px">
       <div>${esc(c.kind)} <span class="tag ${cls}">${label}</span></div>
       ${c.what ? `<div class="sub" style="margin-top:2px">${esc(c.what)}</div>` : ''}

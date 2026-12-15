@@ -10,7 +10,7 @@ Run a frontend dev server, a backend, a browser full of tabs and two AI coding s
 npx devmon-mac            # try it: opens http://localhost:7777
 ```
 
-![DevMon's overview: a sidebar of pages with counts, the memory gauge at 21% free with a "Do this now" list, memory, swap, CPU and disk, and one tile per page (servers, coding agents, disk, security, apps)](docs/screenshot.png?v=0.4.1)
+![DevMon's overview: a ring gauge at 21% free with the processor ring inside it, "Memory is getting tight." and a "Do this now" list, then memory, swap, processor and disk, each explained in plain words](docs/screenshot.png?v=0.7.0)
 
 <sub>Screenshot from the demo, with made-up data. Run <code>node docs/demo/demo-server.js</code> to click around it yourself.</sub>
 
