@@ -92,8 +92,10 @@ async function status(json) {
   }
   const col = process.stdout.isTTY ? (n, t) => `\x1b[${n}m${t}\x1b[0m` : (n, t) => t;
   const lc = lvl === 'ok' ? 32 : lvl === 'tight' ? 33 : 31;
-  console.log(`${col(lc, '●')} Memory ${col(1, lvl)}: ${m.freePct}% free · ${size(m.used)} of ${size(m.total)} used${f.minutesLeft != null ? col(31, ` · runs out in ~${Math.round(f.minutesLeft)} min`) : ''}`);
-  console.log(`  Top: ${s.groups.slice(0, 5).map((g) => `${g.name} ${size(g.rss)}`).join(' · ')}`);
+  // the dashboard's one memory number: available (what apps can still get), never a separate "used" that disagrees
+  const avail = m.freePct >= 0 ? m.total * m.freePct / 100 : m.total - m.used;
+  console.log(`${col(lc, '●')} Memory ${col(1, lvl)}: ${m.freePct >= 0 ? `${m.freePct}% available · ` : ''}${size(avail)} of ${size(m.total)}${f.minutesLeft != null ? col(31, ` · runs out in ~${Math.round(f.minutesLeft)} min`) : ''}`);
+  console.log(`  Top: ${s.groups.filter((g) => !/ \+ other apps$/.test(g.name)).slice(0, 5).map((g) => `${g.name} ${size(g.rss)}`).join(' · ')}`);
   console.log(servers.length ? `  Servers: ${servers.map((v) => `${v.name}${v.port ? ' :' + v.port : ''} ${size(v.memory)}`).join(' · ')}` : '  Servers: none running');
   if (sessions.length) console.log(`  Agents: ${sessions.map((c) => `${c.agent} ${size(c.memory)}${c.idleMin >= 20 ? ` (idle ${c.idleMin} min)` : ''}`).join(' · ')}`);
   console.log(`  ${URL}`);
