@@ -418,6 +418,9 @@
   .ask-in{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid color-mix(in srgb,var(--hud) 16%,var(--line))}
   .ask-in input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--tx);font-size:18px;padding:4px 0}
   .ask-in input::placeholder{color:var(--mut)}
+  /* the whole bar is the field: it shows focus with its bottom line, not a box inside it */
+  .ask-in input:focus,.ask-in input:focus-visible{outline:none;box-shadow:none;border:0}
+  .ask-in:focus-within{border-bottom-color:color-mix(in srgb,var(--hud) 55%,var(--line))}
   .ask-orb{width:20px;height:20px;border-radius:50%;flex:none;border:1.5px solid var(--hud);box-shadow:0 0 calc(10px * var(--glow)) var(--hud),inset 0 0 calc(6px * var(--glow)) var(--hud);position:relative}
   .ask-orb::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--hud)}
   .ask.think .ask-orb{animation:orb .7s ease-in-out infinite alternate}
@@ -2249,6 +2252,13 @@ function askSel() { const b = [...$('askOut').querySelectorAll('[data-q]')]; b.f
 function closeAsk() { $('ask').hidden = true; ASKLAST = null; }
 function askRender() {
   const q = $('askQ').value.trim(), out = $('askOut');
+  // a page newer than the server running it: /ask.js isn't there until DevMon restarts
+  if (typeof Ask === 'undefined') {
+    out.className = 'ask-out warn';
+    out.innerHTML = `<div class="ask-say">DevMon was updated, but the running copy is older.</div>
+      <ul class="ask-lines"><li>Restart DevMon to use Ask DevMon.<small>If it starts at login, run: <code>devmon install</code>. Otherwise stop it and run <code>devmon</code> again.</small></li></ul>`;
+    return;
+  }
   // the questions DevMon can answer, as chips: every one of them gets a real answer
   const chips = (qs) => `<div class="ask-chips">${qs.map((t) => `<button data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   const menu = () => Ask.catalog(askCtx()).map((g) => `<div class="ask-cat"><h4>${esc(g.topic)}</h4>${chips(g.qs)}</div>`).join('');
