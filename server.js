@@ -309,6 +309,23 @@ async function detectServers(list, pm, known) {
     };
   });
 }
+// every listening port with what holds it: the server it belongs to (whole tree's memory) or the process alone
+function listening(list, pm, services, detected) {
+  const byPid = new Map(list.map((p) => [p.pid, p])), owner = new Map();
+  for (const x of [...services, ...detected]) for (const pid of x.pids || []) owner.set(pid, x);
+  const out = [];
+  for (const [pid, ports] of Object.entries(pm || {})) {
+    const p = byPid.get(+pid); if (!p) continue;
+    const sv = owner.get(+pid);
+    for (const port of new Set(ports.map(Number))) {
+      if (!(port > 0)) continue;
+      out.push({ port, pid: +pid, name: p.name, group: p.group, rss: sv ? sv.rss : p.rss, mine: p.mine, etime: p.etime,
+        sys: /^\/(System|usr\/(libexec|sbin|bin))\//.test(p.command), self: +pid === process.pid, // macOS's own, and DevMon: never offered for stopping
+        server: sv ? { id: sv.id, name: sv.name, saved: !sv.detected } : null, dir: sv ? sv.project || sv.cwd : cwdMap[pid] || null });
+    }
+  }
+  return out.sort((a, b) => a.port - b.port).slice(0, 200);
+}
 async function adoptService(id) {
   const d = (snap?.detected || []).find((x) => x.id === id);
   if (!d) return { ok: false, msg: 'That server is no longer running' };
@@ -549,6 +566,7 @@ async function sample() {
     orphans: mine.filter((p) => p.ppid === 1 && ORPHAN_GROUPS.includes(p.group)),
     groups: Object.values(groups).sort((a, b) => b.rss - a.rss),
     services, detected,
+    ports: listening(list, pm, services, detected), // every port something of yours listens on (the Ports page)
     autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
     notices: NOTICES, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
     profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateInfo, port: PORT,
@@ -2458,7 +2476,15 @@ function patternsView(s, now = Date.now()) {
   const baseOf = (k) => { if (!PCACHE.base.has(k)) PCACHE.base.set(k, PAT.baseline(store, k, now)); return PCACHE.base.get(k); };
   const running = [...(s?.services || []), ...(s?.detected || [])].filter((x) => x.running && x.rss > 0);
   const unusual = running.map((x) => { const b = baseOf(patKey(x)), u = PAT.unusual(b, x.rss); return u && { id: x.id, label: x.label || x.name || x.id, rss: x.rss, normal: u.normal, days: b.days }; }).filter(Boolean);
-  return { days: PCACHE.days, minDays: PAT.MIN_DAYS, keepDays: PAT.KEEP_DAYS, totalRam, unusual, limits: PCACHE.limits, profiles: PCACHE.profiles };
+  if (!PCACHE.usual) {
+    // every server DevMon has seen lately, with its usual size; and when in the day servers run (each point = 5 min)
+    const keys = new Set(), hours = Array(24).fill(0);
+    for (const day of Object.values(store.days)) for (const [k, v] of Object.entries(day.keys)) { keys.add(k); v.hours.forEach((n, h) => (hours[h] += n * 5)); }
+    const nameOf = (k) => (k.startsWith('svc:') ? saved.find((x) => x.key === k)?.name || k.slice(4) : path.basename(k.slice(4)) || k);
+    PCACHE.usual = [...keys].map((k) => { const b = baseOf(k); return b && { key: k, name: nameOf(k), saved: k.startsWith('svc:'), days: b.days, p50: b.p50, p95: b.p95, max: b.max }; }).filter(Boolean).sort((a, b) => b.p95 - a.p95);
+    PCACHE.hours = hours;
+  }
+  return { days: PCACHE.days, minDays: PAT.MIN_DAYS, keepDays: PAT.KEEP_DAYS, totalRam, unusual, limits: PCACHE.limits, profiles: PCACHE.profiles, usual: PCACHE.usual, hours: PCACHE.hours };
 }
 // for the sampler: learning must never stop it (the guard, notifications and crash detection run after this)
 function safePatterns(s, now) {
@@ -3438,7 +3464,7 @@ module.exports = {
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
   historyExtras, explainView, whyAt, rangeHistory,
-  recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
+  listening, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,

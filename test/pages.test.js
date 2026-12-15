@@ -9,8 +9,11 @@ const pages = [...html.matchAll(/<div class="page" data-page="(\w+)"/g)].map((m)
 const script = html.slice(html.indexOf('<script>'));
 const BLOCKS = Object.fromEntries([...script.slice(script.indexOf('const BLOCKS = {'), script.indexOf('const LAYOUT_DEFAULT')).matchAll(/^\s+(\w+): \['[^']*', '[^']*', '(\w+)'\]/gm)].map((m) => [m[1], m[2]]));
 
-test('seven pages, the overview first and shown by default', () => {
-  assert.deepEqual(pages, ['overview', 'servers', 'agents', 'disk', 'caches', 'security', 'processes']);
+test('eleven pages, the overview first and shown by default', () => {
+  const sidebar = Object.keys(Function(`${script.match(/const PAGES = \{[^\n]*\};/)[0]}; return PAGES;`)());
+  assert.deepEqual(sidebar, ['overview', 'servers', 'ports', 'data', 'agents', 'processes', 'disk', 'caches', 'security', 'history', 'learned']);
+  assert.equal(pages[0], 'overview');
+  assert.deepEqual([...pages].sort(), [...sidebar].sort(), 'every sidebar page has a <div class="page">, and no other');
   assert.match(html, /<div class="page" data-page="overview">/);
   for (const p of pages.slice(1)) assert.match(html, new RegExp(`<div class="page" data-page="${p}" hidden>`));
 });
