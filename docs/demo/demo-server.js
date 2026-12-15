@@ -12,6 +12,9 @@ const H = '/Users/dev';
 
 // ---- a made-up home folder for the disk map, run through the real rules in lib/disk-map.js ----
 const DM = require('../../lib/disk-map.js');
+const TREND = require('../../lib/trend.js');
+// 30 min of made-up readings (every 30 s) ending now, judged by the real rules: f(minute ago) → MB
+const demoTrend = (now, nowMb, f, capMb) => TREND.trend(Array.from({ length: 61 }, (_, i) => { const ago = 30 - i / 2; return [now - ago * 60000, (ago ? f(ago) : nowMb) * 2 ** 20]; }), { now, capBytes: capMb ? capMb * 2 ** 20 : 0 });
 const DISK_LEAVES = [ // [path under /Users/dev, GB]
   ['Library/Developer/CoreSimulator/Devices', 11.2], ['Library/Developer/Xcode/DerivedData', 8.4], ['Library/Developer/Xcode/iOS DeviceSupport', 4.1],
   ['Library/Containers/com.docker.docker', 14], ['Library/Caches/Google', 1.9], ['Library/Caches/Homebrew', 1.2], ['Library/Caches/com.spotify.client', 0.9],
@@ -173,15 +176,22 @@ function stats() {
     const mem = Math.min(97, wave(i, 71, 3) + climb);
     return { t: now - (119 - i) * 5000, mem: Math.round(mem), cpu: Math.round(wave(i, 34, 14) + climb / 2), press: Math.round(Math.min(95, mem - 12)), avail: total * (1 - mem / 100) };
   });
+  const wob = (a) => Math.sin(a * 7.3) * 8;
+  const T = {
+    web: demoTrend(now, 1310, (a) => 1310 - 31 * Math.min(a, 26) + wob(a), 2048), // a leak: a steady climb since it started 26 min ago
+    api: demoTrend(now, 1480, (a) => (a > 22 ? 700 + 60 * (30 - a) : 1180 + (22 - a) * 14) + wob(a), 1024), // warmed up, now creeping
+    claude: demoTrend(now, 1720, (a) => 1720 - 22 * a + Math.sin(a * 2.2) * 120 + wob(a)),
+    docs: demoTrend(now, 290, (a) => (a > 25 ? 120 + 34 * (30 - a) : 290) + wob(a)), // levelled off
+  };
   const p = (pid, name, group, rssMb, cpu, extra = {}) => ({ pid, ppid: 1, name, group, rss: rssMb * MB, cpu, etime: '01:12:40', mine: true, command: name, growth: null, idleMin: 0, ...extra });
   const claude = [
-    p(41210, 'claude', 'Claude Code', 1720, 4.1, { cwd: `${H}/code/shop`, growth: 22, idleMin: 0, etime: '02:41:07', command: 'claude' }),
+    p(41210, 'claude', 'Claude Code', 1720, 4.1, { cwd: `${H}/code/shop`, growth: 22, trend: T.claude, idleMin: 0, etime: '02:41:07', command: 'claude' }),
     p(39877, 'claude', 'Claude Code', 640, 0.3, { cwd: `${H}/code/shop/api`, idleMin: 37, etime: '05:02:55', command: 'claude' }),
   ];
   const top = [
-    p(52001, 'java', 'Java / Spring', 1480, 12.5, { command: 'java -Xmx1024m -XX:+UseSerialGC -cp target/classes com.shop.ApiApplication', ports: ['8080'], xmx: '1024m', growth: 6 }),
+    p(52001, 'java', 'Java / Spring', 1480, 12.5, { command: 'java -Xmx1024m -XX:+UseSerialGC -cp target/classes com.shop.ApiApplication', ports: ['8080'], xmx: '1024m', growth: 6, trend: T.api }),
     claude[0],
-    p(53110, 'next-server (v15.1.0)', 'Next.js', 1310, 18.2, { command: 'next-server (v15.1.0)', ports: ['3000'], heapMb: 2048, growth: 31 }),
+    p(53110, 'next-server (v15.1.0)', 'Next.js', 1310, 18.2, { command: 'next-server (v15.1.0)', ports: ['3000'], heapMb: 2048, growth: 31, trend: T.web }),
     p(611, 'Google Chrome Helper (tab)', 'Chrome', 690, 3.4, { mine: true, command: 'Google Chrome Helper (Renderer) --type=renderer' }),
     claude[1],
     p(48820, 'Code Helper (Plugin)', 'Editors / IDE', 520, 1.2, { command: 'Code Helper (Plugin) --type=utility' }),
@@ -192,12 +202,12 @@ function stats() {
     p(1022, 'postgres', 'Postgres', 160, 0.2, { mine: false, command: '/opt/homebrew/opt/postgresql@16/bin/postgres -D /opt/homebrew/var/postgresql@16', ports: ['5432'] }),
   ];
   const services = [
-    { id: 'api', name: 'shop-api (Spring Boot)', label: 'api', port: 8080, capMb: 1024, cwd: '~/code/shop/api', exists: true, running: true, starting: false, managed: true, rss: 1480 * MB, cpu: 12.5, pids: [52001], growth: 6 },
-    { id: 'web', name: 'shop-web (Next.js)', label: 'web', port: 3000, capMb: 2048, cwd: '~/code/shop/web', exists: true, running: true, starting: false, managed: true, rss: 1310 * MB, cpu: 18.2, pids: [53110], growth: 31 },
-    { id: 'admin', name: 'admin (Next.js)', label: 'admin', port: 3001, capMb: 1536, cwd: '~/code/shop/admin', exists: true, running: false, starting: false, managed: false, rss: 0, cpu: 0, pids: [], growth: null },
+    { id: 'api', name: 'shop-api (Spring Boot)', label: 'api', port: 8080, capMb: 1024, cwd: '~/code/shop/api', exists: true, running: true, starting: false, managed: true, rss: 1480 * MB, cpu: 12.5, pids: [52001], growth: 6, trend: T.api },
+    { id: 'web', name: 'shop-web (Next.js)', label: 'web', port: 3000, capMb: 2048, cwd: '~/code/shop/web', exists: true, running: true, starting: false, managed: true, rss: 1310 * MB, cpu: 18.2, pids: [53110], growth: 31, trend: T.web },
+    { id: 'admin', name: 'admin (Next.js)', label: 'admin', port: 3001, capMb: 1536, cwd: '~/code/shop/admin', exists: true, running: false, starting: false, managed: false, rss: 0, cpu: 0, pids: [], growth: null, trend: null },
   ];
   const detected = [
-    { id: 'auto-57001', name: 'docs-site (Node)', label: 'docs-site', port: 4321, ports: [4321], cwd: `${H}/code/docs-site`, project: `${H}/code/docs-site`, cmd: 'npm run dev', kind: 'node', detected: true, exists: true, running: true, starting: false, managed: false, capMb: null, rss: 290 * MB, cpu: 1.4, pids: [57001], growth: null },
+    { id: 'auto-57001', name: 'docs-site (Node)', label: 'docs-site', port: 4321, ports: [4321], cwd: `${H}/code/docs-site`, project: `${H}/code/docs-site`, cmd: 'npm run dev', kind: 'node', detected: true, exists: true, running: true, starting: false, managed: false, capMb: null, rss: 290 * MB, cpu: 1.4, pids: [57001], growth: 0.4, trend: T.docs },
   ];
   const groups = [['Java / Spring', 1480, 12.5, 1], ['Claude Code', 2360, 4.4, 2], ['Next.js', 1600, 19.6, 3], ['Chrome', 2150, 9.8, 24], ['Editors / IDE', 1240, 2.1, 9], ['macOS + other apps', 2900, 11, 410], ['Node (other)', 690, 1.5, 6], ['Playwright browsers', 410, 0, 1], ['MCP servers', 330, 0.2, 3], ['Postgres', 260, 0.3, 8], ['Build daemons', 720, 0.1, 1], ['Arc', 640, 2.2, 11]]
     .map(([name, rss, cpu, count]) => ({ name, rss: rss * MB, cpu, count })).sort((a, b) => b.rss - a.rss);
@@ -301,6 +311,7 @@ http.createServer((req, res) => {
   if (url.pathname === '/') return send(200, fs.readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8');
   if (url.pathname === '/api/stats') return send(200, stats());
   if (url.pathname === '/treemap.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
+  if (url.pathname === '/ask.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/api/disk-map/places') return send(200, PLACES);
   if (url.pathname === '/api/security') return send(200, { ...demoSecurity(), files: demoFileScan(), incidents: (({ open, total, chain }) => ({ open, total, chainOk: chain.ok }))(demoIncidents()) });
   if (url.pathname === '/api/security/scan-files') return send(200, demoFileScan());

@@ -406,6 +406,38 @@
   .kind[title]{cursor:help;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
   @media (max-width:560px){#sec-caches thead{display:none}#caches tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;border-bottom:1px solid var(--line)}#caches td{border:0}#caches td:first-child{grid-column:1/-1;padding-bottom:2px!important}#caches td:nth-child(2){padding-top:0}#caches td:nth-child(3),#caches td:nth-child(4){padding-top:0}}
   @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}.mix-bar i{transition:none}}
+
+  /* Ask DevMon (⌘K) */
+  .ask-btn{display:inline-flex;align-items:center;gap:7px;border-color:color-mix(in srgb,var(--hud) 35%,var(--btn-line));background:color-mix(in srgb,var(--hud) 7%,var(--btn))}
+  .ask-btn svg{width:15px;height:15px;fill:none;stroke:var(--hud);stroke-width:1.6}
+  .ask-btn kbd,.ask-in kbd{font:500 10.5px var(--mono);color:var(--mut);border:1px solid var(--btn-line);border-radius:4px;padding:1px 5px}
+  .ask{position:fixed;inset:0;z-index:60;background:var(--scrim);backdrop-filter:blur(3px);display:flex;justify-content:center;align-items:flex-start;padding:12vh 12px 12px}
+  .ask[hidden]{display:none}
+  .ask-panel{width:min(700px,100%);max-height:76vh;display:flex;flex-direction:column;background:var(--card);border:1px solid color-mix(in srgb,var(--hud) 35%,var(--line));border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.45),0 0 calc(40px * var(--glow)) color-mix(in srgb,var(--hud) 14%,transparent);overflow:hidden;animation:askin .16s ease-out}
+  @keyframes askin{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:none}}
+  .ask-in{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid color-mix(in srgb,var(--hud) 16%,var(--line))}
+  .ask-in input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--tx);font-size:18px;padding:4px 0}
+  .ask-in input::placeholder{color:var(--mut)}
+  .ask-orb{width:20px;height:20px;border-radius:50%;flex:none;border:1.5px solid var(--hud);box-shadow:0 0 calc(10px * var(--glow)) var(--hud),inset 0 0 calc(6px * var(--glow)) var(--hud);position:relative}
+  .ask-orb::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--hud)}
+  .ask.think .ask-orb{animation:orb .7s ease-in-out infinite alternate}
+  @keyframes orb{to{transform:scale(.82);opacity:.7}}
+  .ask-out{overflow:auto;padding:14px 18px 6px}
+  .ask-say{font-size:17px;font-weight:600;line-height:1.35;color:var(--tx);min-height:1.35em;padding-left:12px;border-left:3px solid var(--a-lv,var(--hud))}
+  .ask-out.ok{--a-lv:var(--ok)}.ask-out.warn{--a-lv:var(--warn)}.ask-out.bad{--a-lv:var(--bad)}
+  .ask-lines{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+  .ask-lines li{font-size:13.5px;color:var(--soft-tx);line-height:1.45;padding-left:12px;position:relative}
+  .ask-lines li::before{content:"";position:absolute;left:0;top:.6em;width:4px;height:4px;border-radius:50%;background:color-mix(in srgb,var(--hud) 70%,transparent)}
+  .ask-lines small{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
+  .ask-acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+  .ask-sug{display:grid;gap:2px;margin:0 -8px 6px}
+  .ask-sug button{all:unset;cursor:pointer;padding:8px 10px;border-radius:8px;font-size:14px;color:var(--soft-tx);display:flex;align-items:center;gap:10px}
+  .ask-sug button::before{content:"›";color:var(--hud);font-weight:700}
+  .ask-sug button:hover,.ask-sug button.on{background:color-mix(in srgb,var(--hud) 10%,transparent);color:var(--tx)}
+  .ask-sug h4{margin:2px 10px 6px;font-size:12px;font-weight:500;color:var(--mut)}
+  .ask-foot{padding:9px 18px 11px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--line)}
+  @media (max-width:760px){.ask-btn span,.ask-btn kbd{display:none}.ask{padding-top:8px}.ask-in input{font-size:16px}}
+  @media (prefers-reduced-motion:reduce){.ask-panel,.ask.think .ask-orb{animation:none}}
 </style>
 </head>
 <body>
@@ -425,6 +457,7 @@
   <span id="statusTop" class="pill ok">—</span>
   <a id="update" class="pill warn" style="display:none;text-decoration:none" target="_blank" rel="noopener"></a>
   <span class="sp"></span>
+  <button class="ask-btn" onclick="openAsk()" title="Ask DevMon (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2"/></svg><span>Ask DevMon</span><kbd>⌘K</kbd></button>
   <label class="sw" title="When memory is critical, automatically stop leftover Playwright browsers and test workers whose parent has exited. Never touches Claude or your dev servers."><input type="checkbox" id="auto"> Auto-cleanup</label>
   <label class="sw"><input type="checkbox" id="notify"> Notifications</label>
   <button class="primary" onclick="freeMem()">Free memory now</button>
@@ -519,7 +552,7 @@
       <div><dt>started here</dt><dd>DevMon started it, so it can restart it and keep its output in the Log.</dd></div>
       <div><dt>found</dt><dd>You started it yourself, in a terminal for example. Stop works; <b>Save</b> lets DevMon start it with a limit next time.</dd></div>
       <div><dt>Limit</dt><dd>The most memory one server may use. Memory in orange is over it.</dd></div>
-      <div><dt>Growth</dt><dd>How fast its memory is rising. A server that never levels off may be leaking.</dd></div>
+      <div><dt>Growth</dt><dd>What its memory did over the last 30 min: <b>leak</b> (a steady climb), <b>rising</b>, <b>levelled off</b> or <b>up and down</b>. Hover a tag for why.</dd></div>
       <div><dt>Work profile</dt><dd>A named set of servers. Picking one stops the others, then starts these one at a time.</dd></div>
     </dl>
   </section>
@@ -532,11 +565,13 @@
   </div>
   <div class="blk" data-blk="growing">
   <section class="card c12" id="sec-growing">
-    <h2>Growing fast <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">possible leaks, last 10 min</span></h2>
+    <h2>Growing fast <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">leaks and climbs that aren't levelling off, last 30 min</span></h2>
     <table><tbody id="leaks"></tbody></table>
     <div id="orphans" style="margin-top:12px"></div>
     <dl class="key">
-      <div><dt>Growing fast</dt><dd>Memory kept rising for 10 minutes. Restarting the program gives that memory back.</dd></div>
+      <div><dt>leak</dt><dd>Memory has climbed in a steady line and isn't slowing down. Restarting the program gives it back.</dd></div>
+      <div><dt>rising</dt><dd>Going up, but not steadily enough yet to call it a leak. DevMon keeps watching.</dd></div>
+      <div><dt>levelled off · up and down</dt><dd>Grew while starting, or rises and falls with work like a build. Normal, so not listed here.</dd></div>
       <div><dt>Leftovers</dt><dd>Test runners or test browsers whose parent has ended. Nothing uses them, so stopping them is safe.</dd></div>
     </dl>
   </section>
@@ -651,12 +686,20 @@
 </div>
 </div>
 
+<div class="ask" id="ask" hidden onclick="if(event.target===this)closeAsk()">
+  <div class="ask-panel" role="dialog" aria-modal="true" aria-label="Ask DevMon">
+    <div class="ask-in"><span class="ask-orb" aria-hidden="true"></span><input id="askQ" type="text" autocomplete="off" spellcheck="false" placeholder="Ask about memory, servers, caches, crashes…" aria-describedby="askOut"><kbd>esc</kbd></div>
+    <div class="ask-out" id="askOut" aria-live="polite"></div>
+    <div class="ask-foot">Answered from what DevMon measures on this computer. Nothing is sent anywhere, and nothing runs until you press a button.</div>
+  </div>
+</div>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="card"><h2><span id="mTitle"></span><span class="sp"></span><button onclick="closeModal()">Close</button></h2><div id="mBody"></div></div>
 </div>
 <div id="toast"></div>
 
 <script src="/treemap.js"></script>
+<script src="/ask.js"></script>
 <script>
 // ---------- only you can open DevMon (lib/auth.js) ----------
 // devmon and the menu bar open the page with a one-time code (#login=…), traded here for a session of this browser's own,
@@ -723,7 +766,13 @@ const fmt = (b) => b >= GB ? trim0((b / GB).toFixed(b >= 10 * GB ? 1 : 2)) + ' G
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nq = (s) => esc(String(s ?? '').replace(/['"\\]/g, ''));
 const home = (p) => (p || '').replace(/^\/Users\/[^/]+/, '~');
-const growthTag = (g) => g == null ? '<span class="sub">—</span>' : g > 15 ? `<span class="tag up">+${g.toFixed(0)} MB/min</span>` : g < -15 ? `<span class="tag ok">${g.toFixed(0)} MB/min</span>` : `<span class="sub">${g >= 0 ? '+' : ''}${g.toFixed(0)}</span>`;
+// with a 30-min trend (lib/trend.js), say what the growth is: a leak, still rising, levelled off, or up and down
+const TREND_TAG = { leak: ['up', 'leak'], rising: ['warn', 'rising'], settled: ['', 'levelled off'], bursty: ['', 'up and down'] };
+// a coding agent's session grows with its conversation: that's not a leak, and /compact is the fix
+const agentTrend = (t) => t && (t.kind === 'leak' || t.kind === 'rising') ? { ...t, kind: 'rising', say: `Its memory has grown about ${Math.round(t.slope)} MB/min over the last ${t.span} min: every turn of the conversation adds to it. Type /compact in it to shrink it.` } : t;
+const trendOf = (p) => /^(Claude Code|Other AI agents)$/.test(p.group) ? agentTrend(p.trend) : p.trend;
+const growthTag = (g, t) => t && TREND_TAG[t.kind] ? `<span class="tag ${TREND_TAG[t.kind][0]}" title="${esc(t.say)}">${TREND_TAG[t.kind][1]}${t.kind === 'leak' || t.kind === 'rising' ? ` +${Math.round(t.slope)} MB/min` : ''}</span>` : growthTag0(g);
+const growthTag0 = (g) => g == null ? '<span class="sub">—</span>' : g > 15 ? `<span class="tag up">+${g.toFixed(0)} MB/min</span>` : g < -15 ? `<span class="tag ok">${g.toFixed(0)} MB/min</span>` : `<span class="sub">${g >= 0 ? '+' : ''}${g.toFixed(0)}</span>`;
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 let paused = false, last = null, notified = 0, modalPid = null;
 
@@ -903,7 +952,7 @@ function render(d) {
     const on = s.running || s.starting;
     const over = s.rss > s.capMb * MB * 1.1;
     return `<tr><td>${esc(s.name)}<div class="sub">${esc(s.cwd)}</div></td><td>${st}${s.managed ? ' <span class="tag" title="DevMon started it, so it can restart it and keep its output in the Log">started here</span>' : ''}</td>
-      <td class="n" style="color:${over ? 'var(--warn)' : ''}">${on ? fmt(s.rss) : '—'}</td><td class="n">${on ? s.cpu.toFixed(0) + '%' : '—'}</td><td class="n">${on ? growthTag(s.growth) : '—'}</td>
+      <td class="n" style="color:${over ? 'var(--warn)' : ''}">${on ? fmt(s.rss) : '—'}</td><td class="n">${on ? s.cpu.toFixed(0) + '%' : '—'}</td><td class="n">${on ? growthTag(s.growth, s.trend) : '—'}</td>
       <td class="n"><input type="number" min="256" max="8192" step="256" value="${s.capMb}" onchange="setCap('${s.id}',this.value)"></td>
       <td><div class="row">
         ${on ? `<button title="Stop it, then start it again with the current limit" onclick="svc('restart','${s.id}','${nq(s.name)}')">Restart</button><button class="danger" title="Ask it to quit; forced after 8 s if it doesn't" onclick="svc('stop','${s.id}','${nq(s.name)}')">Stop</button>`
@@ -911,7 +960,7 @@ function render(d) {
         <button title="The server's latest output (errors show up here)" onclick="showLog('${s.id}','${nq(s.name)}')">Log</button></div></td></tr>`;
   }).join('') + (d.detected || []).map((s) => `<tr><td>${esc(s.name)}<div class="sub" title="${esc(s.cmd)}">${esc(home(s.cwd))}</div></td>
       <td><span class="dot" style="background:var(--ok)"></span>Running on :${s.ports.join(', :')} <span class="tag" title="You started this yourself (e.g. in a terminal). Save it so DevMon can start it with a memory limit">found</span></td>
-      <td class="n">${fmt(s.rss)}</td><td class="n">${s.cpu.toFixed(0)}%</td><td class="n">${growthTag(s.growth)}</td><td class="n sub">—</td>
+      <td class="n">${fmt(s.rss)}</td><td class="n">${s.cpu.toFixed(0)}%</td><td class="n">${growthTag(s.growth, s.trend)}</td><td class="n sub">—</td>
       <td><div class="row"><button class="danger" title="Ask it (and what started it, e.g. npm) to quit; forced after 8 s" onclick="svc('stop','${s.id}','${nq(s.name)}')">Stop</button>
         <button title="Add to your servers so DevMon can start it with a memory limit" onclick="post('/api/service/adopt',{id:'${s.id}'})">Save</button></div></td></tr>`).join('')
     || '<tr><td colspan="7" class="sub">No dev servers running. Start one as usual (npm run dev, ./mvnw spring-boot:run, …) and it will show up here.</td></tr>';
@@ -922,13 +971,13 @@ function render(d) {
   $('claude').innerHTML = sessions.length ? sessions.sort((a, b) => b.rss - a.rss).map((c) => `<tr class="clickable" onclick="showHist(${c.pid})">
     <td>${c.pid}</td><td class="cmd" title="${esc(c.cwd)}">${c.agent ? `<span class="tag">${esc(c.agent)}</span> ` : ''}${esc(home(c.cwd))}</td>
     <td class="n" style="color:${c.rss > 1.5 * GB ? 'var(--bad)' : c.rss > GB ? 'var(--warn)' : ''}">${fmt(c.rss)}</td>
-    <td class="n">${growthTag(c.growth)}</td><td class="n sub">${c.idleMin >= 1 ? c.idleMin + ' min' : 'active'}</td><td class="n sub">${c.etime}</td>
+    <td class="n">${growthTag(c.growth, agentTrend(c.trend))}</td><td class="n sub">${c.idleMin >= 1 ? c.idleMin + ' min' : 'active'}</td><td class="n sub">${c.etime}</td>
     <td class="n"><button class="danger" onclick="event.stopPropagation();kill(${c.pid},'${nq(c.agent || 'Claude')} session in ${nq(home(c.cwd))}',false)">Stop</button></td></tr>`).join('')
     : '<tr><td colspan="7" class="sub empty">No coding agents running. Claude Code, Codex, Gemini CLI and others show up here when you start one.</td></tr>';
 
   // leaks + orphans
-  $('leaks').innerHTML = d.leaks.length ? d.leaks.map((p) => `<tr class="clickable" onclick="showHist(${p.pid})"><td>${esc(p.name)} <span class="sub">${p.pid}</span><div class="sub">${esc(p.group)}</div></td>
-    <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth)}</td>
+  $('leaks').innerHTML = d.leaks.length ? d.leaks.map((p) => `<tr class="clickable" onclick="showHist(${p.pid})"><td>${esc(p.name)} <span class="sub">${p.pid} · ${esc(p.group)}</span>${(() => { const t = trendOf(p); return t?.say ? `<div class="sub" style="color:var(--soft-tx);margin-top:2px">${esc(t.say)}</div>` : ''; })()}</td>
+    <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth, trendOf(p))}</td>
     <td class="n"><button class="danger" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></td></tr>`).join('')
     : '<tr><td class="sub empty">Nothing is growing fast. Memory use looks stable.</td></tr>';
   $('orphans').innerHTML = d.orphans.length
@@ -953,7 +1002,7 @@ function renderProcs(d) {
     <td>${p.pid}</td>
     <td><div>${esc(p.name)}${p.xmx ? ` <span class="tag">Xmx ${esc(p.xmx)}</span>` : ''}${p.heapMb ? ` <span class="tag">heap ${p.heapMb}MB</span>` : ''}</div><div class="cmd" title="${esc(p.command)}">${esc(p.command)}</div></td>
     <td><span class="tag">${esc(p.group)}</span></td>
-    <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth)}</td><td class="n">${p.cpu.toFixed(0)}%</td>
+    <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth, trendOf(p))}</td><td class="n">${p.cpu.toFixed(0)}%</td>
     <td class="n sub">${(p.ports || []).join(', ')}</td><td class="n sub">${p.etime}</td>
     <td class="n">${p.mine ? `<div class="row"><button title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button><button class="danger" title="End it at once; unsaved work is lost" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',true)">Force</button></div>` : '<span class="sub" title="Belongs to the system or another user; DevMon leaves it alone">system</span>'}</td></tr>`).join('');
 }
@@ -1369,18 +1418,26 @@ function renderRunway(d, lv, fc) {
 function doList(d, lv) {
   const out = [], name = (s) => esc(s), tight = lv !== 'ok';
   const sessions = [...d.claude, ...(d.agents || [])], seen = new Set();
+  const grows = (l) => l.trend?.kind === 'leak' ? `is leaking memory (+${Math.round(l.trend.slope)} MB/min for ${l.trend.span} min, now ${fmt(l.rss)})` : `keeps growing (+${(l.trend?.slope ?? l.growth ?? 0).toFixed(0)} MB/min, now ${fmt(l.rss)})`;
+  const toCap = (l) => l.trend?.toCapMin != null ? (l.trend.toCapMin === 0 ? 'It is already past its limit. ' : `It reaches its limit in about ${l.trend.toCapMin} min. `) : '';
+  const svcs = [...d.services, ...(d.detected || [])];
   for (const l of d.leaks.slice(0, 2)) {
     const sess = sessions.find((c) => c.pid === l.pid);
     if (sess) { // a growing agent session: compact it
       seen.add(l.pid);
-      out.push({ mb: l.rss, text: `The ${esc(sess.agent || 'Claude')} session in ${esc(home(sess.cwd))} keeps growing (+${l.growth.toFixed(0)} MB/min, now ${fmt(l.rss)})`,
+      out.push({ mb: l.rss, text: `The ${esc(sess.agent || 'Claude')} session in ${esc(home(sess.cwd))} keeps growing (+${(l.trend?.slope ?? l.growth ?? 0).toFixed(0)} MB/min, now ${fmt(l.rss)})`,
         detail: sess.agent ? 'Start a fresh session when you can.' : 'Type /compact in it: it summarises the conversation and lets go of the rest.', btn: sess.agent ? null : 'Copy /compact', run: () => copy('/compact') });
       continue;
     }
-    const svcOf = [...d.services, ...(d.detected || [])].find((s) => (s.pids || []).includes(l.pid) || s.pid === l.pid);
-    if (svcOf && svcOf.managed) out.push({ mb: l.rss, text: `<b>${name(svcOf.name)}</b> keeps growing (+${l.growth.toFixed(0)} MB/min, now ${fmt(l.rss)})`, detail: 'Restarting gives the memory back.', btn: 'Restart', run: () => svc('restart', svcOf.id, svcOf.name) });
-    else if (tight || l.growth > 30) out.push({ mb: l.rss, text: `<b>${name(l.name)}</b> keeps growing (+${l.growth.toFixed(0)} MB/min, now ${fmt(l.rss)})`, detail: 'It may have a memory leak.', btn: 'Stop', danger: true, run: () => kill(l.pid, l.name, false) });
+    const svcOf = svcs.find((s) => (s.pids || []).includes(l.pid) || s.pid === l.pid);
+    if (svcOf) seen.add(svcOf.id);
+    const g = svcOf?.trend?.kind === 'leak' ? svcOf : l; // the server as a whole says more than one of its processes
+    if (svcOf && svcOf.managed) out.push({ mb: l.rss, text: `<b>${name(svcOf.name)}</b> ${grows(g)}`, detail: `${toCap(g)}Restarting gives the memory back.`, btn: 'Restart', run: () => svc('restart', svcOf.id, svcOf.name) });
+    else if (tight || l.trend?.kind === 'leak' || (l.growth || 0) > 30) out.push({ mb: l.rss, text: `<b>${name(l.name)}</b> ${grows(l)}`, detail: l.trend?.kind === 'leak' ? 'Most likely a memory leak. Stopping or restarting it gives the memory back.' : 'It may have a memory leak.', btn: 'Stop', danger: true, run: () => kill(l.pid, l.name, false) });
   }
+  // a server leaking as a whole, though none of its processes is big enough to list on its own
+  for (const sv of svcs.filter((x) => x.trend?.kind === 'leak' && x.managed && !seen.has(x.id)).slice(0, 1))
+    out.push({ mb: sv.rss, text: `<b>${name(sv.name)}</b> ${grows(sv)}`, detail: `${toCap(sv)}Restarting gives the memory back.`, btn: 'Restart', run: () => svc('restart', sv.id, sv.name) });
   // unusual for you: well above what this server normally uses (learned over days, not a fixed number)
   for (const u of (d.patterns?.unusual || []).slice(0, 2)) {
     const sv = [...d.services, ...(d.detected || [])].find((x) => x.id === u.id);
@@ -1486,11 +1543,11 @@ const cacheBy = (cost) => (window._caches || []).filter((c) => (c.cost || 'custo
 const BRIEF = {
   servers(d) {
     const run = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
-    const mem = run.reduce((a, s) => a + (s.rss || 0), 0), fast = Math.max(0, ...run.map((s) => s.growth || 0));
-    const left = (d.orphans || []).length;
+    const mem = run.reduce((a, s) => a + (s.rss || 0), 0), fast = Math.max(0, ...run.map((s) => (['settled', 'bursty'].includes(s.trend?.kind) ? 0 : s.trend?.slope ?? s.growth) || 0));
+    const left = (d.orphans || []).length, leak = run.find((s) => s.trend?.kind === 'leak'), warm = run.some((s) => s.trend?.kind === 'settled');
     return {
-      lv: need.servers[1] ? 'warn' : left ? 'warn' : run.length ? 'ok' : '',
-      say: need.servers[1] ? 'A server keeps growing. It may be leaking memory.' : left ? 'Leftover test browsers are holding memory.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
+      lv: leak ? 'bad' : need.servers[1] ? 'warn' : left ? 'warn' : run.length ? 'ok' : '',
+      say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? 'A server keeps growing. DevMon is watching whether it levels off.' : left ? 'Leftover test browsers are holding memory.' : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
       ro: [[run.length, 'running'], [fmt(mem), 'their memory'], [fast > 1 ? `+${Math.round(fast)} MB/min` : 'flat', 'fastest growth', fast > 15 ? 'warn' : ''], [left, 'leftovers', left ? 'warn' : '']],
       what: 'Dev servers you start show up here on their own. <b>Save</b> one and DevMon can start it with a memory limit, so one server can\'t take all your memory.',
     };
@@ -1556,12 +1613,13 @@ function renderBrief(d) {
   if ($('briefWhat').innerHTML !== b.what) $('briefWhat').innerHTML = b.what;
 }
 // what each page needs from you right now: [count or text, level]
+const svGrowing = (s) => { const k = s.trend?.kind; return k === 'leak' || k === 'rising' || ((!k || k === 'new') && (s.growth || 0) > 15); };
 const cacheTotal = () => (window._caches || []).reduce((a, c) => a + c.size, 0);
 function pageNeeds(d) {
   const servers = [...d.services, ...(d.detected || [])].filter((s) => s.running);
   const crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length;
   const pids = new Set(servers.flatMap((s) => s.pids || (s.pid ? [s.pid] : [])));
-  const growing = servers.some((s) => (s.growth || 0) > 15) || d.leaks.some((l) => pids.has(l.pid));
+  const growing = servers.some(svGrowing) || d.leaks.some((l) => pids.has(l.pid));
   return {
     servers: [servers.length || '', growing ? 'warn' : ''],
     agents: [d.claude.length + (d.agents || []).length || (crashes ? '!' : ''), crashes ? 'bad' : '', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : ''],
@@ -2150,7 +2208,7 @@ async function dmAct() {
 }
 async function dmRescan() { await post('/api/disk-map/scan', DMROOT ? { root: DMROOT } : {}); DMSTACK = []; DMSEL = null; DMV = null; loadDiskMap(); }
 addEventListener('resize', () => { if (dmOpen() && DMV) drawDiskMap(); });
-// shortcuts: / filter processes · S settings · T theme · P pause · ? list them (ignored while typing)
+// shortcuts: / filter processes · ⌘K ask DevMon · S settings · T theme · P pause · ? list them (ignored while typing)
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
@@ -2159,7 +2217,7 @@ addEventListener('keydown', (e) => {
   else if (k === 's' && !$('modal').classList.contains('on')) openSettings();
   else if (k === 't') cycleTheme();
   else if (k === 'p') $('pause').click();
-  else if (k === '?') toast(`Shortcuts: 1–${Object.keys(PAGES).length} pages · / filter processes · S settings · T theme · P pause · Esc close`);
+  else if (k === '?') toast(`Shortcuts: 1–${Object.keys(PAGES).length} pages · / filter processes · ⌘K ask DevMon · S settings · T theme · P pause · Esc close`);
 });
 
 // how much clearing would free, split by what clearing costs you
@@ -2174,6 +2232,65 @@ function renderCacheMix(list) {
   $('cacheMix').innerHTML = !tot ? '' : `<div class="mix-bar" role="img" aria-label="${esc(parts.map((x) => `${x[2]} ${fmt(x[0])}`).join(', '))}">${parts.map((x) => `<i style="flex:${x[0] / tot} 1 0;background:${x[1]}"></i>`).join('')}</div>
     <div class="mix-key">${parts.map(([v, c, n, w]) => `<div><b style="background:${c}"></b><span>${n}</span><em>${fmt(v)}</em><small>${w}</small></div>`).join('')}</div>`;
 }
+// ---------- Ask DevMon (⌘K): questions answered from DevMon's own readings by lib/ask.js; nothing leaves the page ----------
+let ASKSEL = -1, ASKLAST = null;
+const askCtx = () => ({ d: last, caches: window._caches || null, secTotal: SEC_TOTAL, mac: IS_MAC() });
+function openAsk(q) {
+  $('ask').hidden = false; const i = $('askQ'); i.value = q || ''; i.focus();
+  if (!window._caches) loadCaches().catch(() => {});
+  askRender();
+}
+function closeAsk() { $('ask').hidden = true; ASKLAST = null; }
+function askRender() {
+  const q = $('askQ').value.trim(), out = $('askOut');
+  if (!q) {
+    const sug = Ask.suggestions(askCtx()); ASKSEL = Math.min(ASKSEL, sug.length - 1);
+    out.className = 'ask-out'; out.innerHTML = `<div class="ask-sug"><h4>Try asking</h4>${sug.map((t, i) => `<button class="${i === ASKSEL ? 'on' : ''}" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+    out.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { $('askQ').value = b.dataset.q; askRender(); $('askQ').focus(); }));
+    return;
+  }
+  let r; try { r = Ask.answer(q, askCtx()); } catch (e) { r = { say: 'Something went wrong answering that.', lines: [{ text: String(e.message || e) }], acts: [], tone: '' }; }
+  ASKLAST = r; window._askActs = r.acts;
+  out.className = 'ask-out ' + (r.tone || '');
+  const head = out.querySelector('.ask-say') || null;
+  out.innerHTML = `<div class="ask-say" id="askSay"></div>
+    ${r.lines.length ? `<ul class="ask-lines">${r.lines.map((l) => `<li>${esc(l.text)}${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</li>`).join('')}</ul>` : ''}
+    ${r.acts.length ? `<div class="ask-acts">${r.acts.map((a, i) => `<button class="${a.danger ? 'danger' : i === 0 ? 'primary' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}`;
+  const say = $('askSay'); // the same sentence again (a refresh) appears at once; a new one types itself
+  if (head && head.dataset.full === r.say) { say.dataset.full = r.say; say.textContent = r.say; } else sayTitle(say, r.say, true);
+  out.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => askRun(r.acts[+b.dataset.a])));
+}
+function askRun(a) {
+  const x = a.act, later = () => setTimeout(() => { if (!$('ask').hidden) askRender(); }, 1600); // the answer catches up with what changed
+  const away = (f) => { closeAsk(); f(); };
+  switch (x.do) {
+    case 'go': return away(() => go(x.page));
+    case 'settings': return away(openSettings);
+    case 'hist': return away(() => showHist(x.pid));
+    case 'tabs': return away(() => { go('processes'); loadTabs(); });
+    case 'scan': return away(() => { go('security'); secScan(); });
+    case 'open': return void window.open(x.url, '_blank', 'noopener');
+    case 'copy': return void copy(x.text);
+    case 'restart': case 'stop': case 'start': return void (Promise.resolve(svc(x.do, x.id, x.name)).then(later));
+    case 'profile': return void (Promise.resolve(applyProfile(x.id, x.name)).then(later));
+    case 'kill': return void (Promise.resolve(kill(x.pid, x.name, false)).then(later));
+    case 'free': return void (Promise.resolve(freeMem()).then(() => { toast('Stopping leftovers and freeing memory…'); later(); }));
+    case 'clear': { const c = (window._caches || [])[x.i]; if (c) Promise.resolve(clearCache(c)).then(later); return; }
+  }
+}
+$('askQ').addEventListener('input', () => { ASKSEL = -1; clearTimeout($('askQ')._t); $('ask').classList.add('think'); $('askQ')._t = setTimeout(() => { $('ask').classList.remove('think'); askRender(); }, 140); });
+$('askQ').addEventListener('keydown', (e) => {
+  const sug = [...$('askOut').querySelectorAll('[data-q]')];
+  if (e.key === 'Escape') { e.preventDefault(); closeAsk(); }
+  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && sug.length) { e.preventDefault(); ASKSEL = (ASKSEL + (e.key === 'ArrowDown' ? 1 : -1) + sug.length) % sug.length; sug.forEach((b, i) => b.classList.toggle('on', i === ASKSEL)); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (sug.length && ASKSEL >= 0) { $('askQ').value = sug[ASKSEL].dataset.q; ASKSEL = -1; return askRender(); }
+    clearTimeout($('askQ')._t); $('ask').classList.remove('think'); askRender();
+    if (ASKLAST?.auto) askRun({ act: ASKLAST.auto });
+  }
+});
+addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('ask').hidden ? openAsk() : closeAsk(); } });
 async function loadCaches(refresh) {
   if (refresh) $('caches').innerHTML = '<tr><td class="sub" colspan="4">Scanning…</td></tr>';
   const list = await (await fetch('/api/caches' + (refresh ? '?refresh=1' : ''))).json();
