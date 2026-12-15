@@ -238,6 +238,9 @@ function stats() {
     agentHooks: { claude: { name: 'Claude Code', present: true, guard: true, files: true, prompt: true, statusLine: true }, codex: { name: 'Codex', present: true, guard: true, files: true, prompt: true }, gemini: { name: 'Gemini CLI', present: true, guard: false, prompt: false } },
     agents: [p(60211, 'codex', 'Other AI agents', 310, 1.2, { cwd: `${H}/code/shop/web`, idleMin: 3, etime: '00:41:12', command: 'codex', agent: 'Codex' })],
     hookCalls: { pretool: 214, prompt: 37, lastPretool: now - 40000, lastPrompt: now - 95000 },
+    // traffic (server.js netSample): bytes per second now and the last 10 minutes
+    net: (() => { const hist = Array.from({ length: 120 }, (_, i) => ({ t: now - (119 - i) * 5000, down: Math.round(180e3 + 150e3 * Math.sin(i / 7) ** 2 + (i > 96 && i < 108 ? 4.2e6 : 0)), up: Math.round(40e3 + 30e3 * Math.cos(i / 9) ** 2 + (i > 100 && i < 104 ? 900e3 : 0)), local: Math.round(60e3 + 20e3 * Math.sin(i / 3) ** 2) }));
+      const last = hist[hist.length - 1]; return { down: last.down, up: last.up, local: last.local, hist }; })(),
     // every listening port (server.js listening())
     ports: [
       { port: 3000, pid: 41877, name: 'node', group: 'Node (other)', rss: 1310 * MB, mine: true, etime: '02:14:09', server: { id: 'web', name: 'shop-web (Next.js)', saved: true }, dir: `${H}/code/shop/web` },
@@ -296,6 +299,15 @@ const fixed = {
       ['d4e6f8a0-2b3c-4d5e-9f1a-6b7c8d9e0f12', 1440, 'code/docs-site', 'write a getting-started page for the API', null],
     ].map(([id, m, cwd, first, last]) => ({ id, mtime: now - m * MIN, size: (4 + m / 40) * MB, cwd: `${H}/${cwd}`, first, last, cmd: `cd '${H}/${cwd}' && claude --resume ${id}` }));
   },
+  '/api/network': () => ({ perApp: true, conns: 64,
+    apps: [{ name: 'Chrome', pids: [1201], down: 2410e3, up: 96e3, totalIn: 1.9e9, totalOut: 120e6, measured: true, conns: 38, internet: 21, hosts: ['142.250.183.14', '2606:4700::6810:84e5', '151.101.1.69', '140.82.113.26'], lan: 0, local: 4 },
+      { name: 'Claude Code', pids: [41210], down: 64e3, up: 22e3, totalIn: 310e6, totalOut: 48e6, measured: true, conns: 6, internet: 2, hosts: ['160.79.104.10', '34.36.57.103'], lan: 0, local: 2 },
+      { name: 'Slack', pids: [2201], down: 12e3, up: 3e3, totalIn: 220e6, totalOut: 30e6, measured: true, conns: 5, internet: 4, hosts: ['3.123.45.67'], lan: 0, local: 0 },
+      { name: 'Docker / VMs', pids: [1904], down: 4e3, up: 1e3, totalIn: 2.4e9, totalOut: 90e6, measured: true, conns: 3, internet: 1, hosts: ['54.198.86.24'], lan: 0, local: 2 },
+      { name: 'Java / Spring', pids: [41210], down: 1e3, up: 2e3, totalIn: 14e6, totalOut: 22e6, measured: true, conns: 4, internet: 0, hosts: [], lan: 0, local: 4 },
+      { name: 'Next.js', pids: [41877], down: 0, up: 0, totalIn: 3e6, totalOut: 41e6, measured: true, conns: 2, internet: 0, hosts: [], lan: 0, local: 2 }],
+    servers: [{ id: 'web', name: 'shop-web (Next.js)', ports: [3000], visitors: 2, rss: 1310 * MB }, { id: 'api', name: 'shop-api (Spring Boot)', ports: [8080], visitors: 4, rss: 1480 * MB },
+      { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
     postgres: { conns: 14, shared_buffers: '128MB', work_mem: '4MB', max_connections: 100 },
     redis: { used: '3.21M', peak: '5.02M', maxmemory: '256.00M', policy: 'allkeys-lru' },

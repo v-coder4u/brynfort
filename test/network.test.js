@@ -1,0 +1,69 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const N = require('../lib/network.js');
+
+// real macOS output (addresses changed)
+const NETSTAT = `Name       Mtu   Network       Address            Ipkts Ierrs     Ibytes    Opkts Oerrs     Obytes  Coll
+lo0        16384 <Link#1>                       3021935     0 5378231733  3021935     0 5378231733     0
+lo0        16384 127           127.0.0.1        3021935     - 5378231733  3021935     - 5378231733     -
+gif0*      1280  <Link#2>                             0     0          0        0     0          0     0
+en0        1500  <Link#11>   aa:bb:cc:dd:ee:ff  9000000     0 8000000000  4000000     0  600000000     0
+en0        1500  192.168.1     192.168.1.20     9000000     - 8000000000  4000000     -  600000000     -
+utun0      1500  <Link#15>                         1200     0     500000     1300     0     400000     0
+bridge0    1500  <Link#12>   36:65:ea:b2:87:00        0     0          0        0     0          0     0`;
+
+test('netstat: Wi-Fi/Ethernet bytes, this Mac (lo0) apart, a VPN not counted twice', () => {
+  assert.deepEqual(N.parseNetstat(NETSTAT), { down: 8000000000, up: 600000000, local: 5378231733 });
+  const later = N.parseNetstat(NETSTAT.replace('8000000000  4000000     0  600000000', '8010000000  4000000     0  601000000'));
+  assert.deepEqual(N.rate(N.parseNetstat(NETSTAT), later, 5), { down: 2000000, up: 200000, local: 0 });
+  assert.equal(N.rate(null, later, 5), null);
+  assert.equal(N.rate(later, N.parseNetstat(NETSTAT), 5).down, 0, 'a counter that went backwards is 0, not negative');
+});
+
+test('/proc/net/dev on Linux', () => {
+  const t = `Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 1000 10 0 0 0 0 0 0 1000 10 0 0 0 0 0 0
+  eth0: 5000 50 0 0 0 0 0 0 7000 60 0 0 0 0 0 0
+docker0: 99 1 0 0 0 0 0 0 99 1 0 0 0 0 0 0`;
+  assert.deepEqual(N.parseProcNetDev(t), { down: 5000, up: 7000, local: 1000 });
+});
+
+test('nettop lines: names with spaces and dots keep their pid', () => {
+  const t = ',bytes_in,bytes_out,\nGoogle Chrome H.897,68737466,2518569,\n2.1.346.6260,130034,103373,\nsyslogd.374,0,2948,';
+  assert.deepEqual(N.parseNettop(t), [{ pid: 897, name: 'Google Chrome H', in: 68737466, out: 2518569 }, { pid: 6260, name: '2.1.346', in: 130034, out: 103373 }, { pid: 374, name: 'syslogd', in: 0, out: 2948 }]);
+});
+
+test('connections from lsof (IPv4 and IPv6) and ss', () => {
+  const l = `COMMAND     PID            USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+Google      897 dev   32u  IPv6 0x56      0t0  TCP [2401:4900::1]:60238->[2606:4700:90c2::1]:443 (ESTABLISHED)
+Google      897 dev   39u  IPv4 0xad      0t0  TCP 127.0.0.1:53072->127.0.0.1:3000 (ESTABLISHED)
+node      41877 dev   21u  IPv4 0xae      0t0  TCP 127.0.0.1:3000->127.0.0.1:53072 (ESTABLISHED)`;
+  const c = N.parseLsofTcp(l);
+  assert.equal(c.length, 3);
+  assert.deepEqual(c[0], { pid: 897, local: ['2401:4900::1', 60238], remote: ['2606:4700:90c2::1', 443] });
+  assert.deepEqual(N.visitors(c, [3000, 4321]), { 3000: 1, 4321: 0 }, 'the browser tab on :3000 counts once; the server side is not a visitor');
+  const s = N.parseSsTcp('0 0 10.0.0.2:5432 10.0.0.3:51234 users:(("postgres",pid=12,fd=4))');
+  assert.deepEqual(s, [{ pid: 12, local: ['10.0.0.2', 5432], remote: ['10.0.0.3', 51234] }]);
+  assert.equal(N.scopeOf('127.0.0.1'), 'local'); assert.equal(N.scopeOf('::1'), 'local'); assert.equal(N.scopeOf('192.168.1.4'), 'lan');
+  assert.equal(N.scopeOf('172.20.0.1'), 'lan'); assert.equal(N.scopeOf('172.40.0.1'), 'internet'); assert.equal(N.scopeOf('2606:4700::1'), 'internet');
+});
+
+test('apps: grouped by DevMon\'s names, rates from the last reading, and who they talk to', () => {
+  const procs = new Map([[897, { name: 'Chrome Helper', group: 'Chrome' }], [898, { name: 'Google Chrome', group: 'Chrome' }], [6260, { name: 'claude', group: 'Claude Code' }]]);
+  const prev = new Map(), t0 = 1000000;
+  N.apps({ nettop: [{ pid: 897, name: 'x', in: 1000, out: 100 }, { pid: 6260, name: '2.1', in: 50, out: 50 }], procs, prev, now: t0 });
+  const out = N.apps({ nettop: [{ pid: 897, name: 'x', in: 11000, out: 600 }, { pid: 898, name: 'y', in: 5000, out: 0 }, { pid: 6260, name: '2.1', in: 50, out: 50 }],
+    conns: [{ pid: 897, local: ['a', 1], remote: ['2606:4700::1', 443] }, { pid: 898, local: ['a', 2], remote: ['2606:4700::1', 443] }, { pid: 898, local: ['a', 3], remote: ['127.0.0.1', 3000] }],
+    procs, prev, now: t0 + 5000 });
+  const chrome = out.find((a) => a.name === 'Chrome');
+  assert.equal(chrome.down, 2000); assert.equal(chrome.up, 100); // 10 KB and 500 B over 5 s; pid 898 is new, so no rate yet
+  assert.equal(chrome.conns, 3); assert.equal(chrome.internet, 1); assert.equal(chrome.local, 1);
+  assert.equal(out[0].name, 'Chrome');
+  assert.equal(out.find((a) => a.name === 'Claude Code').down, 0);
+});
+
+test('an app name loses the path ps glued on', () => {
+  const out = N.apps({ conns: [{ pid: 5, local: ['127.0.0.1', 1], remote: ['127.0.0.1', 7777] }], procs: new Map([[5, { name: 'DevMonBar /Users/dev/devmon…', group: 'macOS + other apps' }]]), now: 1 });
+  assert.equal(out[0].name, 'DevMonBar'); assert.equal(out[0].local, 1);
+});

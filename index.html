@@ -500,6 +500,9 @@
   .hours{display:flex;align-items:flex-end;gap:3px;height:64px;position:relative;margin:10px 0 22px}.hours i{flex:1;background:color-mix(in srgb,var(--hud) 55%,transparent);border-radius:2px 2px 0 0;min-width:4px}
   .hours-x{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
   @media (max-width:640px){.tl-item{grid-template-columns:1fr;gap:2px}}
+
+  .net-now{display:flex;gap:28px;flex-wrap:wrap;margin:2px 0 10px}.net-now div{display:grid;gap:2px}.net-now span{font-size:12px;color:var(--mut)}
+  .net-now b{font:600 22px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -667,6 +670,27 @@
       <div><dt>Open</dt><dd>Opens <code>http://localhost:&lt;port&gt;</code> in your browser.</dd></div>
       <div><dt>Only yours</dt><dd>Ports held by other users or the system need an admin to see, so they aren't listed.</dd></div>
     </dl>
+  </section>
+  </div>
+</div>
+<div class="page" data-page="network" hidden>
+  <div class="blk" data-blk="traffic">
+  <section class="card c12" id="sec-traffic">
+    <h2>Traffic <span class="sub">last 10 minutes</span><span class="sp"></span>
+      <span class="legend" style="text-transform:none;letter-spacing:0"><span><b style="background:#5b9dff"></b>Download</span><span><b style="background:#c77dff"></b>Upload</span></span></h2>
+    <div class="net-now"><div><span>Download</span><b id="netDown">—</b></div><div><span>Upload</span><b id="netUp">—</b></div><div title="Traffic that never leaves this computer: your browser talking to a dev server, tools talking to each other"><span>Inside this computer</span><b id="netLocal">—</b></div></div>
+    <canvas id="netChart" style="height:150px"></canvas>
+  </section>
+  </div>
+  <div class="blk" data-blk="netapps">
+  <section class="card c8" id="sec-netapps">
+    <h2>Apps on the network <span class="sub" id="netAppsSub"></span></h2>
+    <table><thead><tr><th>App</th><th class="n">Download</th><th class="n">Upload</th><th class="n" title="Since each of its processes started">Total</th><th class="n" title="Open connections right now">Connections</th><th title="Internet addresses it's connected to right now (not looked up: DevMon sends nothing)">Talking to</th></tr></thead><tbody id="netApps"><tr><td colspan="6" class="sub">Measuring…</td></tr></tbody></table>
+  </section>
+  <section class="card c4" id="sec-visitors">
+    <h2>Who's using your dev servers</h2>
+    <div id="visitors" class="sub">Measuring…</div>
+    <p class="plain">An open browser tab or app keeps a connection to the server. A server nobody is connected to may be one you forgot.</p>
   </section>
   </div>
 </div>
@@ -988,6 +1012,7 @@ function render(d) {
   renderCosts(d);
   if (PAGE === 'ports') renderPorts(d);
   if (PAGE === 'data') renderVm(d);
+  if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
   if (PAGE === 'history') renderTimeline(d);
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${100 - usedPct}% available`;
   $('auto').checked = d.autoCleanup; $('notify').checked = d.notifyOn; $('autoRestart').checked = d.autoRestart; 
@@ -1664,6 +1689,36 @@ function renderPorts(d) {
   }).join('') : '<tr><td colspan="6" class="sub">Nothing of yours is listening on a port.</td></tr>';
   if ($('ports').innerHTML !== html) $('ports').innerHTML = html;
 }
+
+// ---------- Network: traffic every sample (d.net), per app and dev-server visitors from /api/network while the page is open ----------
+const rateFmt = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(b >= 1e7 ? 0 : 1)} MB/s` : b >= 1e3 ? `${Math.round(b / 1e3)} KB/s` : `${Math.round(b || 0)} B/s`);
+const bytesDec = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : b >= 1e3 ? `${Math.round(b / 1e3)} KB` : `${b} B`);
+function renderTraffic(d) {
+  const n = d.net; if (!n) { $('netDown').textContent = 'not available'; return; }
+  $('netDown').textContent = rateFmt(n.down); $('netUp').textContent = rateFmt(n.up); $('netLocal').textContent = rateFmt(n.local);
+  const h = n.hist || [], max = Math.max(50e3, ...h.map((x) => Math.max(x.down, x.up))) * 1.15;
+  if (h.length > 1) drawChart($('netChart'), h.map((x) => [x.down, x.up]), ['#5b9dff', '#c77dff'], [0, 1], max, (v) => rateFmt(v), h.map((x) => x.t), h[0].t, h[h.length - 1].t, []);
+}
+let NETBUSY = false; window._net = null;
+async function loadNetwork() {
+  if (NETBUSY) return; NETBUSY = true;
+  try { window._net = await (await fetch('/api/network')).json(); renderNetApps(window._net); } catch {} finally { NETBUSY = false; }
+}
+function renderNetApps(v) {
+  const apps = v.apps || [], measured = apps.some((a) => a.measured);
+  $('netAppsSub').textContent = `${v.conns} open connection${v.conns === 1 ? '' : 's'}${!v.perApp ? ' · traffic per app needs macOS' : !measured ? ' · speeds after the next reading' : ''}`;
+  const html = apps.length ? apps.slice(0, 15).map((a) => `<tr><td><b>${esc(a.name)}</b></td>
+      <td class="n mono">${a.measured ? rateFmt(a.down) : '<span class="sub">…</span>'}</td><td class="n mono">${a.measured ? rateFmt(a.up) : '<span class="sub">…</span>'}</td>
+      <td class="n mono sub" title="${bytesDec(a.totalIn)} in · ${bytesDec(a.totalOut)} out">${bytesDec(a.totalIn + a.totalOut)}</td><td class="n mono">${a.conns || ''}</td>
+      <td class="sub" title="${esc(a.hosts.join('\n'))}">${a.internet ? `${a.internet} internet address${a.internet === 1 ? '' : 'es'}` : ''}${a.lan ? `${a.internet ? ' · ' : ''}${a.lan} on your network` : ''}${a.local && !a.internet && !a.lan ? 'only this computer' : ''}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="sub">No app is using the network.</td></tr>';
+  if ($('netApps').innerHTML !== html) $('netApps').innerHTML = html;
+  const sv = v.servers || [];
+  $('visitors').innerHTML = sv.length ? sv.map((x) => `<div class="sug"><div><b>${esc(x.name)}</b> <span class="sub">:${x.ports.map(Number).join(', :')}</span>
+      <div class="sub">${x.visitors ? `${x.visitors} open connection${x.visitors === 1 ? '' : 's'}: in use` : `No one is connected${x.rss ? `. Stopping it frees ${fmt(x.rss)}.` : '.'}`}</div></div>
+      ${x.visitors ? '<span class="tag ok">in use</span>' : `<button class="danger" onclick="svc('stop', ${JSON.stringify(x.id).replace(/"/g, '&quot;')}, ${JSON.stringify(x.name).replace(/"/g, '&quot;')})">Stop</button>`}</div>`).join('')
+    : 'No dev servers are running.';
+}
 // ---------- Docker & databases: the VM behind containers ----------
 function renderVm(d) {
   const vm = d.groups.find((g) => g.name === 'Docker / VMs'), boxes = (window._dbs?.docker || []).length;
@@ -1721,9 +1776,10 @@ const ICON = {
   ports: '<path d="M7 3v4M13 3v4M5 7h10v3a5 5 0 0 1-10 0zM10 15v2.5"/>',
   data: '<rect x="3" y="9" width="4" height="4" rx=".6"/><rect x="8" y="9" width="4" height="4" rx=".6"/><rect x="8" y="4" width="4" height="4" rx=".6"/><path d="M13 11h2.2c.4-1 1.2-1.4 1.8-1.4M3 14.5c1.5 2 4.5 2.6 7.5 2.3 3-.3 5.3-2 6-4.6"/>',
   history: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.8 1.8"/>',
+  network: '<path d="M6.5 3.5v13M6.5 3.5 4 6M6.5 3.5 9 6M13.5 16.5v-13M13.5 16.5 11 14M13.5 16.5 16 14"/>',
   learned: '<path d="M10 2.8a5 5 0 0 0-3 9c.6.5 1 1.1 1 1.9V15h4v-1.3c0-.8.4-1.4 1-1.9a5 5 0 0 0-3-9zM8.2 17.2h3.6"/>',
 };
-const PAGES = { overview: 'Overview', servers: 'Servers', ports: 'Ports', data: 'Docker & DBs', agents: 'Coding agents', processes: 'Apps & processes', disk: 'Disk', caches: 'Caches', security: 'Security', history: 'History', learned: 'Learned' };
+const PAGES = { overview: 'Overview', servers: 'Servers', ports: 'Ports', network: 'Network', data: 'Docker & DBs', agents: 'Coding agents', processes: 'Apps & processes', disk: 'Disk', caches: 'Caches', security: 'Security', history: 'History', learned: 'Learned' };
 const svg = (k) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 let PAGE = 'overview';
 const pageFromHash = () => {
@@ -1756,6 +1812,12 @@ addEventListener('popstate', route);
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const cacheBy = (cost) => (window._caches || []).filter((c) => (c.cost || 'custom') === cost).reduce((a, c) => a + c.size, 0);
 const BRIEF = {
+  network(d) {
+    const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;
+    return { lv: '', say: n.down > 2e6 ? `Downloading a lot right now${top ? `, mostly ${top.name}` : ''}.` : n.up > 1e6 ? `Uploading a lot right now${top ? `, mostly ${top.name}` : ''}.` : idle ? `The network is quiet. ${idle === 1 ? 'One dev server has' : `${idle} dev servers have`} no one connected.` : 'The network is quiet.',
+      ro: [[rateFmt(n.down), 'download'], [rateFmt(n.up), 'upload'], [v ? v.conns : '…', 'connections'], [v ? v.apps.filter((a) => a.conns).length : '…', 'apps online']],
+      what: 'Which apps use your internet connection, and who\'s using your dev servers. Addresses are never looked up, so DevMon itself sends nothing.' };
+  },
   ports(d) {
     const list = d.ports || [], n = new Set(list.map((p) => p.port)).size, srv = new Set(list.filter((p) => p.server).map((p) => p.server.id)).size;
     const other = list.filter((p) => !p.server && p.mine && !p.sys && !p.self && !/Postgres|Redis|Docker|Other databases|Claude Code|Other AI agents/.test(p.group));
@@ -1920,6 +1982,8 @@ const BLOCKS = { // [name, what it holds, page]
   filescan: ['Scan files', 'Check downloads, apps or any folder for malware', 'security'],
   procs: ['Top processes', 'Every process by memory', 'processes'],
   ports: ['Listening ports', 'Every port with the app, project and memory behind it', 'ports'],
+  traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
+  netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
   dbs: ['Databases & containers', 'Postgres, Redis and Docker containers', 'data'],
   timeline: ['Memory over time', 'Memory and processor, up to 24 hours', 'history'],
   events: ['What happened', 'Slowdowns, crashes, guard stops and notifications', 'history'],
