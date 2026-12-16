@@ -348,7 +348,7 @@ const fixed = {
     { id: 4, title: 'Next.js Docs: Caching', url: 'https://nextjs.org/docs/app/building-your-application/caching', w: 1, local: false, dup: false },
   ] }),
   '/api/events': () => stats().events,
-  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.devmon/config.json', version: '0.7.0', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, checkUpdates: true, weeklyReport: true,
+  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.devmon/config.json', version: '0.7.0', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, checkUpdates: true, weeklyReport: true, stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
     thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5, alertMinutes: 10 }, appGroups: [{ pattern: 'acme-agent', name: 'Acme tools' }], securityTrust: [], secretsRoot: '', diskRules: [{ path: '~/work/datasets', as: 'cache', label: 'Training data' }, { path: '~/Documents/taxes', as: 'keep', label: '' }], extraCaches: [{ path: '~/.cache/acme', label: 'Acme build cache' }], guardCommands: [{ pattern: '\\bmake release\\b', label: 'a release build', gb: 2 }], root: '',
     services: stats().services.map(({ id, name, port, capMb, cwd }) => ({ id, name, port, capMb, cwd, kind: id === 'api' ? 'java' : 'node', cmd: id === 'api' ? './mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx{cap}m"' : 'npm run dev', env: id === 'api' ? { SPRING_PROFILES_ACTIVE: 'local' } : {} })),
     profiles: stats().profiles, postgres: { user: '', db: 'shop', port: '', psql: '', hasPassword: false } }),
@@ -366,6 +366,7 @@ http.createServer((req, res) => {
     text: 'shop-api usually uses about 1.4 GB. Starting now would leave about 9% free (tight is below 25%), and macOS would start swapping or closing apps. Stopping admin (920 MB) first would leave about 20% free.',
     stop: [{ id: 'admin', name: 'admin', mb: 920 }] } }); }); return; }
   if (req.method === 'POST' && url.pathname === '/api/packages/duplicates') return send(200, { packages: 2140, extra: 690 * MB, top: [{ pkg: 'typescript@5.9.3', projects: 4, extra: 69 * MB }, { pkg: '@next/swc-darwin-arm64@15.1.0', projects: 2, extra: 48 * MB }, { pkg: 'lucide-react@0.562.0', projects: 2, extra: 44 * MB }, { pkg: 'esbuild@0.24.0', projects: 3, extra: 20 * MB }] });
+  if (url.pathname === '/api/stacks') return send(200, demoStacks());
   if (req.method === 'POST' && url.pathname === '/api/jvm/tool') { let raw = ''; req.on('data', (c) => { raw += c; }); req.on('end', () => { let b = {}; try { b = JSON.parse(raw); } catch {}
     if (b.tool === 'threads') return send(200, { ok: true, msg: '87 threads.', threads: { total: 87, deadlock: false, states: { RUNNABLE: 14, WAITING: 31, TIMED_WAITING: 42 }, groups: [{ name: 'http-nio-N-exec-N', n: 40 }, { name: 'HikariPool-N housekeeper', n: 1 }, { name: 'lettuce-nioEventLoop-N-N', n: 8 }, { name: 'GC Thread#N', n: 8 }, { name: 'C2 CompilerThreadN', n: 3 }] }, text: '(demo) "main" #1 prio=5\n   java.lang.Thread.State: WAITING\n' });
     if (b.tool === 'histogram') return send(200, { ok: true, msg: 'Class histogram taken (it ran a full garbage collection first).', classes: [{ instances: 210400, bytes: 96 * MB, cls: 'byte[]' }, { instances: 640000, bytes: 15 * MB, cls: 'java.lang.String' }, { instances: 88000, bytes: 7 * MB, cls: 'java.util.HashMap$Node' }, { instances: 24310, bytes: 3 * MB, cls: 'java.lang.Class' }], text: '(demo)' });
@@ -415,3 +416,42 @@ http.createServer((req, res) => {
   if (fixed[url.pathname]) { const v = fixed[url.pathname](); return send(200, v, typeof v === 'string' ? 'text/plain; charset=utf-8' : 'application/json'); }
   send(404, { ok: false, msg: 'not found' });
 }).listen(PORT, '127.0.0.1', () => console.log(`DevMon demo (made-up data) → http://localhost:${PORT}`));
+
+// the Stacks page from made-up readings, judged by the real lib/stacks code (so the demo can't drift from it)
+function demoStacks() {
+  const S = (m) => require(`../../lib/stacks/${m}.js`);
+  const P = (pid, command, rss, extra = {}) => ({ pid, ppid: 1, command, rss, cpu: 0, etime: '02:14:09', mine: true, group: '', ...extra });
+  const procs = [
+    P(7001, '/opt/homebrew/bin/python3 -m ipykernel_launcher -f /Users/you/Library/Jupyter/runtime/kernel-1.json', 2.3 * GB), P(7002, '/opt/homebrew/bin/python3 -m ipykernel_launcher -f /Users/you/Library/Jupyter/runtime/kernel-2.json', 640 * MB),
+    P(7010, '/Users/you/code/ml/.venv/bin/python train.py --model llama-3-8b --batch 16', 6.4 * GB, { cpu: 180 }),
+    P(7100, '/Users/you/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel_8_API_34 -netdelay none', 3.4 * GB),
+    P(7200, '/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home/bin/java -Xmx2g -cp /Users/you/.gradle/wrapper/dists/gradle-8.7-bin/x/gradle-8.7/lib/gradle-launcher-8.7.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.7', 1.1 * GB),
+    P(7201, '/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java -cp /Users/you/.gradle/wrapper/dists/gradle-8.10-bin/y/gradle-8.10/lib/gradle-launcher-8.10.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10', 0.9 * GB),
+    P(7300, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer', 2.1 * GB), P(7301, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer', 1.6 * GB),
+    P(7302, '/Users/you/go/bin/gopls', 480 * MB),
+    P(7400, '/Users/you/Library/Developer/CoreSimulator/Devices/AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE/data/Containers/Bundle/Application/x/Shop.app/Shop', 1.2 * GB),
+  ];
+  const caches = [{ kind: 'Rust build output', project: 'ledger', size: 14.2 * GB }, { kind: 'Rust build output', project: 'cli-tools', size: 6.1 * GB }, { kind: 'Go build cache', size: 3.4 * GB },
+    { kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2.2 * GB }, { kind: 'uv cache', size: 1.4 * GB }];
+  const dockerStats = ['{"ID":"a1b2c3","Name":"shop-postgres","MemUsage":"312MiB / 7.66GiB","MemPerc":"3.98%","CPUPerc":"0.40%"}', '{"ID":"d4e5f6","Name":"shop-redis","MemUsage":"38MiB / 7.66GiB","MemPerc":"0.48%","CPUPerc":"0.20%"}',
+    '{"ID":"0a9b8c","Name":"search-es","MemUsage":"470MiB / 512MiB","MemPerc":"91.8%","CPUPerc":"4.10%"}', '{"ID":"7f7f7f","Name":"kind-control-plane","MemUsage":"1.42GiB / 7.66GiB","MemPerc":"18.5%","CPUPerc":"6.00%"}'].join('\n');
+  const dockerDf = ['{"Type":"Images","TotalCount":"31","Active":"6","Size":"14.8GB","Reclaimable":"9.1GB (61%)"}', '{"Type":"Containers","TotalCount":"11","Active":"4","Size":"412MB","Reclaimable":"380MB (92%)"}',
+    '{"Type":"Local Volumes","TotalCount":"9","Active":"3","Size":"6.2GB","Reclaimable":"2.4GB (38%)"}', '{"Type":"Build Cache","TotalCount":"212","Active":"0","Size":"7.3GB","Reclaimable":"7.3GB"}'].join('\n');
+  const pod = (name, owner, c, limit, extra = {}) => ({ metadata: { namespace: 'shop', name, ownerReferences: [{ kind: 'ReplicaSet', name: owner }] }, spec: { containers: [{ name: c, resources: limit ? { limits: { memory: limit } } : {} }] },
+    status: { phase: 'Running', containerStatuses: [{ name: c, restartCount: 0, ready: true, ...extra }] } });
+  const pods = { items: [pod('api-7c9d8f6b5-x2kq9', 'api-7c9d8f6b5', 'api', '256Mi', { restartCount: 4, lastState: { terminated: { reason: 'OOMKilled' } } }), pod('worker-5f6c7d8e9-ab12c', 'worker-5f6c7d8e9', 'worker', null), pod('web-6b7c8d9f0-zz9yy', 'web-6b7c8d9f0', 'web', '512Mi')] };
+  const top = 'shop api-7c9d8f6b5-x2kq9 120m 241Mi\nshop worker-5f6c7d8e9-ab12c 40m 388Mi\nshop web-6b7c8d9f0-zz9yy 15m 160Mi';
+  const runtimes = JSON.stringify({ a: { identifier: '0E8A6C1B-1111-4A3B-9C1D-2E3F4A5B6C7D', version: '16.4', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7.4 * GB, lastUsedAt: '2025-11-02T10:00:00Z', deletable: true },
+    b: { identifier: '1F9B7D2C-2222-4B4C-8D2E-3F4A5B6C7D8E', version: '17.5', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7.9 * GB, lastUsedAt: new Date().toISOString(), deletable: true } });
+  const booted = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [{ name: 'iPhone 15 Pro', udid: 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', state: 'Booted' }] } });
+  const st = stats();
+  const cards = [
+    S('index').javaCard(st.jvms, true), S('index').nodeCard([...st.services, ...st.detected], procs, true),
+    S('python').judge({ procs, caches, installed: true }),
+    S('docker').judge({ installed: true, info: { ServerVersion: '27.3.1', MemTotal: 7.66 * GB, OperatingSystem: 'Docker Desktop' }, stats: S('docker').parseStats(dockerStats), df: S('docker').parseDf(dockerDf), exited: 7, vmRss: 7.1 * GB, procs: [] }),
+    S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),
+    S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
+    S('gorust').judge({ procs, caches, gopath: true, installed: true }),
+  ];
+  return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
+}
