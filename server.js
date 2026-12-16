@@ -612,6 +612,7 @@ async function sample() {
   };
   snap.patterns = safePatterns(snap, now); // unusual for you, and how many suggestions are waiting
   snap.costs = safeCosts(list, now); // what agents' commands really needed (lib/costs.js)
+  snap.jvms = await safeJvms(list, [...snap.services, ...snap.detected], now); // heap, GC, threads per JVM (lib/jvm.js)
   snap.week = safeWeek(snap, now); // the last 7 days next to the 7 before (lib/weekly.js)
   for (const x of snap.services) if (x.running && x.rss > 0) LAST_SEEN[x.id] = Math.round(x.rss / MB);
   const prev = prevSnap; prevSnap = snap;
@@ -2551,6 +2552,73 @@ function patternsView(s, now = Date.now()) {
 function safePatterns(s, now) {
   try { recordPatterns(s, now); return patternsSummary(s, now); } catch (e) { console.error('patterns:', e.message); return null; }
 }
+// ---------- Java: heap, GC and threads per JVM (lib/jvm.js) ----------
+// Each HotSpot JVM keeps its counters in <tmp>/hsperfdata_<user>/<pid> (what jstat reads). The sampler reads the
+// files of your own running Java processes: no Java tool is started and the JVM isn't touched. Thread dumps, class
+// histograms and "run GC" use the JDK's jcmd, only when asked (POST /api/jvm/tool).
+const JVM = require('./lib/jvm.js');
+const JVM_HIST = new Map(); // pid → readings, oldest first (10 min)
+let JVM_DIRS = null;
+function jvmDirs() {
+  if (JVM_DIRS) return JVM_DIRS;
+  const user = os.userInfo().username, roots = new Set([os.tmpdir(), '/tmp']);
+  if (!IS_LINUX) try { roots.add(require('child_process').execFileSync('getconf', ['DARWIN_USER_TEMP_DIR'], { encoding: 'utf8', timeout: 2000 }).trim()); } catch {}
+  JVM_DIRS = [...roots].filter(Boolean).map((r) => path.join(r, `hsperfdata_${user}`));
+  return JVM_DIRS;
+}
+const isJava = (p) => /(^|\/)java(\s|$)|\/bin\/java\b|\.jdk\/|jre\/bin/.test(p.command) && !/(^|\/)(jcmd|jstat|jps)\b/.test(p.command);
+async function readJvm(file) {
+  const st = await fs.promises.lstat(file);
+  if (!st.isFile() || st.size > 2 * MB || (process.getuid && st.uid !== process.getuid())) return null;
+  return JVM.parsePerfData(await fs.promises.readFile(file));
+}
+async function jvmSample(list, servers, now) {
+  const byPid = new Map(list.filter((p) => p.mine && isJava(p)).map((p) => [p.pid, p]));
+  if (!byPid.size) { JVM_HIST.clear(); return []; }
+  const out = [];
+  for (const dir of jvmDirs()) {
+    let names; try { names = await fs.promises.readdir(dir); } catch { continue; }
+    for (const n of names) {
+      const pid = +n, p = byPid.get(pid);
+      if (!p || out.some((x) => x.pid === pid)) continue;
+      let r; try { r = JVM.reading(await readJvm(path.join(dir, n)), now); } catch { r = null; }
+      if (!r) continue;
+      const h = JVM_HIST.get(pid) || []; h.push(r); while (h.length && now - h[0].t > JVM.HIST_MS) h.shift(); JVM_HIST.set(pid, h);
+      const x = JVM.rates(h), srv = servers.find((s) => (s.pids || []).includes(pid));
+      out.push({ pid, name: srv ? srv.name : JVM.appName(r.command), app: JVM.appName(r.command), server: srv ? srv.id : null, saved: !!(srv && !srv.detected), port: srv ? srv.port : null,
+        rss: p.rss, version: r.version, collector: r.collector, heap: r.heap, old: r.old, meta: r.meta, threads: r.threads, classes: r.classes, lastCause: r.lastCause,
+        gc: { young: r.gc.young, full: r.gc.full, pauseMs: Math.round(r.gc.pauseMs), pct: x.gcPct, youngPerMin: x.youngPerMin, fullPerMin: x.fullPerMin },
+        oldFloor: x.oldFloor, heapPeak: x.heapPeak, ...JVM.judge(r, x, p.rss) });
+    }
+  }
+  for (const pid of JVM_HIST.keys()) if (!byPid.has(pid)) JVM_HIST.delete(pid);
+  return out.sort((a, b) => (a.server ? 0 : 1) - (b.server ? 0 : 1) || b.rss - a.rss);
+}
+async function safeJvms(list, servers, now) { try { return await jvmSample(list, servers, now); } catch (e) { console.error('jvm:', e.message); return []; } }
+// jcmd from the same JDK as the JVM when its command names one (jcmd must match the JVM's version), else java_home's
+function jcmdFor(command) {
+  const m = String(command || '').match(/^(\/\S+)\/bin\/java(\s|$)/);
+  const cands = [m && path.join(m[1], 'bin', 'jcmd'), process.env.JAVA_HOME && path.join(process.env.JAVA_HOME, 'bin', 'jcmd'), '/usr/bin/jcmd', '/usr/local/bin/jcmd', '/opt/homebrew/bin/jcmd'];
+  return cands.find((c) => c && fs.existsSync(c)) || null;
+}
+const JCMD = { threads: 'Thread.print', histogram: 'GC.class_histogram', gc: 'GC.run' };
+async function jvmTool(pid, tool) {
+  pid = +pid;
+  const j = (snap?.jvms || []).find((x) => x.pid === pid);
+  if (!j) return { ok: false, msg: 'That Java process isn\'t running any more.' };
+  if (!JCMD[tool]) return { ok: false, msg: 'Unknown tool.' };
+  const p = (await psList()).find((x) => x.pid === pid && x.mine && isJava(x));
+  if (!p) return { ok: false, msg: 'That Java process isn\'t running any more.' };
+  const jcmd = jcmdFor(p.command);
+  if (!jcmd) return { ok: false, msg: 'jcmd not found: it comes with a JDK (not a JRE). Install one, or set JAVA_HOME.' };
+  const r = await run(jcmd, [String(pid), JCMD[tool]], 60000);
+  if (!r.ok) return { ok: false, msg: `jcmd failed: ${(r.err || r.out || '').split('\n').find(Boolean) || 'no answer'}` };
+  const text = r.out.length > 2 * MB ? r.out.slice(0, 2 * MB) + '\n… (cut at 2 MB)' : r.out;
+  if (tool === 'threads') { const t = JVM.summarizeThreads(text); return { ok: true, msg: `${t.total} threads${t.deadlock ? ': a deadlock was found' : ''}.`, threads: t, text }; }
+  if (tool === 'histogram') return { ok: true, msg: 'Class histogram taken (it ran a full garbage collection first).', classes: JVM.parseHistogram(text), text };
+  return { ok: true, msg: `Asked ${j.name} to collect garbage. The heap shows what it really needs in a few seconds.` };
+}
+
 // ---------- the weekly report (lib/weekly.js) ----------
 // A per-day log in data/days.json (memory levels, the guard, alerts), saved every 5 min; the report reads it with
 // crashes (EVENTS) and command costs. Monday after 9:00 one notification sums up the week (config.weeklyReport).
@@ -3481,6 +3549,7 @@ const server = http.createServer(async (req, res) => {
         '/api/service/stop': () => stopService(b.id),
         '/api/service/restart': () => restartService(b.id),
         '/api/service/adopt': () => adoptService(b.id),
+        '/api/jvm/tool': () => jvmTool(b.pid, String(b.tool || '')),
         '/api/notice-action': () => noticeAction(b.id, String(b.action || '')),
         '/api/test-notification': async () => { notify('Test notification. Click it to open the dashboard; low-memory alerts also get buttons that fix things.', [{ kind: 'test', label: 'Try a button' }]); return { ok: true, msg: `Sent (via ${notifyVia()}).` }; },
         '/api/claude/install': async () => hookInstaller()(!!b.remove, PORT, b.agent || 'claude'),
@@ -3558,6 +3627,7 @@ if (require.main === module) start();
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
   notify, noticeAction, NOTICES, guard,
+  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing,
   resumeCmd,
