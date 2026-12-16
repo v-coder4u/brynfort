@@ -603,7 +603,7 @@ async function sample() {
     ports: listening(list, pm, services, detected), // every port something of yours listens on (the Ports page)
     net: netSample(net, now), // bytes per second now, and the last 10 minutes (the Network page)
     autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
-    notices: NOTICES, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
+    notices: NOTICES, quietUntil: quietUntil > Date.now() ? quietUntil : 0, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
     profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateInfo, port: PORT,
     hist: SYS_HIST.slice(-120),
     events: EVENTS.slice(-30).reverse(),
@@ -633,34 +633,57 @@ async function guard(s) {
     const r = await freeMemory(true);
     if (r.count) notify(`Auto-cleanup stopped ${r.count} leftover process(es).`);
   }
-  if (!config.notify || Date.now() - lastNotify < 5 * 60000) return;
-  let msg = null;
+  if (!config.notify || Date.now() - lastNotify < 5 * 60000 || Date.now() < quietUntil) return;
+  let msg = null, actions = [];
   if (critical || soon) {
     msg = critical ? `Memory critical: ${m.freePct}% free.` : `Memory runs out in about ${Math.round(s.forecast.minutesLeft)} min.`;
     if (bigClaude && bigClaude.rss > 700 * MB) msg += ` Run /compact in the Claude session in ${short(bigClaude.cwd)} (${(bigClaude.rss / GB).toFixed(1)} GB).`;
     else if (s.leaks[0]) msg += ` ${s.leaks[0].name} is growing ${Math.round(s.leaks[0].growth)} MB/min.`;
     else { try { const w = whyAt(HIST24, Date.now()); if (w.summary) msg += ` Mostly: ${w.summary}.`; } catch {} } // what grew or started
+    actions = ALERTS.memoryFixes(s); // one-click fixes the menu-bar notification offers (lib/alerts.js)
   } else if (bigClaude && bigClaude.rss > 1.5 * GB) {
     msg = `Claude session in ${short(bigClaude.cwd)} is using ${(bigClaude.rss / GB).toFixed(1)} GB. Run /compact, or restart with claude --continue.`;
+    actions = [{ kind: 'snooze', label: 'Quiet for 1 hour' }];
   }
-  if (msg) { lastNotify = Date.now(); notify(msg); }
+  if (msg) { lastNotify = Date.now(); notify(msg, actions); }
 }
 // Notifications. On macOS the menu-bar app shows them when it can (clicking opens the dashboard): it polls
 // /api/stats?client=bar&notify=granted and picks them up from snap.notices. Without it: terminal-notifier
 // (also opens the dashboard), else osascript, whose notifications belong to Script Editor and open it when clicked.
 const NOTICES = []; let noticeId = Date.now();
+const ALERTS = require('./lib/alerts.js');
+let quietUntil = 0; // "Quiet for 1 hour" on a notification: the guard's alerts wait (crashes still notify)
 const BAR = { t: 0, notify: 'unknown' };
 const barNotifies = () => BAR.notify === 'granted' && Date.now() - BAR.t < 20000;
 const terminalNotifier = () => ['/opt/homebrew/bin/terminal-notifier', '/usr/local/bin/terminal-notifier'].find((p) => fs.existsSync(p));
 function notifyVia() { return IS_LINUX ? 'notify-send' : barNotifies() ? 'menu-bar app' : terminalNotifier() ? 'terminal-notifier' : 'osascript'; }
-function notify(msg) {
-  NOTICES.push({ id: ++noticeId, t: Date.now(), msg });
+// actions: fixes the menu-bar app shows as buttons on the notification ({ kind, label, server? }, see lib/alerts.js);
+// the server keeps them and runs the one chosen (noticeAction), so the app never names a process itself
+function notify(msg, actions) {
+  NOTICES.push({ id: ++noticeId, t: Date.now(), msg, actions: ALERTS.withIds(actions) });
   while (NOTICES.length > 20) NOTICES.shift();
+  if (process.env.NODE_TEST_CONTEXT) return; // under node --test: keep the notice, never pop a real notification
   const via = notifyVia();
   if (via === 'notify-send') run('notify-send', ['-a', 'DevMon', 'DevMon', msg]); // libnotify; does nothing if it isn't installed
   else if (via === 'terminal-notifier') run(terminalNotifier(), ['-title', 'DevMon', '-message', msg, '-open', `http://localhost:${PORT}`, '-group', 'devmon', '-sound', 'Funk']);
   else if (via === 'osascript') run('osascript', ['-e', `display notification ${JSON.stringify(msg)} with title "DevMon" sound name "Funk"`]);
   // 'menu-bar app': it shows the notice on its next poll (within 5 s)
+}
+
+async function noticeAction(id, actionId) {
+  const n = NOTICES.find((x) => x.id === +id), a = n?.actions.find((x) => x.id === actionId);
+  const why = ALERTS.stale(n, a, Date.now(), snap);
+  if (why) return { ok: false, msg: why };
+  let r;
+  if (a.kind === 'stop-server') r = await stopService(a.server);
+  else if (a.kind === 'restart-server') r = await restartService(a.server);
+  else if (a.kind === 'free') r = await freeMemory(false);
+  else if (a.kind === 'snooze') { quietUntil = Date.now() + 3600000; r = { ok: true, msg: 'DevMon will stay quiet about memory for an hour. Crashes still notify.' }; }
+  else if (a.kind === 'test') r = { ok: true, msg: 'Buttons work. A low-memory alert offers fixes here, such as stopping your biggest dev server.' };
+  else if (a.kind === 'copy') r = { ok: true, msg: 'Copied.' }; // the menu-bar app copies the text itself
+  else return { ok: false, msg: 'Unknown action.' };
+  if (r.ok) a.done = true;
+  return r;
 }
 
 // ---------- actions ----------
@@ -2770,7 +2793,7 @@ async function checkJetsam(ev) {
   if (lines.some((l) => l.includes(`[${ev.pid}]`) || l.includes(`pid ${ev.pid}`) || l.includes(` ${ev.pid} `))) { ev.likely = true; ev.reason = 'macOS killed it to free memory'; }
   if (ev.kind === 'claude' && !ev.likely) return; // a normal close: don't clutter the list
   addEvent(ev);
-  if (ev.likely) notify(`${ev.title}: ${ev.reason}.${ev.why?.summary ? ` Likely: ${ev.why.summary}.` : ''}${ev.resume ? ' Resume command is in DevMon → What crashed.' : ''}`);
+  if (ev.likely) notify(`${ev.title}: ${ev.reason}.${ev.why?.summary ? ` Likely: ${ev.why.summary}.` : ''}${ev.resume ? ' Resume command is in DevMon → What crashed.' : ''}`, ev.resume ? [{ kind: 'copy', label: 'Copy resume command', text: ev.resume }] : []);
 }
 
 // Linux: did the kernel's OOM killer take it? (journalctl -k, else dmesg; both may need the systemd-journal/adm group)
@@ -2782,7 +2805,7 @@ async function checkOomKiller(ev) {
   if (kills.some((k) => k.pid === ev.pid)) { ev.likely = true; ev.reason = 'Linux (OOM killer) killed it to free memory'; }
   if (ev.kind === 'claude' && !ev.likely) return;
   addEvent(ev);
-  if (ev.likely) notify(`${ev.title}: ${ev.reason}.${ev.why?.summary ? ` Likely: ${ev.why.summary}.` : ''}${ev.resume ? ' Resume command is in DevMon → What crashed.' : ''}`);
+  if (ev.likely) notify(`${ev.title}: ${ev.reason}.${ev.why?.summary ? ` Likely: ${ev.why.summary}.` : ''}${ev.resume ? ' Resume command is in DevMon → What crashed.' : ''}`, ev.resume ? [{ kind: 'copy', label: 'Copy resume command', text: ev.resume }] : []);
 }
 
 // ---------- restart a dev server that is over its limit and still growing ----------
@@ -3421,7 +3444,8 @@ const server = http.createServer(async (req, res) => {
         '/api/service/stop': () => stopService(b.id),
         '/api/service/restart': () => restartService(b.id),
         '/api/service/adopt': () => adoptService(b.id),
-        '/api/test-notification': async () => { notify('Test notification. Click it to open the dashboard.'); return { ok: true, msg: `Sent (via ${notifyVia()}).` }; },
+        '/api/notice-action': () => noticeAction(b.id, String(b.action || '')),
+        '/api/test-notification': async () => { notify('Test notification. Click it to open the dashboard; low-memory alerts also get buttons that fix things.', [{ kind: 'test', label: 'Try a button' }]); return { ok: true, msg: `Sent (via ${notifyVia()}).` }; },
         '/api/claude/install': async () => hookInstaller()(!!b.remove, PORT, b.agent || 'claude'),
         '/api/config': async () => saveSettings(b),
         '/api/service/cap': async () => {
@@ -3496,6 +3520,7 @@ if (require.main === module) start();
 
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
+  notify, noticeAction, NOTICES, guard,
   isGrowing,
   resumeCmd,
   packagesView, removePackages, packageDuplicates,

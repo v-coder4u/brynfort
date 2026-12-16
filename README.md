@@ -17,7 +17,7 @@ npx devmon-mac            # try it: opens http://localhost:7777
 ## What it does
 
 **Tells you before memory runs out, and what to do about it.**
-A gauge shows how much memory is free and where the current trend leads. Under it, a "Do this now" list names the things that would free the most, each with a button: compact a Claude session that keeps growing, restart a leaking dev server, stop leftover test browsers or idle build daemons, close browser tabs. You get a desktop notification before things get critical.
+A gauge shows how much memory is free and where the current trend leads. Under it, a "Do this now" list names the things that would free the most, each with a button: compact a Claude session that keeps growing, restart a leaking dev server, stop leftover test browsers or idle build daemons, close browser tabs. You get a desktop notification before things get critical, and on a Mac it carries the fix as a button: "Stop shop-web (1.4 GB)", "Restart api" for a server that's leaking, "Stop 3 leftovers", or "Quiet for 1 hour". The same buttons are in the menu-bar icon's menu for 15 minutes. DevMon only offers your own dev servers and leftover test browsers there, never Claude, apps or databases, and checks again before it stops anything.
 
 **Keeps your coding agent from making it worse.**
 With the optional hooks, Claude Code, Codex and Gemini CLI can't start builds, test suites or dev servers while memory is low. The agent is told why and what to free first. It still runs the command if you tell it to. Claude Code also gets a status line with memory and the chat's size.
