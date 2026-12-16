@@ -41,6 +41,14 @@
   .logo{width:18px;height:18px;border-radius:5px;flex:none;background:conic-gradient(from 210deg,var(--acc),var(--ok),var(--acc));box-shadow:0 0 calc(12px * var(--glow)) color-mix(in srgb,var(--acc) 60%,transparent)}
   .side>#status{align-self:flex-start;margin:0 10px 14px}
   .side-links{display:grid;gap:2px}
+  .side-more{all:unset;cursor:pointer;font-size:12px;color:var(--mut);padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}.side-more:hover{color:var(--tx)}.side-more:focus-visible{outline:2px solid var(--acc);border-radius:6px}
+  .role-chip{all:unset;cursor:pointer;font-size:12px;color:var(--hud);margin:2px 10px 8px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--hud) 40%,transparent);border-radius:999px;justify-self:start;align-self:flex-start;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .role-chip:hover{background:color-mix(in srgb,var(--hud) 12%,transparent)}.role-chip:focus-visible{outline:2px solid var(--acc)}
+  .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 14px}
+  .role{all:unset;cursor:pointer;display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--inset)}
+  .role b{font-size:14px}.role span{font-size:12.5px;color:var(--mut);line-height:1.45}.role:hover{border-color:var(--btn-line)}.role:focus-visible{outline:2px solid var(--acc)}
+  .role[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--inset))}.role[aria-pressed=true] b::after{content:" ✓";color:var(--acc)}
+  @media (max-width:820px){.roles{grid-template-columns:1fr}}
   .side-links a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--soft-tx);text-decoration:none;font-size:13.5px;position:relative}
   .side-links a:hover{background:var(--hover);color:var(--tx)}
   .side-links a.on{background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--tx)}
@@ -531,6 +539,7 @@
 <nav class="side" id="side" aria-label="Pages">
   <a class="brand" href="#/" aria-label="DevMon overview"><i class="logo" aria-hidden="true"></i><b>DevMon</b></a>
   <span id="status" class="pill ok">—</span>
+  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="What kind of developer you are: DevMon leads with those pages">Pick your role</button>
   <div class="side-links" id="sideLinks"></div>
   <div class="side-foot">
     <button onclick="openArrange()" title="Reorder, hide or swap the cards on each page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v14M6 3 3 6M6 3l3 3M14 17V3m0 14-3-3m3 3 3-3"/></svg><span>Arrange</span></button>
@@ -879,6 +888,7 @@
 
 <script src="/treemap.js"></script>
 <script src="/ask.js"></script>
+<script src="/roles.js"></script>
 <script>
 // ---------- only you can open DevMon (lib/auth.js) ----------
 // devmon and the menu bar open the page with a one-time code (#login=…), traded here for a session of this browser's own,
@@ -1064,7 +1074,7 @@ function render(d) {
   if (PAGE === 'ports') renderPorts(d);
   if (PAGE === 'data') renderVm(d);
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
-  if (PAGE === 'stacks') loadStacks();
+  if (PAGE === 'stacks' || (PAGE === 'overview' && roleView().tiles.includes('stacks'))) loadStacks();
   if (PAGE === 'history') renderTimeline(d);
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${100 - usedPct}% available`;
   $('auto').checked = d.autoCleanup; $('notify').checked = d.notifyOn; $('autoRestart').checked = d.autoRestart; 
@@ -1755,6 +1765,28 @@ function renderTraffic(d) {
   const h = n.hist || [], max = Math.max(50e3, ...h.map((x) => Math.max(x.down, x.up))) * 1.15;
   if (h.length > 1) drawChart($('netChart'), h.map((x) => [x.down, x.up]), ['#5b9dff', '#c77dff'], [0, 1], max, (v) => rateFmt(v), h.map((x) => x.t), h[0].t, h[h.length - 1].t, []);
 }
+// the role picker: asked once on first open, then from the chip under the status
+let ROLE_PICK = [];
+function openRoles(first) {
+  ROLE_PICK = (last?.roles || []).slice();
+  modalPid = null; $('modal').classList.add('on'); $('modal').classList.remove('wide');
+  $('mTitle').textContent = first ? 'Welcome to DevMon' : 'Your role';
+  drawRoles(first);
+}
+function drawRoles(first) {
+  $('mBody').innerHTML = `<p>${first ? 'What do you build? DevMon puts those pages first and shows the stacks that go with them. Pick one or more; every page stays one click away.' : 'DevMon puts these pages first. Pick one or more, or show everything.'}</p>
+    <div class="roles">${Roles.ROLES.map((r) => `<button type="button" class="role" aria-pressed="${ROLE_PICK.includes(r.id)}" onclick="pickRole('${r.id}', ${!!first})"><b>${esc(r.name)}</b><span>${esc(r.blurb)}</span></button>`).join('')}</div>
+    <div class="row"><button class="primary" onclick="saveRoles(ROLE_PICK)"${ROLE_PICK.length ? '' : ' disabled'}>${ROLE_PICK.length ? `Show ${ROLE_PICK.length === 1 ? 'my pages' : 'these pages'}` : 'Pick at least one'}</button><button onclick="saveRoles([])">Show everything</button></div>`;
+}
+function pickRole(id, first) { ROLE_PICK = ROLE_PICK.includes(id) ? ROLE_PICK.filter((x) => x !== id) : [...ROLE_PICK, id]; drawRoles(first); }
+async function saveRoles(list) {
+  localStorage.setItem('devmon-roles-asked', '1');
+  const j = await post('/api/config', { roles: list });
+  if (!j.ok) return;
+  if (last) last.roles = list;
+  closeModal(); window._stacks = null; $('sideLinks').dataset.sig = ''; renderSide(last); if (last) render(last);
+  if (PAGE !== 'overview' && list.length && !roleView().main.includes(PAGE)) go('overview');
+}
 // the Stacks page (GET /api/stacks: lib/stacks/), refreshed every 15 s while it's open
 let STACKBUSY = false, STACKT = 0;
 async function loadStacks(force) {
@@ -2079,10 +2111,23 @@ function pageNeeds(d) {
     learned: [(d.costs || []).length || ''],
   };
 }
+// roles (lib/roles.js, /roles.js): which pages lead the sidebar, the Overview's tiles, the stacks shown
+const roleView = () => (window.Roles ? Roles.view(last?.roles, Object.keys(PAGES)) : { all: true, main: Object.keys(PAGES), more: [], tiles: ['servers', 'agents', 'disk', 'caches', 'security', 'processes'], names: [] });
+const pageOrder = () => { const v = roleView(); return [...v.main, ...v.more]; }; // what the number keys follow
+let MORE_OPEN = localStorage.getItem('devmon-more') === '1';
+function toggleMore() { MORE_OPEN = !MORE_OPEN; localStorage.setItem('devmon-more', MORE_OPEN ? '1' : '0'); $('sideLinks').dataset.sig = ''; renderSide(last); }
 function renderSide(d) {
-  const need = d ? pageNeeds(d) : {}, box = $('sideLinks');
-  if (!box.children.length) box.innerHTML = Object.keys(PAGES).map((k) => `<a href="#/${k === 'overview' ? '' : k}" data-p="${k}">${svg(k)}<span>${esc(PAGES[k])}</span><b></b></a>`).join('');
-  Object.keys(PAGES).forEach((k, i) => {
+  const need = d ? pageNeeds(d) : {}, box = $('sideLinks'), v = roleView();
+  const open = MORE_OPEN || v.more.includes(PAGE), sig = `${v.main}|${v.more}|${open}`;
+  const link = (k) => `<a href="#/${k === 'overview' ? '' : k}" data-p="${k}">${svg(k)}<span>${esc(PAGES[k])}</span><b></b></a>`;
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    box.innerHTML = v.main.map(link).join('') + (v.more.length ? `<button type="button" class="side-more" onclick="toggleMore()" aria-expanded="${open}">${open ? 'Fewer' : `More pages (${v.more.length})`}</button>${open ? v.more.map(link).join('') : ''}` : '');
+  }
+  const chip = $('roleChip');
+  if (chip) chip.textContent = d && d.roles == null ? 'Pick your role' : v.all ? 'Showing everything' : v.names.join(' + ');
+  pageOrder().forEach((k, i) => {
+    if (!box.querySelector(`a[data-p="${k}"]`)) return;
     const a = box.querySelector(`a[data-p="${k}"]`), [n, cls, why] = need[k] || ['', ''], b = a.querySelector('b');
     a.classList.toggle('on', PAGE === k); if (PAGE === k) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     a.title = `${PAGES[k]}${why ? ': ' + why : ''} (${i + 1})`;
@@ -2096,14 +2141,22 @@ function renderTiles(d) {
   const top = d.groups.find((g) => !/ \+ other apps$/.test(g.name)) || d.groups[0], guard = d.claudeHooks?.guard && d.guardSecurity !== false;
   const tile = (k, v, sub, cls = '') => `<a class="tile ${cls}" href="#/${k}" title="${esc(String(sub).replace(/<[^>]*>/g, ''))}"><span class="t">${svg(k)}${esc(PAGES[k])}</span><span class="v">${v}</span><span class="s">${sub}</span></a>`;
   const sum = (l) => l.reduce((a, x) => a + (x.rss || 0), 0);
-  const html = [
-    tile('servers', servers.length ? `${servers.length} running` : 'none running', servers.length ? `${fmt(sum(servers))}${need.servers[1] ? ' · one keeps growing' : ''}` : 'start one from Servers', need.servers[1]),
-    tile('agents', agents.length ? `${agents.length} session${agents.length > 1 ? 's' : ''}` : 'no sessions', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : `${agents.length ? fmt(sum(agents)) + ' · ' : ''}guard ${guard ? 'on' : 'off'}`, crashes ? 'bad' : ''),
-    tile('disk', `${fmt(d.disk.avail)} free`, `of ${fmt(d.disk.total)} · see what uses it`, need.disk[1]),
-    tile('caches', window._caches ? `${fmt(cacheTotal())}` : '…', window._caches ? `${window._caches.length} cache${window._caches.length === 1 ? '' : 's'} you can clear` : 'measuring', need.caches[1]),
-    tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'all clear', SEC_TOTAL == null ? 'scan what starts by itself, programs, secrets' : SEC_TOTAL ? 'open to see what and why' : 'nothing suspicious found', SEC_TOTAL ? 'warn' : ''),
-    tile('processes', top ? esc(top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `biggest: ${fmt(top.rss)} · ${d.groups.length} apps` : '', ''),
-  ].join('');
+  const T = {
+    servers: () => tile('servers', servers.length ? `${servers.length} running` : 'none running', servers.length ? `${fmt(sum(servers))}${need.servers[1] ? ' · one keeps growing' : ''}` : 'start one from Servers', need.servers[1]),
+    agents: () => tile('agents', agents.length ? `${agents.length} session${agents.length > 1 ? 's' : ''}` : 'no sessions', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : `${agents.length ? fmt(sum(agents)) + ' · ' : ''}guard ${guard ? 'on' : 'off'}`, crashes ? 'bad' : ''),
+    disk: () => tile('disk', `${fmt(d.disk.avail)} free`, `of ${fmt(d.disk.total)} · see what uses it`, need.disk[1]),
+    caches: () => tile('caches', window._caches ? `${fmt(cacheTotal())}` : '…', window._caches ? `${window._caches.length} cache${window._caches.length === 1 ? '' : 's'} you can clear` : 'measuring', need.caches[1]),
+    security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'all clear', SEC_TOTAL == null ? 'scan what starts by itself, programs, secrets' : SEC_TOTAL ? 'open to see what and why' : 'nothing suspicious found', SEC_TOTAL ? 'warn' : ''),
+    processes: () => tile('processes', top ? esc(top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `biggest: ${fmt(top.rss)} · ${d.groups.length} apps` : '', ''),
+    // tiles a role can ask for (lib/roles.js)
+    stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (n.length ? n.map((c) => c.name).join(', ') : v.cards.map((c) => c.name).join(', ')) : 'Docker, Kubernetes, Python, mobile, Go & Rust', n.length ? 'warn' : ''); },
+    data: () => { const c = (window._dbs?.docker || []).length, vm = d.groups.find((g) => g.name === 'Docker / VMs'); return tile('data', c ? `${c} container${c > 1 ? 's' : ''}` : vm ? 'Docker running' : 'Docker off', vm ? `the VM holds ${fmt(vm.rss)}` : 'databases and containers'); },
+    ports: () => { const n = new Set((d.ports || []).map((p) => p.port)).size; return tile('ports', `${n} open`, (d.ports || []).slice(0, 3).map((p) => ':' + p.port).join(' ') || 'nothing listening'); },
+    network: () => tile('network', `${rateFmt(d.net?.down || 0)} down`, `${rateFmt(d.net?.up || 0)} up`),
+    history: () => { const c = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length; return tile('history', d.week?.days ? (d.week.tightMin ? `${d.week.tightMin >= 90 ? (d.week.tightMin / 60).toFixed(1) + ' h' : d.week.tightMin + ' min'} tight` : 'calm week') : `${TL_EP.length} tight spells`, c ? `${c} crash${c > 1 ? 'es' : ''} today` : 'this week, next to the last', c ? 'bad' : ''); },
+    learned: () => tile('learned', `${(d.costs || []).length} commands`, 'what your agents\' commands cost'),
+  };
+  const html = roleView().tiles.filter((k) => T[k]).map((k) => T[k]()).join('');
   if ($('tiles').innerHTML !== html) $('tiles').innerHTML = html; // unchanged tiles keep keyboard focus
 }
 
@@ -2683,7 +2736,7 @@ addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
   if (k === '/') { e.preventDefault(); go('processes'); setTimeout(() => { $('filter').focus(); $('filter').scrollIntoView({ block: 'center' }); }, 0); }
-  else if (/^[1-9]$/.test(k) && Object.keys(PAGES)[+k - 1] && !$('modal').classList.contains('on')) go(Object.keys(PAGES)[+k - 1]);
+  else if (/^[1-9]$/.test(k) && pageOrder()[+k - 1] && !$('modal').classList.contains('on')) go(pageOrder()[+k - 1]);
   else if (k === 's' && !$('modal').classList.contains('on')) openSettings();
   else if (k === 't') cycleTheme();
   else if (k === 'p') $('pause').click();
@@ -2881,7 +2934,9 @@ function setStatus(lv, text) { for (const id of ['status', 'statusTop']) { $(id)
 async function tick() {
   if (paused) return;
   try { last = await (await fetch('/api/stats')).json(); render(last); }
-  catch { setStatus('bad', 'Server down'); }
+  catch { setStatus('bad', 'Server down'); return; }
+  // first open: ask what kind of developer this is (once; "Show everything" counts as an answer)
+  if (last && last.roles === null && window.Roles && !localStorage.getItem('devmon-roles-asked') && !$('modal').classList.contains('on') && !document.body.classList.contains('locked')) openRoles(true);
 }
 if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
 applyTheme(localStorage.getItem('devmon-theme') || 'auto');

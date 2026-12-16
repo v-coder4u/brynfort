@@ -41,6 +41,9 @@ The Ports page lists every port something of yours listens on, with the server o
 
 <img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
 
+**Fits how you work.**
+The first time you open it, DevMon asks what you build: Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) or AI-agent heavy, one or several. Your pages come first in the sidebar, the Overview's tiles follow (a DevOps setup shows Stacks, Docker, Ports, Network, Security and History), and the Stacks page shows the stacks that go with them. Every other page is under "More pages", and "Show everything" puts it all back. Change it any time from the chip under the status.
+
 **Knows your stack.**
 The Stacks page has a card for each kind of development DevMon finds on your computer, and you pick which ones show in Settings ("What do you build with?"):
 

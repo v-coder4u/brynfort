@@ -604,6 +604,7 @@ async function sample() {
     ports: listening(list, pm, services, detected), // every port something of yours listens on (the Ports page)
     net: netSample(net, now), // bytes per second now, and the last 10 minutes (the Network page)
     autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
+    roles: config.roles ?? null, // lib/roles.js: what kind of developer; null = not asked yet
     notices: NOTICES, quietUntil: quietUntil > Date.now() ? quietUntil : 0, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
     profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateInfo, port: PORT,
     hist: SYS_HIST.slice(-120),
@@ -2623,6 +2624,7 @@ async function jvmTool(pid, tool) {
 // On demand (GET /api/stacks while the Stacks page is open, cached 15 s): each stack's CLI is asked with a time
 // limit, and a missing or stuck tool just means "not found". Kubernetes is read only, and only a local cluster.
 // Fixes: the view registers each fix it offers in STACK_FIXES; POST /api/stacks/fix runs only one of those.
+const ROLES = require('./lib/roles.js');
 const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
   python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
 let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
@@ -2711,7 +2713,7 @@ async function stacksView(force) {
       safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
       safe('gorust', () => killFixes(STK.gorust.judge({ procs, caches: cachesNow, gopath: fs.existsSync(path.join(HOME, 'go/pkg/mod')), installed: has('go', 'cargo', 'rustc', '~/.cargo') }), procs)),
     ]);
-    const prefs = config.stacks || {};
+    const prefs = ROLES.stackPrefs(config.roles, config.stacks); // the role's stacks show, unless hidden by hand
     const view = { t: Date.now(), prefs, cachesMeasured: cacheCache.t > 0, cards: cards.filter((c) => STK.idx.shown(c, prefs)), others: cards.filter((c) => !STK.idx.shown(c, prefs)).map((c) => ({ id: c.id, name: c.name, found: c.found })) };
     STACKS = { t: Date.now(), view, busy: null };
     return view;
@@ -3344,7 +3346,7 @@ function settingsView() {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
     services: config.services.map((s) => ({ ...s, env: s.env || {} })), profiles: config.profiles,
@@ -3356,6 +3358,8 @@ function saveSettings(b) {
   const int = (v, lo, hi) => Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null;
   const next = structuredClone(config);
   for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates', 'weeklyReport']) if (typeof b[k] === 'boolean') next[k] = b[k];
+  // roles (lib/roles.js): a list of known ids; [] = everything. Until saved once, the page asks on first open.
+  if (b.roles !== undefined) { const r = ROLES.clean(b.roles); if (!r) return err('Roles must be a list'); next.roles = r; }
   // "What do you build with?": { [stack]: 'show' | 'hide' }; a stack left out goes by what DevMon finds
   if (b.stacks != null) {
     if (typeof b.stacks !== 'object' || Array.isArray(b.stacks)) return err('Stacks must be a list of show/hide choices');
@@ -3496,7 +3500,7 @@ function checkForUpdate() {
 // hook routes only) the hook key, the raw token, or a browser session. Signed requests get a proof in the answer.
 // Browsers get a session of their own (kept in the page's localStorage, which belongs to this port alone), never a
 // cookie: cookies are sent to every localhost port, where another account's server could pick them up.
-const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /favicon.ico', 'POST /api/session']);
+const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /roles.js', 'GET /favicon.ico', 'POST /api/session']);
 const HOOK_ROUTES = new Set(['GET /api/claude/statusline', 'POST /api/claude/pretool', 'POST /api/claude/prompt']);
 const AUTHS = { nonces: new Map(), codes: new Map(), fails: [] };
 // sessions.json keeps only a hash of each session, so the file can't be used to sign in; at most 20, least used dropped
@@ -3592,6 +3596,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/') return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
       if (url.pathname === '/treemap.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/ask.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
+      if (url.pathname === '/roles.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/favicon.ico') return send(res, 204, '');
       if (url.pathname === '/api/config') return send(res, 200, settingsView());
       if (url.pathname === '/api/stats') {
