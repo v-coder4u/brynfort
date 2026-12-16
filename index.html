@@ -512,6 +512,13 @@
   .jvm-say{margin:6px 0 2px}.jvm-say.warn{color:var(--warn)}.jvm-say.bad{color:var(--bad-tx)}
   .jvm ul{margin:4px 0 0;padding-left:18px;color:var(--soft-tx)}
   @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .stacks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;grid-column:1/-1;align-items:start}#stackOthers{grid-column:1/-1}.stacks .card{margin:0}
+  .stack.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}.stack.bad{border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
+  .stack-say{font-weight:600;margin:2px 0 10px}.stack.warn .stack-say{color:var(--warn)}.stack.bad .stack-say{color:var(--bad-tx)}
+  .stack-ro{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:8px}.stack-ro div{display:flex;flex-direction:column}.stack-ro b{font-size:17px}.stack-ro span{font-size:12px;color:var(--mut)}
+  .stack-it{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.stack-it .row{display:flex;gap:6px;flex-shrink:0}
+  .stack-it.warn>div:first-child>div:first-child{color:var(--warn)}.stack-it.bad>div:first-child>div:first-child{color:var(--bad-tx)}
+  @media (max-width:1100px){.stacks{grid-template-columns:1fr}}
   .hours-x{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
   @media (max-width:640px){.tl-item{grid-template-columns:1fr;gap:2px}}
 
@@ -727,6 +734,12 @@
     <p class="plain" id="vmNote"></p>
     <div id="dbs" class="sub">Loading…</div>
   </section>
+  </div>
+</div>
+<div class="page" data-page="stacks" hidden>
+  <div class="blk" data-blk="stacks">
+  <div id="stackCards" class="stacks"><p class="sub">Looking at your tools…</p></div>
+  <p class="sub" id="stackOthers" style="margin:4px 2px 0"></p>
   </div>
 </div>
 <div class="page" data-page="history" hidden>
@@ -1051,6 +1064,7 @@ function render(d) {
   if (PAGE === 'ports') renderPorts(d);
   if (PAGE === 'data') renderVm(d);
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
+  if (PAGE === 'stacks') loadStacks();
   if (PAGE === 'history') renderTimeline(d);
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${100 - usedPct}% available`;
   $('auto').checked = d.autoCleanup; $('notify').checked = d.notifyOn; $('autoRestart').checked = d.autoRestart; 
@@ -1741,6 +1755,30 @@ function renderTraffic(d) {
   const h = n.hist || [], max = Math.max(50e3, ...h.map((x) => Math.max(x.down, x.up))) * 1.15;
   if (h.length > 1) drawChart($('netChart'), h.map((x) => [x.down, x.up]), ['#5b9dff', '#c77dff'], [0, 1], max, (v) => rateFmt(v), h.map((x) => x.t), h[0].t, h[h.length - 1].t, []);
 }
+// the Stacks page (GET /api/stacks: lib/stacks/), refreshed every 15 s while it's open
+let STACKBUSY = false, STACKT = 0;
+async function loadStacks(force) {
+  if (STACKBUSY || (!force && Date.now() - STACKT < 15000 && window._stacks)) return;
+  STACKBUSY = true;
+  try { window._stacks = await (await fetch('/api/stacks' + (force ? '?refresh=1' : ''))).json(); STACKT = Date.now(); renderStacks(window._stacks); if (last) renderBrief?.(last); } catch {} finally { STACKBUSY = false; }
+}
+function renderStacks(v) {
+  const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
+  $('stackCards').innerHTML = v.cards.length ? v.cards.map((c) => `<section class="card stack ${c.lv === 'bad' || c.lv === 'warn' ? c.lv : ''}">
+    <h2>${esc(c.name)}${c.found ? '' : ' <span class="tag">not found here</span>'}<span class="sp"></span>${c.link ? `<button class="linkish" onclick="go('${c.link.page}')">${esc(c.link.label)} ›</button>` : ''}</h2>
+    <p class="stack-say">${esc(c.say)}</p>
+    ${c.ro.length ? `<div class="stack-ro">${c.ro.map(([v, k]) => `<div><b class="mono">${esc(String(v))}</b><span>${esc(k)}</span></div>`).join('')}</div>` : ''}
+    ${c.items.filter((i) => i.text !== c.say && (!i.quiet || c.items.length < 6)).map((i) => `<div class="stack-it ${i.lv || ''}"><div><div>${esc(i.text)}</div>${i.sub ? `<div class="sub">${esc(i.sub)}</div>` : ''}</div>
+      <div class="row">${i.link ? `<button class="linkish" onclick="go('${i.link}')">Open ${esc(PAGES[i.link] || i.link)}</button>` : ''}${i.copy ? `<button onclick="copy(${q(i.copy.text)})" title="${esc(i.copy.text)}">${esc(i.copy.label)}</button>` : ''}${i.fix ? `<button class="${/^(Stop|Close|Remove|Clear)/.test(i.fix.label) ? 'danger' : ''}" onclick="stackFix(${q(c.id)}, ${q(i.fix.id)}, ${q(i.fix.confirm || '')})">${esc(i.fix.label)}</button>` : ''}</div></div>`).join('')}
+  </section>`).join('') : '<p class="sub">DevMon didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
+  const off = v.others || [];
+  $('stackOthers').innerHTML = off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. <button class="linkish" onclick="openSettings('stacks')">Choose in Settings</button>` : '';
+}
+async function stackFix(stack, fix, ask) {
+  if (ask && !confirm(ask)) return;
+  await post('/api/stacks/fix', { stack, fix });
+  setTimeout(() => loadStacks(true), 800);
+}
 let NETBUSY = false; window._net = null;
 async function loadNetwork() {
   if (NETBUSY) return; NETBUSY = true;
@@ -1876,9 +1914,10 @@ const ICON = {
   data: '<rect x="3" y="9" width="4" height="4" rx=".6"/><rect x="8" y="9" width="4" height="4" rx=".6"/><rect x="8" y="4" width="4" height="4" rx=".6"/><path d="M13 11h2.2c.4-1 1.2-1.4 1.8-1.4M3 14.5c1.5 2 4.5 2.6 7.5 2.3 3-.3 5.3-2 6-4.6"/>',
   history: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.8 1.8"/>',
   network: '<path d="M6.5 3.5v13M6.5 3.5 4 6M6.5 3.5 9 6M13.5 16.5v-13M13.5 16.5 11 14M13.5 16.5 16 14"/>',
+  stacks: '<path d="M10 3 3 6.5 10 10l7-3.5zM3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5"/>',
   learned: '<path d="M10 2.8a5 5 0 0 0-3 9c.6.5 1 1.1 1 1.9V15h4v-1.3c0-.8.4-1.4 1-1.9a5 5 0 0 0-3-9zM8.2 17.2h3.6"/>',
 };
-const PAGES = { overview: 'Overview', servers: 'Servers', ports: 'Ports', network: 'Network', data: 'Docker & DBs', agents: 'Coding agents', processes: 'Apps & processes', disk: 'Disk', caches: 'Caches', security: 'Security', history: 'History', learned: 'Learned' };
+const PAGES = { overview: 'Overview', servers: 'Servers', ports: 'Ports', network: 'Network', data: 'Docker & DBs', stacks: 'Stacks', agents: 'Coding agents', processes: 'Apps & processes', disk: 'Disk', caches: 'Caches', security: 'Security', history: 'History', learned: 'Learned' };
 const svg = (k) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 let PAGE = 'overview';
 const pageFromHash = () => {
@@ -1911,6 +1950,12 @@ addEventListener('popstate', route);
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const cacheBy = (cost) => (window._caches || []).filter((c) => (c.cost || 'custom') === cost).reduce((a, c) => a + c.size, 0);
 const BRIEF = {
+  stacks() {
+    const v = window._stacks, cards = v?.cards || [], need = cards.filter((c) => c.lv === 'warn' || c.lv === 'bad');
+    return { lv: need.some((c) => c.lv === 'bad') ? 'bad' : need.length ? 'warn' : '', say: !v ? 'Looking at your tools.' : need.length === 1 ? `${need[0].name} needs a look.` : need.length ? `${need.length} of your stacks need a look.` : 'Nothing in your stacks needs a look.',
+      ro: [[cards.length, 'stacks'], [need.length, 'need a look', need.length ? 'warn' : ''], [cards.flatMap((c) => c.items).filter((i) => i.fix).length, 'one-click fixes']],
+      what: 'One card for each kind of development DevMon finds here: what it uses, and fixes. Choose which ones show in Settings → Stacks.' };
+  },
   network(d) {
     const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;
     return { lv: '', say: n.down > 2e6 ? `Downloading a lot right now${top ? `, mostly ${top.name}` : ''}.` : n.up > 1e6 ? `Uploading a lot right now${top ? `, mostly ${top.name}` : ''}.` : idle ? `The network is quiet. ${idle === 1 ? 'One dev server has' : `${idle} dev servers have`} no one connected.` : 'The network is quiet.',
@@ -2029,6 +2074,7 @@ function pageNeeds(d) {
     security: [SEC_TOTAL || '', SEC_TOTAL ? 'warn' : ''],
     ports: [new Set((d.ports || []).map((p) => p.port)).size || ''],
     data: [(window._dbs?.docker || []).length || ''],
+    stacks: (() => { const c = (window._stacks?.cards || []).filter((x) => x.lv === 'warn' || x.lv === 'bad'); return [c.length || '', c.some((x) => x.lv === 'bad') ? 'bad' : c.length ? 'warn' : '', c.length ? c.map((x) => x.name).join(', ') + ' need a look' : '']; })(),
     history: [crashes ? '!' : '', crashes ? 'bad' : '', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : ''],
     learned: [(d.costs || []).length || ''],
   };
@@ -2068,6 +2114,7 @@ const BLOCKS = { // [name, what it holds, page]
   history: ['History chart', 'Memory, CPU and pressure over time', 'overview'],
   servers: ['Dev servers', 'Start, stop and cap your servers', 'servers'],
 
+  stacks: ['Your stacks', 'Docker, Kubernetes, Python, mobile, Go & Rust, Java and Node: what each uses, and fixes', 'stacks'],
   jvm: ['Java', 'Heap, garbage collection and threads of each Java app', 'servers'],
   growing: ['Growing fast', 'Possible memory leaks, and leftovers', 'servers'],
 
@@ -2254,17 +2301,17 @@ function setTab(t) {
   $('modal').querySelector('.card').scrollTop = 0;
 }
 const field = (k, v, type = 'text', extra = '') => `<input type="${type}" data-k="${k}" value="${esc(v ?? '')}" ${extra}>`;
-async function openSettings() {
+async function openSettings(tab) {
   SET = await (await fetch('/api/config')).json();
   SET.postgres.password = ''; SET.port = SET.savedPort; modalPid = null; ENV_OPEN.clear();
-  $('mTitle').textContent = 'Settings'; $('modal').classList.add('on', 'wide'); SETTAB = 'general';
+  $('mTitle').textContent = 'Settings'; $('modal').classList.add('on', 'wide'); SETTAB = typeof tab === 'string' ? tab : 'general';
   drawSettings();
 }
 function drawSettings() {
   const S = SET, t = S.thresholds, kinds = ['node', 'java', 'other'];
   const sw = (k, label, tip = '') => `<label class="sw" title="${esc(tip)}"><input type="checkbox" data-k="${k}" ${S[k] ? 'checked' : ''}> ${label}</label>`;
   const tabs = [['general', 'General', ''], ['memory', 'Memory alerts', ''], ['servers', 'Servers', S.services.length || ''], ['agents', 'Coding agents', S.guardCommands.length || ''],
-    ['groups', 'App groups', S.appGroups.length || ''], ['disk', 'Disk & caches', (S.extraCaches.length + (S.diskRules || []).length) || ''], ['databases', 'Databases', '']];
+    ['groups', 'App groups', S.appGroups.length || ''], ['disk', 'Disk & caches', (S.extraCaches.length + (S.diskRules || []).length) || ''], ['databases', 'Databases', ''], ['stacks', 'Stacks', Object.keys(S.stacks || {}).length || '']];
   const pane = (t) => `</section><section class="set-pane" data-tab="${t}"${SETTAB === t ? '' : ' hidden'}>`;
   $('mBody').innerHTML = `<div class="set">
     <nav class="set-nav" aria-label="Settings sections">${tabs.map(([t, name, n]) => `<button type="button" data-tab="${t}" class="${SETTAB === t ? 'on' : ''}"${SETTAB === t ? ' aria-current="true"' : ''} onclick="setTab('${t}')"><span>${name}</span>${n !== '' ? `<b>${n}</b>` : ''}</button>`).join('')}</nav>
@@ -2351,6 +2398,12 @@ function drawSettings() {
       <label>Password${field('postgres.password', '', 'password', `placeholder="${S.postgres.hasPassword ? 'saved (unchanged)' : 'none, uses ~/.pgpass'}" autocomplete="new-password"`)}</label></div>
       ${S.postgres.hasPassword ? '<label class="sw" style="margin-top:6px"><input type="checkbox" data-k="postgres.clearPassword"> Remove the saved password</label>' : ''}`}
 
+    ${pane('stacks')}
+    <h3>What do you build with?</h3>
+    <p class="sub" style="margin:-4px 0 10px">DevMon shows a card on the Stacks page for each one it finds here. Show one it hasn't found, or hide one you don't care about.</p>
+    <div class="grid">${(S.stackList || []).map((x) => `<label>${esc(x.name)}<select onchange="SET.stacks ||= {}; if (this.value) SET.stacks['${x.id}'] = this.value; else delete SET.stacks['${x.id}']">
+      ${[['', 'When found'], ['show', 'Always show'], ['hide', 'Hide']].map(([v, k]) => `<option value="${v}"${(S.stacks || {})[x.id] === v || (!v && !(S.stacks || {})[x.id]) ? ' selected' : ''}>${k}</option>`).join('')}</select></label>`).join('')}</div>
+
     </section></div>
     <div class="foot"><button class="primary" onclick="saveSettings()">Save</button><button onclick="closeModal()">Cancel</button><span class="sp"></span>
       <span class="sub">Saved to ${esc(S.file)} · DevMon ${esc(S.version)}</span></div></div>`;
@@ -2382,12 +2435,12 @@ function settingsTabFor(msg) {
     [/^Cache folder|^Disk map rule/, 'disk'], [/Postgres/, 'databases'], [/server|limit must|folder and command|environment variable/i, 'servers']].find(([re]) => re.test(msg))?.[1] || null;
 }
 async function saveSettings() {
-  const { file, version, savedPort, ...body } = SET;
+  const { file, version, savedPort, stackList, ...body } = SET;
   const r = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify(body) });
   const j = await r.json(); toast(j.msg, j.ok);
   if (!j.ok) { const t = settingsTabFor(j.msg || ''); if (t) setTab(t); return; } // show the section the problem is in
   if (j.restartUrl) { setTimeout(() => (location.href = j.restartUrl), 2500); return; }
-  closeModal(); tick(); loadCaches();
+  closeModal(); tick(); loadCaches(); if (PAGE === 'stacks') loadStacks(true);
 }
 function closeModal() { $('modal').classList.remove('on', 'wide'); modalPid = null; } // (the disk map is a page now: Escape leaves it alone)
 addEventListener('keydown', (e) => e.key === 'Escape' && closeModal());
@@ -2651,7 +2704,7 @@ function renderCacheMix(list) {
 }
 // ---------- Ask DevMon (⌘K): questions answered from DevMon's own readings by lib/ask.js; nothing leaves the page ----------
 let ASKSEL = -1, ASKLAST = null;
-const askCtx = () => ({ d: last, caches: window._caches || null, secTotal: SEC_TOTAL, mac: IS_MAC() });
+const askCtx = () => ({ d: last, caches: window._caches || null, secTotal: SEC_TOTAL, mac: IS_MAC(), stacks: window._stacks || null });
 function openAsk(q) {
   $('ask').hidden = false; const i = $('askQ'); i.value = q || ''; i.focus();
   if (!window._caches) loadCaches().catch(() => {});

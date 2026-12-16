@@ -1,0 +1,151 @@
+// The Stacks page (lib/stacks/): each CLI's real output format in, cards and fixes out. No Docker, kubectl,
+// Xcode or Python needed: everything is text the way those tools print it.
+const test = require('node:test');
+const assert = require('node:assert');
+const C = require('../lib/stacks/common.js');
+const D = require('../lib/stacks/docker.js');
+const K = require('../lib/stacks/kube.js');
+const PY = require('../lib/stacks/python.js');
+const M = require('../lib/stacks/mobile.js');
+const G = require('../lib/stacks/gorust.js');
+const IX = require('../lib/stacks/index.js');
+const { loadServer } = require('./helpers.js');
+
+const MB = 2 ** 20, GB = 2 ** 30;
+const P = (pid, command, rss, extra = {}) => ({ pid, ppid: 1, command, rss, cpu: 0, etime: '01:00:00', mine: true, group: '', ...extra });
+
+test('sizes from Docker and Kubernetes', () => {
+  assert.strictEqual(C.bytes('95.3MiB'), Math.round(95.3 * MB));
+  assert.strictEqual(C.bytes('7.66GiB'), Math.round(7.66 * GB));
+  assert.strictEqual(C.bytes('1.2GB'), 1.2e9);
+  assert.strictEqual(C.bytes('512kB'), 512000);
+  assert.strictEqual(C.bytes('0B'), 0);
+  assert.strictEqual(C.bytes('256Mi'), 256 * MB);
+  assert.strictEqual(C.bytes('128974848'), 128974848);
+  assert.strictEqual(C.bytes('lots'), null);
+  assert.strictEqual(C.progName('/opt/homebrew/bin/python3 -m pytest -n auto'), 'pytest');
+  assert.strictEqual(C.progName('/Users/me/.venv/bin/python train.py --x'), 'train.py');
+});
+
+const STATS = ['{"ID":"a1b2c3","Name":"pg","MemUsage":"312MiB / 7.66GiB","MemPerc":"3.98%","CPUPerc":"0.40%"}', '{"ID":"0a9b8c","Name":"es","MemUsage":"470MiB / 512MiB","MemPerc":"91.8%","CPUPerc":"4.10%"}', '{"ID":"bad id;rm","Name":"x"}'].join('\n');
+const DF = ['{"Type":"Images","TotalCount":"31","Active":"6","Size":"14.8GB","Reclaimable":"9.1GB (61%)"}', '{"Type":"Containers","TotalCount":"11","Active":"4","Size":"412MB","Reclaimable":"380MB (92%)"}',
+  '{"Type":"Local Volumes","TotalCount":"9","Active":"3","Size":"6.2GB","Reclaimable":"2.4GB (38%)"}', '{"Type":"Build Cache","TotalCount":"212","Active":"0","Size":"7.3GB","Reclaimable":"7.3GB"}'].join('\n');
+
+test('docker: VM too big, a container at its limit, disk to reclaim, volumes never removed', () => {
+  const stats = D.parseStats(STATS);
+  assert.deepStrictEqual(stats.map((s) => s.id), ['a1b2c3', '0a9b8c']); // an ID that isn't one is dropped
+  const df = D.parseDf(DF);
+  assert.strictEqual(df['Build Cache'].reclaimable, 7.3e9);
+  const card = D.judge({ installed: true, info: { ServerVersion: '27.3.1', MemTotal: 8 * GB, OperatingSystem: 'Docker Desktop' }, stats, df, exited: 7, vmRss: 7 * GB, procs: [] });
+  const text = card.items.map((i) => i.text).join('\n');
+  assert.match(text, /Docker Desktop's VM may use up to 8 GB; your containers use 782 MB/);
+  assert.match(text, /es is at 92% of its memory limit \(512 MB\)/);
+  assert.match(text, /Build cache: 7.3 GB can go/);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), ['stop:0a9b8c', 'stop:a1b2c3', 'prune-builder', 'prune-images', 'prune-containers']);
+  assert.ok(!card.items.some((i) => i.fix && /volume/.test(i.fix.id)), 'volumes are never removed by a button');
+  assert.strictEqual(card.lv, 'warn');
+  // OrbStack's VM gets its own command, sized to what runs
+  const orb = D.judge({ installed: true, info: { ServerVersion: '27', MemTotal: 16 * GB, OperatingSystem: 'OrbStack' }, stats: [], df: {}, exited: 0, vmRss: 1 * GB, procs: [] });
+  assert.strictEqual(orb.items[0].copy.text, 'orb config set memory_mib 2048');
+  // not running
+  assert.match(D.judge({ installed: true, info: null, vmRss: 0 }).say, /isn't running/);
+});
+
+const PODS = JSON.stringify({ items: [
+  { metadata: { namespace: 'shop', name: 'api-7c9d8f6b5-x2kq9', ownerReferences: [{ kind: 'ReplicaSet', name: 'api-7c9d8f6b5' }] }, spec: { containers: [{ name: 'api', resources: { limits: { memory: '256Mi' } } }] },
+    status: { containerStatuses: [{ name: 'api', restartCount: 4, lastState: { terminated: { reason: 'OOMKilled' } } }] } },
+  { metadata: { namespace: 'shop', name: 'db-0', ownerReferences: [{ kind: 'StatefulSet', name: 'db' }] }, spec: { containers: [{ name: 'pg', resources: {} }] },
+    status: { containerStatuses: [{ name: 'pg', restartCount: 9, state: { waiting: { reason: 'CrashLoopBackOff' } } }] } },
+  { metadata: { namespace: 'kube-system', name: 'coredns-1', ownerReferences: [] }, spec: { containers: [{ name: 'coredns', resources: { limits: { memory: '170Mi' } } }] }, status: { containerStatuses: [{ name: 'coredns', restartCount: 0 }] } },
+] });
+
+test('kubernetes: local only; OOMKilled and crash loops with commands to copy', () => {
+  assert.strictEqual(K.isLocal('kind-shop'), true);
+  assert.strictEqual(K.isLocal('docker-desktop'), true);
+  assert.strictEqual(K.isLocal('arn:aws:eks:us-east-1:123:cluster/prod'), false);
+  assert.strictEqual(K.isLocal('default'), false);
+  const remote = K.judge({ installed: true, context: 'gke_prod_europe' });
+  assert.match(remote.say, /isn't on this computer, so DevMon doesn't look at it/);
+  const card = K.judge({ installed: true, context: 'kind-shop', pods: K.parsePods(PODS), top: K.parseTop('shop api-7c9d8f6b5-x2kq9 120m 241Mi\nshop db-0 5m 80Mi') });
+  assert.strictEqual(card.lv, 'bad');
+  assert.match(card.say, /shop\/api-7c9d8f6b5-x2kq9 was killed for running out of memory \(restarted 4 times\)/);
+  const oom = card.items.find((i) => /killed/.test(i.text));
+  assert.strictEqual(oom.copy.text, 'kubectl set resources deployment/api -n shop -c api --limits=memory=512Mi');
+  assert.strictEqual(card.items.find((i) => /crashing/.test(i.text)).copy.text, 'kubectl logs db-0 -n shop -c pg --previous');
+  assert.ok(card.items.some((i) => /241 MB of its 256 MB limit/.test(i.text)));
+  assert.ok(card.items.some((i) => /1 pod has no memory limit/.test(i.text)), 'kube-system pods are not counted');
+  assert.ok(!card.items.some((i) => i.fix), 'a cluster is never changed: commands to copy only');
+  assert.strictEqual(K.ownerOf({ metadata: { ownerReferences: [{ kind: 'ReplicaSet', name: 'web-6b7c8d9f0' }] } }), 'deployment/web');
+});
+
+test('python: kernels, pytest-xdist workers, a big training script, caches', () => {
+  const procs = [P(101, '/opt/homebrew/bin/python3 -m ipykernel_launcher -f /x/kernel-1.json', 2.3 * GB), P(102, 'python3 -m ipykernel_launcher -f /x/kernel-2.json', 600 * MB, { cpu: 50 }),
+    P(10, '/u/.venv/bin/python -m pytest -n auto', 200 * MB), ...[11, 12, 13, 14].map((pid) => P(pid, '/u/.venv/bin/python -c import sys;exec(eval(sys.stdin.readline()))', 400 * MB, { ppid: 10 })),
+    P(20, '/u/.venv/bin/python train.py --model llama', 6 * GB), P(30, 'node server.js', GB)];
+  const card = PY.judge({ procs, caches: [{ kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2 * GB }], installed: true });
+  const text = card.items.map((i) => i.text).join('\n');
+  assert.match(text, /2 Jupyter kernels hold 2.9 GB/);
+  assert.match(text, /Kernel 101: 2.3 GB, not busy now/);
+  assert.ok(!/Kernel 102:/.test(text), 'a busy kernel is not offered for stopping');
+  assert.match(text, /pytest is running 4 workers using 1.8 GB/);
+  assert.strictEqual(card.items.find((i) => /pytest/.test(i.text)).copy.text, 'pytest -n 2');
+  assert.match(text, /train.py uses 6 GB/);
+  assert.match(text, /Python caches take 23 GB/);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), ['kill:101']);
+  assert.strictEqual(PY.judge({ procs: [], caches: [] }).found, false);
+});
+
+test('mobile: booted simulators, emulators and their RAM, Gradle daemons, old runtimes', () => {
+  const udid = 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE';
+  const booted = M.parseBooted(JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [{ name: 'iPhone 15 Pro', udid, state: 'Booted' }, { name: 'iPad', udid: 'X', state: 'Booted' }] } }));
+  assert.deepStrictEqual(booted, [{ udid, name: 'iPhone 15 Pro', runtime: 'iOS 17.5' }]); // a udid that isn't one is dropped
+  const procs = [P(1, `/u/Library/Developer/CoreSimulator/Devices/${udid}/data/Containers/Bundle/Application/x/Shop.app/Shop`, GB),
+    P(2, '/u/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel_8_API_34 -netdelay none', 3.4 * GB),
+    P(3, 'java -cp /u/.gradle/wrapper/dists/gradle-8.7-bin/x/gradle-8.7/lib/gradle-launcher-8.7.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.7', GB),
+    P(4, 'java -cp /u/.gradle/wrapper/dists/gradle-8.10-bin/y/gradle-8.10/lib/x.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10', GB)];
+  const runtimes = M.parseRuntimes(JSON.stringify({ a: { identifier: '0E8A6C1B-1111-4A3B-9C1D-2E3F4A5B6C7D', version: '16.4', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7 * GB, lastUsedAt: '2025-01-01T00:00:00Z' } }));
+  const card = M.judge({ procs, booted, runtimes, avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, now: Date.parse('2026-12-17'), unavailable: 2 });
+  const text = card.items.map((i) => i.text + ' / ' + (i.sub || '')).join('\n');
+  assert.match(text, /iPhone 15 Pro \(iOS 17.5\) is booted: 1 GB/);
+  assert.match(text, /Android emulator Pixel_8_API_34: 3.4 GB.*set to 4 GB of RAM/);
+  assert.match(text, /2 Gradle\/Kotlin daemons hold 2 GB \(Gradle 8.7, 8.10\)/);
+  assert.match(text, /1 simulator runtime not used for 90 days take 7 GB: iOS 16.4/);
+  assert.match(text, /2 simulators for iOS versions that are no longer installed/);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), [`sim-shutdown:${udid}`, 'kill:2', 'stop-daemons', 'sim-delete-unavailable']);
+  assert.ok(!M.judge({ procs: [], booted: [], runtimes: [], xcode: true, unavailable: 0 }).items.length, 'nothing to remove: no button');
+  assert.strictEqual(M.countUnavailable(JSON.stringify({ devices: { gone: [{}, {}], other: [{}] } })), 3);
+});
+
+test('go & rust: language servers per window, target/ folders, the read-only module cache', () => {
+  const procs = [P(1, '/u/.rustup/toolchains/stable/bin/rust-analyzer', 2 * GB), P(2, '/u/.rustup/toolchains/stable/bin/rust-analyzer', 1.7 * GB), P(3, '/u/go/bin/gopls', 400 * MB)];
+  const card = G.judge({ procs, caches: [{ kind: 'Rust build output', project: 'ledger', size: 14 * GB }], gopath: true, installed: true });
+  const text = card.items.map((i) => i.text).join('\n');
+  assert.match(text, /2 rust-analyzer instances use 3.7 GB/);
+  assert.match(text, /1 gopls instance use 400 MB/);
+  assert.match(text, /Rust build output \(target\/\) in 1 project: 14 GB/);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), ['kill:1', 'kill:2']);
+  assert.strictEqual(card.items.find((i) => i.copy).copy.text, 'go clean -modcache');
+  assert.strictEqual(card.lv, 'warn');
+});
+
+test('which cards show: found, or picked, never hidden', () => {
+  assert.strictEqual(IX.shown({ id: 'docker', found: true }, {}), true);
+  assert.strictEqual(IX.shown({ id: 'docker', found: true }, { docker: 'hide' }), false);
+  assert.strictEqual(IX.shown({ id: 'kube', found: false }, { kube: 'show' }), true);
+  assert.strictEqual(IX.shown({ id: 'kube', found: false }, {}), false);
+  assert.match(IX.javaCard([], true).say, /No Java running/);
+});
+
+test('server: only fixes it offered run; Settings keeps valid stack choices only', async () => {
+  const S = loadServer('stacks');
+  S.STACK_FIXES.clear();
+  assert.match((await S.stackFix('docker', 'prune-builder')).msg, /no longer offered/);
+  let ran = 0; S.STACK_FIXES.set('docker:prune-builder', async () => { ran++; return { ok: true, msg: 'done' }; });
+  assert.ok((await S.stackFix('docker', 'prune-builder')).ok);
+  assert.match((await S.stackFix('docker', 'prune-builder')).msg, /no longer offered/, 'each offer runs once');
+  assert.strictEqual(ran, 1);
+  const r = S.saveSettings({ stacks: { docker: 'hide', kube: 'show', python: 'maybe', evil: 'show' } });
+  assert.ok(r.ok, r.msg);
+  assert.deepStrictEqual(S.getConfig().stacks, { docker: 'hide', kube: 'show' });
+  assert.strictEqual(S.saveSettings({ stacks: ['docker'] }).ok, false);
+});

@@ -41,6 +41,16 @@ The Ports page lists every port something of yours listens on, with the server o
 
 <img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
 
+**Knows your stack.**
+The Stacks page has a card for each kind of development DevMon finds on your computer, and you pick which ones show in Settings ("What do you build with?"):
+
+- **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers about to be killed at their limit; build cache, dangling images and stopped containers to clear with a button. Volumes hold data, so DevMon only shows the command.
+- **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop): pods killed for running out of memory with the `kubectl` command that raises the limit, crash loops with the command for their last log, pods near or without a limit. Read-only, and only local clusters: DevMon never looks at a remote one.
+- **Python & ML**: Jupyter kernels that hold gigabytes after you closed the tab (stop the idle ones), pytest-xdist starting a worker per core, big training scripts, pip/uv/Hugging Face caches.
+- **iOS & Android**: booted simulators and what they use, Android emulators and the RAM they were given, Gradle and Kotlin daemons left from builds, simulator runtimes you haven't used in 90 days.
+- **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
+- **Java and Node**: a summary that points to their detail on the Servers page.
+
 **Looks inside Java apps.**
 For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
 

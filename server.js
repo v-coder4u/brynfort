@@ -2619,6 +2619,112 @@ async function jvmTool(pid, tool) {
   return { ok: true, msg: `Asked ${j.name} to collect garbage. The heap shows what it really needs in a few seconds.` };
 }
 
+// ---------- stacks: Docker, Kubernetes, Python & ML, iOS & Android, Go & Rust (lib/stacks/) ----------
+// On demand (GET /api/stacks while the Stacks page is open, cached 15 s): each stack's CLI is asked with a time
+// limit, and a missing or stuck tool just means "not found". Kubernetes is read only, and only a local cluster.
+// Fixes: the view registers each fix it offers in STACK_FIXES; POST /api/stacks/fix runs only one of those.
+const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
+  python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
+let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
+const STACK_FIXES = new Map(); // 'docker:prune-builder' → async () => result
+// a CLI by name: PATH (launchd's), then where the usual apps install it
+function bin(name) {
+  if (Date.now() - BINS.t > 10 * 60000) BINS = { t: Date.now(), found: {} };
+  if (name in BINS.found) return BINS.found[name];
+  const extra = { docker: [path.join(HOME, '.orbstack/bin'), '/Applications/Docker.app/Contents/Resources/bin', path.join(HOME, '.rd/bin')], kubectl: [path.join(HOME, '.orbstack/bin'), '/Applications/Docker.app/Contents/Resources/bin', path.join(HOME, '.rd/bin')],
+    adb: [path.join(HOME, 'Library/Android/sdk/platform-tools')] }[name] || [];
+  const dirs = [...String(process.env.PATH || '').split(':'), '/opt/homebrew/bin', '/usr/local/bin', ...extra];
+  return (BINS.found[name] = dirs.map((d) => path.join(d, name)).find((f) => { try { return fs.statSync(f).isFile(); } catch { return false; } }) || null);
+}
+const okOut = async (cmd, args, ms) => { if (!cmd) return null; const r = await run(cmd, args, ms); return r.ok ? r.out : null; };
+// a stop that re-reads the process first (pids get reused): only yours, only if its command is still the same
+async function stopIfSame(pid, command) {
+  const p = (await psList()).find((x) => x.pid === pid);
+  if (!p || !p.mine || p.command !== command || PROTECTED.has(pid)) return false;
+  try { process.kill(pid, 'SIGTERM'); recentKills.set(pid, Date.now()); return true; } catch { return false; }
+}
+async function dockerCard(procs) {
+  const d = bin('docker'), vmRss = procs.filter((p) => p.mine && p.group === 'Docker / VMs').reduce((a, p) => a + p.rss, 0);
+  const installed = !!d || ['/Applications/Docker.app', '/Applications/OrbStack.app', '/Applications/Rancher Desktop.app', '/Applications/Podman Desktop.app'].some((a) => fs.existsSync(a));
+  const info = d ? STK.docker.parseInfo(await okOut(d, ['info', '--format', '{{json .}}'], 6000)) : null;
+  let stats = [], df = {}, exited = 0;
+  if (info && info.ServerVersion) {
+    const [st, sd, ex] = await Promise.all([okOut(d, ['stats', '--no-stream', '--format', '{{json .}}'], 10000), okOut(d, ['system', 'df', '--format', '{{json .}}'], 15000), okOut(d, ['ps', '-a', '-q', '-f', 'status=exited'], 6000)]);
+    stats = STK.docker.parseStats(st); df = STK.docker.parseDf(sd); exited = (ex || '').split('\n').filter(Boolean).length;
+  }
+  const card = STK.docker.judge({ installed, info: info && info.ServerVersion ? info : null, stats, df, exited, vmRss, procs: procs.filter((p) => p.group === 'Docker / VMs') });
+  for (const s of stats) STACK_FIXES.set(`docker:stop:${s.id}`, async () => { const r = await run(d, ['stop', s.id], 30000); return r.ok ? { ok: true, msg: `Stopped ${s.name}.` } : { ok: false, msg: r.err.split('\n')[0] }; });
+  const prune = (args, what) => async () => { const r = await run(d, args, 120000); const m = r.out.match(/Total reclaimed space:\s*(.+)/); return r.ok ? { ok: true, msg: `${what}${m ? `: ${m[1].trim()} freed` : ''}.` } : { ok: false, msg: r.err.split('\n')[0] }; };
+  STACK_FIXES.set('docker:prune-builder', prune(['builder', 'prune', '-f'], 'Cleared the build cache'));
+  STACK_FIXES.set('docker:prune-images', prune(['image', 'prune', '-f'], 'Removed dangling images'));
+  STACK_FIXES.set('docker:prune-containers', prune(['container', 'prune', '-f'], 'Removed stopped containers'));
+  return card;
+}
+async function kubeCard() {
+  const k = bin('kubectl'), context = k ? (await okOut(k, ['config', 'current-context'], 4000) || '').trim() : '';
+  if (!context || !STK.kube.isLocal(context)) return STK.kube.judge({ installed: !!k, context });
+  const [pods, top] = await Promise.all([run(k, ['get', 'pods', '-A', '-o', 'json', '--request-timeout=6s'], 9000), okOut(k, ['top', 'pods', '-A', '--no-headers', '--request-timeout=6s'], 9000)]);
+  return STK.kube.judge({ installed: true, context, pods: pods.ok ? STK.kube.parsePods(pods.out) : null, top: top ? STK.kube.parseTop(top) : null, error: pods.ok ? null : (pods.err.split('\n').find(Boolean) || '').slice(0, 160) });
+}
+async function mobileCard(procs) {
+  const xcode = !IS_LINUX && fs.existsSync('/Applications/Xcode.app'), android = fs.existsSync(path.join(HOME, '.android')) || !!bin('adb');
+  const simRunning = procs.some((p) => p.mine && /CoreSimulator\/Devices\//.test(p.command));
+  // xcrun without Xcode can open an install dialog: only ask when Xcode is there
+  const [booted, runtimes, gone] = xcode ? await Promise.all([simRunning ? okOut('xcrun', ['simctl', 'list', 'devices', 'booted', '-j'], 6000) : null, okOut('xcrun', ['simctl', 'runtime', 'list', '-j'], 10000), okOut('xcrun', ['simctl', 'list', 'devices', 'unavailable', '-j'], 6000)]) : [null, null, null];
+  const avdRam = {};
+  for (const p of procs.filter((p) => p.mine)) {
+    const name = STK.mobile.avdOf(p.command);
+    if (name && /qemu-system|emulator/.test(p.command)) try { const m = fs.readFileSync(path.join(HOME, '.android/avd', name + '.avd', 'config.ini'), 'utf8').match(/^hw\.ramSize\s*=\s*(\d+)\s*([MG]?)/mi); if (m) avdRam[name] = +m[1] * (m[2].toUpperCase() === 'G' ? GB : MB); } catch {}
+  }
+  const card = STK.mobile.judge({ procs, booted: STK.mobile.parseBooted(booted), runtimes: STK.mobile.parseRuntimes(runtimes), avdRam, xcode, android, unavailable: STK.mobile.countUnavailable(gone) });
+  const sim = (args, msg) => async () => { const r = await run('xcrun', ['simctl', ...args], 60000); return r.ok ? { ok: true, msg } : { ok: false, msg: r.err.split('\n')[0] }; };
+  for (const d of STK.mobile.parseBooted(booted)) STACK_FIXES.set(`mobile:sim-shutdown:${d.udid}`, sim(['shutdown', d.udid], `Shut down ${d.name}.`));
+  if (xcode) { STACK_FIXES.set('mobile:sim-shutdown-all', sim(['shutdown', 'all'], 'Shut down all simulators.')); STACK_FIXES.set('mobile:sim-delete-unavailable', sim(['delete', 'unavailable'], 'Removed simulators for iOS versions that are gone.')); }
+  for (const p of procs.filter((p) => p.mine && STK.mobile.avdOf(p.command) && /qemu-system|emulator/.test(p.command)))
+    STACK_FIXES.set(`mobile:kill:${p.pid}`, async () => (await stopIfSame(p.pid, p.command)) ? { ok: true, msg: 'Closing the emulator.' } : { ok: false, msg: 'That emulator isn\'t running any more.' });
+  const daemons = procs.filter((p) => p.mine && /GradleDaemon|KotlinCompileDaemon|kotlin-daemon/.test(p.command));
+  STACK_FIXES.set('mobile:stop-daemons', async () => { let n = 0; for (const p of daemons) if (await stopIfSame(p.pid, p.command)) n++; return { ok: n > 0, msg: n ? `Stopped ${n} daemon${n > 1 ? 's' : ''}.` : 'They had already stopped.' }; });
+  return card;
+}
+function killFixes(card, procs) {
+  for (const it of card.items) {
+    const m = it.fix && it.fix.id.match(/^kill:(\d+)$/);
+    const p = m && procs.find((x) => x.pid === +m[1]);
+    if (p) STACK_FIXES.set(`${card.id}:${it.fix.id}`, async () => (await stopIfSame(p.pid, p.command)) ? { ok: true, msg: `Stopped ${p.pid}.` } : { ok: false, msg: 'That process isn\'t running any more.' });
+  }
+  return card;
+}
+async function stacksView(force) {
+  if (!force && STACKS.view && Date.now() - STACKS.t < 15000) return STACKS.view;
+  if (STACKS.busy) return STACKS.busy;
+  STACKS.busy = (async () => {
+    STACK_FIXES.clear();
+    const procs = LAST_PS.length ? LAST_PS : await psList(), cachesNow = cacheCache.list || [];
+    if (!cacheCache.t) caches().catch(() => {}); // disk numbers come from the Caches scan: start one for the next look
+    const has = (...xs) => xs.some((x) => (x.startsWith('/') || x.startsWith('~') ? fs.existsSync(x.replace(/^~/, HOME)) : bin(x)));
+    const jdks = ['/Library/Java/JavaVirtualMachines', path.join(HOME, 'Library/Java/JavaVirtualMachines'), '/usr/lib/jvm'].some((d) => { try { return fs.readdirSync(d).length > 0; } catch { return false; } });
+    const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'DevMon couldn\'t read this one.', ro: [], items: [] }; } };
+    const cards = await Promise.all([
+      safe('java', () => STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'))),
+      safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
+      safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
+      safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
+      safe('gorust', () => killFixes(STK.gorust.judge({ procs, caches: cachesNow, gopath: fs.existsSync(path.join(HOME, 'go/pkg/mod')), installed: has('go', 'cargo', 'rustc', '~/.cargo') }), procs)),
+    ]);
+    const prefs = config.stacks || {};
+    const view = { t: Date.now(), prefs, cachesMeasured: cacheCache.t > 0, cards: cards.filter((c) => STK.idx.shown(c, prefs)), others: cards.filter((c) => !STK.idx.shown(c, prefs)).map((c) => ({ id: c.id, name: c.name, found: c.found })) };
+    STACKS = { t: Date.now(), view, busy: null };
+    return view;
+  })().finally(() => { STACKS.busy = null; });
+  return STACKS.busy;
+}
+async function stackFix(stack, fix) {
+  const fn = STACK_FIXES.get(`${String(stack)}:${String(fix)}`);
+  if (!fn) return { ok: false, msg: 'That fix is no longer offered. The page will refresh.' };
+  STACK_FIXES.delete(`${stack}:${fix}`);
+  const r = await fn(); STACKS.t = 0; return r;
+}
+
 // ---------- the weekly report (lib/weekly.js) ----------
 // A per-day log in data/days.json (memory levels, the guard, alerts), saved every 5 min; the report reads it with
 // crashes (EVENTS) and command costs. Monday after 9:00 one notification sums up the week (config.weeklyReport).
@@ -3238,7 +3344,7 @@ function settingsView() {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false, weeklyReport: config.weeklyReport !== false,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
     services: config.services.map((s) => ({ ...s, env: s.env || {} })), profiles: config.profiles,
@@ -3250,6 +3356,12 @@ function saveSettings(b) {
   const int = (v, lo, hi) => Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null;
   const next = structuredClone(config);
   for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates', 'weeklyReport']) if (typeof b[k] === 'boolean') next[k] = b[k];
+  // "What do you build with?": { [stack]: 'show' | 'hide' }; a stack left out goes by what DevMon finds
+  if (b.stacks != null) {
+    if (typeof b.stacks !== 'object' || Array.isArray(b.stacks)) return err('Stacks must be a list of show/hide choices');
+    next.stacks = {};
+    for (const [k, v] of Object.entries(b.stacks)) if (STK.idx.IDS.includes(k) && (v === 'show' || v === 'hide')) next.stacks[k] = v;
+  }
   if (b.port != null) { const p = int(b.port, 1024, 65535); if (p == null) return err('Port must be a number from 1024 to 65535'); next.port = p; }
   if (b.root != null) { if (b.root) next.root = String(b.root); else delete next.root; }
   if (b.secretsRoot != null) {
@@ -3346,7 +3458,7 @@ function saveSettings(b) {
     }
   }
   const updatesWas = config.checkUpdates !== false;
-  config = next; saveConfig(); cacheCache.t = 0;
+  config = next; saveConfig(); cacheCache.t = 0; STACKS.t = 0;
   if ((next.checkUpdates !== false) !== updatesWas) checkForUpdate();
   const portChanged = (next.port || 7777) !== PORT && !process.env.PORT;
   if (!portChanged) return { ok: true, msg: 'Settings saved' };
@@ -3513,6 +3625,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/sessions') return send(res, 200, sessions());
       if (url.pathname === '/api/databases') return send(res, 200, await databases());
       if (url.pathname === '/api/network') return send(res, 200, await networkView());
+      if (url.pathname === '/api/stacks') return send(res, 200, await stacksView(url.searchParams.get('refresh') === '1'));
       if (url.pathname === '/api/history') {
         const h = PROC_HIST.get(+url.searchParams.get('pid'));
         return send(res, 200, h ? { name: h.name, group: h.group, samples: h.samples, growth: slopeMbPerMin(h.samples) } : { samples: [] });
@@ -3549,6 +3662,7 @@ const server = http.createServer(async (req, res) => {
         '/api/service/stop': () => stopService(b.id),
         '/api/service/restart': () => restartService(b.id),
         '/api/service/adopt': () => adoptService(b.id),
+        '/api/stacks/fix': () => stackFix(b.stack, b.fix),
         '/api/jvm/tool': () => jvmTool(b.pid, String(b.tool || '')),
         '/api/notice-action': () => noticeAction(b.id, String(b.action || '')),
         '/api/test-notification': async () => { notify('Test notification. Click it to open the dashboard; low-memory alerts also get buttons that fix things.', [{ kind: 'test', label: 'Try a button' }]); return { ok: true, msg: `Sent (via ${notifyVia()}).` }; },
@@ -3627,6 +3741,7 @@ if (require.main === module) start();
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
   notify, noticeAction, NOTICES, guard,
+  stacksView, stackFix, STACK_FIXES, bin,
   jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing,
