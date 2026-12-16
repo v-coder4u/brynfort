@@ -47,6 +47,9 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
     // (osascript notifications belong to Script Editor and open it instead). The server sends them in /api/stats "notices".
     var notifyState = "unknown"   // granted / denied / unknown, reported to the server so it doesn't notify twice
     var lastNotice: Double? = nil // highest notice id already handled; nil until the first poll, so old ones aren't replayed
+    // A notice's fixes ("Stop shop-web (1.4 GB)", "Quiet for 1 hour") become buttons on its notification. Buttons belong
+    // to a category, so each notice with fixes gets its own; the last few are kept registered so older banners still work.
+    var categories: [(String, UNNotificationCategory)] = []
 
     func applicationDidFinishLaunching(_ n: Notification) {
         if Bundle.main.bundleIdentifier != nil { // UNUserNotificationCenter only works inside the .app bundle
@@ -86,7 +89,8 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
             menu.addItem(withTitle: "DevMon server isn't running", action: nil, keyEquivalent: "")
             menu.addItem(.separator()); addQuit(); return
         }
-        showNotices(d["notices"] as? [[String: Any]] ?? [])
+        let notices = d["notices"] as? [[String: Any]] ?? []
+        showNotices(notices)
         let free = (mem["freePct"] as? Double) ?? -1
         let pct = Int((100 * used / total).rounded())
         let forecast = d["forecast"] as? [String: Any]
@@ -134,6 +138,19 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
             }
             menu.addItem(.separator())
         }
+        // the newest alert from the last 15 min, with the fixes not done yet, so they work without notifications too
+        if let n = notices.last, let t = n["t"] as? Double, let id = n["id"] as? Double,
+           Date().timeIntervalSince1970 * 1000 - t < 15 * 60000 {
+            let acts = (n["actions"] as? [[String: Any]] ?? []).filter { ($0["done"] as? Bool) != true }
+            if !acts.isEmpty {
+                info("Last alert: \((n["msg"] as? String ?? "").prefix(60))…", warn: true)
+                for a in acts {
+                    let i = NSMenuItem(title: "   " + (a["label"] as? String ?? ""), action: #selector(menuAction(_:)), keyEquivalent: "")
+                    i.target = self; i.representedObject = ["id": id, "action": a] as [String: Any]; menu.addItem(i)
+                }
+                menu.addItem(.separator())
+            }
+        }
         if let profiles = d["profiles"] as? [[String: Any]] {
             let sub = NSMenu()
             for p in profiles {
@@ -154,13 +171,55 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
             guard let id = n["id"] as? Double, id > last, let msg = n["msg"] as? String, notifyState == "granted" else { continue }
             let c = UNMutableNotificationContent()
             c.title = "DevMon"; c.body = msg; c.sound = .default
-            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "devmon-\(Int(id))", content: c, trigger: nil))
+            let acts = n["actions"] as? [[String: Any]] ?? []
+            let req = { UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "devmon-\(Int(id))", content: c, trigger: nil)) }
+            if acts.isEmpty { req(); continue }
+            let cat = "devmon-\(Int(id))"
+            let buttons = acts.compactMap { a -> UNNotificationAction? in
+                guard let aid = a["id"] as? String, let label = a["label"] as? String else { return nil }
+                return UNNotificationAction(identifier: aid, title: label, options: (a["kind"] as? String) == "stop-server" ? [.destructive] : [])
+            }
+            categories.append((cat, UNNotificationCategory(identifier: cat, actions: buttons, intentIdentifiers: [], options: [])))
+            if categories.count > 10 { categories.removeFirst(categories.count - 10) }
+            UNUserNotificationCenter.current().setNotificationCategories(Set(categories.map { $0.1 }))
+            c.categoryIdentifier = cat
+            c.userInfo = ["id": id, "actions": acts]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { req() } // the category has to be registered first
         }
         lastNotice = max(last, ids.max() ?? last)
     }
     // clicking a notification opens the dashboard
+    // a fix button runs that fix; anything else opens the dashboard
     func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
-        openPage(); done()
+        let info = r.notification.request.content.userInfo
+        let acts = info["actions"] as? [[String: Any]] ?? []
+        if let id = info["id"] as? Double, let a = acts.first(where: { ($0["id"] as? String) == r.actionIdentifier }) {
+            runAction(id, a)
+        } else if r.actionIdentifier != UNNotificationDismissActionIdentifier { openPage() }
+        done()
+    }
+    @objc func menuAction(_ sender: NSMenuItem) {
+        guard let o = sender.representedObject as? [String: Any], let id = o["id"] as? Double, let a = o["action"] as? [String: Any] else { return }
+        runAction(id, a)
+    }
+    // The server runs the fix it offered (it re-checks that it still makes sense); the answer comes back as a notification.
+    func runAction(_ id: Double, _ a: [String: Any]) {
+        if (a["kind"] as? String) == "copy", let text = a["text"] as? String {
+            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)
+        }
+        var (req, nonce) = signed("/api/notice-action", "POST")
+        req.setValue("1", forHTTPHeaderField: "X-DevMon"); req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["id": id, "action": a["id"] as? String ?? ""])
+        URLSession.shared.dataTask(with: req) { data, resp, _ in
+            let msg = !proven(resp, nonce) ? "DevMon didn't answer (or something else is on its port)." : data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["msg"] as? String ?? "Done"
+            DispatchQueue.main.async { self.say(msg); self.refresh() }
+        }.resume()
+    }
+    // a short notification without buttons; an alert box when notifications aren't allowed
+    func say(_ msg: String) {
+        guard notifyState == "granted" else { let a = NSAlert(); a.messageText = "DevMon"; a.informativeText = msg; a.runModal(); return }
+        let c = UNMutableNotificationContent(); c.title = "DevMon"; c.body = msg
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "devmon-done-\(Date().timeIntervalSince1970)", content: c, trigger: nil))
     }
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
         done([.banner, .sound])
