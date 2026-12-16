@@ -502,6 +502,16 @@
   .week-lines{margin:0;padding-left:18px;line-height:1.7;color:var(--tx)}.week-lines li::marker{color:var(--hud)}
   .hours.tight i{background:color-mix(in srgb,var(--warn) 70%,transparent)}
   @media (max-width:820px){.week{grid-template-columns:1fr}}
+  .jvm{padding:12px 0;border-top:1px solid var(--line)}.jvm:first-child{border-top:0;padding-top:2px}
+  .jvm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.jvm-head .sp{flex:1}
+  .jvm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:10px 0 6px}
+  .jvm-grid .k{font-size:12px;color:var(--mut)}.jvm-grid .v{font-size:18px}
+  .heapbar{position:relative;height:10px;background:var(--inset);border-radius:6px;overflow:hidden;margin-top:6px}
+  .heapbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}.heapbar .com{background:color-mix(in srgb,var(--m-app) 30%,transparent)}.heapbar .use{background:var(--m-app)}
+  .heapbar .flr{background:none;border-right:2px solid var(--tx);border-radius:0}
+  .jvm-say{margin:6px 0 2px}.jvm-say.warn{color:var(--warn)}.jvm-say.bad{color:var(--bad-tx)}
+  .jvm ul{margin:4px 0 0;padding-left:18px;color:var(--soft-tx)}
+  @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .hours-x{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
   @media (max-width:640px){.tl-item{grid-template-columns:1fr;gap:2px}}
 
@@ -628,6 +638,18 @@
       <div><dt>rising</dt><dd>Going up, but not steadily enough yet to call it a leak. DevMon keeps watching.</dd></div>
       <div><dt>levelled off · up and down</dt><dd>Grew while starting, or rises and falls with work like a build. Normal, so not listed here.</dd></div>
       <div><dt>Leftovers</dt><dd>Test runners or test browsers whose parent has ended. Nothing uses them, so stopping them is safe.</dd></div>
+    </dl>
+  </section>
+  </div>
+  <div class="blk" data-blk="jvm">
+  <section class="card c12" id="sec-jvm">
+    <h2>Java <span class="sub" id="jvmSub"></span></h2>
+    <div id="jvms"></div>
+    <dl class="key">
+      <div><dt>Heap</dt><dd>Where Java keeps your app's objects. In use now, then what the JVM has taken from macOS, up to its limit (-Xmx).</dd></div>
+      <div><dt>After GC</dt><dd>What's still in the old generation when garbage collection is done: what the app really keeps. If it climbs over time, that's a leak.</dd></div>
+      <div><dt>GC time</dt><dd>Share of the last minute the app was paused for garbage collection. Above about 10% with a full heap, it needs more heap or has a leak.</dd></div>
+      <div><dt>Outside the heap</dt><dd>Classes (metaspace), thread stacks, compiled code and buffers. -Xmx doesn't limit them, which is why a Java app uses more than its -Xmx.</dd></div>
     </dl>
   </section>
   </div>
@@ -1025,6 +1047,7 @@ function render(d) {
   renderBrief(d);
   renderCosts(d);
   if (PAGE === 'history') renderWeek(d);
+  if (PAGE === 'servers') renderJvms(d);
   if (PAGE === 'ports') renderPorts(d);
   if (PAGE === 'data') renderVm(d);
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
@@ -1637,6 +1660,10 @@ function doList(d, lv) {
   const browser = d.groups.filter((g) => /^(Chrome|Brave|Edge|Arc|Chromium|Safari|Firefox)$/.test(g.name)).sort((a, b) => b.rss - a.rss)[0];
   if (browser && browser.rss > (tight ? 1.2 : 2.5) * GB) out.push({ mb: browser.rss * .5, text: `Close tabs in ${esc(browser.name)} (${fmt(browser.rss)})`, detail: 'Each tab holds its own memory.',
     btn: d.platform !== 'linux' && browser.name !== 'Safari' && browser.name !== 'Firefox' ? 'Show tabs' : null, run: () => { go('processes'); unfold('tabsCard'); $('tabsCard').scrollIntoView({ behavior: 'smooth' }); loadTabs(); } });
+  // a Java app out of heap (lib/jvm.js): it will soon crawl or fail with OutOfMemoryError
+  for (const j of (d.jvms || []).filter((j) => j.lv === 'bad'))
+    out.push({ mb: j.rss, text: `<b>${esc(j.name)}</b> is running out of Java heap (garbage collection ${Math.round(j.gc.pct || 0)}% of the time)`, detail: j.tips[0] || '',
+      btn: j.saved ? 'Restart' : 'Show', run: () => (j.saved ? svc('restart', j.server, j.name) : go('servers')) });
   return out.sort((a, b) => b.mb - a.mb).slice(0, 4);
 }
 
@@ -1768,6 +1795,50 @@ function renderTimeline(d) {
   if ($('timelineList').innerHTML !== html) $('timelineList').innerHTML = html;
 }
 // ---------- Learned: usual sizes and busy hours (from /api/patterns, with the suggestions) ----------
+// Java apps (snap.jvms, lib/jvm.js): heap, garbage collection, threads, and jcmd tools on demand
+function renderJvms(d) {
+  const list = d.jvms || []; if (!$('jvms')) return;
+  $('jvmSub').textContent = list.length ? `${list.length} running${list.some((j) => j.lv !== 'ok') ? ` · ${list.filter((j) => j.lv !== 'ok').length} need a look` : ''}` : '';
+  if (!list.length) { $('jvms').innerHTML = '<p class="sub">No Java running. When you start a Spring Boot app, Gradle or anything else on a JVM, its heap, garbage collection and threads show here.</p>'; return; }
+  const per = (j, w) => j.heap.max ? Math.min(100, (100 * w) / j.heap.max).toFixed(1) : 0;
+  const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
+  $('jvms').innerHTML = list.map((j) => `<div class="jvm">
+    <div class="jvm-head"><b>${esc(j.name)}</b>${j.port ? `<span class="sub">:${j.port}</span>` : ''}<span class="sub">Java ${esc(j.version || '?')}${j.collector ? ` · ${esc(j.collector.replace('GarbageFirst', 'G1'))}` : ''} · PID ${j.pid}</span><span class="sp"></span>
+      <button onclick="jvmTool(${j.pid}, 'threads', ${q(j.name)})" title="jcmd Thread.print: every thread, grouped by name">Thread dump</button>
+      <button onclick="jvmTool(${j.pid}, 'histogram', ${q(j.name)})" title="jcmd GC.class_histogram: which classes fill the heap. Runs a full garbage collection first (a short pause)">Class histogram</button>
+      <button onclick="jvmTool(${j.pid}, 'gc', ${q(j.name)})" title="jcmd GC.run: collect garbage now, to see what the app really keeps">Run GC</button>
+      ${j.saved ? `<button onclick="svc('restart', ${q(j.server)}, ${q(j.name)})">Restart</button>` : ''}</div>
+    <p class="jvm-say ${j.lv === 'ok' ? '' : j.lv}">${esc(j.say)}</p>
+    <div class="jvm-grid">
+      <div><div class="k">Heap</div><div class="v mono">${fmt(j.heap.used)} <span class="sub">/ ${fmt(j.heap.max)}</span></div>
+        <div class="heapbar" title="In use ${fmt(j.heap.used)} · taken from macOS ${fmt(j.heap.committed)} · limit ${fmt(j.heap.max)}${j.oldFloor != null ? ` · after GC ${fmt(j.oldFloor)}` : ''}"><i class="com" style="width:${per(j, j.heap.committed)}%"></i><i class="use" style="width:${per(j, j.heap.used)}%"></i>${j.oldFloor != null ? `<i class="flr" style="width:${per(j, j.oldFloor)}%"></i>` : ''}</div></div>
+      <div><div class="k">GC time</div><div class="v mono">${j.gc.pct == null ? '…' : j.gc.pct < 1 ? '&lt;1%' : Math.round(j.gc.pct) + '%'}</div><div class="sub">${j.gc.youngPerMin == null ? 'measuring' : `${Math.round(j.gc.youngPerMin)} young${j.gc.fullPerMin ? `, ${Math.round(j.gc.fullPerMin)} full` : ''} a minute`}</div></div>
+      <div><div class="k">Threads</div><div class="v mono">${j.threads.live}</div><div class="sub">peak ${j.threads.peak}</div></div>
+      <div><div class="k">Whole process</div><div class="v mono">${fmt(j.rss)}</div><div class="sub">${j.offHeap != null ? `${fmt(j.offHeap)} outside the heap` : ''}</div></div>
+    </div>
+    ${j.notes.length || j.tips.length ? `<ul>${[...j.notes, ...j.tips].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+  </div>`).join('');
+}
+async function jvmTool(pid, tool, name) {
+  if (tool === 'histogram' && !confirm(`Take a class histogram of ${name}? It runs a full garbage collection first, which pauses the app for a moment.`)) return;
+  if (tool === 'gc' && !confirm(`Ask ${name} to collect garbage now? It pauses briefly.`)) return;
+  toast(tool === 'threads' ? 'Taking a thread dump…' : tool === 'histogram' ? 'Taking a class histogram…' : 'Collecting garbage…', true);
+  const j = await post('/api/jvm/tool', { pid, tool });
+  if (!j.ok || tool === 'gc') return;
+  modalPid = null; $('modal').classList.add('on', 'wide');
+  $('mTitle').textContent = `${name} · ${tool === 'threads' ? 'threads' : 'what fills the heap'}`;
+  const raw = `<details style="margin-top:12px"><summary>Full output</summary><button style="margin:8px 0" onclick="copy(window._jvmText)">Copy</button><pre style="max-height:340px;overflow:auto;font-size:11px;background:var(--inset);padding:10px;border-radius:8px;white-space:pre-wrap">${esc(j.text)}</pre></details>`;
+  window._jvmText = j.text;
+  if (tool === 'threads') {
+    const t = j.threads;
+    $('mBody').innerHTML = `<p>${t.deadlock ? '<b style="color:var(--bad-tx)">Deadlock found:</b> threads are waiting on each other forever; the full output says which. ' : ''}<b>${t.total} threads</b>: ${Object.entries(t.states).map(([k, n]) => `${n} ${k.toLowerCase().replace('_', ' ')}`).join(', ')}.</p>
+      <p class="sub">Grouped by name (numbers replaced by N). A big group that keeps growing between dumps is usually a pool or client created again and again.</p>
+      <table>${t.groups.map((g) => `<tr><td><code>${esc(g.name)}</code></td><td class="n mono">${g.n}</td></tr>`).join('')}</table>${raw}`;
+  } else {
+    $('mBody').innerHTML = `<p class="sub">The classes holding the most heap right now. Take another in a few minutes: a class that keeps growing is the leak.</p>
+      <table><tr><th>Class</th><th class="n">Objects</th><th class="n">Size</th></tr>${j.classes.map((c) => `<tr><td><code>${esc(c.cls)}</code></td><td class="n mono">${c.instances.toLocaleString()}</td><td class="n mono">${fmt(c.bytes)}</td></tr>`).join('')}</table>${raw}`;
+  }
+}
 // the weekly report (snap.week, lib/weekly.js), on the History page
 function renderWeek(d) {
   const w = d.week; if (!w || !$('weekSay')) return;
@@ -1997,6 +2068,7 @@ const BLOCKS = { // [name, what it holds, page]
   history: ['History chart', 'Memory, CPU and pressure over time', 'overview'],
   servers: ['Dev servers', 'Start, stop and cap your servers', 'servers'],
 
+  jvm: ['Java', 'Heap, garbage collection and threads of each Java app', 'servers'],
   growing: ['Growing fast', 'Possible memory leaks, and leftovers', 'servers'],
 
   agents: ['Sessions and the guard', 'Running agent sessions, next to the guard for coding agents', 'agents'],

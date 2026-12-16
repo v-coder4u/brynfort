@@ -253,6 +253,18 @@ function stats() {
       { port: 9229, pid: 41877, name: 'node', group: 'Node (other)', rss: 1310 * MB, mine: true, etime: '02:14:09', server: { id: 'web', name: 'shop-web (Next.js)', saved: true }, dir: `${H}/code/shop/web` },
     ],
     // what agents' commands really needed (lib/costs.js top()); `where` is the short project folder
+    jvms: [ // Java apps (lib/jvm.js): a Spring Boot API with most of its memory outside the heap, and a Gradle daemon with a big heap limit
+      { pid: 4120, name: 'shop-api (Spring Boot)', app: 'JarLauncher', server: 'shop-api', saved: true, port: 8080, rss: 1.45 * GB, version: '21.0.5', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
+        heap: { used: 312 * MB, committed: 640 * MB, max: 1024 * MB }, old: { used: 251 * MB, max: 1024 * MB }, meta: { used: 151 * MB, committed: 158 * MB }, threads: { live: 87, daemon: 71, peak: 94, started: 312 }, classes: 24310,
+        gc: { young: 412, full: 0, pauseMs: 3810, pct: 1.4, youngPerMin: 9, fullPerMin: 0 }, oldFloor: 238 * MB, heapPeak: 498 * MB,
+        lv: 'ok', say: 'Healthy: heap 312 MB of 1 GB, garbage collection 1% of the time.', usedPct: 30, oldPct: 23, offHeap: 0.83 * GB,
+        notes: ['Only 640 MB of its 1.45 GB is heap. The rest is outside it (metaspace 158 MB for 24,310 classes, stacks for 87 threads, compiled code and buffers), and -Xmx doesn\'t limit it.'], tips: [] },
+      { pid: 5281, name: 'GradleDaemon', app: 'GradleDaemon', server: null, saved: false, port: null, rss: 0.98 * GB, version: '17.0.12', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
+        heap: { used: 286 * MB, committed: 512 * MB, max: 2 * GB }, old: { used: 190 * MB, max: 2 * GB }, meta: { used: 96 * MB, committed: 101 * MB }, threads: { live: 41, daemon: 30, peak: 58, started: 140 }, classes: 15880,
+        gc: { young: 96, full: 0, pauseMs: 940, pct: 0.3, youngPerMin: 2, fullPerMin: 0 }, oldFloor: 180 * MB, heapPeak: 402 * MB,
+        lv: 'ok', say: 'Healthy: heap 286 MB of 2 GB, garbage collection under 1% of the time.', usedPct: 14, oldPct: 9, offHeap: 0.48 * GB,
+        notes: [], tips: ['Its heap never went above 402 MB in 10 minutes, but it may grow to 2 GB. -Xmx896m would leave the rest for other apps.'] },
+    ],
     week: (() => { // the weekly report (lib/weekly.js), from a made-up week
       const day = (k) => { const d = new Date(Date.now() - k * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
       const byHour = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6, 4, 3, 9, 31, 38, 22, 7, 2, 0, 0, 0, 0];
@@ -354,6 +366,10 @@ http.createServer((req, res) => {
     text: 'shop-api usually uses about 1.4 GB. Starting now would leave about 9% free (tight is below 25%), and macOS would start swapping or closing apps. Stopping admin (920 MB) first would leave about 20% free.',
     stop: [{ id: 'admin', name: 'admin', mb: 920 }] } }); }); return; }
   if (req.method === 'POST' && url.pathname === '/api/packages/duplicates') return send(200, { packages: 2140, extra: 690 * MB, top: [{ pkg: 'typescript@5.9.3', projects: 4, extra: 69 * MB }, { pkg: '@next/swc-darwin-arm64@15.1.0', projects: 2, extra: 48 * MB }, { pkg: 'lucide-react@0.562.0', projects: 2, extra: 44 * MB }, { pkg: 'esbuild@0.24.0', projects: 3, extra: 20 * MB }] });
+  if (req.method === 'POST' && url.pathname === '/api/jvm/tool') { let raw = ''; req.on('data', (c) => { raw += c; }); req.on('end', () => { let b = {}; try { b = JSON.parse(raw); } catch {}
+    if (b.tool === 'threads') return send(200, { ok: true, msg: '87 threads.', threads: { total: 87, deadlock: false, states: { RUNNABLE: 14, WAITING: 31, TIMED_WAITING: 42 }, groups: [{ name: 'http-nio-N-exec-N', n: 40 }, { name: 'HikariPool-N housekeeper', n: 1 }, { name: 'lettuce-nioEventLoop-N-N', n: 8 }, { name: 'GC Thread#N', n: 8 }, { name: 'C2 CompilerThreadN', n: 3 }] }, text: '(demo) "main" #1 prio=5\n   java.lang.Thread.State: WAITING\n' });
+    if (b.tool === 'histogram') return send(200, { ok: true, msg: 'Class histogram taken (it ran a full garbage collection first).', classes: [{ instances: 210400, bytes: 96 * MB, cls: 'byte[]' }, { instances: 640000, bytes: 15 * MB, cls: 'java.lang.String' }, { instances: 88000, bytes: 7 * MB, cls: 'java.util.HashMap$Node' }, { instances: 24310, bytes: 3 * MB, cls: 'java.lang.Class' }], text: '(demo)' });
+    send(200, { ok: true, msg: 'Demo mode: nothing was changed.' }); }); return; }
   if (req.method === 'POST') return send(200, { ok: true, msg: 'Demo mode: nothing was changed.' });
   if (url.pathname === '/') return send(200, fs.readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8');
   if (url.pathname === '/api/stats') return send(200, stats());
