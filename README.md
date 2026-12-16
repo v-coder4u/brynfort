@@ -10,7 +10,7 @@ Run a frontend dev server, a backend, a browser full of tabs and two AI coding s
 npx devmon-mac            # try it: opens http://localhost:7777
 ```
 
-![DevMon's overview: a ring gauge at 21% free with the processor ring inside it, "Memory is getting tight." and a "Do this now" list, then memory, swap, processor and disk, each explained in plain words](docs/screenshot.png?v=0.7.0)
+![DevMon's overview on one screen: a gauge at 21% available, "Memory is getting tight." with a "Do this now" list (compact a Claude session, restart a leaking Next.js server, stop a Spring Boot API), then memory, swap, processor and disk cards, a row of page tiles and the last 10 minutes](docs/screenshot.png?v=0.7.1)
 
 <sub>Screenshot from the demo, with made-up data. Run <code>node docs/demo/demo-server.js</code> to click around it yourself.</sub>
 
@@ -31,8 +31,15 @@ DevMon keeps 14 days of what each dev server usually uses, when you run it, and 
 **Answers questions.**
 Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "What can I close?", "Is it safe to clear Gradle?", "What is on port 3000?", "What is swap?", "Restart shop-web". The list is filled in with your own servers, ports and caches, so every question on it works. DevMon answers from what it measures, in a sentence or two, with a button for the fix. The answers come from rules on your Mac, not from an AI service: nothing is sent anywhere, and nothing runs until you press the button.
 
+<img src="docs/ask.png?v=0.7.1" alt="Ask DevMon answering &quot;What can I close?&quot;: five things, biggest win first, each with a button: restart the leaking shop-web, show Chrome tabs, copy /compact, stop leftovers, stop shop-api" width="720">
+
 **Tells a leak from a warm-up.**
 A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn't. DevMon watches 30 minutes of each server's memory and says which it is ("leaking 29 MB/min for 30 min; reaches its limit in about 25 min"), so builds and start-ups don't raise false alarms. A coding agent's session growing with its conversation is never called a leak.
+
+**Shows your ports and network.**
+The Ports page lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. Addresses are never looked up, so DevMon itself sends nothing.
+
+<img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
 
 **Explains slowdowns.**
 The Overview lists each time memory got tight in the last 24 hours and why: what started or grew just before it ("shop-api started, +1.4 GB; Claude Code grew +1 GB"), and what would avoid it next time. Crashes and the "memory critical" notification name the likely cause too.
@@ -162,7 +169,9 @@ The first time an agent runs a command, DevMon goes by its name (a Next.js build
 - `npm test` used 200 MB in this project, so it runs even when memory is tight.
 - `npx next build` used 2.1 GB. With 1.8 GB available, it's held back, or Claude asks you first, even though memory looks fine.
 
-The **What commands cost** card on the Coding agents page lists every command DevMon has measured, and whether each fits right now. You can also ask DevMon (⌘K) *"Can I run npm run build now?"*. The numbers stay in `data/command-costs.json` on your computer.
+The **What commands cost** card on the Learned page lists every command DevMon has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask DevMon (⌘K) *"Can I run npm run build now?"*. The numbers stay in `data/command-costs.json` on your computer.
+
+<img src="docs/learned.png?v=0.7.1" alt="The Learned page: what commands cost (npx next build needs up to 2.1 GB and won't fit now; pnpm test 380 MB fits now), usual sizes of each server, and when your servers run" width="720">
 
 ![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused, and what crashed](docs/claude-guard.png?v=0.4.1)
 

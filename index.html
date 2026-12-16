@@ -1160,7 +1160,7 @@ function drawChart(c, rows, colors, order, maxV = 100, labels, times, from, to, 
   const dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
   g.strokeStyle = cssVar('--grid'); g.lineWidth = 1; g.fillStyle = cssVar('--mut'); g.font = '10px -apple-system';
-  for (let i = 0; i <= 4; i++) { const yy = h - 4 - (h - 8) * i / 4; g.beginPath(); g.moveTo(0, yy); g.lineTo(w, yy); g.stroke(); if (labels) g.fillText(labels(maxV * i / 4), 4, yy - 3); }
+  for (let i = 0; i <= 4; i++) { const yy = h - 4 - (h - 8) * i / 4; g.beginPath(); g.moveTo(0, yy); g.lineTo(w, yy); g.stroke(); if (labels && i) g.fillText(labels(maxV * i / 4), 4, i === 4 ? yy + 11 : yy - 3); } // the top label under its line (above it is off the canvas); no 0 label on the line
   const n = Math.max(rows.length - 1, 1);
   const X = (i) => times ? w * (times[i] - from) / (to - from) : w * i / n;
   for (const e of events || []) { const x = w * (e.t - from) / (to - from); g.strokeStyle = '#ff5d8f'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.setLineDash([]); }
