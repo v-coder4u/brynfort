@@ -41,6 +41,9 @@ The Ports page lists every port something of yours listens on, with the server o
 
 <img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
 
+**Sums up your week.**
+The History page opens with the last 7 days next to the 7 before: how long memory was tight and at what time of day, the worst day, crashes, how many commands your agents ran and what the guard held back, and the heaviest commands. On Monday morning one notification gives you the short version (turn it off in Settings). Ask DevMon "How was my week?" for the same report.
+
 **Explains slowdowns.**
 The Overview lists each time memory got tight in the last 24 hours and why: what started or grew just before it ("shop-api started, +1.4 GB; Claude Code grew +1 GB"), and what would avoid it next time. Crashes and the "memory critical" notification name the likely cause too.
 

@@ -498,6 +498,10 @@
   .tl{display:grid;gap:2px}.tl-item{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:13px}
   .tl-item:last-child{border-bottom:0}.tl-t{color:var(--mut);font-size:12px;padding-top:2px}.tl-item .sub{margin-top:2px;overflow-wrap:anywhere}
   .hours{display:flex;align-items:flex-end;gap:3px;height:64px;position:relative;margin:10px 0 22px}.hours i{flex:1;background:color-mix(in srgb,var(--hud) 55%,transparent);border-radius:2px 2px 0 0;min-width:4px}
+  .week{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}.week-say{font-size:16px;font-weight:600;margin:2px 0 8px}
+  .week-lines{margin:0;padding-left:18px;line-height:1.7;color:var(--tx)}.week-lines li::marker{color:var(--hud)}
+  .hours.tight i{background:color-mix(in srgb,var(--warn) 70%,transparent)}
+  @media (max-width:820px){.week{grid-template-columns:1fr}}
   .hours-x{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
   @media (max-width:640px){.tl-item{grid-template-columns:1fr;gap:2px}}
 
@@ -704,6 +708,16 @@
   </div>
 </div>
 <div class="page" data-page="history" hidden>
+  <div class="blk" data-blk="week">
+  <section class="card c12" id="sec-week">
+    <h2>This week <span class="sub" id="weekSub"></span></h2>
+    <div class="week">
+      <div><p class="week-say" id="weekSay"></p><ul class="week-lines" id="weekLines"></ul></div>
+      <div><div class="sub">When memory was tight, by hour</div><div class="hours tight" id="weekHours"></div>
+        <div class="sub" style="margin-top:4px">Heaviest commands your agents ran</div><table id="weekHeavy"></table></div>
+    </div>
+  </section>
+  </div>
   <div class="blk" data-blk="timeline">
   <section class="card c12" id="sec-timeline">
     <h2><span id="range2Title">Last 24 hours</span> <span class="seg" id="ranges2"><button data-r="10m">10 min</button><button data-r="1h">1 h</button><button data-r="6h">6 h</button><button data-r="24h" class="on">24 h</button></span><span class="sp"></span>
@@ -1010,6 +1024,7 @@ function render(d) {
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
   renderBrief(d);
   renderCosts(d);
+  if (PAGE === 'history') renderWeek(d);
   if (PAGE === 'ports') renderPorts(d);
   if (PAGE === 'data') renderVm(d);
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
@@ -1753,6 +1768,19 @@ function renderTimeline(d) {
   if ($('timelineList').innerHTML !== html) $('timelineList').innerHTML = html;
 }
 // ---------- Learned: usual sizes and busy hours (from /api/patterns, with the suggestions) ----------
+// the weekly report (snap.week, lib/weekly.js), on the History page
+function renderWeek(d) {
+  const w = d.week; if (!w || !$('weekSay')) return;
+  const day = (k) => { const [y, m, dd] = k.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+  $('weekSub').textContent = w.days ? `${day(w.from)} – ${day(w.to)}${w.days < 7 ? ` · ${w.days} day${w.days === 1 ? '' : 's'} so far` : ''}` : '';
+  $('weekSay').textContent = w.say;
+  $('weekLines').innerHTML = w.lines.map((l) => `<li>${esc(l)}</li>`).join('');
+  const h = w.byHour || [], max = Math.max(...h, 0);
+  $('weekHours').innerHTML = max ? h.map((m, i) => `<i style="height:${Math.max(2, Math.round(60 * m / max))}px" title="${i}:00 · tight ${m} min this week"></i>`).join('') + '<div class="hours-x"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>'
+    : '<div class="sub" style="align-self:center">Memory wasn\'t tight this week.</div>';
+  $('weekHeavy').innerHTML = (w.heavy || []).length ? w.heavy.map((c) => `<tr><td><code>${esc(c.key)}</code></td><td class="sub">${esc((c.project || '').replace(/^\/Users\/[^/]+/, '~'))}</td><td class="n mono">${fmt(c.mb * 2 ** 20)}</td><td class="n sub">${c.runs}×</td></tr>`).join('')
+    : '<tr><td class="sub">None measured this week. DevMon measures commands your coding agents run.</td></tr>';
+}
 function renderUsual(v) {
   const list = v.usual || [];
   $('usualSub').textContent = list.length ? `over the last ${v.days} day${v.days === 1 ? '' : 's'}` : '';
@@ -1985,6 +2013,7 @@ const BLOCKS = { // [name, what it holds, page]
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
   netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
   dbs: ['Databases & containers', 'Postgres, Redis and Docker containers', 'data'],
+  week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
   timeline: ['Memory over time', 'Memory and processor, up to 24 hours', 'history'],
   events: ['What happened', 'Slowdowns, crashes, guard stops and notifications', 'history'],
   costs: ['What commands cost', 'The most memory each command your agents ran really needed', 'learned'],
@@ -2169,7 +2198,7 @@ function drawSettings() {
     <nav class="set-nav" aria-label="Settings sections">${tabs.map(([t, name, n]) => `<button type="button" data-tab="${t}" class="${SETTAB === t ? 'on' : ''}"${SETTAB === t ? ' aria-current="true"' : ''} onclick="setTab('${t}')"><span>${name}</span>${n !== '' ? `<b>${n}</b>` : ''}</button>`).join('')}</nav>
     <div class="set-main"><section class="set-pane" data-tab="general"${SETTAB === 'general' ? '' : ' hidden'}>
     <h3>General</h3>
-    <div class="checks" style="margin-bottom:10px">${sw('notify', 'Notifications')}${sw('autoCleanup', 'Auto-cleanup', 'When memory is critical, stop leftover Playwright browsers and test workers whose parent has exited')}${sw('autoRestart', 'Restart servers that keep growing past their limit')}${sw('guardSecurity', 'Security check for coding agents', 'Claude Code asks you first, and Codex and Gemini CLI are stopped, before running downloaded code, reading keys, sending files away, wiping folders, adding startup items or turning off protections')}${sw('guardClaude', 'Low-memory guard for coding agents')}${sw('checkUpdates', 'Check for updates daily', 'Asks GitHub once a day whether a newer release exists. Nothing about you or your Mac is sent.')}</div>
+    <div class="checks" style="margin-bottom:10px">${sw('notify', 'Notifications')}${sw('weeklyReport', 'Weekly report', 'On Monday morning, one notification sums up the week: how long memory was tight, crashes, and what the guard held back. The full report is on the History page.')}${sw('autoCleanup', 'Auto-cleanup', 'When memory is critical, stop leftover Playwright browsers and test workers whose parent has exited')}${sw('autoRestart', 'Restart servers that keep growing past their limit')}${sw('guardSecurity', 'Security check for coding agents', 'Claude Code asks you first, and Codex and Gemini CLI are stopped, before running downloaded code, reading keys, sending files away, wiping folders, adding startup items or turning off protections')}${sw('guardClaude', 'Low-memory guard for coding agents')}${sw('checkUpdates', 'Check for updates daily', 'Asks GitHub once a day whether a newer release exists. Nothing about you or your Mac is sent.')}</div>
     <p class="sub" style="margin:-4px 0 10px">Notifications are sent via <b style="color:var(--tx)">${esc(last?.notifyVia || '…')}</b>${last?.notifyVia === 'osascript'
       ? '. Clicking one opens Script Editor (a macOS limitation). Install the menu-bar icon (<code>devmon install</code>) or <code>brew install terminal-notifier</code>, and clicking opens DevMon instead.' : '; clicking one opens this dashboard.'}
       <button style="margin-left:6px" onclick="post('/api/test-notification')">Send a test</button></p>
