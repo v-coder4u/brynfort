@@ -253,6 +253,21 @@ function stats() {
       { port: 9229, pid: 41877, name: 'node', group: 'Node (other)', rss: 1310 * MB, mine: true, etime: '02:14:09', server: { id: 'web', name: 'shop-web (Next.js)', saved: true }, dir: `${H}/code/shop/web` },
     ],
     // what agents' commands really needed (lib/costs.js top()); `where` is the short project folder
+    week: (() => { // the weekly report (lib/weekly.js), from a made-up week
+      const day = (k) => { const d = new Date(Date.now() - k * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const byHour = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6, 4, 3, 9, 31, 38, 22, 7, 2, 0, 0, 0, 0];
+      return { from: day(6), to: day(0), days: 7, say: 'Better than the week before: less time with memory tight.',
+        lines: ['Memory was tight for 2.1 h, 25 min of it critical (the week before: 4.6 h).', 'The worst day was Tuesday: 58 min tight, down to 6% available.',
+          'It was mostly tight around 15:00–17:00. That\'s the time to close what you don\'t need, or to switch to a smaller work profile.',
+          'Your coding agents ran 412 shell commands; the guard held back 6 and asked you about 3.', 'Held back most: npx next build (4×), mvnw verify (2×).',
+          'DevMon sent 5 alerts; you fixed things from 3 with a button.', 'Crashed: shop-web (Next.js) stopped unexpectedly.'],
+        tightMin: 126, criticalMin: 25, prevTightMin: 276, prevDays: 7, minFree: 6, worst: { day: day(2), tight: 58, minFree: 6 }, hours: '15:00–17:00',
+        commands: 412, held: 6, asked: 3, security: 0, alerts: 5, fixes: 3, crashes: 1, prevCrashes: 3,
+        heldTop: [{ cmd: 'npx next build', n: 4 }, { cmd: 'mvnw verify', n: 2 }],
+        heavy: [{ key: 'npx next build', project: '/Users/you/code/shop/web', runs: 6, mb: 2150 }, { key: 'mvnw verify', project: '/Users/you/code/shop/api', runs: 4, mb: 1740 },
+          { key: 'npx playwright test', project: '/Users/you/code/shop/web', runs: 3, mb: 1210 }, { key: 'npm run dev', project: '/Users/you/code/docs', runs: 5, mb: 655 }],
+        byHour };
+    })(),
     costs: [
       { key: 'npx next build', project: `${H}/code/shop/web`, where: '~/code/shop/web', mb: 2150, typical: 1900, runs: 6, counted: 3, secs: 94, lastT: now - 50 * MIN },
       { key: 'mvnw verify', project: `${H}/code/shop/api`, where: '~/code/shop/api', mb: 1740, typical: 1610, runs: 4, counted: 3, secs: 210, lastT: now - 52 * MIN },
@@ -321,7 +336,7 @@ const fixed = {
     { id: 4, title: 'Next.js Docs: Caching', url: 'https://nextjs.org/docs/app/building-your-application/caching', w: 1, local: false, dup: false },
   ] }),
   '/api/events': () => stats().events,
-  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.devmon/config.json', version: '0.7.0', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, checkUpdates: true,
+  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.devmon/config.json', version: '0.7.0', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, checkUpdates: true, weeklyReport: true,
     thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5, alertMinutes: 10 }, appGroups: [{ pattern: 'acme-agent', name: 'Acme tools' }], securityTrust: [], secretsRoot: '', diskRules: [{ path: '~/work/datasets', as: 'cache', label: 'Training data' }, { path: '~/Documents/taxes', as: 'keep', label: '' }], extraCaches: [{ path: '~/.cache/acme', label: 'Acme build cache' }], guardCommands: [{ pattern: '\\bmake release\\b', label: 'a release build', gb: 2 }], root: '',
     services: stats().services.map(({ id, name, port, capMb, cwd }) => ({ id, name, port, capMb, cwd, kind: id === 'api' ? 'java' : 'node', cmd: id === 'api' ? './mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx{cap}m"' : 'npm run dev', env: id === 'api' ? { SPRING_PROFILES_ACTIVE: 'local' } : {} })),
     profiles: stats().profiles, postgres: { user: '', db: 'shop', port: '', psql: '', hasPassword: false } }),

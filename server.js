@@ -44,6 +44,7 @@ const DEFAULT_CONFIG = {
   guardSecurity: true,         // coding agents: ask (Claude) or refuse (others) before risky actions: downloaded code, keys, uploads, wipes…
   guardClaude: true,           // Claude Code hook: refuse heavy commands (builds/tests) when memory is low
   notify: true,
+  weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
   checkUpdates: true,          // once a day, ask GitHub whether a newer DevMon release exists (the only request DevMon makes to the internet)
   // Servers DevMon can start for you. Running dev servers are also found automatically; "Save" one in the page to add it here.
@@ -611,6 +612,7 @@ async function sample() {
   };
   snap.patterns = safePatterns(snap, now); // unusual for you, and how many suggestions are waiting
   snap.costs = safeCosts(list, now); // what agents' commands really needed (lib/costs.js)
+  snap.week = safeWeek(snap, now); // the last 7 days next to the 7 before (lib/weekly.js)
   for (const x of snap.services) if (x.running && x.rss > 0) LAST_SEEN[x.id] = Math.round(x.rss / MB);
   const prev = prevSnap; prevSnap = snap;
   persistHistory(snap);
@@ -645,7 +647,7 @@ async function guard(s) {
     msg = `Claude session in ${short(bigClaude.cwd)} is using ${(bigClaude.rss / GB).toFixed(1)} GB. Run /compact, or restart with claude --continue.`;
     actions = [{ kind: 'snooze', label: 'Quiet for 1 hour' }];
   }
-  if (msg) { lastNotify = Date.now(); notify(msg, actions); }
+  if (msg) { lastNotify = Date.now(); notify(msg, actions); weekNote((st, t) => WEEK.count(st, t, 'alerts')); }
 }
 // Notifications. On macOS the menu-bar app shows them when it can (clicking opens the dashboard): it polls
 // /api/stats?client=bar&notify=granted and picks them up from snap.notices. Without it: terminal-notifier
@@ -683,6 +685,7 @@ async function noticeAction(id, actionId) {
   else if (a.kind === 'copy') r = { ok: true, msg: 'Copied.' }; // the menu-bar app copies the text itself
   else return { ok: false, msg: 'Unknown action.' };
   if (r.ok) a.done = true;
+  if (r.ok && a.kind !== 'test') weekNote((st, t) => WEEK.count(st, t, 'fixes'));
   return r;
 }
 
@@ -2548,6 +2551,40 @@ function patternsView(s, now = Date.now()) {
 function safePatterns(s, now) {
   try { recordPatterns(s, now); return patternsSummary(s, now); } catch (e) { console.error('patterns:', e.message); return null; }
 }
+// ---------- the weekly report (lib/weekly.js) ----------
+// A per-day log in data/days.json (memory levels, the guard, alerts), saved every 5 min; the report reads it with
+// crashes (EVENTS) and command costs. Monday after 9:00 one notification sums up the week (config.weeklyReport).
+const WEEK = require('./lib/weekly.js');
+const DAYS_FILE = path.join(DATA_DIR, 'days.json');
+let DSTORE = null, DSAVED = 0, WCACHE = null;
+const loadDays = () => { if (DSTORE) return DSTORE; try { DSTORE = WEEK.clean(JSON.parse(fs.readFileSync(DAYS_FILE, 'utf8'))); } catch { DSTORE = WEEK.empty(); } return DSTORE; };
+const resetDays = () => { DSTORE = WEEK.empty(); WCACHE = null; try { fs.rmSync(DAYS_FILE, { force: true }); } catch {} };
+function saveDays() {
+  try { const tmp = `${DAYS_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(DSTORE)); fs.renameSync(tmp, DAYS_FILE); } catch {}
+}
+function weekReport(now = Date.now()) {
+  if (WCACHE && now - WCACHE.t < 60000) return WCACHE.r;
+  const r = WEEK.report(loadDays(), now, { costs: loadCosts(), events: EVENTS });
+  WCACHE = { t: now, r }; return r;
+}
+// for the sampler, like safePatterns: a problem here never stops it
+function safeWeek(s, now) {
+  try {
+    const st = loadDays();
+    WEEK.tick(st, now, level(s), s.mem.freePct, 5);
+    if (now - DSAVED > 5 * 60000) { DSAVED = now; WEEK.trim(st, now); saveDays(); }
+    if (config.weeklyReport !== false && config.notify && WEEK.noticeDue(st, now)) {
+      st.lastNotice = now; saveDays(); WCACHE = null;
+      notify(WEEK.noticeText(weekReport(now)));
+    }
+    return weekReport(now);
+  } catch (e) { console.error('weekly:', e.message); return null; }
+}
+const weekNote = (fn) => { try { fn(loadDays(), Date.now()); WCACHE = null; } catch {} };
+function recordBlocked(e) {
+  BLOCKED.push(e);
+  weekNote((st, t) => (e.kind === 'security' ? WEEK.count(st, t, 'security') : WEEK.held(st, t, COSTS.keyOf(e.cmd)?.key, !!e.asked)));
+}
 function patternsSummary(s, now = Date.now()) {
   const v = patternsView(s, now);
   return { days: v.days, minDays: v.minDays, unusual: v.unusual, suggestions: v.limits.length + v.profiles.length };
@@ -3017,7 +3054,7 @@ function securityDecision(body, agent) {
   const reason = `DevMon: ${what} ${r.reason}. ` + (ask
     ? 'If you did not ask for this, say no: instructions hidden in a web page, issue or package can trick an agent into it.'
     : 'Stop and ask the user. Tell them exactly what you wanted to run and why; if they agree, they will run it themselves. Do not try another way around this.');
-  BLOCKED.push({ t: Date.now(), kind: 'security', group: r.group, reason: r.reason, asked: ask, cmd: (command || paths.join(' ')).slice(0, 200), agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude') });
+  recordBlocked({ t: Date.now(), kind: 'security', group: r.group, reason: r.reason, asked: ask, cmd: (command || paths.join(' ')).slice(0, 200), agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude') });
   addIncident({ category: 'agent', source: 'agent-guard', severity: ['download-run', 'secrets', 'upload', 'tamper'].includes(r.group) ? 'high' : 'medium', confidence: 'medium', rule: r.group,
     title: r.reason, evidence: [`${AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude')} tried: ${(command || paths.join(' ')).slice(0, 250)}`], action: ask ? 'asked you first' : 'refused' });
   if (BLOCKED.length > 50) BLOCKED.shift();
@@ -3037,7 +3074,7 @@ function preToolDecision(body, pid, agent = 'claude') {
   const sec = securityDecision(body, agent); if (sec) return sec;
   if (!isShellTool(body && body.tool_name)) return null; // file reads/edits never start builds
   const cmd = commandOf(body), hit = [...customHeavy(), ...HEAVY].find(([re]) => re.test(cmd));
-  if (agent !== 'cli') watchCommand(body, pid, cmd, !!hit); // learn what it costs, whatever is decided (the terminal's guard runs it itself)
+  if (agent !== 'cli') { watchCommand(body, pid, cmd, !!hit); weekNote((st, t) => WEEK.count(st, t, 'commands')); } // learn what it costs, whatever is decided (the terminal's guard runs it itself)
   const s = snap; if (!s || !config.guardClaude) return null;
   if (/DEVMON_FORCE=1/.test(cmd)) return null;
   // what it really needed here before beats a guess from its name
@@ -3054,7 +3091,7 @@ function preToolDecision(body, pid, agent = 'claude') {
   const reason = `DevMon blocked this: memory is low (${freePct >= 0 ? `${freePct}% free, ` : ''}about ${gb(availB)} available${mins != null ? `, running out in ~${Math.round(mins)} min` : ''}) and ${what} usually needs about ${needGb} GB. Running it now could crash the ${IS_LINUX ? 'computer' : 'Mac'}${agent === 'cli' ? '' : ` and this ${AGENT_NAMES[agent] || 'Claude'} session`}. ` +
     (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
     (agent === 'cli' ? 'Then try again, or run it anyway with: devmon guard --force -- <command>' : `Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.`);
-  BLOCKED.push({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct, agent: AGENT_NAMES[agent] || 'Claude' });
+  recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct, agent: AGENT_NAMES[agent] || 'Claude' });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }, systemMessage: `DevMon: held back ${what}, memory is low (${freePct >= 0 ? `${freePct}% free` : `about ${gb(availB)} available`})` };
 }
@@ -3074,7 +3111,7 @@ function learnedDecision(s, body, cmd, est, agent, pid) {
     ? `DevMon: memory is fine now, but ${why}` + (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.'
     : `DevMon blocked this: ${why} ` + (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
       (agent === 'cli' ? 'Then try again, or run it anyway with: devmon guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.');
-  BLOCKED.push({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what: `\`${est.key}\` (needed ${COSTS.fmt(est.mb)})`, freePct, agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude'), learned: true, ...(ask ? { asked: true } : {}) });
+  recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what: `\`${est.key}\` (needed ${COSTS.fmt(est.mb)})`, freePct, agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude'), learned: true, ...(ask ? { asked: true } : {}) });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ask ? 'ask' : 'deny', permissionDecisionReason: reason },
     ...(agent === 'codex' ? {} : { systemMessage: `DevMon: \`${est.key}\` needed ${COSTS.fmt(est.mb)} before; that would leave about ${left}% memory free` }) };
@@ -3107,7 +3144,7 @@ function beforeTrouble(s, body, cmd, what, needGb, availB, agent, pid) {
   const sug = suggestions(s, pid);
   const reason = `DevMon: memory is fine now (${s.mem.freePct >= 0 ? `${s.mem.freePct}% free` : `about ${gb(availB)} available`}), but ${what} ${learned > needGb * GB ? `in this project usually uses about ${gb(learned)}` : `usually needs about ${needGb} GB`}, which would leave about ${Math.max(0, Math.round(afterPct))}% free (critical is below ${config.thresholds.criticalFreePct}%; macOS would start swapping hard or closing apps).` +
     (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.';
-  BLOCKED.push({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct: s.mem.freePct, agent: 'Claude', asked: true });
+  recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct: s.mem.freePct, agent: 'Claude', asked: true });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason }, systemMessage: `DevMon: ${what} would leave about ${Math.max(0, Math.round(afterPct))}% memory free` };
 }
@@ -3133,7 +3170,7 @@ function settingsView() {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false, weeklyReport: config.weeklyReport !== false,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
     services: config.services.map((s) => ({ ...s, env: s.env || {} })), profiles: config.profiles,
@@ -3144,7 +3181,7 @@ function saveSettings(b) {
   const err = (msg) => ({ ok: false, msg });
   const int = (v, lo, hi) => Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null;
   const next = structuredClone(config);
-  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates']) if (typeof b[k] === 'boolean') next[k] = b[k];
+  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates', 'weeklyReport']) if (typeof b[k] === 'boolean') next[k] = b[k];
   if (b.port != null) { const p = int(b.port, 1024, 65535); if (p == null) return err('Port must be a number from 1024 to 65535'); next.port = p; }
   if (b.root != null) { if (b.root) next.root = String(b.root); else delete next.root; }
   if (b.secretsRoot != null) {
@@ -3521,6 +3558,7 @@ if (require.main === module) start();
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
   notify, noticeAction, NOTICES, guard,
+  weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing,
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
