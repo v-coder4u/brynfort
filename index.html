@@ -41,6 +41,22 @@
   .logo{width:18px;height:18px;border-radius:5px;flex:none;background:conic-gradient(from 210deg,var(--acc),var(--ok),var(--acc));box-shadow:0 0 calc(12px * var(--glow)) color-mix(in srgb,var(--acc) 60%,transparent)}
   .side>#status{align-self:flex-start;margin:0 10px 14px}
   .side-links{display:grid;gap:2px}
+  .setup{all:unset;cursor:pointer;display:grid;gap:6px;margin:auto 6px 8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:10px;font-size:12.5px;color:var(--tx);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+  .setup[hidden]{display:none}.setup:not([hidden]) + .side-foot{margin-top:0}@media (max-width:820px){.setup{display:none}}
+  .setup:hover{background:color-mix(in srgb,var(--acc) 14%,transparent)}.setup:focus-visible{outline:2px solid var(--acc)}
+  .setup i{display:block;height:4px;border-radius:4px;background:var(--inset);overflow:hidden}.setup i b{display:block;height:100%;background:var(--acc)}
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}.steps li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--inset)}
+  .steps .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;border:1px solid var(--btn-line);color:var(--mut)}
+  .steps li.done{opacity:.7}.steps li.done .dot{background:var(--ok);border-color:var(--ok);color:var(--on-acc)}
+  .steps code{display:inline-block;margin-top:6px}
+  .opts{display:grid;gap:0;max-width:760px}.opt-h{font-size:12px;color:var(--mut);margin:14px 0 4px}.opt-h:first-child{margin-top:0}
+  .opt{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--inset);cursor:pointer}.opt:hover{border-color:var(--btn-line)}
+  .opt > span{display:grid;gap:2px}.opt b{font-weight:600;font-size:13.5px}.opt .sub{font-size:12.5px;line-height:1.4}
+  .toggle{appearance:none;flex-shrink:0;width:38px;height:22px;border-radius:999px;background:var(--off-dot);position:relative;cursor:pointer;transition:background .15s;margin:0}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+  .toggle:checked{background:var(--acc)}.toggle:checked::after{transform:translateX(16px)}.toggle:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .plain-list{margin:10px 0 6px;padding-left:18px;line-height:1.55;color:var(--soft-tx)}.plain-list li{margin:3px 0}.plain-list b{color:var(--tx);font-weight:600}
+  @media (prefers-reduced-motion: reduce){.toggle,.toggle::after{transition:none}}
   .side-more{all:unset;cursor:pointer;font-size:12px;color:var(--mut);padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}.side-more:hover{color:var(--tx)}.side-more:focus-visible{outline:2px solid var(--acc);border-radius:6px}
   .role-chip{all:unset;cursor:pointer;font-size:12px;color:var(--hud);margin:2px 10px 8px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--hud) 40%,transparent);border-radius:999px;justify-self:start;align-self:flex-start;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .role-chip:hover{background:color-mix(in srgb,var(--hud) 12%,transparent)}.role-chip:focus-visible{outline:2px solid var(--acc)}
@@ -541,6 +557,7 @@
   <span id="status" class="pill ok">—</span>
   <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="What kind of developer you are: DevMon leads with those pages">Pick your role</button>
   <div class="side-links" id="sideLinks"></div>
+  <button type="button" class="setup" id="setupBtn" onclick="openSetup()" hidden><span id="setupTxt">Finish setting up</span><i><b id="setupBar"></b></i></button>
   <div class="side-foot">
     <button onclick="openArrange()" title="Reorder, hide or swap the cards on each page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v14M6 3 3 6M6 3l3 3M14 17V3m0 14-3-3m3 3 3-3"/></svg><span>Arrange</span></button>
     <button onclick="openSettings()" title="Settings (S)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg><span>Settings</span></button>
@@ -553,11 +570,9 @@
   <a id="update" class="pill warn" style="display:none;text-decoration:none" target="_blank" rel="noopener"></a>
   <span class="sp"></span>
   <button class="ask-btn" onclick="openAsk()" title="Ask DevMon (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2"/></svg><span>Ask DevMon</span><kbd>⌘K</kbd></button>
-  <label class="sw" title="When memory is critical, automatically stop leftover Playwright browsers and test workers whose parent has exited. Never touches Claude or your dev servers."><input type="checkbox" id="auto"> Auto-cleanup</label>
-  <label class="sw"><input type="checkbox" id="notify"> Notifications</label>
-  <button class="primary" onclick="freeMem()">Free memory now</button>
-  <button id="pause">Pause</button>
-  <button id="themeBtn" onclick="cycleTheme()" title="Theme: follow the system, light or dark (T)">Auto</button>
+  <button class="primary" onclick="freeMem()" title="Stop leftover test browsers and workers, and give back memory macOS is only caching">Free memory now</button>
+  <button id="pause" title="Stop refreshing the numbers (P)">Pause updates</button>
+  <button id="themeBtn" onclick="cycleTheme()" title="Theme: follow the system, light or dark (T)">Theme: auto</button>
 </header>
 <main>
 <section class="brief" id="brief" hidden aria-live="polite">
@@ -941,7 +956,7 @@ const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValu
 const THEMES = ['auto', 'light', 'dark'];
 function applyTheme(t) {
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  $('themeBtn').textContent = t[0].toUpperCase() + t.slice(1);
+  $('themeBtn').textContent = 'Theme: ' + t;
   localStorage.setItem('devmon-theme', t);
   if (window._range) drawRange();
 }
@@ -965,10 +980,9 @@ const growthTag0 = (g) => g == null ? '<span class="sub">—</span>' : g > 15 ? 
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 let paused = false, last = null, notified = 0, modalPid = null;
 
-$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume updates' : 'Pause updates'; };
 $('filter').oninput = () => last && renderProcs(last);
-$('auto').onchange = (e) => post('/api/settings', { autoCleanup: e.target.checked });
-$('notify').onchange = (e) => post('/api/settings', { notify: e.target.checked });
+
 $('autoRestart').onchange = (e) => post('/api/settings', { autoRestart: e.target.checked });
 let range = '10m';
 document.querySelectorAll('#ranges button').forEach((b) => b.onclick = () => {
@@ -1077,7 +1091,7 @@ function render(d) {
   if (PAGE === 'stacks' || (PAGE === 'overview' && roleView().tiles.includes('stacks'))) loadStacks();
   if (PAGE === 'history') renderTimeline(d);
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${100 - usedPct}% available`;
-  $('auto').checked = d.autoCleanup; $('notify').checked = d.notifyOn; $('autoRestart').checked = d.autoRestart; 
+  $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
   $('profileRow').style.display = d.services.length ? 'flex' : 'none';
   $('profiles').innerHTML = d.profiles.map((p) => `<button class="${[...p.services].sort().join(',') === runningIds ? 'primary' : ''}" title="${esc(p.services.join(', ') || 'nothing')}" onclick="applyProfile('${p.id}','${nq(p.name)}')">${esc(p.name)}</button>`).join(' ');
@@ -1098,7 +1112,11 @@ function render(d) {
     <span>Low-memory note</span><span>${okb(h.prompt)} added to your message when memory is low</span></div>
     ${h.statusLine && h.guard && h.prompt && !filesOld ? '' : `<p style="margin:10px 0 0">${filesOld ? '<span class="sub">Connected before DevMon checked file reads and edits. </span>' : ''}<button class="primary" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${filesOld ? 'Connect again' : 'Connect Claude Code'}</button></p>`}
     ${otherAgentsHtml(d.agentHooks || {})}
-    <p style="margin:10px 0 6px">Claude Code asks you before a risky action; Codex and Gemini CLI can't ask, so they're stopped and told to leave it to you. A command that wouldn't fit waits until something is freed (DevMon goes by what it needed before; see What commands cost on the Learned page) (tell the agent "run it anyway" to override; that doesn't skip the security check).</p>
+    <ul class="plain-list">
+      <li><b>Risky action</b> (downloaded code, keys, wiping folders…): Claude Code asks you first. Codex and Gemini CLI can't ask, so they're stopped and told to leave it to you.</li>
+      <li><b>Heavy command that wouldn't fit</b>: it waits until memory is freed. DevMon goes by what the command needed here before (Learned → What commands cost).</li>
+      <li><b>To run it anyway</b>, tell the agent so. That skips the memory check, never the security one.</li>
+    </ul>
     ${d.blocked.length ? '<div style="margin-top:8px"><b style="color:var(--tx)">Recently stopped or asked about</b>' + d.blocked.map((b) => {
       const who = b.agent && b.agent !== 'Claude' ? esc(b.agent) + ' · ' : '';
       return b.kind === 'security'
@@ -1153,7 +1171,7 @@ function render(d) {
     if (runningSvc.length > 1) msg += `Stop a dev server you aren't using (${runningSvc.map((s) => s.name).join(', ')}).`;
   } else if (bigClaude && bigClaude.rss > 1.5 * GB) msg = `A Claude session (${home(bigClaude.cwd)}) is using ${fmt(bigClaude.rss)}. Run /compact, or restart it with claude --continue.`;
   renderRunway(d, lv, fc);
-  renderSide(d); renderTiles(d);
+  renderSide(d); renderTiles(d); renderSetup(d);
   if (lv === 'bad' && 'Notification' in window && Notification.permission === 'granted' && Date.now() - notified > 300000) { notified = Date.now(); new Notification('DevMon', { body: msg }); }
 
   // services
@@ -1765,6 +1783,35 @@ function renderTraffic(d) {
   const h = n.hist || [], max = Math.max(50e3, ...h.map((x) => Math.max(x.down, x.up))) * 1.15;
   if (h.length > 1) drawChart($('netChart'), h.map((x) => [x.down, x.up]), ['#5b9dff', '#c77dff'], [0, 1], max, (v) => rateFmt(v), h.map((x) => x.t), h[0].t, h[h.length - 1].t, []);
 }
+// "Finish setting up": the five things that make DevMon useful, each with the button that does it.
+// Shown in the sidebar until all are done or the person hides it (localStorage 'devmon-setup-hidden').
+function setupSteps(d) {
+  const agentOn = !!(d.claudeHooks?.guard || Object.values(d.agentHooks || {}).some((a) => a.guard));
+  const linux = d.platform === 'linux';
+  return [
+    { id: 'role', done: d.roles != null, title: 'Pick your role', why: 'Your pages come first, and the Overview shows what matters to you.', btn: 'Pick', run: () => openRoles() },
+    { id: 'agent', done: agentOn, title: 'Connect your coding agent', why: 'Claude Code, Codex or Gemini CLI then wait before heavy commands when memory is low, and ask before risky ones.', btn: 'Connect', run: () => { closeModal(); go('agents'); } },
+    { id: 'bar', done: linux || d.notifyVia === 'menu-bar app', title: 'Install the menu-bar icon', why: 'Memory at a glance, and alerts with a button that fixes the problem.', how: 'Run this in a terminal:', code: 'npx devmon-mac install', btn: 'Copy command', run: () => copy('npx devmon-mac install') },
+    { id: 'server', done: (d.services || []).length > 0, title: 'Save a dev server with a memory limit', why: 'DevMon starts it capped, restarts it if it leaks, and warns before it won\'t fit.', btn: 'Open Servers', run: () => { closeModal(); go('servers'); } },
+    { id: 'scan', done: SEC_TOTAL != null, title: 'Run a security scan', why: 'What starts by itself, odd programs, exposed keys. Read-only; nothing leaves your computer.', btn: 'Open Security', run: () => { closeModal(); go('security'); } },
+  ];
+}
+function renderSetup(d) {
+  const st = setupSteps(d), n = st.filter((x) => x.done).length, btn = $('setupBtn');
+  btn.hidden = n === st.length || localStorage.getItem('devmon-setup-hidden') === '1';
+  $('setupTxt').textContent = `Finish setting up · ${n} of ${st.length}`;
+  $('setupBar').style.width = (100 * n / st.length) + '%';
+}
+let SETUP = [];
+function openSetup() {
+  SETUP = setupSteps(last || {});
+  modalPid = null; $('modal').classList.add('on'); $('modal').classList.remove('wide');
+  $('mTitle').textContent = 'Finish setting up';
+  $('mBody').innerHTML = `<p class="sub" style="margin-top:0">Five steps, a minute each. Do them in any order.</p><ol class="steps">${SETUP.map((x, i) => `<li class="${x.done ? 'done' : ''}">
+      <span class="dot" aria-hidden="true">${x.done ? '✓' : i + 1}</span><div><b>${esc(x.title)}</b><div class="sub">${esc(x.why)}${x.how && !x.done ? ' ' + esc(x.how) : ''}</div>${x.code && !x.done ? `<code>${esc(x.code)}</code>` : ''}</div>
+      ${x.done ? '<span class="tag ok">done</span>' : `<button onclick="SETUP[${i}].run()">${esc(x.btn)}</button>`}</li>`).join('')}</ol>
+    <p style="margin:12px 0 0"><button class="linkish" onclick="localStorage.setItem('devmon-setup-hidden','1'); closeModal(); renderSetup(last)">Hide this list</button> <span class="sub">(it's also in Settings → General)</span></p>`;
+}
 // the role picker: asked once on first open, then from the chip under the status
 let ROLE_PICK = [];
 function openRoles(first) {
@@ -2362,6 +2409,7 @@ async function openSettings(tab) {
 }
 function drawSettings() {
   const S = SET, t = S.thresholds, kinds = ['node', 'java', 'other'];
+  const opt = (k, label, desc) => `<label class="opt"><span><b>${label}</b><span class="sub">${desc}</span></span><input type="checkbox" class="toggle" data-k="${k}" ${S[k] ? 'checked' : ''}></label>`;
   const sw = (k, label, tip = '') => `<label class="sw" title="${esc(tip)}"><input type="checkbox" data-k="${k}" ${S[k] ? 'checked' : ''}> ${label}</label>`;
   const tabs = [['general', 'General', ''], ['memory', 'Memory alerts', ''], ['servers', 'Servers', S.services.length || ''], ['agents', 'Coding agents', S.guardCommands.length || ''],
     ['groups', 'App groups', S.appGroups.length || ''], ['disk', 'Disk & caches', (S.extraCaches.length + (S.diskRules || []).length) || ''], ['databases', 'Databases', ''], ['stacks', 'Stacks', Object.keys(S.stacks || {}).length || '']];
@@ -2370,7 +2418,22 @@ function drawSettings() {
     <nav class="set-nav" aria-label="Settings sections">${tabs.map(([t, name, n]) => `<button type="button" data-tab="${t}" class="${SETTAB === t ? 'on' : ''}"${SETTAB === t ? ' aria-current="true"' : ''} onclick="setTab('${t}')"><span>${name}</span>${n !== '' ? `<b>${n}</b>` : ''}</button>`).join('')}</nav>
     <div class="set-main"><section class="set-pane" data-tab="general"${SETTAB === 'general' ? '' : ' hidden'}>
     <h3>General</h3>
-    <div class="checks" style="margin-bottom:10px">${sw('notify', 'Notifications')}${sw('weeklyReport', 'Weekly report', 'On Monday morning, one notification sums up the week: how long memory was tight, crashes, and what the guard held back. The full report is on the History page.')}${sw('autoCleanup', 'Auto-cleanup', 'When memory is critical, stop leftover Playwright browsers and test workers whose parent has exited')}${sw('autoRestart', 'Restart servers that keep growing past their limit')}${sw('guardSecurity', 'Security check for coding agents', 'Claude Code asks you first, and Codex and Gemini CLI are stopped, before running downloaded code, reading keys, sending files away, wiping folders, adding startup items or turning off protections')}${sw('guardClaude', 'Low-memory guard for coding agents')}${sw('checkUpdates', 'Check for updates daily', 'Asks GitHub once a day whether a newer release exists. Nothing about you or your Mac is sent.')}</div>
+    <div class="opts">
+      <div class="opt-h">You</div>
+      <div class="opt"><span><b>Your role</b><span class="sub">${S.roles == null ? 'Not picked yet.' : S.roles.length ? esc(S.roles.map((id) => Roles.ROLES.find((r) => r.id === id)?.name).filter(Boolean).join(' + ')) + ': those pages come first.' : 'Everything shows, in the usual order.'}</span></span><button type="button" onclick="openRoles()">Change</button></div>
+      <div class="opt"><span><b>Setup checklist</b><span class="sub">The five steps that make DevMon useful.</span></span><button type="button" onclick="localStorage.removeItem('devmon-setup-hidden'); openSetup()">Show</button></div>
+      <div class="opt-h">Alerts</div>
+      ${opt('notify', 'Notifications', 'A desktop notification before memory runs out or when something crashes, with a button that fixes it.')}
+      ${opt('weeklyReport', 'Weekly report', 'Monday morning: how long memory was tight, crashes, what the guard held back. The full report is on History.')}
+      <div class="opt-h">Coding agents</div>
+      ${opt('guardClaude', 'Hold back heavy commands when memory is low', 'Builds, test runs and dev servers wait until they fit. Tell the agent "run it anyway" to override.')}
+      ${opt('guardSecurity', 'Ask before risky actions', 'Running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections.')}
+      <div class="opt-h">Fixes DevMon makes on its own</div>
+      ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers DevMon started, when they are well over their limit and still growing.')}
+      ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}
+      <div class="opt-h">Privacy</div>
+      ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub whether a newer release exists. Nothing about you or your computer is sent.')}
+    </div>
     <p class="sub" style="margin:-4px 0 10px">Notifications are sent via <b style="color:var(--tx)">${esc(last?.notifyVia || '…')}</b>${last?.notifyVia === 'osascript'
       ? '. Clicking one opens Script Editor (a macOS limitation). Install the menu-bar icon (<code>devmon install</code>) or <code>brew install terminal-notifier</code>, and clicking opens DevMon instead.' : '; clicking one opens this dashboard.'}
       <button style="margin-left:6px" onclick="post('/api/test-notification')">Send a test</button></p>
