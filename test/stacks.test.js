@@ -46,7 +46,7 @@ test('docker: VM too big, a container at its limit, disk to reclaim, volumes nev
   assert.strictEqual(card.lv, 'warn');
   // OrbStack's VM gets its own command, sized to what runs
   const orb = D.judge({ installed: true, info: { ServerVersion: '27', MemTotal: 16 * GB, OperatingSystem: 'OrbStack' }, stats: [], df: {}, exited: 0, vmRss: 1 * GB, procs: [] });
-  assert.strictEqual(orb.items[0].copy.text, 'orb config set memory_mib 2048');
+  assert.strictEqual(orb.items[0].copy.text, 'orb config set memory_mib 1024'); // nothing running: 1 GB is plenty
   // not running
   assert.match(D.judge({ installed: true, info: null, vmRss: 0 }).say, /isn't running/);
 });
@@ -76,6 +76,15 @@ test('kubernetes: local only; OOMKilled and crash loops with commands to copy', 
   assert.ok(card.items.some((i) => /1 pod has no memory limit/.test(i.text)), 'kube-system pods are not counted');
   assert.ok(!card.items.some((i) => i.fix), 'a cluster is never changed: commands to copy only');
   assert.strictEqual(K.ownerOf({ metadata: { ownerReferences: [{ kind: 'ReplicaSet', name: 'web-6b7c8d9f0' }] } }), 'deployment/web');
+  // seen live on kind: a container killed for memory while starting is RunContainerError, not OOMKilled
+  const start = JSON.stringify({ items: [{ metadata: { namespace: 'shop', name: 'hog-5cdb7b9d57-q6jzs', ownerReferences: [{ kind: 'ReplicaSet', name: 'hog-5cdb7b9d57' }] }, spec: { containers: [{ name: 'hog', resources: { limits: { memory: '32Mi' } } }] },
+    status: { containerStatuses: [{ name: 'hog', restartCount: 6, state: { waiting: { reason: 'RunContainerError', message: 'failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: container init was OOM-killed (memory limit too low?)' } }, lastState: { terminated: { reason: 'StartError' } } }] } }] });
+  const s = K.judge({ installed: true, context: 'kind-devmon-test', pods: K.parsePods(start), top: null });
+  assert.strictEqual(s.lv, 'bad');
+  assert.match(s.say, /hog-5cdb7b9d57-q6jzs was killed for running out of memory \(restarted 6 times\)/);
+  assert.strictEqual(s.items[0].copy.text, 'kubectl set resources deployment/hog -n shop -c hog --limits=memory=64Mi');
+  const pull = K.judge({ installed: true, context: 'kind-x', pods: K.parsePods(JSON.stringify({ items: [{ metadata: { namespace: 'default', name: 'web-1' }, spec: { containers: [{ name: 'web', resources: { limits: { memory: '64Mi' } } }] }, status: { containerStatuses: [{ name: 'web', state: { waiting: { reason: 'ImagePullBackOff', message: 'Back-off pulling image "nope:1"' } } }] } }] })), top: null });
+  assert.match(pull.say, /default\/web-1 can't start: its image can't be pulled/);
 });
 
 test('python: kernels, pytest-xdist workers, a big training script, caches', () => {
@@ -148,4 +157,13 @@ test('server: only fixes it offered run; Settings keeps valid stack choices only
   assert.ok(r.ok, r.msg);
   assert.deepStrictEqual(S.getConfig().stacks, { docker: 'hide', kube: 'show' });
   assert.strictEqual(S.saveSettings({ stacks: ['docker'] }).ok, false);
+});
+
+test('server: a VM\'s real memory comes from footprint, not ps (seen live: 72 MB in ps, 2 GB real)', () => {
+  const S = loadServer('vmfoot');
+  const out = 'com.apple.Virtualization.VirtualMachine [69605]: 64-bit    Footprint: 2055 MB (16384 bytes per page)\n    phys_footprint: 2056 MB\n    phys_footprint_peak: 2056 MB\n';
+  assert.strictEqual(S.parseFootprint(out), 2056 * MB);
+  assert.strictEqual(S.parseFootprint('nothing here'), null);
+  assert.strictEqual(S.isVmProcess('/System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine'), true);
+  assert.strictEqual(S.isVmProcess('/opt/homebrew/bin/limactl hostagent'), false);
 });
