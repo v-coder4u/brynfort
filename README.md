@@ -44,6 +44,8 @@ The Ports page lists every port something of yours listens on, with the server o
 **Fits how you work.**
 The first time you open it, DevMon asks what you build: Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) or AI-agent heavy, one or several. Your pages come first in the sidebar, the Overview's tiles follow (a DevOps setup shows Stacks, Docker, Ports, Network, Security and History), and the Stacks page shows the stacks that go with them. Every other page is under "More pages", and "Show everything" puts it all back. Change it any time from the chip under the status.
 
+<img src="docs/roles.png?v=0.8.0" alt="The first-open role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, with Backend and DevOps picked" width="720">
+
 **Knows your stack.**
 The Stacks page has a card for each kind of development DevMon finds on your computer, and you pick which ones show in Settings ("What do you build with?"):
 
@@ -54,11 +56,17 @@ The Stacks page has a card for each kind of development DevMon finds on your com
 - **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
 - **Java and Node**: a summary that points to their detail on the Servers page.
 
+<img src="docs/stacks.png?v=0.8.0" alt="The Stacks page: cards for Java, JavaScript &amp; Node, Python &amp; ML (two Jupyter kernels holding 2.9 GB, Stop kernel buttons) and Docker (the VM holds 7.1 GB while containers use 2.2 GB; a container at 92% of its limit; Stop buttons)" width="720">
+
 **Looks inside Java apps.**
 For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
 
+<img src="docs/java.png?v=0.8.0" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
+
 **Sums up your week.**
 The History page opens with the last 7 days next to the 7 before: how long memory was tight and at what time of day, the worst day, crashes, how many commands your agents ran and what the guard held back, and the heaviest commands. On Monday morning one notification gives you the short version (turn it off in Settings). Ask DevMon "How was my week?" for the same report.
+
+<img src="docs/week.png?v=0.8.0" alt="This week on the History page: better than the week before, tight 2.1 h, worst day Tuesday, mostly 15:00–17:00, 412 agent commands with 6 held back, the hours memory was tight, and the heaviest commands" width="720">
 
 **Explains slowdowns.**
 The Overview lists each time memory got tight in the last 24 hours and why: what started or grew just before it ("shop-api started, +1.4 GB; Claude Code grew +1 GB"), and what would avoid it next time. Crashes and the "memory critical" notification name the likely cause too.
