@@ -526,10 +526,32 @@ async function restartService(id) {
   return { ok: false, msg: `Port ${s.port} is still busy; try again` };
 }
 
+// ---------- virtual machines: real memory ----------
+// Apple's Virtualization framework (Docker Desktop, OrbStack, Colima, UTM) runs a guest whose memory `ps` doesn't
+// count: the VM process shows ~70 MB while it holds gigabytes. macOS's `footprint` gives the number Activity Monitor
+// shows, so for those processes (only) DevMon asks it, at most every 30 s per process.
+const VM_FOOT = new Map(); // pid → { t, bytes }
+const isVmProcess = (c) => /com\.apple\.Virtualization\.VirtualMachine/.test(c);
+function parseFootprint(text) {
+  const m = String(text || '').match(/phys_footprint:\s*([\d.]+)\s*(B|KB|MB|GB)\b/) || String(text || '').match(/Footprint:\s*([\d.]+)\s*(B|KB|MB|GB)\b/);
+  return m ? Math.round(+m[1] * { B: 1, KB: 1024, MB: MB, GB: GB }[m[2]]) : null;
+}
+async function vmFootprints(list, now = Date.now()) {
+  if (IS_LINUX) return;
+  for (const p of list) {
+    if (!p.mine || !isVmProcess(p.command)) continue;
+    let f = VM_FOOT.get(p.pid);
+    if (!f || now - f.t > 30000) { const r = await run('/usr/bin/footprint', ['-p', String(p.pid)], 5000); const b = parseFootprint(r.out); f = { t: now, bytes: b }; VM_FOOT.set(p.pid, f); }
+    if (f.bytes && f.bytes > p.rss) { p.rss = f.bytes; p.footprint = true; }
+  }
+  for (const pid of VM_FOOT.keys()) if (!list.some((p) => p.pid === pid)) VM_FOOT.delete(pid);
+}
+
 // ---------- sampler (runs even with no page open) ----------
 let snap = null, prevSnap = null;
 async function sample() {
   const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
+  try { await vmFootprints(list); } catch {} // a VM's real memory, not ps's (above)
   LAST_PS = list;
   const c = cpu();
   const now = Date.now();
@@ -3746,6 +3768,7 @@ if (require.main === module) start();
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
   notify, noticeAction, NOTICES, guard,
+  parseFootprint, isVmProcess,
   stacksView, stackFix, STACK_FIXES, bin,
   jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,

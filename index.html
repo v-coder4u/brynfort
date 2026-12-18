@@ -897,7 +897,7 @@
   </div>
 </div>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
-  <div class="card"><h2><span id="mTitle"></span><span class="sp"></span><button onclick="closeModal()">Close</button></h2><div id="mBody"></div></div>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2><span id="mTitle"></span><span class="sp"></span><button onclick="closeModal()">Close</button></h2><div id="mBody"></div></div>
 </div>
 <div id="toast"></div>
 
@@ -2560,6 +2560,24 @@ async function saveSettings() {
 }
 function closeModal() { $('modal').classList.remove('on', 'wide'); modalPid = null; } // (the disk map is a page now: Escape leaves it alone)
 addEventListener('keydown', (e) => e.key === 'Escape' && closeModal());
+// Every dialog (Settings, roles, setup, Java tools…): focus moves into it when it opens, Tab stays inside it, and
+// focus goes back where it was when it closes. One observer covers every place that opens the modal.
+let MODAL_FROM = null;
+const focusables = () => [...$('modal').querySelectorAll('button, [href], input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.offsetParent !== null);
+new MutationObserver(() => {
+  const on = $('modal').classList.contains('on');
+  if (on && !MODAL_FROM) {
+    MODAL_FROM = document.activeElement;
+    setTimeout(() => { const f = focusables(); (f.find((el) => el.closest('#mBody')) || f[0])?.focus(); }, 0);
+  } else if (!on && MODAL_FROM) { const back = MODAL_FROM; MODAL_FROM = null; if (back && document.contains(back)) back.focus(); }
+}).observe($('modal'), { attributes: true, attributeFilter: ['class'] });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || !$('modal').classList.contains('on')) return;
+  const f = focusables(); if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+});
 
 // ---------- disk map ----------
 const DM_KIND = {
