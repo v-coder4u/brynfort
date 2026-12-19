@@ -82,7 +82,7 @@ test('parses Linux ps output, where the user column is the numeric uid', () => {
   assert.equal(list.find((p) => p.pid === 1).mine, false);
 });
 
-test('the systemd unit restarts DevMon and marks it supervised', () => {
+test('the systemd unit restarts Brynfort and marks it supervised', () => {
   const unit = linux.systemdUnit('/usr/bin/node', '/home/me/.devmon/app/server.js', '/home/me/.devmon');
   assert.match(unit, /^ExecStart=\/usr\/bin\/node \/home\/me\/\.devmon\/app\/server\.js$/m);
   assert.match(unit, /^Restart=always$/m);

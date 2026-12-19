@@ -30,7 +30,7 @@ test('running it again changes nothing', () => {
   assert.equal(fs.readFileSync(file, 'utf8'), once);
 });
 
-test("keeps the user's own hooks and status line, and replaces DevMon entries from an old install", () => {
+test("keeps the user's own hooks and status line, and replaces Brynfort entries from an old install", () => {
   fs.writeFileSync(file, JSON.stringify({
     model: 'opus',
     statusLine: { type: 'command', command: '~/.claude/my-statusline.sh' },
@@ -51,14 +51,14 @@ test("keeps the user's own hooks and status line, and replaces DevMon entries fr
   assert.ok(fs.existsSync(file + '.bak'));
 });
 
-test('points the hooks at another port when DevMon is not on 7777', () => {
+test('points the hooks at another port when Brynfort is not on 7777', () => {
   install(false, 7801);
   assert.ok(commands(read()).every((c) => c === 'my-lint.sh' || c.startsWith('DEVMON=http://127.0.0.1:7801 ')));
   install(false, 7777);
   assert.ok(commands(read()).every((c) => !c.startsWith('DEVMON=')));
 });
 
-test("removing takes out only DevMon's entries", () => {
+test("removing takes out only Brynfort's entries", () => {
   install(true);
   const s = read();
   assert.deepEqual(commands(s), ['my-lint.sh']);

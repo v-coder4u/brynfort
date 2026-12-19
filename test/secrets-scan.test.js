@@ -87,7 +87,7 @@ test('Add to .gitignore adds one line, once', async () => {
   const v = await server.secretsScan();
   const it = find(v, 'env-unignored', '/.env');
   assert.equal((await server.ignoreSecret(it.id)).ok, true);
-  assert.equal(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8'), '.env.local\n# added by DevMon\n/.env\n');
+  assert.equal(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8'), '.env.local\n# added by Brynfort\n/.env\n');
   await server.ignoreSecret(it.id);
   server.clearSecrets(); const v2 = await server.secretsScan();
   assert.ok(!find(v2, 'env-unignored', '/.env'), 'git now ignores it');
@@ -238,7 +238,7 @@ test('Add all to .gitignore writes one block per project, once', async () => {
   const r = await server.ignoreSecrets(ids);
   assert.equal(r.ok, true, r.msg);
   const gi = fs.readFileSync(path.join(repo, '.gitignore'), 'utf8');
-  assert.equal(gi.match(/# added by DevMon/g).length, 1, 'one comment for the whole block');
+  assert.equal(gi.match(/# added by Brynfort/g).length, 1, 'one comment for the whole block');
   for (const l of ['/.env', '/.env.tracked', '/.env.staging']) assert.equal(gi.split('\n').filter((x) => x === l).length, 1, l);
   await server.ignoreSecrets(ids);
   assert.equal(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8'), gi, 'running it again changes nothing');

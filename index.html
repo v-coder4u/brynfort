@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DevMon</title>
+<title>Brynfort</title>
 <style>
   /* "Instrument deck": telemetry colours. Status colours only ever mean status; Ion = something you can act on. */
   :root{--m-app:#5b9dff;--m-sys:#2fb7c7;--m-sq:#a98bff;--hud:#4fe3ff;--bg:#050a13;--card:#0a1322;--line:#15293f;--tx:#dde8f7;--mut:#7d90ae;--ok:#34e0a1;--warn:#ffb547;--bad:#ff5468;--acc:#5b9dff;--inset:#060b14;--row:#111d31;--hover:#14223a;--chip:#16243b;--chip-tx:#a9bfdf;--btn:#101c30;--btn-line:#26395a;--danger-tx:#ffb0b9;--danger-line:#5a2532;--danger-bg:#331722;--on-acc:#04101f;--code-tx:#b9d3ff;--soft-tx:#c3d1e6;--bad-tx:#ff9aa6;--scrim:#020610cc;--muted-fill:#2f405e;--off-dot:#3d4d68;--grid:#18253b;--plot:rgba(110,150,215,.045);--glass:rgba(255,255,255,.03);--glow:.55;color-scheme:dark}
@@ -431,7 +431,7 @@
   @media (max-width:560px){#sec-caches thead{display:none}#caches tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;border-bottom:1px solid var(--line)}#caches td{border:0}#caches td:first-child{grid-column:1/-1;padding-bottom:2px!important}#caches td:nth-child(2){padding-top:0}#caches td:nth-child(3),#caches td:nth-child(4){padding-top:0}}
   @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}.mix-bar i{transition:none}}
 
-  /* Ask DevMon (⌘K) */
+  /* Ask Brynfort (⌘K) */
   .ask-btn{display:inline-flex;align-items:center;gap:7px;border-color:color-mix(in srgb,var(--hud) 35%,var(--btn-line));background:color-mix(in srgb,var(--hud) 7%,var(--btn))}
   .ask-btn svg{width:15px;height:15px;fill:none;stroke:var(--hud);stroke-width:1.6}
   .ask-btn kbd,.ask-in kbd{font:500 10.5px var(--mono);color:var(--mut);border:1px solid var(--btn-line);border-radius:4px;padding:1px 5px}
@@ -475,7 +475,7 @@
   .ask-rel{margin-top:4px;padding-top:10px;border-top:1px dashed color-mix(in srgb,var(--hud) 18%,var(--line))}
 
   /* Overview on one screen: the number, its bar and a one-line verdict per card; what it means is one click away
-     (the ? opens Ask DevMon with the question, and every memory part says what it is on hover) */
+     (the ? opens Ask Brynfort with the question, and every memory part says what it is on hover) */
   .runway{grid-template-columns:minmax(150px,180px) minmax(0,1fr);padding:14px 22px;gap:4px 26px}
   .core{max-width:180px}
   .core-mid .rw-num{font-size:38px}.core-mid .rw-num small{font-size:12px}.core-mid .sub{font-size:11.5px}
@@ -553,9 +553,9 @@
 <body>
 <div class="app">
 <nav class="side" id="side" aria-label="Pages">
-  <a class="brand" href="#/" aria-label="DevMon overview"><i class="logo" aria-hidden="true"></i><b>DevMon</b></a>
+  <a class="brand" href="#/" aria-label="Brynfort overview"><i class="logo" aria-hidden="true"></i><b>Brynfort</b></a>
   <span id="status" class="pill ok">—</span>
-  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="What kind of developer you are: DevMon leads with those pages">Pick your role</button>
+  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="What kind of developer you are: Brynfort leads with those pages">Pick your role</button>
   <div class="side-links" id="sideLinks"></div>
   <button type="button" class="setup" id="setupBtn" onclick="openSetup()" hidden><span id="setupTxt">Finish setting up</span><i><b id="setupBar"></b></i></button>
   <div class="side-foot">
@@ -569,7 +569,7 @@
   <span id="statusTop" class="pill ok">—</span>
   <a id="update" class="pill warn" style="display:none;text-decoration:none" target="_blank" rel="noopener"></a>
   <span class="sp"></span>
-  <button class="ask-btn" onclick="openAsk()" title="Ask DevMon (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2"/></svg><span>Ask DevMon</span><kbd>⌘K</kbd></button>
+  <button class="ask-btn" onclick="openAsk()" title="Ask Brynfort (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2"/></svg><span>Ask Brynfort</span><kbd>⌘K</kbd></button>
   <button class="primary" onclick="freeMem()" title="Stop leftover test browsers and workers, and give back memory macOS is only caching">Free memory now</button>
   <button id="pause" title="Stop refreshing the numbers (P)">Pause updates</button>
   <button id="themeBtn" onclick="cycleTheme()" title="Theme: follow the system, light or dark (T)">Theme: auto</button>
@@ -647,12 +647,12 @@
 <div class="page" data-page="servers" hidden>
   <div class="blk" data-blk="servers">
   <section class="card c12" id="sec-servers">
-    <h2>Dev servers <span class="sp"></span><label class="sw" style="text-transform:none;letter-spacing:0" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, DevMon restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label></h2>
+    <h2>Dev servers <span class="sp"></span><label class="sw" style="text-transform:none;letter-spacing:0" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, Brynfort restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label></h2>
     <div id="profileRow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><span class="sub">Work profile:</span><span id="profiles"></span><span class="sub" id="profileJob"></span></div>
-    <table><thead><tr><th title="Your saved servers (DevMon can start them), then servers found running that you started yourself">Server</th><th>Status</th><th class="n" title="Memory of the server plus everything it started (e.g. npm → node)">Memory</th><th class="n" title="100% = one full processor core">CPU</th><th class="n" title="How fast memory is rising, in MB per minute. Steady growth over many minutes can mean a memory leak">Growth</th><th class="n" title="The most memory the server may use. Node gets --max-old-space-size; Java uses {cap} in its command (e.g. -Xmx{cap}m). Applies from the next start">Limit (MB)</th><th></th></tr></thead><tbody id="services"></tbody></table>
+    <table><thead><tr><th title="Your saved servers (Brynfort can start them), then servers found running that you started yourself">Server</th><th>Status</th><th class="n" title="Memory of the server plus everything it started (e.g. npm → node)">Memory</th><th class="n" title="100% = one full processor core">CPU</th><th class="n" title="How fast memory is rising, in MB per minute. Steady growth over many minutes can mean a memory leak">Growth</th><th class="n" title="The most memory the server may use. Node gets --max-old-space-size; Java uses {cap} in its command (e.g. -Xmx{cap}m). Applies from the next start">Limit (MB)</th><th></th></tr></thead><tbody id="services"></tbody></table>
     <dl class="key">
-      <div><dt>started here</dt><dd>DevMon started it, so it can restart it and keep its output in the Log.</dd></div>
-      <div><dt>found</dt><dd>You started it yourself, in a terminal for example. Stop works; <b>Save</b> lets DevMon start it with a limit next time.</dd></div>
+      <div><dt>started here</dt><dd>Brynfort started it, so it can restart it and keep its output in the Log.</dd></div>
+      <div><dt>found</dt><dd>You started it yourself, in a terminal for example. Stop works; <b>Save</b> lets Brynfort start it with a limit next time.</dd></div>
       <div><dt>Limit</dt><dd>The most memory one server may use. Memory in orange is over it.</dd></div>
       <div><dt>Growth</dt><dd>What its memory did over the last 30 min: <b>leak</b> (a steady climb), <b>rising</b>, <b>levelled off</b> or <b>up and down</b>. Hover a tag for why.</dd></div>
       <div><dt>Work profile</dt><dd>A named set of servers. Picking one stops the others, then starts these one at a time.</dd></div>
@@ -666,7 +666,7 @@
     <div id="orphans" style="margin-top:12px"></div>
     <dl class="key">
       <div><dt>leak</dt><dd>Memory has climbed in a steady line and isn't slowing down. Restarting the program gives it back.</dd></div>
-      <div><dt>rising</dt><dd>Going up, but not steadily enough yet to call it a leak. DevMon keeps watching.</dd></div>
+      <div><dt>rising</dt><dd>Going up, but not steadily enough yet to call it a leak. Brynfort keeps watching.</dd></div>
       <div><dt>levelled off · up and down</dt><dd>Grew while starting, or rises and falls with work like a build. Normal, so not listed here.</dd></div>
       <div><dt>Leftovers</dt><dd>Test runners or test browsers whose parent has ended. Nothing uses them, so stopping them is safe.</dd></div>
     </dl>
@@ -705,7 +705,7 @@
     <p class="sub" style="margin:10px 0 0">Recorded when a Claude session or dev server disappears while memory is tight, or when <span class="osname">macOS</span> kills something for memory. Click one for the full picture at that moment.</p>
     <dl class="key">
       <div><dt>⚠ red title</dt><dd>Most likely ended because memory ran out: the system killed it, or memory was critically low.</dd></div>
-      <div><dt>Restarted</dt><dd>DevMon restarted a dev server that kept growing past its limit.</dd></div>
+      <div><dt>Restarted</dt><dd>Brynfort restarted a dev server that kept growing past its limit.</dd></div>
       <div><dt>Copy resume command</dt><dd>Reopens that Claude session with its whole conversation. Paste it in a terminal.</dd></div>
     </dl>
   </section>
@@ -723,7 +723,7 @@
     <h2>Listening ports <span class="sub" id="portsSub"></span></h2>
     <table><thead><tr><th class="n">Port</th><th>What's on it</th><th>Folder</th><th class="n" title="A server's whole process tree; otherwise the one process">Memory</th><th class="n">Running for</th><th></th></tr></thead><tbody id="ports"></tbody></table>
     <dl class="key">
-      <div><dt>server</dt><dd>A dev server DevMon knows. Stop ends it and everything it started.</dd></div>
+      <div><dt>server</dt><dd>A dev server Brynfort knows. Stop ends it and everything it started.</dd></div>
       <div><dt>Open</dt><dd>Opens <code>http://localhost:&lt;port&gt;</code> in your browser.</dd></div>
       <div><dt>Only yours</dt><dd>Ports held by other users or the system need an admin to see, so they aren't listed.</dd></div>
     </dl>
@@ -742,7 +742,7 @@
   <div class="blk" data-blk="netapps">
   <section class="card c8" id="sec-netapps">
     <h2>Apps on the network <span class="sub" id="netAppsSub"></span></h2>
-    <table><thead><tr><th>App</th><th class="n">Download</th><th class="n">Upload</th><th class="n" title="Since each of its processes started">Total</th><th class="n" title="Open connections right now">Connections</th><th title="Internet addresses it's connected to right now (not looked up: DevMon sends nothing)">Talking to</th></tr></thead><tbody id="netApps"><tr><td colspan="6" class="sub">Measuring…</td></tr></tbody></table>
+    <table><thead><tr><th>App</th><th class="n">Download</th><th class="n">Upload</th><th class="n" title="Since each of its processes started">Total</th><th class="n" title="Open connections right now">Connections</th><th title="Internet addresses it's connected to right now (not looked up: Brynfort sends nothing)">Talking to</th></tr></thead><tbody id="netApps"><tr><td colspan="6" class="sub">Measuring…</td></tr></tbody></table>
   </section>
   <section class="card c4" id="sec-visitors">
     <h2>Who's using your dev servers</h2>
@@ -797,7 +797,7 @@
   <section class="card c12" id="sec-costs">
     <h2>What commands cost <span class="sub" id="costsSub"></span></h2>
     <div id="costs"></div>
-    <p class="plain">When a coding agent runs a command, DevMon follows everything it starts and notes the most memory it used, per project. Next time, the guard goes by that instead of guessing from the name: a command that fits runs even when memory is tight, and one that wouldn't fit is held back even when memory looks fine.</p>
+    <p class="plain">When a coding agent runs a command, Brynfort follows everything it starts and notes the most memory it used, per project. Next time, the guard goes by that instead of guessing from the name: a command that fits runs even when memory is tight, and one that wouldn't fit is held back even when memory looks fine.</p>
   </section>
   </div>
   <div class="blk" data-blk="usual">
@@ -868,7 +868,7 @@
       <div><dt>Stop</dt><dd>Asks the program to quit, so it can save its work and close cleanly.</dd></div>
       <div><dt>Force</dt><dd>Ends it at once and anything unsaved is lost. Use it only when Stop doesn't work.</dd></div>
       <div><dt>Xmx / heap</dt><dd>The memory limit a Java or Node program was started with.</dd></div>
-      <div><dt>system</dt><dd>Belongs to the system or another user, so DevMon leaves it alone.</dd></div>
+      <div><dt>system</dt><dd>Belongs to the system or another user, so Brynfort leaves it alone.</dd></div>
     </dl>
   </section>
   </div>
@@ -881,7 +881,7 @@
 
   <section class="card c12" id="tabsCard" data-fold="tabs">
     <h2>Browser tabs <span class="sp"></span><span class="sub" id="chromeSum" style="text-transform:none;letter-spacing:0"></span><button onclick="loadTabs()">Load tabs</button></h2>
-    <div id="tabs" class="sub">Works with Chrome, Brave, Edge, Arc and Chromium. Click “Load tabs”. The first time, macOS asks whether DevMon (node) may control your browser.</div>
+    <div id="tabs" class="sub">Works with Chrome, Brave, Edge, Arc and Chromium. Click “Load tabs”. The first time, macOS asks whether Brynfort (node) may control your browser.</div>
   </section>
   </div>
 </div>
@@ -890,10 +890,10 @@
 </div>
 
 <div class="ask" id="ask" hidden onclick="if(event.target===this)closeAsk()">
-  <div class="ask-panel" role="dialog" aria-modal="true" aria-label="Ask DevMon">
+  <div class="ask-panel" role="dialog" aria-modal="true" aria-label="Ask Brynfort">
     <div class="ask-in"><span class="ask-orb" aria-hidden="true"></span><input id="askQ" type="text" autocomplete="off" spellcheck="false" placeholder="Pick a question below, or type to find one…" aria-describedby="askOut"><kbd>esc</kbd></div>
     <div class="ask-out" id="askOut" aria-live="polite"></div>
-    <div class="ask-foot">Answered from what DevMon measures on this computer. Nothing is sent anywhere, and nothing runs until you press a button.</div>
+    <div class="ask-foot">Answered from what Brynfort measures on this computer. Nothing is sent anywhere, and nothing runs until you press a button.</div>
   </div>
 </div>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
@@ -905,8 +905,8 @@
 <script src="/ask.js"></script>
 <script src="/roles.js"></script>
 <script>
-// ---------- only you can open DevMon (lib/auth.js) ----------
-// devmon and the menu bar open the page with a one-time code (#login=…), traded here for a session of this browser's own,
+// ---------- only you can open Brynfort (lib/auth.js) ----------
+// brynfort and the menu bar open the page with a one-time code (#login=…), traded here for a session of this browser's own,
 // then wiped from the address. The session lives in localStorage, which belongs to this port alone (a cookie would be
 // sent to every localhost port), and goes with every request. Without one the API answers 401 and the page shows how
 // to get in, or takes the pasted key.
@@ -937,10 +937,10 @@ function showLocked() {
   const d = document.createElement('div');
   d.className = 'lockscreen';
   d.innerHTML = `<div class="lock-box" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
-    <h2 id="lockTitle">DevMon is locked</h2>
-    <p>Only the account that runs DevMon can open it. Click <b>Open DevMon</b> in the menu bar, or run <code>devmon</code> in a terminal: this browser then stays signed in.</p>
-    <p class="sub">Or paste DevMon's key, from the file <code>token</code> in its settings folder (usually <code>~/.devmon/token</code>):</p>
-    <form class="lock-form"><input id="lockKey" type="password" autocomplete="off" spellcheck="false" placeholder="64-character key" aria-label="DevMon's key"><button class="primary">Unlock</button></form>
+    <h2 id="lockTitle">Brynfort is locked</h2>
+    <p>Only the account that runs Brynfort can open it. Click <b>Open Brynfort</b> in the menu bar, or run <code>devmon</code> in a terminal: this browser then stays signed in.</p>
+    <p class="sub">Or paste Brynfort's key, from the file <code>token</code> in its settings folder (usually <code>~/.devmon/token</code>):</p>
+    <form class="lock-form"><input id="lockKey" type="password" autocomplete="off" spellcheck="false" placeholder="64-character key" aria-label="Brynfort's key"><button class="primary">Unlock</button></form>
     <div id="lockMsg" class="sub" role="status"></div></div>`;
   document.body.appendChild(d);
   d.querySelector('form').addEventListener('submit', async (e) => {
@@ -1036,8 +1036,8 @@ let startBusy = false;
 async function startChecked(url, body) {
   if (startBusy) return; startBusy = true;
   let j;
-  try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify(body) }); j = await r.json().catch(() => ({ ok: false, msg: `DevMon answered ${r.status}` })); }
-  catch (e) { j = { ok: false, msg: `DevMon didn't answer (${e.message})` }; }
+  try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify(body) }); j = await r.json().catch(() => ({ ok: false, msg: `Brynfort answered ${r.status}` })); }
+  catch (e) { j = { ok: false, msg: `Brynfort didn't answer (${e.message})` }; }
   finally { startBusy = false; }
   if (!j.confirm) { toast(j.msg, j.ok); setTimeout(tick, 1200); return j; }
   const c = j.confirm, names = c.stop.map((x) => x.name).join(' and ');
@@ -1048,7 +1048,7 @@ async function startChecked(url, body) {
       ${c.stop.length ? `<button class="primary" onclick="startAskGo('stop')">Stop ${esc(names)} and start</button>` : ''}
       <button class="${c.stop.length ? '' : 'primary'}" onclick="startAskGo('force')">Start anyway</button>
       <button onclick="closeModal()">Cancel</button></div>
-    <p class="sub">${c.fits ? 'Nothing is stopped unless you choose it.' : "Even then it won't fit comfortably: consider a profile with fewer servers."} ${c.learned ? 'The estimate comes from what it usually uses.' : 'The estimate comes from its limit or a typical size, until DevMon has seen it run.'}</p>`;
+    <p class="sub">${c.fits ? 'Nothing is stopped unless you choose it.' : "Even then it won't fit comfortably: consider a profile with fewer servers."} ${c.learned ? 'The estimate comes from what it usually uses.' : 'The estimate comes from its limit or a typical size, until Brynfort has seen it run.'}</p>`;
   return j;
 }
 async function startAskGo(how) {
@@ -1077,7 +1077,7 @@ function render(d) {
   if (d.osName) document.querySelectorAll('.osname').forEach((el) => (el.textContent = d.osName));
   $('tabsCard').style.display = d.platform === 'linux' ? 'none' : '';
   $('update').style.display = d.update ? '' : 'none';
-  if (d.update) { $('update').textContent = `DevMon ${d.update.version} is out`; $('update').href = d.update.url; $('update').title = `You have ${d.version}. Click for what's new and how to update.`; }
+  if (d.update) { $('update').textContent = `Brynfort ${d.update.version} is out`; $('update').href = d.update.url; $('update').title = `You have ${d.version}. Click for what's new and how to update.`; }
   const m = d.mem, f = d.forecast, lv = level(m, f);
   const usedPct = m.freePct >= 0 ? 100 - m.freePct : Math.round(100 * m.used / m.total); // the gauge's number, everywhere
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
@@ -1090,7 +1090,7 @@ function render(d) {
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
   if (PAGE === 'stacks' || (PAGE === 'overview' && roleView().tiles.includes('stacks'))) loadStacks();
   if (PAGE === 'history') renderTimeline(d);
-  document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}DevMon · ${100 - usedPct}% available`;
+  document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}Brynfort · ${100 - usedPct}% available`;
   $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
   $('profileRow').style.display = d.services.length ? 'flex' : 'none';
@@ -1100,7 +1100,7 @@ function render(d) {
   $('events').innerHTML = d.events.length ? d.events.map((e, i) => `<tr class="clickable" onclick="showEvent(${i})"><td class="sub" style="white-space:nowrap">${ago(e.t)}</td>
     <td><div class="${e.likely ? 'ev-likely' : ''}">${e.likely ? '⚠ ' : ''}${esc(e.title)}</div><div class="sub">${esc(e.reason || '')}</div>${e.why?.summary ? `<div class="sub why">Likely: ${esc(e.why.summary)}${e.why.advice?.[0] ? ` · <b>Next time:</b> ${esc(e.why.advice[0])}` : ''}</div>` : ''}</td>
     <td class="n">${e.resume ? `<button onclick="event.stopPropagation();copy(_events[${i}].resume)">Copy resume command</button>` : ''}</td></tr>`).join('')
-    : '<tr><td class="sub empty">No crashes recorded. DevMon notes here when something ends because memory ran out.</td></tr>';
+    : '<tr><td class="sub empty">No crashes recorded. Brynfort notes here when something ends because memory ran out.</td></tr>';
   const h = d.claudeHooks || {}, hc = d.hookCalls || {};
   const okb = (v) => v ? '<span class="tag ok">on</span>' : '<span class="tag warn">not installed</span>';
   const sw2 = (id, on) => `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} onchange="post('/api/settings',{${id}:this.checked})"> On</label>`;
@@ -1110,11 +1110,11 @@ function render(d) {
     <span>Claude Code hooks</span><span>${okb(h.guard)} ${hc.lastPretool ? `last checked ${ago(hc.lastPretool)} · ${hc.pretool} checks since restart` : 'not called yet'}</span>
     <span>Status line</span><span>${okb(h.statusLine)} memory % and this chat's size under the prompt</span>
     <span>Low-memory note</span><span>${okb(h.prompt)} added to your message when memory is low</span></div>
-    ${h.statusLine && h.guard && h.prompt && !filesOld ? '' : `<p style="margin:10px 0 0">${filesOld ? '<span class="sub">Connected before DevMon checked file reads and edits. </span>' : ''}<button class="primary" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${filesOld ? 'Connect again' : 'Connect Claude Code'}</button></p>`}
+    ${h.statusLine && h.guard && h.prompt && !filesOld ? '' : `<p style="margin:10px 0 0">${filesOld ? '<span class="sub">Connected before Brynfort checked file reads and edits. </span>' : ''}<button class="primary" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${filesOld ? 'Connect again' : 'Connect Claude Code'}</button></p>`}
     ${otherAgentsHtml(d.agentHooks || {})}
     <ul class="plain-list">
       <li><b>Risky action</b> (downloaded code, keys, wiping folders…): Claude Code asks you first. Codex and Gemini CLI can't ask, so they're stopped and told to leave it to you.</li>
-      <li><b>Heavy command that wouldn't fit</b>: it waits until memory is freed. DevMon goes by what the command needed here before (Learned → What commands cost).</li>
+      <li><b>Heavy command that wouldn't fit</b>: it waits until memory is freed. Brynfort goes by what the command needed here before (Learned → What commands cost).</li>
       <li><b>To run it anyway</b>, tell the agent so. That skips the memory check, never the security one.</li>
     </ul>
     ${d.blocked.length ? '<div style="margin-top:8px"><b style="color:var(--tx)">Recently stopped or asked about</b>' + d.blocked.map((b) => {
@@ -1130,7 +1130,7 @@ function render(d) {
   $('memTotal').textContent = fmt(m.total);
   const parts = memParts(m, os);
   $('memBar').innerHTML = parts.map((x) => `<i style="width:${100 * x.v / m.total}%;background:${x.c}"></i>`).join('');
-  // names and sizes only, so it fits one screen; what each part is: hover it, or the ? (Ask DevMon)
+  // names and sizes only, so it fits one screen; what each part is: hover it, or the ? (Ask Brynfort)
   $('memParts').innerHTML = parts.map((x) => `<div title="${esc(x.what)}"><b style="background:${x.c}"></b><span>${x.n}</span><em>${fmt(x.v)}</em></div>`).join('');
 
   // swap only goes down when apps come back or quit, so a lot of it with plenty available was parked earlier:
@@ -1172,14 +1172,14 @@ function render(d) {
   } else if (bigClaude && bigClaude.rss > 1.5 * GB) msg = `A Claude session (${home(bigClaude.cwd)}) is using ${fmt(bigClaude.rss)}. Run /compact, or restart it with claude --continue.`;
   renderRunway(d, lv, fc);
   renderSide(d); renderTiles(d); renderSetup(d);
-  if (lv === 'bad' && 'Notification' in window && Notification.permission === 'granted' && Date.now() - notified > 300000) { notified = Date.now(); new Notification('DevMon', { body: msg }); }
+  if (lv === 'bad' && 'Notification' in window && Notification.permission === 'granted' && Date.now() - notified > 300000) { notified = Date.now(); new Notification('Brynfort', { body: msg }); }
 
   // services
   $('services').innerHTML = d.services.map((s) => {
     const st = !s.exists ? '<span class="sub">folder missing</span>' : s.running ? `<span class="dot" style="background:var(--ok)"></span>Running on :${s.port}` : s.starting ? `<span class="dot" style="background:var(--warn)"></span>Starting…` : `<span class="dot" style="background:var(--off-dot)"></span><span class="sub">Stopped</span>`;
     const on = s.running || s.starting;
     const over = s.rss > s.capMb * MB * 1.1;
-    return `<tr><td>${esc(s.name)}<div class="sub">${esc(s.cwd)}</div></td><td>${st}${s.managed ? ' <span class="tag" title="DevMon started it, so it can restart it and keep its output in the Log">started here</span>' : ''}</td>
+    return `<tr><td>${esc(s.name)}<div class="sub">${esc(s.cwd)}</div></td><td>${st}${s.managed ? ' <span class="tag" title="Brynfort started it, so it can restart it and keep its output in the Log">started here</span>' : ''}</td>
       <td class="n" style="color:${over ? 'var(--warn)' : ''}">${on ? fmt(s.rss) : '—'}</td><td class="n">${on ? s.cpu.toFixed(0) + '%' : '—'}</td><td class="n">${on ? growthTag(s.growth, s.trend) : '—'}</td>
       <td class="n"><input type="number" min="256" max="8192" step="256" value="${s.capMb}" onchange="setCap('${s.id}',this.value)"></td>
       <td><div class="row">
@@ -1187,10 +1187,10 @@ function render(d) {
              : `<button class="primary" title="Start it with its memory limit; output goes to the Log" ${s.exists ? '' : 'disabled'} onclick="svc('start','${s.id}','${nq(s.name)}')">Start</button>`}
         <button title="The server's latest output (errors show up here)" onclick="showLog('${s.id}','${nq(s.name)}')">Log</button></div></td></tr>`;
   }).join('') + (d.detected || []).map((s) => `<tr><td>${esc(s.name)}<div class="sub" title="${esc(s.cmd)}">${esc(home(s.cwd))}</div></td>
-      <td><span class="dot" style="background:var(--ok)"></span>Running on :${s.ports.join(', :')} <span class="tag" title="You started this yourself (e.g. in a terminal). Save it so DevMon can start it with a memory limit">found</span></td>
+      <td><span class="dot" style="background:var(--ok)"></span>Running on :${s.ports.join(', :')} <span class="tag" title="You started this yourself (e.g. in a terminal). Save it so Brynfort can start it with a memory limit">found</span></td>
       <td class="n">${fmt(s.rss)}</td><td class="n">${s.cpu.toFixed(0)}%</td><td class="n">${growthTag(s.growth, s.trend)}</td><td class="n sub">—</td>
       <td><div class="row"><button class="danger" title="Ask it (and what started it, e.g. npm) to quit; forced after 8 s" onclick="svc('stop','${s.id}','${nq(s.name)}')">Stop</button>
-        <button title="Add to your servers so DevMon can start it with a memory limit" onclick="post('/api/service/adopt',{id:'${s.id}'})">Save</button></div></td></tr>`).join('')
+        <button title="Add to your servers so Brynfort can start it with a memory limit" onclick="post('/api/service/adopt',{id:'${s.id}'})">Save</button></div></td></tr>`).join('')
     || '<tr><td colspan="7" class="sub">No dev servers running. Start one as usual (npm run dev, ./mvnw spring-boot:run, …) and it will show up here.</td></tr>';
 
   // claude
@@ -1232,7 +1232,7 @@ function renderProcs(d) {
     <td><span class="tag">${esc(p.group)}</span></td>
     <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth, trendOf(p))}</td><td class="n">${p.cpu.toFixed(0)}%</td>
     <td class="n sub">${(p.ports || []).join(', ')}</td><td class="n sub">${p.etime}</td>
-    <td class="n">${p.mine ? `<div class="row"><button title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button><button class="danger" title="End it at once; unsaved work is lost" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',true)">Force</button></div>` : '<span class="sub" title="Belongs to the system or another user; DevMon leaves it alone">system</span>'}</td></tr>`).join('');
+    <td class="n">${p.mine ? `<div class="row"><button title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button><button class="danger" title="End it at once; unsaved work is lost" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',true)">Force</button></div>` : '<span class="sub" title="Belongs to the system or another user; Brynfort leaves it alone">system</span>'}</td></tr>`).join('');
 }
 
 // series: array of arrays of values (0..max); order = draw order indices
@@ -1349,7 +1349,7 @@ async function loadSecurity() {
         ${(i.myPids || (i.mine ? i.pids : [])).length ? `<button class="danger" onclick="secAct('quit','${i.id}')">Quit${i.mine ? '' : ' yours'}</button>` : ''}
         <button onclick="secAct('trust','${i.id}')">Trust</button>
       </div>
-      ${i.mine ? '' : `<div class="sec-fix">${(i.myPids || []).length ? 'Some copies run' : 'It runs'} as another user, so DevMon won't stop ${(i.myPids || []).length ? 'those' : 'it'}. To stop ${(i.myPids || []).length ? 'them' : 'it'} yourself, in Terminal: sudo kill ${(i.otherPids || i.pids).map(Number).join(' ')}</div>`}
+      ${i.mine ? '' : `<div class="sec-fix">${(i.myPids || []).length ? 'Some copies run' : 'It runs'} as another user, so Brynfort won't stop ${(i.myPids || []).length ? 'those' : 'it'}. To stop ${(i.myPids || []).length ? 'them' : 'it'} yourself, in Terminal: sudo kill ${(i.otherPids || i.pids).map(Number).join(' ')}</div>`}
     </div>`;
   const K = v.secrets || { idle: true, items: [] };
   const kOpen = K.items.filter((i) => !i.trusted);
@@ -1397,9 +1397,9 @@ async function loadSecurity() {
         ${i.canQuarantine ? `<button class="danger" onclick="secAct('quarantine','${i.id}')">Disable</button>` : ''}
         <button onclick="secAct('trust','${i.id}')">Trust</button>
       </div>
-      ${i.fix || i.fixWhy ? `<div class="sec-fix">${esc(i.fixWhy || "Needs admin rights, so DevMon won't touch it. To disable it yourself, in Terminal:")}${i.fix ? ' ' + esc(i.fix) : ''}</div>` : ''}
+      ${i.fix || i.fixWhy ? `<div class="sec-fix">${esc(i.fixWhy || "Needs admin rights, so Brynfort won't touch it. To disable it yourself, in Terminal:")}${i.fix ? ' ' + esc(i.fix) : ''}</div>` : ''}
     </div>`;
-  const who = (i) => i.own ? 'DevMon itself' : i.trusted ? 'you trusted it' : i.signature?.name ? `signed by ${esc(i.signature.name)}` : i.signature?.adhoc ? 'Homebrew' : '';
+  const who = (i) => i.own ? 'Brynfort itself' : i.trusted ? 'you trusted it' : i.signature?.name ? `signed by ${esc(i.signature.name)}` : i.signature?.adhoc ? 'Homebrew' : '';
   const linkRow = (i) => `<div class="sec-item">
       <span class="sec-lv ${i.level === 'info' ? 'low' : i.level}">${i.level === 'info' ? 'note' : i.level}</span>
       <div><b>${esc(i.label)}</b> <span class="sub">· ${esc(A.groups?.[i.group] || i.group)}</span>
@@ -1446,12 +1446,12 @@ async function fileScan(kind) {
     if (j.ok) loadFileScan();
     return;
   }
-  if (kind === 'full' && !confirm('Scan your whole home folder, plus the apps and startup folders outside it?\n\nThis can take a while; DevMon keeps working and you can cancel it. Next time only changed files are read again.')) return;
+  if (kind === 'full' && !confirm('Scan your whole home folder, plus the apps and startup folders outside it?\n\nThis can take a while; Brynfort keeps working and you can cancel it. Next time only changed files are read again.')) return;
   const j = await post('/api/security/scan-files', { kind });
   if (j.ok) loadFileScan();
 }
 async function fsAct(what, id, label) {
-  if (what === 'quarantine' && !confirm(`Quarantine ${label}?\n\nIt is moved into DevMon's quarantine folder, where it can't run. Nothing is deleted, and Restore puts it back.`)) return;
+  if (what === 'quarantine' && !confirm(`Quarantine ${label}?\n\nIt is moved into Brynfort's quarantine folder, where it can't run. Nothing is deleted, and Restore puts it back.`)) return;
   if (what === 'false-positive' && !confirm(`Mark this as a false positive?\n\nThis rule won't flag this exact file again. If the file changes, it is checked again. Other checks still apply.`)) return;
   if (what === 'trash' && !confirm(`Move ${label} to the Trash?\n\nYou can put it back from the Trash until you empty it.`)) return;
   const j = what === 'quarantine' ? await post('/api/security/quarantine-file', { id }) : what === 'trash' ? await post('/api/security/trash-file', { id }) : await post('/api/security/incident', { id, action: what });
@@ -1465,7 +1465,7 @@ async function fsSkip(p, remove) {
 }
 async function fsTrustDev(id, name, remove) {
   if (remove) { if (!confirm(`Stop trusting ${name}?\n\nTheir apps are checked like any other from the next scan.`)) return; }
-  else if (!confirm(`Trust every app signed by ${name}?\n\nDevMon won't flag their apps while the signature is intact. A copy changed after signing, or an app named like another company's, is still flagged. Their open findings are marked as false positives.`)) return;
+  else if (!confirm(`Trust every app signed by ${name}?\n\nBrynfort won't flag their apps while the signature is intact. A copy changed after signing, or an app named like another company's, is still flagged. Their open findings are marked as false positives.`)) return;
   const j = await post('/api/security/trust-developer', remove ? { remove: id } : { id });
   if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
 }
@@ -1512,19 +1512,19 @@ function drawFileScan(v, inc) {
         <div><button onclick="fsSkip()">Skip a folder…</button></div><div></div>
       </div></details>`; })()}
     ${hist.length ? `<details><summary>Incident history (${inc.total}${inc.open ? `, ${inc.open} open` : ''})</summary><div class="sec-fine">${hist.map((i) => `<div><span class="sec-lv ${esc(i.severity)}">${esc(i.severity)}</span> ${esc(i.title || i.rule || i.category)} <span class="sub">· ${esc(short(i.path) || i.source || '')} · ${ago(i.at)}</span></div><div class="sub">${esc(i.status)}</div>`).join('')}</div>
-      ${inc.chain && !inc.chain.ok ? `<div class="dm-note">The incident log was changed outside DevMon (line ${inc.chain.brokenAt}). Something may be covering its tracks.</div>` : ''}</details>` : ''}
-    <div class="sub" style="margin-top:10px">Rules ${esc(e.version)}: ${e.rules} rules, ${e.hashes} known-bad file${e.hashes === 1 ? '' : 's'}, bundled with DevMon (no internet). It checks files when you ask: it doesn't watch new files as they arrive, and no scanner catches every new piece of malware.</div>`;
+      ${inc.chain && !inc.chain.ok ? `<div class="dm-note">The incident log was changed outside Brynfort (line ${inc.chain.brokenAt}). Something may be covering its tracks.</div>` : ''}</details>` : ''}
+    <div class="sub" style="margin-top:10px">Rules ${esc(e.version)}: ${e.rules} rules, ${e.hashes} known-bad file${e.hashes === 1 ? '' : 's'}, bundled with Brynfort (no internet). It checks files when you ask: it doesn't watch new files as they arrive, and no scanner catches every new piece of malware.</div>`;
 }
 // the "all" buttons: one confirmation, then the server checks each file again before changing it
 document.addEventListener('click', (e) => { const b = e.target.closest('button[data-sys]'); if (b) post('/api/security/open-settings', { id: b.dataset.sys }); });
 async function secBulk(what, ids) {
   const n = ids.split(',').length;
-  if (!confirm(what === 'fix-all' ? `Make ${n} files private?\n\nEach gets permissions 600 (only you can read it). Nothing else changes.` : `Add ${n} .env files to their projects' .gitignore?\n\nDevMon adds one block of lines to the .gitignore at the top of each project.`)) return;
+  if (!confirm(what === 'fix-all' ? `Make ${n} files private?\n\nEach gets permissions 600 (only you can read it). Nothing else changes.` : `Add ${n} .env files to their projects' .gitignore?\n\nBrynfort adds one block of lines to the .gitignore at the top of each project.`)) return;
   const j = await post(`/api/security/${what}`, { ids: ids.split(',') });
   if (j.ok) await loadSecurity();
 }
 async function secTrustAll(ids, label) {
-  if (!confirm(`Trust ${label}?\n\nDevMon won't flag it again unless it changes.`)) return;
+  if (!confirm(`Trust ${label}?\n\nBrynfort won't flag it again unless it changes.`)) return;
   for (const id of ids.split(',')) await fetch('/api/security/trust', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify({ id }) });
   await loadSecurity();
 }
@@ -1532,10 +1532,10 @@ async function secAct(what, id) {
   const sv = what === 'restore' ? null : await (await fetch('/api/security')).json();
   const it = sv && [...sv.items, ...(sv.programs?.items || []), ...(sv.secrets?.items || []), ...(sv.afterLink?.items || [])].find((i) => i.id === id);
   if (what === 'trash' && !confirm(`Move ${it?.label} to the Trash?\n\nYou can put it back from the Trash until you empty it.`)) return;
-  if (what === 'ignore' && !confirm(`Add ${it?.label} to the project's .gitignore?\n\nDevMon adds one line to the .gitignore at the top of that git project.`)) return;
-  if (what === 'quit' && !confirm(`Quit ${it?.label}${it?.pids?.length > 1 ? ` (${it.pids.length} copies)` : ''}?\n\nDevMon asks it to stop (like closing it), after checking it is still the same program. Anything unsaved in it may be lost.`)) return;
-  if (what === 'quarantine' && !confirm(`Disable ${it?.label}?\n\n${it?.kind === 'shell' || it?.kind === 'cron' ? 'The line is commented out' : 'It is stopped and its file moved to DevMon\'s quarantine folder'}; nothing is deleted, and Restore puts it back.`)) return;
-  if (what === 'trust' && !confirm(`Trust ${it?.label}?\n\nDevMon won't flag it again unless ${it?.kind === 'program' ? 'its program is updated or rebuilt' : String(it?.id).startsWith('link:') ? 'it changes' : 'its file changes'}.`)) return;
+  if (what === 'ignore' && !confirm(`Add ${it?.label} to the project's .gitignore?\n\nBrynfort adds one line to the .gitignore at the top of that git project.`)) return;
+  if (what === 'quit' && !confirm(`Quit ${it?.label}${it?.pids?.length > 1 ? ` (${it.pids.length} copies)` : ''}?\n\nBrynfort asks it to stop (like closing it), after checking it is still the same program. Anything unsaved in it may be lost.`)) return;
+  if (what === 'quarantine' && !confirm(`Disable ${it?.label}?\n\n${it?.kind === 'shell' || it?.kind === 'cron' ? 'The line is commented out' : 'It is stopped and its file moved to Brynfort\'s quarantine folder'}; nothing is deleted, and Restore puts it back.`)) return;
+  if (what === 'trust' && !confirm(`Trust ${it?.label}?\n\nBrynfort won't flag it again unless ${it?.kind === 'program' ? 'its program is updated or rebuilt' : String(it?.id).startsWith('link:') ? 'it changes' : 'its file changes'}.`)) return;
   const j = await post(`/api/security/${what}`, what === 'restore' ? { qid: id } : { id });
   if (j.ok) { if (what === 'restore') await post('/api/security/scan'); await loadSecurity(); }
 }
@@ -1547,7 +1547,7 @@ async function badLink() {
   const clicked = Date.now();
   let failed = null;
   try { const r = await fetch('/api/security/scan', { method: 'POST', headers: { 'X-DevMon': '1' } }); const j = await r.json().catch(() => ({})); if (!r.ok) failed = j.msg || `the server answered ${r.status}`; else if (j.scanErrors?.length) failed = j.scanErrors[0]; }
-  catch (e) { failed = `DevMon didn't answer (${e.message})`; }
+  catch (e) { failed = `Brynfort didn't answer (${e.message})`; }
   await loadSecurity().catch(() => {});
   const v = window._secView || { items: [], idle: true }, A = v.afterLink || { items: [], idle: true }, Y = v.system || { items: [], idle: true };
   // only results from this click count: anything older, or missing, is "couldn't check", never "nothing found"
@@ -1560,18 +1560,18 @@ async function badLink() {
   const off = (Y.items || []).filter((c) => c.state === 'off'), unknown = fresh(Y) ? (Y.items || []).filter((c) => c.state === 'unknown') : [];
   const step = (n, title, body) => `<div class="bl-step"><span class="bl-n">${n}</span><div><b>${title}</b>${body}</div></div>`;
   $('mBody').innerHTML = `<div class="bl">
-    ${checked ? '' : `<div class="bl-warn">The scan didn't finish${failed ? ` (${esc(failed)})` : ''}, so DevMon couldn't check everything. The steps below still apply; click Scan on the Security page to try again.</div>`}
+    ${checked ? '' : `<div class="bl-warn">The scan didn't finish${failed ? ` (${esc(failed)})` : ''}, so Brynfort couldn't check everything. The steps below still apply; click Scan on the Security page to try again.</div>`}
     ${step(1, 'Secure your accounts first, from another device', `<ul><li>Change the password of your email first (it can reset all the others), then banking, Apple ID, and the accounts you use most.</li>
       <li>Turn on two-factor sign-in (a code or a passkey) where you can.</li><li>In each account's security settings, sign out all other sessions: a stolen login cookie works without your password.</li></ul>
-      <div class="sub">Use your phone or another computer: if this Mac has a password stealer, it would see the new passwords too. DevMon can't detect a password typed into a fake page; it leaves nothing on the Mac.</div>`)}
-    ${step(2, left ? `Remove what the scan found (${left})` : checked ? 'Nothing the scan recognises was found' : "DevMon couldn't check this Mac fully", left
+      <div class="sub">Use your phone or another computer: if this Mac has a password stealer, it would see the new passwords too. Brynfort can't detect a password typed into a fake page; it leaves nothing on the Mac.</div>`)}
+    ${step(2, left ? `Remove what the scan found (${left})` : checked ? 'Nothing the scan recognises was found' : "Brynfort couldn't check this Mac fully", left
       ? `<div>Each item says what it is and what to do: Quarantine, Quit, Move to Trash, or Open Settings. Nothing changes until you click.</div><p><button class="primary" onclick="closeModal();unfold('sec-security');$('sec-security').scrollIntoView({behavior:'smooth'})">Show them</button></p>`
       : checked ? `<div class="sub">That's good news, but not proof: the most common ${mac ? 'Mac ' : ''}stealers run once, take saved passwords and leave. Step 1 still matters.</div>` : '<div class="sub">Scan again; until it finishes, treat this Mac as not checked.</div>')}
-    ${step(3, 'Did you type your Mac password into a window it opened, or run a command it gave you?', `${ran.length || scripts.length ? `<div class="bl-warn">DevMon found ${ran.length ? `a command like that in your shell history (${esc(ran[0].label)})` : ''}${ran.length && scripts.length ? ' and ' : ''}${scripts.length ? `a downloaded script (${esc(scripts[0].label)})` : ''}.</div>` : ''}
+    ${step(3, 'Did you type your Mac password into a window it opened, or run a command it gave you?', `${ran.length || scripts.length ? `<div class="bl-warn">Brynfort found ${ran.length ? `a command like that in your shell history (${esc(ran[0].label)})` : ''}${ran.length && scripts.length ? ' and ' : ''}${scripts.length ? `a downloaded script (${esc(scripts[0].label)})` : ''}.</div>` : ''}
       <div>If yes, assume your saved passwords, browser logins and any crypto wallets on this computer were taken: change every saved password (from another device), move crypto to a new wallet, and consider erasing and reinstalling ${mac ? 'macOS' : 'the system'}, which is the only way to be sure.</div>`)}
     ${step(4, off.length ? `Turn protection back on (${off.length} off)` : `Keep ${mac ? 'macOS' : 'the system'} protected`, `${off.length ? `<ul>${off.map((c) => `<li>${esc(c.name)}: ${esc(c.how)}</li>`).join('')}</ul>` : ''}
-      ${!fresh(Y) ? "<div class=\"sub\">DevMon couldn't check the protection settings this time.</div>" : unknown.length ? `<div class="sub">DevMon couldn't check: ${unknown.map((c) => esc(c.name)).join(', ')}.</div>` : ''}
-      ${fresh(Y) && !off.length && !unknown.length ? `<div class="sub">The protection DevMon checks is on.${mac ? " Install macOS updates when they come: they include Apple's malware definitions (XProtect)." : ' Install security updates when they come.'}</div>` : ''}`)}
+      ${!fresh(Y) ? "<div class=\"sub\">Brynfort couldn't check the protection settings this time.</div>" : unknown.length ? `<div class="sub">Brynfort couldn't check: ${unknown.map((c) => esc(c.name)).join(', ')}.</div>` : ''}
+      ${fresh(Y) && !off.length && !unknown.length ? `<div class="sub">The protection Brynfort checks is on.${mac ? " Install macOS updates when they come: they include Apple's malware definitions (XProtect)." : ' Install security updates when they come.'}</div>` : ''}`)}
     ${step(5, 'Scan again in a few days', '<div class="sub">Some malware sets itself up later. Click Scan on the Security page again; new items show up there.</div>')}
   </div>`;
 }
@@ -1639,7 +1639,7 @@ function renderRunway(d, lv, fc) {
   // what the marks on the ring mean: the same thresholds the warnings use
   $('coreKey').innerHTML = `<span><b style="background:var(--warn)"></b>tight below ${Number(warn)}%</span><span><b style="background:var(--bad)"></b>critical below ${Number(crit)}%</span>`;
   const todo = doList(d, lv);
-  // three fit beside the gauge on a laptop screen; the rest are one click away in Ask DevMon
+  // three fit beside the gauge on a laptop screen; the rest are one click away in Ask Brynfort
   const more = todo.length - 3;
   $('rwDo').innerHTML = todo.length ? `<h3>${lv === 'ok' ? 'Worth a look' : 'Do this now'}${more > 0 ? ` <button class="linkish" onclick="openAsk('What can I close?')">and ${more} more</button>` : ''}</h3>` + todo.slice(0, 3).map((t, i) => `<div class="item"${t.detail ? ` title="${esc(String(t.detail).replace(/<[^>]*>/g, ''))}"` : ''}><div>${t.text}${t.detail ? `<span class="sub">${t.detail}</span>` : ''}</div>${t.btn ? `<button class="${t.danger ? 'danger' : ''}" onclick="_todo[${i}].run()">${t.btn}</button>` : ''}</div>`).join('') : '';
   window._todo = todo;
@@ -1656,7 +1656,7 @@ function renderCosts(d) {
       <td><code>${esc(c.key)}</code></td><td class="sub">${esc(c.where || '')}</td><td class="n mono">${fmt(c.mb * 2 ** 20)}</td><td class="n mono sub">${fmt(c.typical * 2 ** 20)}</td>
       <td class="n mono">${c.runs}</td><td class="n mono sub">${took(c.secs)}</td><td class="sub">${ago(c.lastT)}</td>
       <td>${fitsNow(c) ? '<span class="tag ok">fits now</span>' : `<span class="tag bad" title="With ${fmt(avail)} available, this would leave less than ${crit}% free">won't fit now</span>`}</td></tr>`).join('')}</tbody></table>`
-    : '<p class="sub">Nothing measured yet. When a coding agent next runs a build, a test run or a server, DevMon notes what it needed here.</p>';
+    : '<p class="sub">Nothing measured yet. When a coding agent next runs a build, a test run or a server, Brynfort notes what it needed here.</p>';
 }
 // The fixes that would help most right now, biggest first, each with the button that does it
 function doList(d, lv) {
@@ -1738,8 +1738,8 @@ async function loadSuggestions() {
   const prof = v.profiles.map((p, i) => `<div class="sug"><div><b>${esc(p.names.join(' + '))}</b> as a work profile<div class="sub">${esc(p.why)} One click would then start them together and stop the rest.</div></div>
       <button onclick="sugProfile(${i})">Save as profile</button></div>`).join('');
   window._sugProfiles = v.profiles;
-  $('suggest').innerHTML = lim || prof ? `<div class="sug-list">${lim}${prof}</div><p class="sub" style="margin:8px 0 0">DevMon only suggests. Nothing changes until you apply one, and a new limit takes effect on the server's next start.</p>`
-    : learning ? `DevMon is learning what's normal for each server: how much memory it uses, and when you run what. Suggestions start after ${v.minDays} days (${v.days} so far).`
+  $('suggest').innerHTML = lim || prof ? `<div class="sug-list">${lim}${prof}</div><p class="sub" style="margin:8px 0 0">Brynfort only suggests. Nothing changes until you apply one, and a new limit takes effect on the server's next start.</p>`
+    : learning ? `Brynfort is learning what's normal for each server: how much memory it uses, and when you run what. Suggestions start after ${v.minDays} days (${v.days} so far).`
     : 'Nothing to suggest: your limits fit how your servers really use memory.';
 }
 async function sugApply(i) {
@@ -1761,12 +1761,12 @@ function renderPorts(d) {
   $('portsSub').textContent = list.length ? `${new Set(list.map((p) => p.port)).size} ports · ${new Set(list.map((p) => p.pid)).size} programs` : '';
   const html = list.length ? list.map((p, i) => {
     // the name once: "Postgres", not "Postgres postgres Postgres"; a port Docker forwards says so
-    const known = p.self ? 'DevMon' : p.sys && /ControlCenter/.test(p.name) ? KNOWN_PORTS[p.port] : !p.sys && p.port !== 5000 && p.port !== 7000 ? KNOWN_PORTS[p.port] : null, main = known || p.name, via = p.group === 'Docker / VMs' ? 'in Docker' : p.group;
+    const known = p.self ? 'Brynfort' : p.sys && /ControlCenter/.test(p.name) ? KNOWN_PORTS[p.port] : !p.sys && p.port !== 5000 && p.port !== 7000 ? KNOWN_PORTS[p.port] : null, main = known || p.name, via = p.group === 'Docker / VMs' ? 'in Docker' : p.group;
     const extra = [known && p.name.toLowerCase() !== known.toLowerCase() && p.group !== 'Docker / VMs' ? p.name : '', via && via.toLowerCase() !== main.toLowerCase() ? via : ''].filter(Boolean).join(' · ');
     const tag = p.self ? '<span class="tag">this dashboard</span>' : p.sys ? '<span class="tag">part of macOS</span>' : '';
     const what = p.server ? `<b>${esc(p.server.name)}</b> <span class="tag">${p.server.saved ? 'server' : 'found server'}</span>` : `<b>${esc(main)}</b> ${tag}${extra && !p.sys ? ` <span class="sub">${esc(extra)}</span>` : ''}`;
     const stop = p.server ? `<button class="danger" onclick="svc('stop', ${JSON.stringify(p.server.id).replace(/"/g, '&quot;')}, ${JSON.stringify(p.server.name).replace(/"/g, '&quot;')})">Stop</button>`
-      // never macOS's own, DevMon itself, a database, Docker, or an agent session (stopping that ends the session)
+      // never macOS's own, Brynfort itself, a database, Docker, or an agent session (stopping that ends the session)
       : p.mine && !p.sys && !p.self && !/Postgres|Redis|Docker|Other databases|Claude Code|Other AI agents/.test(p.group) ? `<button class="danger" onclick="kill(${Number(p.pid)}, _ports[${i}].name)">Stop</button>` : '';
     return `<tr><td class="n mono"><b>${Number(p.port)}</b></td><td>${what}</td><td class="sub cmd" title="${esc(p.dir || '')}">${esc(p.dir ? home(p.dir) : '')}</td><td class="n mono">${fmt(p.rss)}</td><td class="n sub">${esc(upFor(p.etime))}</td>
       <td class="n" style="white-space:nowrap"><button onclick="window.open('http://localhost:${Number(p.port)}', '_blank', 'noopener')">Open</button> ${stop}</td></tr>`;
@@ -1783,7 +1783,7 @@ function renderTraffic(d) {
   const h = n.hist || [], max = Math.max(50e3, ...h.map((x) => Math.max(x.down, x.up))) * 1.15;
   if (h.length > 1) drawChart($('netChart'), h.map((x) => [x.down, x.up]), ['#5b9dff', '#c77dff'], [0, 1], max, (v) => rateFmt(v), h.map((x) => x.t), h[0].t, h[h.length - 1].t, []);
 }
-// "Finish setting up": the five things that make DevMon useful, each with the button that does it.
+// "Finish setting up": the five things that make Brynfort useful, each with the button that does it.
 // Shown in the sidebar until all are done or the person hides it (localStorage 'devmon-setup-hidden').
 function setupSteps(d) {
   const agentOn = !!(d.claudeHooks?.guard || Object.values(d.agentHooks || {}).some((a) => a.guard));
@@ -1791,8 +1791,8 @@ function setupSteps(d) {
   return [
     { id: 'role', done: d.roles != null, title: 'Pick your role', why: 'Your pages come first, and the Overview shows what matters to you.', btn: 'Pick', run: () => openRoles() },
     { id: 'agent', done: agentOn, title: 'Connect your coding agent', why: 'Claude Code, Codex or Gemini CLI then wait before heavy commands when memory is low, and ask before risky ones.', btn: 'Connect', run: () => { closeModal(); go('agents'); } },
-    { id: 'bar', done: linux || d.notifyVia === 'menu-bar app', title: 'Install the menu-bar icon', why: 'Memory at a glance, and alerts with a button that fixes the problem.', how: 'Run this in a terminal:', code: 'npx devmon-mac install', btn: 'Copy command', run: () => copy('npx devmon-mac install') },
-    { id: 'server', done: (d.services || []).length > 0, title: 'Save a dev server with a memory limit', why: 'DevMon starts it capped, restarts it if it leaks, and warns before it won\'t fit.', btn: 'Open Servers', run: () => { closeModal(); go('servers'); } },
+    { id: 'bar', done: linux || d.notifyVia === 'menu-bar app', title: 'Install the menu-bar icon', why: 'Memory at a glance, and alerts with a button that fixes the problem.', how: 'Run this in a terminal:', code: 'npx brynfort install', btn: 'Copy command', run: () => copy('npx brynfort install') },
+    { id: 'server', done: (d.services || []).length > 0, title: 'Save a dev server with a memory limit', why: 'Brynfort starts it capped, restarts it if it leaks, and warns before it won\'t fit.', btn: 'Open Servers', run: () => { closeModal(); go('servers'); } },
     { id: 'scan', done: SEC_TOTAL != null, title: 'Run a security scan', why: 'What starts by itself, odd programs, exposed keys. Read-only; nothing leaves your computer.', btn: 'Open Security', run: () => { closeModal(); go('security'); } },
   ];
 }
@@ -1817,11 +1817,11 @@ let ROLE_PICK = [];
 function openRoles(first) {
   ROLE_PICK = (last?.roles || []).slice();
   modalPid = null; $('modal').classList.add('on'); $('modal').classList.remove('wide');
-  $('mTitle').textContent = first ? 'Welcome to DevMon' : 'Your role';
+  $('mTitle').textContent = first ? 'Welcome to Brynfort' : 'Your role';
   drawRoles(first);
 }
 function drawRoles(first) {
-  $('mBody').innerHTML = `<p>${first ? 'What do you build? DevMon puts those pages first and shows the stacks that go with them. Pick one or more; every page stays one click away.' : 'DevMon puts these pages first. Pick one or more, or show everything.'}</p>
+  $('mBody').innerHTML = `<p>${first ? 'What do you build? Brynfort puts those pages first and shows the stacks that go with them. Pick one or more; every page stays one click away.' : 'Brynfort puts these pages first. Pick one or more, or show everything.'}</p>
     <div class="roles">${Roles.ROLES.map((r) => `<button type="button" class="role" aria-pressed="${ROLE_PICK.includes(r.id)}" onclick="pickRole('${r.id}', ${!!first})"><b>${esc(r.name)}</b><span>${esc(r.blurb)}</span></button>`).join('')}</div>
     <div class="row"><button class="primary" onclick="saveRoles(ROLE_PICK)"${ROLE_PICK.length ? '' : ' disabled'}>${ROLE_PICK.length ? `Show ${ROLE_PICK.length === 1 ? 'my pages' : 'these pages'}` : 'Pick at least one'}</button><button onclick="saveRoles([])">Show everything</button></div>`;
 }
@@ -1849,7 +1849,7 @@ function renderStacks(v) {
     ${c.ro.length ? `<div class="stack-ro">${c.ro.map(([v, k]) => `<div><b class="mono">${esc(String(v))}</b><span>${esc(k)}</span></div>`).join('')}</div>` : ''}
     ${c.items.filter((i) => i.text !== c.say && (!i.quiet || c.items.length < 6)).map((i) => `<div class="stack-it ${i.lv || ''}"><div><div>${esc(i.text)}</div>${i.sub ? `<div class="sub">${esc(i.sub)}</div>` : ''}</div>
       <div class="row">${i.link ? `<button class="linkish" onclick="go('${i.link}')">Open ${esc(PAGES[i.link] || i.link)}</button>` : ''}${i.copy ? `<button onclick="copy(${q(i.copy.text)})" title="${esc(i.copy.text)}">${esc(i.copy.label)}</button>` : ''}${i.fix ? `<button class="${/^(Stop|Close|Remove|Clear)/.test(i.fix.label) ? 'danger' : ''}" onclick="stackFix(${q(c.id)}, ${q(i.fix.id)}, ${q(i.fix.confirm || '')})">${esc(i.fix.label)}</button>` : ''}</div></div>`).join('')}
-  </section>`).join('') : '<p class="sub">DevMon didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
+  </section>`).join('') : '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
   const off = v.others || [];
   $('stackOthers').innerHTML = off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. <button class="linkish" onclick="openSettings('stacks')">Choose in Settings</button>` : '';
 }
@@ -1967,18 +1967,18 @@ function renderWeek(d) {
   $('weekHours').innerHTML = max ? h.map((m, i) => `<i style="height:${Math.max(2, Math.round(60 * m / max))}px" title="${i}:00 · tight ${m} min this week"></i>`).join('') + '<div class="hours-x"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>'
     : '<div class="sub" style="align-self:center">Memory wasn\'t tight this week.</div>';
   $('weekHeavy').innerHTML = (w.heavy || []).length ? w.heavy.map((c) => `<tr><td><code>${esc(c.key)}</code></td><td class="sub">${esc((c.project || '').replace(/^\/Users\/[^/]+/, '~'))}</td><td class="n mono">${fmt(c.mb * 2 ** 20)}</td><td class="n sub">${c.runs}×</td></tr>`).join('')
-    : '<tr><td class="sub">None measured this week. DevMon measures commands your coding agents run.</td></tr>';
+    : '<tr><td class="sub">None measured this week. Brynfort measures commands your coding agents run.</td></tr>';
 }
 function renderUsual(v) {
   const list = v.usual || [];
   $('usualSub').textContent = list.length ? `over the last ${v.days} day${v.days === 1 ? '' : 's'}` : '';
-  $('usual').innerHTML = list.length ? `<table><thead><tr><th>Server</th><th class="n" title="Half the time it used less than this">Usually</th><th class="n" title="It stayed under this 95% of the time: what DevMon plans for when you start it">Up to</th><th class="n">Most seen</th><th class="n">Days</th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${u.saved ? '' : ' <span class="tag">found</span>'}</td><td class="n mono sub">${fmt(u.p50)}</td><td class="n mono"><b>${fmt(u.p95)}</b></td><td class="n mono sub">${fmt(u.max)}</td><td class="n mono">${Number(u.days)}</td></tr>`).join('')}</tbody></table>
-      <p class="plain">When you press Start, DevMon uses "Up to" to say whether the server fits first.</p>`
-    : 'DevMon notes every running server\'s memory every 5 minutes. Their usual sizes show here after the first day.';
+  $('usual').innerHTML = list.length ? `<table><thead><tr><th>Server</th><th class="n" title="Half the time it used less than this">Usually</th><th class="n" title="It stayed under this 95% of the time: what Brynfort plans for when you start it">Up to</th><th class="n">Most seen</th><th class="n">Days</th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.name)}${u.saved ? '' : ' <span class="tag">found</span>'}</td><td class="n mono sub">${fmt(u.p50)}</td><td class="n mono"><b>${fmt(u.p95)}</b></td><td class="n mono sub">${fmt(u.max)}</td><td class="n mono">${Number(u.days)}</td></tr>`).join('')}</tbody></table>
+      <p class="plain">When you press Start, Brynfort uses "Up to" to say whether the server fits first.</p>`
+    : 'Brynfort notes every running server\'s memory every 5 minutes. Their usual sizes show here after the first day.';
   const h = v.hours || [], max = Math.max(...h, 0);
   $('hours').innerHTML = max ? h.map((m, i) => `<i style="height:${Math.max(2, Math.round(60 * m / max))}px" title="${i}:00 · servers ran ${Math.round(m / 60)} h in all"></i>`).join('') + '<div class="hours-x"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>' : '';
   const top = max ? h.map((m, i) => [m, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, i]) => i).sort((a, b) => a - b) : [];
-  $('hoursSay').textContent = max ? `Your servers run most around ${top.map((i) => `${i}:00`).join(', ')}. Close what you don't need before then, or use a work profile.` : 'Shows when in the day your servers run, once DevMon has seen a few days.';
+  $('hoursSay').textContent = max ? `Your servers run most around ${top.map((i) => `${i}:00`).join(', ')}. Close what you don't need before then, or use a work profile.` : 'Shows when in the day your servers run, once Brynfort has seen a few days.';
 }
 // ---------- pages: a sidebar with a count where something needs you, and one page at a time ----------
 const ICON = {
@@ -2033,18 +2033,18 @@ const BRIEF = {
     const v = window._stacks, cards = v?.cards || [], need = cards.filter((c) => c.lv === 'warn' || c.lv === 'bad');
     return { lv: need.some((c) => c.lv === 'bad') ? 'bad' : need.length ? 'warn' : '', say: !v ? 'Looking at your tools.' : need.length === 1 ? `${need[0].name} needs a look.` : need.length ? `${need.length} of your stacks need a look.` : 'Nothing in your stacks needs a look.',
       ro: [[cards.length, 'stacks'], [need.length, 'need a look', need.length ? 'warn' : ''], [cards.flatMap((c) => c.items).filter((i) => i.fix).length, 'one-click fixes']],
-      what: 'One card for each kind of development DevMon finds here: what it uses, and fixes. Choose which ones show in Settings → Stacks.' };
+      what: 'One card for each kind of development Brynfort finds here: what it uses, and fixes. Choose which ones show in Settings → Stacks.' };
   },
   network(d) {
     const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;
     return { lv: '', say: n.down > 2e6 ? `Downloading a lot right now${top ? `, mostly ${top.name}` : ''}.` : n.up > 1e6 ? `Uploading a lot right now${top ? `, mostly ${top.name}` : ''}.` : idle ? `The network is quiet. ${idle === 1 ? 'One dev server has' : `${idle} dev servers have`} no one connected.` : 'The network is quiet.',
       ro: [[rateFmt(n.down), 'download'], [rateFmt(n.up), 'upload'], [v ? v.conns : '…', 'connections'], [v ? v.apps.filter((a) => a.conns).length : '…', 'apps online']],
-      what: 'Which apps use your internet connection, and who\'s using your dev servers. Addresses are never looked up, so DevMon itself sends nothing.' };
+      what: 'Which apps use your internet connection, and who\'s using your dev servers. Addresses are never looked up, so Brynfort itself sends nothing.' };
   },
   ports(d) {
     const list = d.ports || [], n = new Set(list.map((p) => p.port)).size, srv = new Set(list.filter((p) => p.server).map((p) => p.server.id)).size;
     const other = list.filter((p) => !p.server && p.mine && !p.sys && !p.self && !/Postgres|Redis|Docker|Other databases|Claude Code|Other AI agents/.test(p.group));
-    return { lv: '', say: n ? (other.length ? `${n} ports are open; ${other.length === 1 ? 'one isn\'t' : `${other.length} aren't`} a server DevMon knows.` : `${n} ports are open, all of them servers or databases DevMon knows.`) : 'Nothing of yours is listening on a port.',
+    return { lv: '', say: n ? (other.length ? `${n} ports are open; ${other.length === 1 ? 'one isn\'t' : `${other.length} aren't`} a server Brynfort knows.` : `${n} ports are open, all of them servers or databases Brynfort knows.`) : 'Nothing of yours is listening on a port.',
       ro: [[n, 'ports'], [srv, 'servers'], [list.filter((p) => KNOWN_PORTS[p.port]).length, 'databases & tools'], [fmt([...new Map(list.map((p) => [p.pid, p.rss])).values()].reduce((a, x) => a + x, 0)), 'their memory']],
       what: '"Port 3000 is already in use"? It\'s here, with the project it came from. <b>Open</b> it, or <b>Stop</b> what holds it.' };
   },
@@ -2058,11 +2058,11 @@ const BRIEF = {
     const day = 24 * 3600e3, crashes = (d.events || []).filter((e) => d.t - e.t < day && e.likely).length, guard = (d.blocked || []).filter((b) => d.t - b.t < day).length;
     return { lv: crashes ? 'bad' : TL_EP.length ? 'warn' : 'ok', say: crashes ? 'Something crashed for memory in the last day.' : TL_EP.length ? 'Memory got tight in the last day; here\'s why.' : 'A quiet day: memory never got tight.',
       ro: [[TL_EP.length, 'tight spells'], [crashes, 'crashes', crashes ? 'bad' : ''], [guard, 'guard stops'], [(d.notices || []).filter((n) => d.t - n.t < day).length, 'notifications']],
-      what: 'Everything DevMon saw and did in the last 24 hours, newest first, with what caused each slowdown.' };
+      what: 'Everything Brynfort saw and did in the last 24 hours, newest first, with what caused each slowdown.' };
   },
   learned(d) {
     const c = d.costs || [], p = d.patterns || {};
-    return { lv: '', say: c.length || p.days ? 'Here\'s what DevMon has learned about how you work.' : 'DevMon is still learning how you work.',
+    return { lv: '', say: c.length || p.days ? 'Here\'s what Brynfort has learned about how you work.' : 'Brynfort is still learning how you work.',
       ro: [[c.length, 'commands measured'], [p.days ?? 0, 'days of servers'], [p.suggestions ?? 0, 'suggestions']],
       what: 'Learned on this computer and kept on it: what your agents\' commands need, how big each server usually gets, and limits and profiles that fit. The guard and Start use these numbers.' };
   },
@@ -2072,9 +2072,9 @@ const BRIEF = {
     const left = (d.orphans || []).length, leak = run.find((s) => s.trend?.kind === 'leak'), warm = run.some((s) => s.trend?.kind === 'settled');
     return {
       lv: leak ? 'bad' : need.servers[1] ? 'warn' : left ? 'warn' : run.length ? 'ok' : '',
-      say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? 'A server keeps growing. DevMon is watching whether it levels off.' : left ? 'Leftover test browsers are holding memory.' : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
+      say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? 'A server keeps growing. Brynfort is watching whether it levels off.' : left ? 'Leftover test browsers are holding memory.' : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
       ro: [[run.length, 'running'], [fmt(mem), 'their memory'], [fast > 1 ? `+${Math.round(fast)} MB/min` : 'flat', 'fastest growth', fast > 15 ? 'warn' : ''], [left, 'leftovers', left ? 'warn' : '']],
-      what: 'Dev servers you start show up here on their own. <b>Save</b> one and DevMon can start it with a memory limit, so one server can\'t take all your memory.',
+      what: 'Dev servers you start show up here on their own. <b>Save</b> one and Brynfort can start it with a memory limit, so one server can\'t take all your memory.',
     };
   },
   agents(d) {
@@ -2111,7 +2111,7 @@ const BRIEF = {
       lv: SEC_TOTAL == null ? '' : SEC_TOTAL ? 'warn' : 'ok',
       say: SEC_TOTAL == null ? `Not checked yet. Click Scan to check this ${IS_MAC() ? 'Mac' : 'computer'}.` : SEC_TOTAL ? `${plural(SEC_TOTAL, 'thing')} to look at.` : 'Nothing suspicious found.',
       ro: [[SEC_TOTAL == null ? '—' : SEC_TOTAL, 'to look at', SEC_TOTAL ? 'warn' : SEC_TOTAL === 0 ? 'ok' : ''], [scanned ? v.items.length : '—', 'starts by itself'], [v?.quarantine?.length || 0, 'in quarantine'], [scanned ? ago(v.scannedAt) : 'never', 'last checked']],
-      what: 'Malware usually sets itself to start again after a restart, so DevMon checks what starts on its own, what\'s running, and what a bad link leaves behind. <b>Nothing changes until you choose</b>, and nothing is ever deleted.',
+      what: 'Malware usually sets itself to start again after a restart, so Brynfort checks what starts on its own, what\'s running, and what a bad link leaves behind. <b>Nothing changes until you choose</b>, and nothing is ever deleted.',
     };
   },
   processes(d) {
@@ -2372,8 +2372,8 @@ const STOP_INFO = {
 function groupInfo(name, d) {
   if (GROUP_INFO[name]) return GROUP_INFO[name];
   if (/^(Chrome|Brave|Edge|Arc|Chromium)$/.test(name)) return `${name} with every tab, extension and helper. Each tab is its own process; closing tabs frees the most.`;
-  if (/ \+ other apps$/.test(name)) return d.platform === 'linux' ? 'The system itself and apps DevMon has no group for. Quit apps you are not using.'
-    : 'macOS itself (WindowServer, Spotlight…) and apps DevMon has no group for: Slack, Mail, Music… Quit apps you are not using.';
+  if (/ \+ other apps$/.test(name)) return d.platform === 'linux' ? 'The system itself and apps Brynfort has no group for. Quit apps you are not using.'
+    : 'macOS itself (WindowServer, Spotlight…) and apps Brynfort has no group for: Slack, Mail, Music… Quit apps you are not using.';
   return 'Your own group (Settings → Your own app groups).';
 }
 
@@ -2387,7 +2387,7 @@ function otherAgentsHtml(all) {
     : `<span class="tag warn">not connected</span> <button onclick="connectAgent('${id}','${nq(a.name)}','${AGENT_FILES[id]}')">Connect</button>`}</span>`).join('')}</div>`;
 }
 function connectAgent(agent, name, file, remove) {
-  if (!confirm(remove ? `Remove DevMon's hooks from ${name}?` : `Add DevMon's hooks to ${file}? A backup is saved next to it.`)) return;
+  if (!confirm(remove ? `Remove Brynfort's hooks from ${name}?` : `Add Brynfort's hooks to ${file}? A backup is saved next to it.`)) return;
   post('/api/claude/install', { agent, remove: !!remove });
 }
 
@@ -2421,23 +2421,23 @@ function drawSettings() {
     <div class="opts">
       <div class="opt-h">You</div>
       <div class="opt"><span><b>Your role</b><span class="sub">${S.roles == null ? 'Not picked yet.' : S.roles.length ? esc(S.roles.map((id) => Roles.ROLES.find((r) => r.id === id)?.name).filter(Boolean).join(' + ')) + ': those pages come first.' : 'Everything shows, in the usual order.'}</span></span><button type="button" onclick="openRoles()">Change</button></div>
-      <div class="opt"><span><b>Setup checklist</b><span class="sub">The five steps that make DevMon useful.</span></span><button type="button" onclick="localStorage.removeItem('devmon-setup-hidden'); openSetup()">Show</button></div>
+      <div class="opt"><span><b>Setup checklist</b><span class="sub">The five steps that make Brynfort useful.</span></span><button type="button" onclick="localStorage.removeItem('devmon-setup-hidden'); openSetup()">Show</button></div>
       <div class="opt-h">Alerts</div>
       ${opt('notify', 'Notifications', 'A desktop notification before memory runs out or when something crashes, with a button that fixes it.')}
       ${opt('weeklyReport', 'Weekly report', 'Monday morning: how long memory was tight, crashes, what the guard held back. The full report is on History.')}
       <div class="opt-h">Coding agents</div>
       ${opt('guardClaude', 'Hold back heavy commands when memory is low', 'Builds, test runs and dev servers wait until they fit. Tell the agent "run it anyway" to override.')}
       ${opt('guardSecurity', 'Ask before risky actions', 'Running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections.')}
-      <div class="opt-h">Fixes DevMon makes on its own</div>
-      ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers DevMon started, when they are well over their limit and still growing.')}
+      <div class="opt-h">Fixes Brynfort makes on its own</div>
+      ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers Brynfort started, when they are well over their limit and still growing.')}
       ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}
       <div class="opt-h">Privacy</div>
       ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub whether a newer release exists. Nothing about you or your computer is sent.')}
     </div>
     <p class="sub" style="margin:-4px 0 10px">Notifications are sent via <b style="color:var(--tx)">${esc(last?.notifyVia || '…')}</b>${last?.notifyVia === 'osascript'
-      ? '. Clicking one opens Script Editor (a macOS limitation). Install the menu-bar icon (<code>devmon install</code>) or <code>brew install terminal-notifier</code>, and clicking opens DevMon instead.' : '; clicking one opens this dashboard.'}
+      ? '. Clicking one opens Script Editor (a macOS limitation). Install the menu-bar icon (<code>brynfort install</code>) or <code>brew install terminal-notifier</code>, and clicking opens Brynfort instead.' : '; clicking one opens this dashboard.'}
       <button style="margin-left:6px" onclick="post('/api/test-notification')">Send a test</button></p>
-    <div class="grid"><label>Port (DevMon restarts, hooks follow)${field('port', S.port, 'number', 'min="1024" max="65535"')}</label>
+    <div class="grid"><label>Port (Brynfort restarts, hooks follow)${field('port', S.port, 'number', 'min="1024" max="65535"')}</label>
       <label style="grid-column:span 2">Projects folder for the cache scan (optional)${field('root', S.root, 'text', 'placeholder="the folders of your dev servers"')}</label>
       <label style="grid-column:span 2">Projects folder for the secrets scan (optional)${field('secretsRoot', S.secretsRoot, 'text', 'placeholder="your home folder (git projects up to 4 folders deep)"')}</label></div>
 
@@ -2452,7 +2452,7 @@ function drawSettings() {
     </div>
 
     ${pane('servers')}
-    <h3>Dev servers DevMon can start</h3>
+    <h3>Dev servers Brynfort can start</h3>
     <table><thead><tr><th>Name</th><th>Folder</th><th>Command</th><th>Port</th><th>Limit MB</th><th>Kind</th><th></th></tr></thead><tbody>
     ${S.services.map((v, i) => `<tr><td>${field(`services.${i}.name`, v.name)}</td><td>${field(`services.${i}.cwd`, v.cwd, 'text', 'placeholder="~/code/app"')}</td>
       <td>${field(`services.${i}.cmd`, v.cmd, 'text', 'placeholder="npm run dev"')}</td>
@@ -2516,13 +2516,13 @@ function drawSettings() {
 
     ${pane('stacks')}
     <h3>What do you build with?</h3>
-    <p class="sub" style="margin:-4px 0 10px">DevMon shows a card on the Stacks page for each one it finds here. Show one it hasn't found, or hide one you don't care about.</p>
+    <p class="sub" style="margin:-4px 0 10px">Brynfort shows a card on the Stacks page for each one it finds here. Show one it hasn't found, or hide one you don't care about.</p>
     <div class="grid">${(S.stackList || []).map((x) => `<label>${esc(x.name)}<select onchange="SET.stacks ||= {}; if (this.value) SET.stacks['${x.id}'] = this.value; else delete SET.stacks['${x.id}']">
       ${[['', 'When found'], ['show', 'Always show'], ['hide', 'Hide']].map(([v, k]) => `<option value="${v}"${(S.stacks || {})[x.id] === v || (!v && !(S.stacks || {})[x.id]) ? ' selected' : ''}>${k}</option>`).join('')}</select></label>`).join('')}</div>
 
     </section></div>
     <div class="foot"><button class="primary" onclick="saveSettings()">Save</button><button onclick="closeModal()">Cancel</button><span class="sp"></span>
-      <span class="sub">Saved to ${esc(S.file)} · DevMon ${esc(S.version)}</span></div></div>`;
+      <span class="sub">Saved to ${esc(S.file)} · Brynfort ${esc(S.version)}</span></div></div>`;
   $('mBody').querySelectorAll('[data-k]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
     const keys = el.dataset.k.split('.'); let o = SET;
     while (keys.length > 1) o = o[keys.shift()];
@@ -2694,7 +2694,7 @@ function drawDiskMap() {
   const crumbs = [[DMROOT ? place.name : 'Home', -1], ...DMSTACK.map((n, i) => [n.name, i])];
   const kinds = [...new Set(kids.map((k) => k.kind))];
   const intro = DMV.viewOnly
-    ? `<p>DevMon only measures here, outside your home folder: system files, other people's files and drives need Finder (or the app that made them). Click a block to see what it is; "Show in ${IS_MAC() ? 'Finder' : 'Files'}" takes you there.</p>`
+    ? `<p>Brynfort only measures here, outside your home folder: system files, other people's files and drives need Finder (or the app that made them). Click a block to see what it is; "Show in ${IS_MAC() ? 'Finder' : 'Files'}" takes you there.</p>`
     : `<p>Each block is a folder, sized by the space it takes. Click one to see what it is and what you can do with it; double-click (or "Open") to go inside.</p>
       <p>Caches and installed packages can be deleted safely. Your own files can only be moved to the Trash, so nothing is lost by accident.</p>`;
   // the last map while a fresh one is measured, and what macOS kept out of it
@@ -2702,12 +2702,12 @@ function drawDiskMap() {
   const stale = !DMROOT && DMV.cached ? `<div class="dm-note dm-stale">Showing the map from ${ago(DMV.scannedAt)}${DMV.refreshing ? ' · measuring again…' : ''}</div>` : '';
   const nm = !DMROOT && DMV.notMeasured?.length && DMACCESS?.needed ? `<div class="dm-access">
       <b>${DMV.notMeasured.length} folders macOS protects weren't measured</b> <span class="sub">(${esc(DMV.notMeasured.slice(0, 5).map((p) => p.replace(/^Library\//, '')).join(', '))}${DMV.notMeasured.length > 5 ? '…' : ''})</span>
-      <div class="sub">macOS asks separately for each of them, and once per app for apps' data: hundreds of prompts. Give DevMon's Node Full Disk Access once instead:</div>
-      ${DMACCESS.addTo === 'app' ? `<ol><li>DevMon was started from <b>${esc(DMACCESS.app)}</b>, and macOS checks that app, not Node. Either give ${esc(DMACCESS.app)} Full Disk Access (<button onclick="post('/api/disk-map/open-access')">Open Full Disk Access</button>, click <b>+</b>, choose ${esc(DMACCESS.app)}) and restart it,</li>
-        <li>or run <code>devmon install</code> so DevMon starts on its own at login; then this panel shows the steps for Node.</li></ol>`
+      <div class="sub">macOS asks separately for each of them, and once per app for apps' data: hundreds of prompts. Give Brynfort's Node Full Disk Access once instead:</div>
+      ${DMACCESS.addTo === 'app' ? `<ol><li>Brynfort was started from <b>${esc(DMACCESS.app)}</b>, and macOS checks that app, not Node. Either give ${esc(DMACCESS.app)} Full Disk Access (<button onclick="post('/api/disk-map/open-access')">Open Full Disk Access</button>, click <b>+</b>, choose ${esc(DMACCESS.app)}) and restart it,</li>
+        <li>or run <code>brynfort install</code> so Brynfort starts on its own at login; then this panel shows the steps for Node.</li></ol>`
       : `<ol><li><button onclick="post('/api/disk-map/open-access')">Open Full Disk Access</button></li>
         <li>Click <b>+</b> and add Node: <button onclick="post('/api/disk-map/show-node')">Show Node in Finder</button> and drag it into the list, or press ⌘⇧G and paste <code>${esc(DMACCESS.node)}</code> <button onclick="copy(DMACCESS.node)">Copy</button>${DMACCESS.brew ? '<br><span class="sub">This Node is from Homebrew: after <code>brew upgrade node</code>, add it again.</span>' : ''}</li>
-        <li><button class="primary" onclick="dmRestart()">Restart DevMon</button> so it takes effect</li></ol>`}</div>` : '';
+        <li><button class="primary" onclick="dmRestart()">Restart Brynfort</button> so it takes effect</li></ol>`}</div>` : '';
   // the whole disk at a glance: what was measured here by kind, the rest, and what's free
   const byKind = {}; for (const c of DMV.tree.children) if (c.size > 0) byKind[c.kind] = (byKind[c.kind] || 0) + c.size;
   const segs = Object.entries(byKind).sort((a, b) => b[1] - a[1]), restB = DMV.outside || 0, total = d.total || 1;
@@ -2755,8 +2755,8 @@ function dmWhat(n) {
   if (n.what) return n.what;
   const cache = (window._caches || []).find((c) => c.path === n.path);
   if (cache) return cache.what + ' ' + (cache.after || '');
-  if (n.virtual && DMV.root !== DMV.home) return 'Folders DevMon may not read (system or other users), plus space the disk keeps for itself.';
-  if (DMV.viewOnly && (n.kind === 'other' || n.kind === 'system')) return 'A folder on this disk. DevMon only measures it; open it in ' + (IS_MAC() ? 'Finder' : 'Files') + ' to look closer.';
+  if (n.virtual && DMV.root !== DMV.home) return 'Folders Brynfort may not read (system or other users), plus space the disk keeps for itself.';
+  if (DMV.viewOnly && (n.kind === 'other' || n.kind === 'system')) return 'A folder on this disk. Brynfort only measures it; open it in ' + (IS_MAC() ? 'Finder' : 'Files') + ' to look closer.';
   return DM_KIND[n.kind]?.[1] || '';
 }
 function dmSide(n) {
@@ -2812,7 +2812,7 @@ async function dmAct() {
 }
 async function dmRescan() { await post('/api/disk-map/scan', DMROOT ? { root: DMROOT } : {}); DMSTACK = []; DMSEL = null; DMV = null; loadDiskMap(); }
 addEventListener('resize', () => { if (dmOpen() && DMV) drawDiskMap(); });
-// shortcuts: / filter processes · ⌘K ask DevMon · S settings · T theme · P pause · ? list them (ignored while typing)
+// shortcuts: / filter processes · ⌘K ask Brynfort · S settings · T theme · P pause · ? list them (ignored while typing)
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
@@ -2821,7 +2821,7 @@ addEventListener('keydown', (e) => {
   else if (k === 's' && !$('modal').classList.contains('on')) openSettings();
   else if (k === 't') cycleTheme();
   else if (k === 'p') $('pause').click();
-  else if (k === '?') toast(`Shortcuts: 1–${Object.keys(PAGES).length} pages · / filter processes · ⌘K ask DevMon · S settings · T theme · P pause · Esc close`);
+  else if (k === '?') toast(`Shortcuts: 1–${Object.keys(PAGES).length} pages · / filter processes · ⌘K ask Brynfort · S settings · T theme · P pause · Esc close`);
 });
 
 // how much clearing would free, split by what clearing costs you
@@ -2836,7 +2836,7 @@ function renderCacheMix(list) {
   $('cacheMix').innerHTML = !tot ? '' : `<div class="mix-bar" role="img" aria-label="${esc(parts.map((x) => `${x[2]} ${fmt(x[0])}`).join(', '))}">${parts.map((x) => `<i style="flex:${x[0] / tot} 1 0;background:${x[1]}"></i>`).join('')}</div>
     <div class="mix-key">${parts.map(([v, c, n, w]) => `<div><b style="background:${c}"></b><span>${n}</span><em>${fmt(v)}</em><small>${w}</small></div>`).join('')}</div>`;
 }
-// ---------- Ask DevMon (⌘K): questions answered from DevMon's own readings by lib/ask.js; nothing leaves the page ----------
+// ---------- Ask Brynfort (⌘K): questions answered from Brynfort's own readings by lib/ask.js; nothing leaves the page ----------
 let ASKSEL = -1, ASKLAST = null;
 const askCtx = () => ({ d: last, caches: window._caches || null, secTotal: SEC_TOTAL, mac: IS_MAC(), stacks: window._stacks || null });
 function openAsk(q) {
@@ -2848,14 +2848,14 @@ function askSel() { const b = [...$('askOut').querySelectorAll('[data-q]')]; b.f
 function closeAsk() { $('ask').hidden = true; ASKLAST = null; }
 function askRender() {
   const q = $('askQ').value.trim(), out = $('askOut');
-  // a page newer than the server running it: /ask.js isn't there until DevMon restarts
+  // a page newer than the server running it: /ask.js isn't there until Brynfort restarts
   if (typeof Ask === 'undefined') {
     out.className = 'ask-out warn';
-    out.innerHTML = `<div class="ask-say">DevMon was updated, but the running copy is older.</div>
-      <ul class="ask-lines"><li>Restart DevMon to use Ask DevMon.<small>If it starts at login, run: <code>devmon install</code>. Otherwise stop it and run <code>devmon</code> again.</small></li></ul>`;
+    out.innerHTML = `<div class="ask-say">Brynfort was updated, but the running copy is older.</div>
+      <ul class="ask-lines"><li>Restart Brynfort to use Ask Brynfort.<small>If it starts at login, run: <code>brynfort install</code>. Otherwise stop it and run <code>devmon</code> again.</small></li></ul>`;
     return;
   }
-  // the questions DevMon can answer, as chips: every one of them gets a real answer
+  // the questions Brynfort can answer, as chips: every one of them gets a real answer
   const chips = (qs) => `<div class="ask-chips">${qs.map((t) => `<button data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   const menu = () => Ask.catalog(askCtx()).map((g) => `<div class="ask-cat"><h4>${esc(g.topic)}</h4>${chips(g.qs)}</div>`).join('');
   const wire = () => out.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { $('askQ').value = b.dataset.q; ASKSEL = -1; askRender(); $('askQ').focus(); }));
@@ -2863,7 +2863,7 @@ function askRender() {
     const now = Ask.suggestions(askCtx()).slice(0, 3);
     out.className = 'ask-out';
     out.innerHTML = `<div class="ask-sug"><h4>Right now</h4>${now.map((t) => `<button data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <div class="ask-menu"><h4 class="ask-h">Questions DevMon can answer</h4>${menu()}</div>`;
+      <div class="ask-menu"><h4 class="ask-h">Questions Brynfort can answer</h4>${menu()}</div>`;
     wire(); askSel(); return;
   }
   let r; try { r = Ask.answer(q, askCtx()); } catch (e) { r = { say: 'Something went wrong answering that.', lines: [{ text: String(e.message || e) }], acts: [], tone: '' }; }
@@ -2872,7 +2872,7 @@ function askRender() {
   const head = out.querySelector('.ask-say') || null;
   const rel = Ask.related(q, askCtx()).filter((x) => x.toLowerCase().replace(/\?$/, '') !== q.toLowerCase().replace(/\?$/, ''));
   out.innerHTML = `<div class="ask-say" id="askSay"></div>
-    ${r.help ? `<div class="ask-menu">${rel.length ? `<div class="ask-cat"><h4>Closest questions</h4>${chips(rel)}</div>` : ''}<h4 class="ask-h">${rel.length ? 'Or any of these' : 'Questions DevMon can answer'}</h4>${menu()}</div>` : ''}
+    ${r.help ? `<div class="ask-menu">${rel.length ? `<div class="ask-cat"><h4>Closest questions</h4>${chips(rel)}</div>` : ''}<h4 class="ask-h">${rel.length ? 'Or any of these' : 'Questions Brynfort can answer'}</h4>${menu()}</div>` : ''}
     ${r.lines.length ? `<ul class="ask-lines">${r.lines.map((l) => `<li>${esc(l.text)}${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</li>`).join('')}</ul>` : ''}
     ${r.acts.length ? `<div class="ask-acts">${r.acts.map((a, i) => `<button class="${a.danger ? 'danger' : i === 0 ? 'primary' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}
     ${!r.help && rel.length ? `<div class="ask-cat ask-rel"><h4>Related questions</h4>${chips(rel.slice(0, 4))}</div>` : ''}`;
@@ -2936,7 +2936,7 @@ async function loadPackages(refresh) {
   try { const r = await fetch('/api/packages' + (refresh ? '?refresh=1' : '')); v = await r.json(); if (!r.ok || !Array.isArray(v.projects)) throw new Error(v.msg || r.status); }
   catch (e) { window._pkg = { projects: [], idle: [], failed: true }; $('packages').innerHTML = `Couldn't look for projects: ${esc(e.message)}. <button onclick="loadPackages(true)">Try again</button>`; return; }
   window._pkg = v;
-  const nm = v.notMeasured?.length ? `<div class="sub" style="margin-top:8px">Not looked in: ${v.notMeasured.map((n) => `~/${esc(n)}`).join(', ')} (DevMon needs Full Disk Access for these; see the Disk page).</div>` : '';
+  const nm = v.notMeasured?.length ? `<div class="sub" style="margin-top:8px">Not looked in: ${v.notMeasured.map((n) => `~/${esc(n)}`).join(', ')} (Brynfort needs Full Disk Access for these; see the Disk page).</div>` : '';
   $('pkgSum').textContent = v.projects.length ? `${fmt(v.total)} in ${v.projects.length} project${v.projects.length === 1 ? '' : 's'}` : '';
   if (!v.projects.length) { $('packages').innerHTML = `No projects with node_modules found in your home folder.${nm}`; return; }
   // by path: idle and projects come from JSON as separate copies
@@ -2947,7 +2947,7 @@ async function loadPackages(refresh) {
   const idlePaths = new Set(v.idle.map((p) => p.path)), idle = v.idle, busy = v.projects.filter((p) => !idlePaths.has(p.path));
   $('packages').innerHTML = `
     ${idle.length ? `<div class="pkg-idle"><div><b>${fmt(v.idleSize)}</b> in ${idle.length} project${idle.length === 1 ? '' : 's'} you haven't changed for ${Number(v.idleDays)}+ days.
-      <div class="sub">Removing node_modules keeps the project; its lockfile usually gets the same packages back when you next need them. DevMon only knows about running servers: stop watchers and test runners in these projects first.</div></div>
+      <div class="sub">Removing node_modules keeps the project; its lockfile usually gets the same packages back when you next need them. Brynfort only knows about running servers: stop watchers and test runners in these projects first.</div></div>
       <button class="primary" id="pkgAll" onclick="pkgRemoveIdle()">Remove all ${idle.length}</button></div>` : ''}
     <table><thead><tr><th>Project</th><th class="n">node_modules</th><th></th></tr></thead><tbody>
       ${idle.length ? `<tr class="pkg-h"><td colspan="3">Idle ${Number(v.idleDays)}+ days</td></tr>${idle.map(row).join('')}` : ''}
@@ -2965,7 +2965,7 @@ async function pkgRemove(i) {
 let pkgBusy = false;
 async function pkgRemoveIdle() {
   const list = _pkg.idle; if (!list.length || pkgBusy) return;
-  if (!confirm(`Remove node_modules in these ${list.length} idle projects (${fmt(_pkg.idleSize)})?\n\n${list.map((p) => `${p.label}  (${fmt(p.size)}, then: ${p.restoreIn ? `cd ${p.restoreIn} && ` : ''}${p.restore})`).join('\n')}\n\nThe projects stay. DevMon checks each one again just before removing it.`)) return;
+  if (!confirm(`Remove node_modules in these ${list.length} idle projects (${fmt(_pkg.idleSize)})?\n\n${list.map((p) => `${p.label}  (${fmt(p.size)}, then: ${p.restoreIn ? `cd ${p.restoreIn} && ` : ''}${p.restore})`).join('\n')}\n\nThe projects stay. Brynfort checks each one again just before removing it.`)) return;
   pkgBusy = true; const btn = $('pkgAll'); if (btn) btn.disabled = true;
   let done = 0; const failed = [];
   for (const [i, p] of list.entries()) {

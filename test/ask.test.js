@@ -93,7 +93,7 @@ test('a coding agent session growing is never listed as a leak', () => {
 test('ports, crashes, disk, security and agents', () => {
   assert.match(ask("what's on port 3000?").say, /shop-web \(Next\.js\) is on port 3000/);
   assert.ok(acts(ask('localhost:3000')).includes('open'));
-  assert.match(ask('port 9999').say, /Nothing DevMon can see/);
+  assert.match(ask('port 9999').say, /Nothing Brynfort can see/);
   assert.match(ask('what crashed?').say, /Claude session ended 47 min ago, most likely because memory ran out/);
   assert.match(ask('how much disk space do I have').say, /103 GB free of 494 GB/);
   assert.match(ask('am I hacked').say, /hasn't checked yet/);
@@ -112,7 +112,7 @@ test('start, stop and restart offer a button; they never act on their own', () =
   assert.match(ask('start banana').say, /doesn't have a saved server or profile called "banana"/);
 });
 
-test('words DevMon uses are explained; questions about now are not mistaken for them', () => {
+test('words Brynfort uses are explained; questions about now are not mistaken for them', () => {
   assert.match(ask('what is swap?').say, /^Swap \(moved to disk\)\./);
   assert.match(ask('what does compressed mean').say, /Squeezed to fit/);
   assert.match(ask('explain cache').lines[0].text, /disk space, not memory/);

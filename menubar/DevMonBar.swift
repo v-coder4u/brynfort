@@ -1,11 +1,11 @@
-// DevMon menu-bar icon: shows memory % in colour, polls DevMon's /api/stats every 5 s.
+// Brynfort menu-bar icon: shows memory % in colour, polls Brynfort's /api/stats every 5 s.
 // Build: ./install.sh (compiles with swiftc, no Xcode project needed)
 import Cocoa
 import CryptoKit
 import Security
 import UserNotifications
 
-// DevMon's settings folder comes as the first argument (install.sh passes it); the port is read from its config.json
+// Brynfort's settings folder comes as the first argument (install.sh passes it); the port is read from its config.json
 let stateDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSHomeDirectory() + "/.devmon"
 var base: String {
     if let env = ProcessInfo.processInfo.environment["DEVMON_PORT"], let p = Int(env) { return "http://localhost:\(p)" }
@@ -15,8 +15,8 @@ var base: String {
     return "http://localhost:7777"
 }
 
-// DevMon only answers its owner (lib/auth.js): every request is signed with the token in the settings folder, and an
-// answer counts only when it carries DevMon's proof, so a program that took the port while DevMon was down is ignored.
+// Brynfort only answers its owner (lib/auth.js): every request is signed with the token in the settings folder, and an
+// answer counts only when it carries Brynfort's proof, so a program that took the port while Brynfort was down is ignored.
 func devmonKey() -> String? {
     guard let s = try? String(contentsOfFile: stateDir + "/token", encoding: .utf8) else { return nil }
     let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -43,7 +43,7 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     var timer: Timer?
-    // DevMon's notifications are shown by this app, so clicking one opens the dashboard
+    // Brynfort's notifications are shown by this app, so clicking one opens the dashboard
     // (osascript notifications belong to Script Editor and open it instead). The server sends them in /api/stats "notices".
     var notifyState = "unknown"   // granted / denied / unknown, reported to the server so it doesn't notify twice
     var lastNotice: Double? = nil // highest notice id already handled; nil until the first poll, so old ones aren't replayed
@@ -61,7 +61,7 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
             }
         }
         item.menu = menu
-        setTitle("DevMon …", .secondaryLabelColor)
+        setTitle("Brynfort …", .secondaryLabelColor)
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.refresh() }
     }
@@ -85,8 +85,8 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
         menu.removeAllItems()
         guard let d = d, let mem = d["mem"] as? [String: Any],
               let used = mem["used"] as? Double, let total = mem["total"] as? Double else {
-            setTitle("DevMon ⚠︎", .systemRed)
-            menu.addItem(withTitle: "DevMon server isn't running", action: nil, keyEquivalent: "")
+            setTitle("Brynfort ⚠︎", .systemRed)
+            menu.addItem(withTitle: "Brynfort server isn't running", action: nil, keyEquivalent: "")
             menu.addItem(.separator()); addQuit(); return
         }
         let notices = d["notices"] as? [[String: Any]] ?? []
@@ -159,7 +159,7 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
             }
             let pi = NSMenuItem(title: "Work profile", action: nil, keyEquivalent: ""); pi.submenu = sub; menu.addItem(pi)
         }
-        let open = NSMenuItem(title: "Open DevMon", action: #selector(openPage), keyEquivalent: "o"); open.target = self; menu.addItem(open)
+        let open = NSMenuItem(title: "Open Brynfort", action: #selector(openPage), keyEquivalent: "o"); open.target = self; menu.addItem(open)
         let freeIt = NSMenuItem(title: "Free memory now", action: #selector(freeMemory), keyEquivalent: "f"); freeIt.target = self; menu.addItem(freeIt)
         menu.addItem(.separator()); addQuit()
     }
@@ -170,7 +170,7 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
         for n in list {
             guard let id = n["id"] as? Double, id > last, let msg = n["msg"] as? String, notifyState == "granted" else { continue }
             let c = UNMutableNotificationContent()
-            c.title = "DevMon"; c.body = msg; c.sound = .default
+            c.title = "Brynfort"; c.body = msg; c.sound = .default
             let acts = n["actions"] as? [[String: Any]] ?? []
             let req = { UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "devmon-\(Int(id))", content: c, trigger: nil)) }
             if acts.isEmpty { req(); continue }
@@ -211,14 +211,14 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
         req.setValue("1", forHTTPHeaderField: "X-DevMon"); req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["id": id, "action": a["id"] as? String ?? ""])
         URLSession.shared.dataTask(with: req) { data, resp, _ in
-            let msg = !proven(resp, nonce) ? "DevMon didn't answer (or something else is on its port)." : data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["msg"] as? String ?? "Done"
+            let msg = !proven(resp, nonce) ? "Brynfort didn't answer (or something else is on its port)." : data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["msg"] as? String ?? "Done"
             DispatchQueue.main.async { self.say(msg); self.refresh() }
         }.resume()
     }
     // a short notification without buttons; an alert box when notifications aren't allowed
     func say(_ msg: String) {
-        guard notifyState == "granted" else { let a = NSAlert(); a.messageText = "DevMon"; a.informativeText = msg; a.runModal(); return }
-        let c = UNMutableNotificationContent(); c.title = "DevMon"; c.body = msg
+        guard notifyState == "granted" else { let a = NSAlert(); a.messageText = "Brynfort"; a.informativeText = msg; a.runModal(); return }
+        let c = UNMutableNotificationContent(); c.title = "Brynfort"; c.body = msg
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "devmon-done-\(Date().timeIntervalSince1970)", content: c, trigger: nil))
     }
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
@@ -245,8 +245,8 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
         req.setValue("1", forHTTPHeaderField: "X-DevMon"); req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         URLSession.shared.dataTask(with: req) { data, resp, _ in
-            let msg = !proven(resp, nonce) ? "DevMon didn't answer (or something else is on its port)." : data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["msg"] as? String ?? "Done"
-            DispatchQueue.main.async { let a = NSAlert(); a.messageText = "DevMon"; a.informativeText = msg; a.runModal(); self.refresh() }
+            let msg = !proven(resp, nonce) ? "Brynfort didn't answer (or something else is on its port)." : data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["msg"] as? String ?? "Done"
+            DispatchQueue.main.async { let a = NSAlert(); a.messageText = "Brynfort"; a.informativeText = msg; a.runModal(); self.refresh() }
         }.resume()
     }
     // a one-time code signs the browser in; the key itself never goes into a URL
@@ -264,9 +264,9 @@ final class App: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelega
         var (req, nonce) = signed("/api/free-memory", "POST")
         req.setValue("1", forHTTPHeaderField: "X-DevMon")
         URLSession.shared.dataTask(with: req) { data, resp, _ in
-            let msg = !proven(resp, nonce) ? "DevMon didn't answer (or something else is on its port)." : data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["msg"] as? String ?? "Done"
+            let msg = !proven(resp, nonce) ? "Brynfort didn't answer (or something else is on its port)." : data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["msg"] as? String ?? "Done"
             DispatchQueue.main.async {
-                let a = NSAlert(); a.messageText = "DevMon"; a.informativeText = msg; a.runModal()
+                let a = NSAlert(); a.messageText = "Brynfort"; a.informativeText = msg; a.runModal()
                 self.refresh()
             }
         }.resume()

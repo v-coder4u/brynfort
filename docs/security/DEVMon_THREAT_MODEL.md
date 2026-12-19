@@ -1,10 +1,10 @@
-# DevMon threat model
+# Brynfort threat model
 
 ## Trust boundary
 
-DevMon runs as the logged-in user. Its core limit follows from that: **anything already running as the user can read, stop, edit or delete DevMon**, its rules, logs and quarantine. No user-space product can stop that. Root-owned components could stop it, but they need administrator consent and (on macOS) Apple approval.
+Brynfort runs as the logged-in user. Its core limit follows from that: **anything already running as the user can read, stop, edit or delete Brynfort**, its rules, logs and quarantine. No user-space product can stop that. Root-owned components could stop it, but they need administrator consent and (on macOS) Apple approval.
 
-So DevMon aims to:
+So Brynfort aims to:
 1. **Prevent** what it can see before it happens: today, coding-agent actions; later, file opens on Linux with fanotify, and exec on macOS only with an approved Endpoint Security extension.
 2. **Detect** quickly and **explain** with evidence.
 3. **Make tampering visible** (tamper-evident), never claim tamper-proof.
@@ -19,7 +19,7 @@ Attackers considered:
 - **A6**: root or kernel. Out of scope for prevention.
 
 Privilege levels:
-- **U**: the user, as DevMon runs today.
+- **U**: the user, as Brynfort runs today.
 - **U+FDA**: the user with Full Disk Access.
 - **R**: root, through an optional helper.
 - **ES**: an Apple-entitled system extension.
@@ -74,7 +74,7 @@ Privilege levels:
 |---|---|
 | Detection | Existing system checks. New: SUID/SGID inventory diff on Linux (`find -perm -4000` over system dirs); sudoers readability and `NOPASSWD`; unexpected root listeners (`netstat`); kernel extensions (`kmutil showloaded`) and modules (`/proc/modules`, compared with the distro's package files); hidden-pid cross-check (`/proc` vs `ps`) on Linux; changed system binaries (hashes of a small fixed list). |
 | Privileges | Mostly U (read-only). sudoers content needs R. |
-| Prevention | None; DevMon never changes system settings |
+| Prevention | None; Brynfort never changes system settings |
 | Response | Incident and the exact command to inspect or fix |
 | Limitations | **A kernel-level rootkit can lie to every check here.** Reported as "indicators", never "no rootkit". |
 | Tests | Parsers with real-format output; inventory diff with fixtures |
@@ -101,18 +101,18 @@ Privilege levels:
 | Limitations | Mounting an untrusted disk image exposes the kernel's filesystem parser: off by default. The publisher list is small and curated. |
 | Tests | A fixture `.pkg` built with `pkgbuild` in CI (macOS); a fake app bundle with a mismatched team id |
 
-## H. Attacks on DevMon itself
+## H. Attacks on Brynfort itself
 
 | Aspect | Design |
 |---|---|
-| Detection | A manifest of SHA-256s for DevMon's own files, rules and DB, checked at start and hourly. An append-only incident log with a **hash chain** (each entry includes the previous hash), whose head is also kept in the menu-bar app's memory and in macOS Keychain / Linux keyring when available. An unexpected stop is detected at the next start (no clean-shutdown marker). |
+| Detection | A manifest of SHA-256s for Brynfort's own files, rules and DB, checked at start and hourly. An append-only incident log with a **hash chain** (each entry includes the previous hash), whose head is also kept in the menu-bar app's memory and in macOS Keychain / Linux keyring when available. An unexpected stop is detected at the next start (no clean-shutdown marker). |
 | Privileges | U |
 | Prevention | Agent guard `tamper` group (existing); state dir 700 (F-1); API token (F-4) |
-| Response | Critical incident, "DevMon's files changed" notice, reinstall instructions |
-| Limitations | Same-user malware can stop DevMon and rewrite everything, including the chain. That will be detected only if a copy of the chain head survives elsewhere. No hidden persistence and no un-uninstallable mode: by design and by the request. |
+| Response | Critical incident, "Brynfort's files changed" notice, reinstall instructions |
+| Limitations | Same-user malware can stop Brynfort and rewrite everything, including the chain. That will be detected only if a copy of the chain head survives elsewhere. No hidden persistence and no un-uninstallable mode: by design and by the request. |
 | Tests | Modify a rule file, then integrity incident; truncate the log, then chain break detected; kill without marker, then "stopped unexpectedly" |
 
-## What DevMon will never claim
+## What Brynfort will never claim
 
 - To detect all or unknown malware.
 - Protection from firmware, boot, kernel or hypervisor compromise.

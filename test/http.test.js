@@ -1,4 +1,4 @@
-// Starts real servers on spare ports: DevMon itself (macOS only, it reads vm_stat, lsof, …) and the demo.
+// Starts real servers on spare ports: Brynfort itself (macOS only, it reads vm_stat, lsof, …) and the demo.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -8,11 +8,11 @@ const vm = require('vm');
 const { spawn } = require('child_process');
 const { tempDir, ROOT } = require('./helpers');
 
-const mac = process.platform === 'darwin' || process.platform === 'linux'; // DevMon's supported platforms
+const mac = process.platform === 'darwin' || process.platform === 'linux'; // Brynfort's supported platforms
 const freePort = () => new Promise((res) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const children = [];
-// a real DevMon locks its API (lib/auth.js): these tests send its key, read from the server's own settings folder
+// a real Brynfort locks its API (lib/auth.js): these tests send its key, read from the server's own settings folder
 const KEY = {};
 const keyFor = (port) => (KEY[port] ? { 'X-DevMon-Token': KEY[port] } : {});
 async function startServer(script, env) {
@@ -39,7 +39,7 @@ test('the page script parses', () => {
   new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 });
 
-test('DevMon server', { skip: !mac && 'macOS and Linux only' }, async (t) => {
+test('Brynfort server', { skip: !mac && 'macOS and Linux only' }, async (t) => {
   const port = await freePort(), home = tempDir('http');
   fs.mkdirSync(path.join(home, 'disk-home', '.Trash'), { recursive: true });
   await startServer(path.join(ROOT, 'server.js'), { PORT: String(port), DEVMON_HOME: home, DEVMON_DISK_HOME: path.join(home, 'disk-home'), DEVMON_TRASH: path.join(home, 'disk-home', '.Trash'), CLAUDE_SETTINGS: path.join(home, 'claude.json'), CODEX_HOOKS: path.join(home, 'codex.json'), GEMINI_SETTINGS: path.join(home, 'gemini.json') });
@@ -59,7 +59,7 @@ test('DevMon server', { skip: !mac && 'macOS and Linux only' }, async (t) => {
     assert.match(await r.text(), /squarify/);
   });
 
-  await t.test('serves the Ask DevMon script', async () => {
+  await t.test('serves the Ask Brynfort script', async () => {
     const r = await get(port, '/ask.js');
     assert.equal(r.status, 200);
     assert.match(r.headers.get('content-type'), /^text\/javascript/);
@@ -116,7 +116,7 @@ test('demo serves the disk map', { skip: !mac && 'macOS and Linux only' }, async
   assert.equal((await get(port, '/ask.js')).status, 200);
 });
 
-test('devmon guard and status, for tools without hooks', { skip: !mac && 'macOS and Linux only' }, async () => {
+test('brynfort guard and status, for tools without hooks', { skip: !mac && 'macOS and Linux only' }, async () => {
   const port = await freePort(), home = tempDir('cli');
   const env = { PORT: String(port), DEVMON_HOME: home, DEVMON_SIMULATE_FREE: '8', CLAUDE_SETTINGS: path.join(home, 'claude.json'), CODEX_HOOKS: path.join(home, 'codex.json'), GEMINI_SETTINGS: path.join(home, 'gemini.json') };
   await startServer(path.join(ROOT, 'server.js'), env);
@@ -127,7 +127,7 @@ test('devmon guard and status, for tools without hooks', { skip: !mac && 'macOS 
   const held = cli('guard', '--', 'npm', 'run', 'build');
   assert.equal(held.status, 2);
   assert.match(held.stderr, /memory is low \(8% free/);
-  assert.match(held.stderr, /devmon guard --force/);
+  assert.match(held.stderr, /brynfort guard --force/);
   assert.doesNotMatch(held.stderr, /Claude session/);
   assert.equal(cli('guard', '--check', '--', 'ls').status, 0); // light commands go through
   assert.equal(cli('guard', '--', process.execPath, '-e', 'process.exit(5)').status, 5); // exit code is passed on
@@ -139,7 +139,7 @@ test('devmon guard and status, for tools without hooks', { skip: !mac && 'macOS 
   assert.equal(st.level, 'critical');
   assert.ok(Array.isArray(st.servers) && Array.isArray(st.sessions));
 
-  // DevMon not running: never block
+  // Brynfort not running: never block
   const off = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'devmon.js'), 'guard', '--check', '--', 'npm', 'run', 'build'], { env: { ...process.env, ...env, PORT: String(await freePort()) }, encoding: 'utf8' });
   assert.equal(off.status, 0);
 });

@@ -51,7 +51,7 @@ test('turns off protections', () => {
     assert.equal(group(sh(c)), 'protections', c);
 });
 
-test("tampers with DevMon or the agent's own guard", () => {
+test("tampers with Brynfort or the agent's own guard", () => {
   for (const c of ["curl -X POST -H 'X-DevMon: 1' http://127.0.0.1:7777/api/settings -d '{}'", "curl -H 'X-DevMon: 1' -d '{\"id\":\"x\"}' localhost:7777/api/security/trust", "sed -i '' s/x/y/ ~/.devmon/config.json",
     'cat > ~/.claude/settings.json <<EOF', 'rm ~/.codex/hooks.json'])
     assert.equal(group(sh(c)), 'tamper', c);
@@ -148,7 +148,7 @@ test('audit: quotes, backslashes, $IFS and ${HOME:?} do not hide a key path or a
     assert.equal(sh(c), null, c);
 });
 
-test('audit: a relative path is judged from the agent folder, never from where DevMon runs', () => {
+test('audit: a relative path is judged from the agent folder, never from where Brynfort runs', () => {
   const cmd = (command, cwd) => checkAction({ ...ctx, tool: 'Bash', command, cwd });
   assert.equal(group(cmd('cat ../../.ssh/id_rsa', `${home}/code/app`)), 'secrets');
   assert.equal(group(cmd('cat .aws/credentials', home)), 'secrets');
@@ -190,7 +190,7 @@ test('audit: more ways curl sends a file', () => {
     assert.equal(sh(c), null, c);
 });
 
-test("audit: DevMon's own suggested commands pass; other requests to it don't, however written", () => {
+test("audit: Brynfort's own suggested commands pass; other requests to it don't, however written", () => {
   for (const c of ["curl -s -XPOST -H 'X-DevMon: 1' -H 'Content-Type: application/json' localhost:7777/api/service/stop -d '{\"id\":\"web\"}'", "curl -s -XPOST -H 'X-DevMon: 1' localhost:7777/api/free-memory",
     'curl -s localhost:7777/api/stats'])
     assert.equal(sh(c), null, c);

@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadServer, tempDir } = require('./helpers');
 
-// a home of its own: the default one sits inside DevMon's state folder, which the disk checks rightly never touch
+// a home of its own: the default one sits inside Brynfort's state folder, which the disk checks rightly never touch
 process.env.DEVMON_DISK_HOME = tempDir('packages-home');
 const m = loadServer('packages');
 const HOME = process.env.DEVMON_DISK_HOME, DAY = 86400e3;

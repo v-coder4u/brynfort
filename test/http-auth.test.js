@@ -33,7 +33,7 @@ test('without proof every API route is locked; the page shell still loads', asyn
   assert.equal((await req('/ask.js')).statusCode, 200); // code only: the answers are built in the page from data that needs a session
 });
 
-test('a request signed with the token gets in, and the answer proves it came from DevMon', async () => {
+test('a request signed with the token gets in, and the answer proves it came from Brynfort', async () => {
   const h = signed(token, '/api/stats');
   const r = await req('/api/stats', { headers: h });
   assert.equal(r.statusCode, 200);

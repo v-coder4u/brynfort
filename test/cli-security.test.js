@@ -1,4 +1,4 @@
-// `devmon security …` against a test server on a free port (the CLI is run as a real process).
+// `brynfort security …` against a test server on a free port (the CLI is run as a real process).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

@@ -102,7 +102,7 @@ function demoSecurity() {
       it({ id: 'a7'.repeat(20), kind: 'launchagent', label: 'homebrew.mxcl.postgresql@16', file: `${A}/homebrew.mxcl.postgresql@16.plist`, command: '/opt/homebrew/opt/postgresql@16/bin/postgres -D /opt/homebrew/var/postgresql@16', signature: { adhoc: true } }),
       it({ id: 'b8'.repeat(20), kind: 'launchdaemon', label: 'com.google.keystone.daemon', file: '/Library/LaunchDaemons/com.google.keystone.daemon.plist', command: '/Library/Google/GoogleSoftwareUpdate/GoogleSoftwareUpdate.bundle/Contents/Helpers/GoogleSoftwareUpdateDaemon', system: true, canQuarantine: false, signature: { signed: true, name: 'Google LLC' } }),
       it({ id: 'e1'.repeat(20), kind: 'loaded', label: 'com.mediaconv.agent', file: '/private/tmp/.mc/com.mediaconv.agent.plist', command: '/private/tmp/.mc/mcagent --silent', level: 'high', canQuarantine: false,
-        reasons: ['runs from a temporary folder, where installers never put programs', 'was loaded from a file outside the usual startup folders'], fix: `launchctl bootout 'gui/501/com.mediaconv.agent'`, fixWhy: 'DevMon leaves this one to you. To stop it, in Terminal:' }),
+        reasons: ['runs from a temporary folder, where installers never put programs', 'was loaded from a file outside the usual startup folders'], fix: `launchctl bootout 'gui/501/com.mediaconv.agent'`, fixWhy: 'Brynfort leaves this one to you. To stop it, in Terminal:' }),
       it({ id: 'f2'.repeat(20), kind: 'loaded', label: 'us.zoom.updater.login.check (part of zoom.us.app)', file: '/Applications/zoom.us.app/Contents/Library/LaunchAgents/us.zoom.updater.login.check.plist', command: '/Applications/zoom.us.app/Contents/Frameworks/ZoomUpdater.app/Contents/MacOS/ZoomUpdater', canQuarantine: false,
         signature: { signed: true, name: 'Zoom Video Communications, Inc.' }, fixWhy: 'It belongs to zoom.us.app: turn it off in System Settings → General → Login Items, or remove the app.' }),
       it({ id: 'c9'.repeat(20), kind: 'cron', label: '0 9 * * 1 /opt/homebrew/bin/brew update', file: 'crontab', line: 1, command: '/opt/homebrew/bin/brew update' }),
@@ -272,7 +272,7 @@ function stats() {
         lines: ['Memory was tight for 2.1 h, 25 min of it critical (the week before: 4.6 h).', 'The worst day was Tuesday: 58 min tight, down to 6% available.',
           'It was mostly tight around 15:00–17:00. That\'s the time to close what you don\'t need, or to switch to a smaller work profile.',
           'Your coding agents ran 412 shell commands; the guard held back 6 and asked you about 3.', 'Held back most: npx next build (4×), mvnw verify (2×).',
-          'DevMon sent 5 alerts; you fixed things from 3 with a button.', 'Crashed: shop-web (Next.js) stopped unexpectedly.'],
+          'Brynfort sent 5 alerts; you fixed things from 3 with a button.', 'Crashed: shop-web (Next.js) stopped unexpectedly.'],
         tightMin: 126, criticalMin: 25, prevTightMin: 276, prevDays: 7, minFree: 6, worst: { day: day(2), tight: 58, minFree: 6 }, hours: '15:00–17:00',
         commands: 412, held: 6, asked: 3, security: 0, alerts: 5, fixes: 3, crashes: 1, prevCrashes: 3,
         heldTop: [{ cmd: 'npx next build', n: 4 }, { cmd: 'mvnw verify', n: 2 }],
@@ -416,7 +416,7 @@ http.createServer((req, res) => {
   }
   if (fixed[url.pathname]) { const v = fixed[url.pathname](); return send(200, v, typeof v === 'string' ? 'text/plain; charset=utf-8' : 'application/json'); }
   send(404, { ok: false, msg: 'not found' });
-}).listen(PORT, '127.0.0.1', () => console.log(`DevMon demo (made-up data) → http://localhost:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Brynfort demo (made-up data) → http://localhost:${PORT}`));
 
 // the Stacks page from made-up readings, judged by the real lib/stacks code (so the demo can't drift from it)
 function demoStacks() {

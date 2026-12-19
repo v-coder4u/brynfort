@@ -58,7 +58,7 @@ test('shell-command rules do not fire on JavaScript or Python source that only m
   assert.deepStrictEqual(rules(scan(js, 'detector.js')).filter((r) => r !== 'Password_Prompt_Phishing'), []);
 });
 
-test("DevMon's own code and docs give no medium or high findings (false-positive check)", () => {
+test("Brynfort's own code and docs give no medium or high findings (false-positive check)", () => {
   const files = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (['node_modules', '.git'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (fs.statSync(p).size < 2 << 20) files.push(p); } };
   for (const d of ['lib', 'claude', 'bin', 'docs', 'menubar']) walk(path.join(ROOT, d));

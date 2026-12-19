@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs DevMon to start at login: the web server (port 7777, or "port" in config.json) + the menu-bar icon.
+# Installs Brynfort to start at login: the web server (port 7777, or "port" in config.json) + the menu-bar icon.
 # Undo with: ./uninstall.sh
 if [ "$(uname)" = "Linux" ]; then exec node "$(cd "$(dirname "$0")" && pwd)/bin/devmon.js" install; fi
 set -e
@@ -75,8 +75,8 @@ fi
 # when someone is at this screen (not over ssh, and not when DEVMON_NO_OPEN is set).
 # `devmon` only when it is this copy; otherwise the path to this copy (npx would fetch whatever npm has)
 if [ "$(command -v devmon 2>/dev/null)" ] && [ "$(cd "$(dirname "$(readlink -f "$(command -v devmon)" 2>/dev/null || command -v devmon)")/.." 2>/dev/null && pwd)" = "$DIR" ]; then OPEN_CMD="devmon"; else OPEN_CMD="node \"$DIR/bin/devmon.js\""; fi
-echo "Done. DevMon starts at login$([ "$BAR" = 1 ] && echo ', with a memory % icon in the menu bar')."
-echo "To open it, $([ "$BAR" = 1 ] && echo 'click Open DevMon in the menu bar or ')run: $OPEN_CMD"
+echo "Done. Brynfort starts at login$([ "$BAR" = 1 ] && echo ', with a memory % icon in the menu bar')."
+echo "To open it, $([ "$BAR" = 1 ] && echo 'click Open Brynfort in the menu bar or ')run: $OPEN_CMD"
 if [ -t 1 ] && [ -z "$SSH_CONNECTION" ] && [ -z "$DEVMON_NO_OPEN" ]; then
   i=0; until lsof -tiTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 || [ $i -ge 30 ]; do sleep 0.5; i=$((i+1)); done
   # only once the login item is listening: otherwise devmon.js would start a second server that fights it for the port

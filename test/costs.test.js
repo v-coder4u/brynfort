@@ -103,7 +103,7 @@ test('the guard learns what a command needed and decides by it', () => {
   const proj = tempDir('proj'); fs.writeFileSync(path.join(proj, 'package.json'), '{}');
   const body = (command) => ({ tool_name: 'Bash', tool_input: { command }, cwd: proj });
   const GB8 = 8 * 2 ** 30;
-  // 1. memory fine: `npm run build` runs, and DevMon starts watching it
+  // 1. memory fine: `npm run build` runs, and Brynfort starts watching it
   m.setSnapshot(fakeSnapshot({ freePct: 60, total: GB8 }));
   assert.equal(m.preToolDecision(body('npm run build'), 4242, 'claude'), null);
   assert.equal(m.WATCHES.length, 1);
@@ -120,17 +120,17 @@ test('the guard learns what a command needed and decides by it', () => {
   m.setSnapshot(fakeSnapshot({ freePct: 30, total: GB8 }));
   const asked = m.preToolDecision(body('npm run build'), 4242, 'claude');
   assert.equal(asked.hookSpecificOutput.permissionDecision, 'ask');
-  assert.match(asked.hookSpecificOutput.permissionDecisionReason, /`npm run build` needed up to 1\.5 GB the one time DevMon saw it run/);
+  assert.match(asked.hookSpecificOutput.permissionDecisionReason, /`npm run build` needed up to 1\.5 GB the one time Brynfort saw it run/);
   // Codex can't ask: held back
   assert.equal(m.preToolDecision(body('npm run build'), 4242, 'codex').hookSpecificOutput.permissionDecision, 'deny');
-  // 4. in another project the name is all DevMon knows: the old rule (memory fine → no block)
+  // 4. in another project the name is all Brynfort knows: the old rule (memory fine → no block)
   m.setSnapshot(fakeSnapshot({ freePct: 30, total: GB8 }));
   const other = m.preToolDecision({ ...body('npm run build'), cwd: tempDir('other') }, 0, 'codex');
   assert.ok(other == null || other.hookSpecificOutput.permissionDecision !== 'deny');
   m.resetCosts();
 });
 
-test('a command DevMon measured as small runs even when memory is tight', () => {
+test('a command Brynfort measured as small runs even when memory is tight', () => {
   const m = loadServer('costs-small');
   const proj = tempDir('proj2'); fs.writeFileSync(path.join(proj, 'package.json'), '{}');
   m.loadCosts(); // the store as the server keeps it
@@ -143,7 +143,7 @@ test('a command DevMon measured as small runs even when memory is tight', () => 
   m.resetCosts();
 });
 
-test('listening ports: owned by a server, macOS\'s own, and DevMon itself', () => {
+test('listening ports: owned by a server, macOS\'s own, and Brynfort itself', () => {
   const m = loadServer('ports');
   const list = [
     { pid: 10, ppid: 1, rss: 30 * MB, etime: '1-00:00:00', command: '/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter', name: 'ControlCenter', group: 'macOS + other apps', mine: true },

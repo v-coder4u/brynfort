@@ -186,13 +186,13 @@ test('a scan that fails is reported, not retried forever', async (t) => {
   assert.match(server.diskStatus().error, /du broke/);
 });
 
-test('a Trash DevMon cannot read is refused, never written blind', async (t) => {
+test('a Trash Brynfort cannot read is refused, never written blind', async (t) => {
   setup();
   const z = file('Downloads/z.zip', 1000);
   fs.chmodSync(trash, 0o000); t.after(() => fs.chmodSync(trash, 0o755));
   const r = await server.removeDiskItem(z, 'trash');
   assert.equal(r.ok, false);
-  assert.match(r.msg, /^DevMon can't reach the Trash/);
+  assert.match(r.msg, /^Brynfort can't reach the Trash/);
   assert.ok(fs.existsSync(z));
 });
 
@@ -296,7 +296,7 @@ test("without Full Disk Access, folders macOS protects are skipped and listed, s
 test('the last map shows at once after a restart, marked old, and refreshes itself', async () => {
   setup();
   server.clearDiskView(); await server.scanDisk();
-  server.forgetDiskScan(); // as if DevMon had just restarted
+  server.forgetDiskScan(); // as if Brynfort had just restarted
   assert.equal(server.loadDiskCache(), true);
   const spy = spyDu();
   try {
@@ -379,7 +379,7 @@ test('review: a saved map of the wrong shape is ignored', () => {
   assert.equal(server.loadDiskCache(), false);
 });
 
-test('review: the access advice depends on how DevMon was started', () => {
+test('review: the access advice depends on how Brynfort was started', () => {
   const by = H.launchedBy;
   try {
     H.launchedBy = () => ({ launchd: true, app: null });

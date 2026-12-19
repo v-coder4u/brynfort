@@ -89,7 +89,7 @@ test('real-world cases from a real scan', () => {
   assert.equal(actionFor({ path: H('.npm/_npx'), name: '_npx', size: 1, children: [] }, ctx), 'delete');
   assert.equal(kindOf(H('.gradle'), ctx), 'other', '~/.gradle is not a project build folder');
   assert.equal(kindOf(H('code/app/.gradle'), ctx), 'build');
-  // a folder that holds the Trash or DevMon itself can never be moved to the Trash
+  // a folder that holds the Trash or Brynfort itself can never be moved to the Trash
   const c = { ...ctx, trash: H('.local/share/Trash'), own: [H('Desktop/tools/devmon')] };
   for (const p of [H('.local/share'), H('Desktop/tools')]) {
     assert.equal(actionFor({ path: p, name: 'x', size: 1, children: [] }, c), null, p);

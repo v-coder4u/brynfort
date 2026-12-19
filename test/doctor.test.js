@@ -1,4 +1,4 @@
-// devmon doctor: each problem it should catch, against a throwaway home folder
+// brynfort doctor: each problem it should catch, against a throwaway home folder
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -16,7 +16,7 @@ test('a fresh machine: nothing broken, only suggestions', async () => {
   const list = await doctor.checks({ home, stateDir: path.join(home, '.devmon'), port: await freePort(), appDir: ROOT, hooksStatus: {} });
   assert.equal(list.filter((x) => x.level === 'fail').length, 0, doctor.print(list, false));
   assert.equal(find(list, 'Server').level, 'warn');
-  assert.equal(find(list, 'Start at login').fix, 'devmon install');
+  assert.equal(find(list, 'Start at login').fix, 'brynfort install');
 });
 
 test('catches a broken config, a moved install, a taken port and stale hooks', async () => {
@@ -35,7 +35,7 @@ test('catches a broken config, a moved install, a taken port and stale hooks', a
     assert.equal(find(list, 'Settings').level, 'fail');
     assert.match(find(list, 'Start at login').detail, /no longer exists/);
     assert.match(find(list, 'Server').detail, /used by another program/);
-    assert.equal(find(list, 'Claude Code').fix, 'devmon hooks claude');
+    assert.equal(find(list, 'Claude Code').fix, 'brynfort hooks claude');
     assert.equal(find(list, 'Gemini CLI').level, 'warn');
     assert.match(doctor.print(list, false), /problem\(s\) to fix/);
   } finally { other.close(); }
@@ -53,10 +53,10 @@ test('an agent whose guard only watches shell commands is told to reconnect', as
   const list = await doctor.checks({ home, stateDir: path.join(home, '.devmon'), port: await freePort(), appDir: ROOT,
     hooksStatus: { claude: { name: 'Claude Code', present: true, guard: true, prompt: true, files: false, missing: [] } } });
   const c = find(list, 'Claude Code');
-  assert.equal(c.level, 'warn'); assert.match(c.detail, /only watches shell commands/); assert.equal(c.fix, 'devmon hooks claude');
+  assert.equal(c.level, 'warn'); assert.match(c.detail, /only watches shell commands/); assert.equal(c.fix, 'brynfort hooks claude');
 });
 
-// a stand-in for the running server: it holds a key in the test's settings folder and proves its answers, like DevMon
+// a stand-in for the running server: it holds a key in the test's settings folder and proves its answers, like Brynfort
 const A = require('../lib/auth.js');
 function fakeDevMon(stateDir, answer) {
   require('fs').mkdirSync(stateDir, { recursive: true });
@@ -71,7 +71,7 @@ function fakeDevMon(stateDir, answer) {
   }).listen(0, '127.0.0.1');
 }
 
-test('says when DevMon has no Full Disk Access, as reported by the running server', async () => {
+test('says when Brynfort has no Full Disk Access, as reported by the running server', async () => {
   const home = tempDir('doc-fda');
   const srv = fakeDevMon(path.join(home, '.devmon'), (u) => (u === '/api/stats' ? { version: '0.3.0', mem: { freePct: 40 } } : u === '/api/disk-map/access' ? { needed: true, node: '/usr/local/bin/node' } : null));
   await new Promise((r) => srv.on('listening', r));
@@ -92,16 +92,16 @@ test("says it couldn't check Full Disk Access instead of claiming it's granted",
   } finally { srv.close(); }
 });
 
-test("with no key file, an answer on DevMon's port is not trusted, and doctor says the key is missing", async () => {
+test("with no key file, an answer on Brynfort's port is not trusted, and doctor says the key is missing", async () => {
   const home = tempDir('doc-nokey');
-  // a program that answers like DevMon but proves nothing is not believed: "another program"
+  // a program that answers like Brynfort but proves nothing is not believed: "another program"
   const srv = http.createServer((req, res) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ version: '0.3.0', mem: { freePct: 99 } })); }).listen(0, '127.0.0.1');
   await new Promise((r) => srv.on('listening', r));
   try {
     const c = find(await doctor.checks({ home, stateDir: path.join(home, '.devmon'), port: srv.address().port, appDir: ROOT, hooksStatus: {}, platform: 'darwin' }), 'Server');
     assert.equal(c.level, 'fail'); assert.match(c.detail, /another program/);
   } finally { srv.close(); }
-  // a real DevMon (it answers "locked") whose key isn't where this terminal looks
+  // a real Brynfort (it answers "locked") whose key isn't where this terminal looks
   const locked = http.createServer((req, res) => { res.statusCode = 401; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ ok: false, locked: true })); }).listen(0, '127.0.0.1');
   await new Promise((r) => locked.on('listening', r));
   try {
