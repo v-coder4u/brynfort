@@ -27,7 +27,7 @@ test('what is off is off, with a way to turn it on', () => {
   assert.equal(state(Y.judgeMac({ ...MAC_OK, firewall: 'Firewall is blocking all non-essential incoming connections. (State = 2)' }), 'firewall'), 'on');
 });
 
-test("output DevMon doesn't recognise is 'couldn't check', never 'on'", () => {
+test("output Brynfort doesn't recognise is 'couldn't check', never 'on'", () => {
   const l = Y.judgeMac({ firewall: '', filevault: 'Error: x', gatekeeper: null, sip: 'csrutil: command not found', updates: null, netstat: '' });
   for (const id of ['firewall', 'filevault', 'gatekeeper', 'sip']) assert.equal(state(l, id), 'unknown', id);
   assert.equal(state(l, 'security-updates'), 'unknown');

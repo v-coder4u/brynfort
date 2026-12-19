@@ -9,11 +9,11 @@ claude_pid() {
 }
 DEVMON=${DEVMON:-http://127.0.0.1:7777}
 
-# ---------- talking to DevMon: signed, and only believed when it proves it is DevMon ----------
-# Requests are signed with DevMon's hook key (good only for these hooks' three routes); the answer must carry
-# DevMon's proof, so a program that took the port while DevMon was down can't refuse commands, approve them or put
+# ---------- talking to Brynfort: signed, and only believed when it proves it is Brynfort ----------
+# Requests are signed with Brynfort's hook key (good only for these hooks' three routes); the answer must carry
+# Brynfort's proof, so a program that took the port while Brynfort was down can't refuse commands, approve them or put
 # words in the agent's prompt. The key is read by perl from its file and never passed on a command line (other
-# accounts can list those). No key, no perl, no proof: the hook acts as if DevMon were off.
+# accounts can list those). No key, no perl, no proof: the hook acts as if Brynfort were off.
 HOOK_DIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
 # the same places the server keeps its settings (DEVMON_HOME, next to the app for older installs, else ~/.devmon)
 devmon_key_file() {
@@ -26,7 +26,7 @@ devmon_key_file() {
 devmon_hmac() {
   perl -MDigest::SHA=hmac_sha256_hex -e 'open(my $f, "<", $ARGV[0]) or exit 1; my $k = <$f>; defined $k or exit 1; $k =~ s/\s+//g; length $k or exit 1; print hmac_sha256_hex($ARGV[1], $k)' "$1" "$2" 2>/dev/null
 }
-# devmon_call METHOD PATH [curl options...]: prints DevMon's answer, or nothing and fails
+# devmon_call METHOD PATH [curl options...]: prints Brynfort's answer, or nothing and fails
 devmon_call() {
   m=$1; p=$2; shift 2
   kf=$(devmon_key_file); [ -r "$kf" ] || return 1

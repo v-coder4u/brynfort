@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// DevMon — local memory/CPU monitor + dev-server manager for macOS and Linux. Zero dependencies.
+// Brynfort — local memory/CPU monitor + dev-server manager for macOS and Linux. Zero dependencies.
 // Run:  node server.js   → http://localhost:7777 (or the "port" in config.json)
 const http = require('http');
 const os = require('os');
@@ -23,17 +23,17 @@ const CLAUDE_PROJECTS = process.env.CLAUDE_PROJECTS || path.join(HOME, '.claude/
 // Where settings, logs and history live: DEVMON_HOME, else next to server.js if a config.json is already there (older installs), else ~/.devmon
 const STATE_DIR = process.env.DEVMON_HOME || (fs.existsSync(path.join(__dirname, 'config.json')) ? __dirname : path.join(HOME, '.devmon'));
 fs.mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
-// Private to the user: history, logs, quarantine and incidents live here. Older installs keep state in DevMon's own
+// Private to the user: history, logs, quarantine and incidents live here. Older installs keep state in Brynfort's own
 // folder (a git checkout): that folder keeps its mode, and only the private parts inside it are locked down.
 const lockDir = (d) => { try { fs.mkdirSync(d, { recursive: true, mode: 0o700 }); if (fs.statSync(d).mode & 0o077) fs.chmodSync(d, 0o700); } catch {} };
 if (STATE_DIR !== __dirname) lockDir(STATE_DIR);
 const CONFIG_FILE = path.join(STATE_DIR, 'config.json');
-// Only you may talk to DevMon (lib/auth.js): the token and the hook key live here, private to you
+// Only you may talk to Brynfort (lib/auth.js): the token and the hook key live here, private to you
 const AUTH = require('./lib/auth.js');
 const KEYS = AUTH.ensureKeys(STATE_DIR);
 const LOG_DIR = path.join(STATE_DIR, 'logs');
 lockDir(LOG_DIR);
-// Optional folder holding your projects: only used to look for .next caches. Without it, DevMon scans the folders of your dev servers.
+// Optional folder holding your projects: only used to look for .next caches. Without it, Brynfort scans the folders of your dev servers.
 const ROOT = process.env.DEVMON_ROOT || (() => { try { return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')).root; } catch { return null; } })() || null;
 const GB = 2 ** 30, MB = 2 ** 20;
 
@@ -46,12 +46,12 @@ const DEFAULT_CONFIG = {
   notify: true,
   weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
-  checkUpdates: true,          // once a day, ask GitHub whether a newer DevMon release exists (the only request DevMon makes to the internet)
-  // Servers DevMon can start for you. Running dev servers are also found automatically; "Save" one in the page to add it here.
+  checkUpdates: true,          // once a day, ask GitHub whether a newer Brynfort release exists (the only request Brynfort makes to the internet)
+  // Servers Brynfort can start for you. Running dev servers are also found automatically; "Save" one in the page to add it here.
   // { id, name, cwd (absolute, ~/..., or relative to "root"), port, capMb, kind: 'node'|'java'|'other', cmd ({cap} = capMb), env }
   services: [],
   profiles: [{ id: 'none', name: 'Stop all', services: [] }],
-  // When DevMon calls memory "tight" (warn) or "critical", and when it notifies and holds back heavy commands (alertMinutes).
+  // When Brynfort calls memory "tight" (warn) or "critical", and when it notifies and holds back heavy commands (alertMinutes).
   thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5, alertMinutes: 10 },
   // Extra commands the Claude Code guard treats as heavy: { pattern: regex source, label, gb: memory it usually needs }
   guardCommands: [],
@@ -136,7 +136,7 @@ async function disk(at) {
 
 // ---------- processes ----------
 const BROWSERS = [['Google Chrome', 'Chrome'], ['Brave Browser', 'Brave'], ['Microsoft Edge', 'Edge'], ['Arc', 'Arc'], ['Chromium', 'Chromium'], ['Safari', 'Safari'], ['Firefox', 'Firefox']];
-// Leftovers DevMon may stop as a group. "Build daemons" are idle Gradle/Kotlin daemons that keep 0.5–1 GB each.
+// Leftovers Brynfort may stop as a group. "Build daemons" are idle Gradle/Kotlin daemons that keep 0.5–1 GB each.
 const STOPPABLE_GROUPS = ['Playwright browsers', 'Test workers', 'Build daemons'];
 const ORPHAN_GROUPS = ['Playwright browsers', 'Test workers'];
 // the user's own groups (config.appGroups), compiled once per config
@@ -241,7 +241,7 @@ async function cwds(pids) {
 
 const svcDir = (s) => path.resolve(ROOT || HOME, String(s.cwd || '').replace(/^~(?=\/|$)/, HOME));
 
-// ---------- auto-detect dev servers that DevMon doesn't manage ----------
+// ---------- auto-detect dev servers that Brynfort doesn't manage ----------
 const MARKERS = ['package.json', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'build.sbt', 'pyproject.toml', 'requirements.txt', 'manage.py', 'Gemfile', 'go.mod', 'Cargo.toml',
   'composer.json', 'mix.exs', 'deno.json', 'Package.swift', 'pubspec.yaml', 'global.json'];
 const MARKER_EXT = /\.(csproj|fsproj|sln)$/; // .NET projects are named after the project
@@ -354,7 +354,7 @@ function listening(list, pm, services, detected) {
     for (const port of new Set(ports.map(Number))) {
       if (!(port > 0)) continue;
       out.push({ port, pid: +pid, name: p.name, group: p.group, rss: sv ? sv.rss : p.rss, mine: p.mine, etime: p.etime,
-        sys: /^\/(System|usr\/(libexec|sbin|bin))\//.test(p.command), self: +pid === process.pid, // macOS's own, and DevMon: never offered for stopping
+        sys: /^\/(System|usr\/(libexec|sbin|bin))\//.test(p.command), self: +pid === process.pid, // macOS's own, and Brynfort: never offered for stopping
         server: sv ? { id: sv.id, name: sv.name, saved: !sv.detected } : null, dir: sv ? sv.project || sv.cwd : cwdMap[pid] || null });
     }
   }
@@ -368,7 +368,7 @@ async function adoptService(id) {
   const cmd = d.cmd.replace(/^\/bin\/(ba|z)?sh\s+(?=\.\/)/, '').trim();
   config.services.push({ id: sid, name: d.name, cwd: d.cwd.replace(HOME, '~'), port: d.port, capMb: d.kind === 'java' ? 1024 : 2048, kind: d.kind, cmd });
   saveConfig();
-  return { ok: true, msg: `Saved ${d.name}. DevMon can now start and stop it; check its command in config.json: ${cmd.slice(0, 120)}` };
+  return { ok: true, msg: `Saved ${d.name}. Brynfort can now start and stop it; check its command in config.json: ${cmd.slice(0, 120)}` };
 }
 
 // ---------- history + growth ----------
@@ -425,10 +425,10 @@ function serviceStatus(list, pm) {
   });
 }
 // ---------- smarter, step 3: acts before trouble ----------
-// Before DevMon starts a server (or a profile), it estimates what it will use (lib/forecast.js) and asks first when
+// Before Brynfort starts a server (or a profile), it estimates what it will use (lib/forecast.js) and asks first when
 // free memory would end up below "tight". Nothing is stopped without the person's click.
 const FORECAST = require('./lib/forecast.js');
-const LAST_SEEN = {}; // server id → MB it used the last time it ran (kept while DevMon runs)
+const LAST_SEEN = {}; // server id → MB it used the last time it ran (kept while Brynfort runs)
 function availMbOf(s) { const m = s?.mem; if (!m) return null; return (m.freePct >= 0 ? (m.total * m.freePct) / 100 : m.total - m.used) / MB; }
 function expectedFor(id) {
   const c = config.services.find((x) => x.id === id) || {};
@@ -529,7 +529,7 @@ async function restartService(id) {
 // ---------- virtual machines: real memory ----------
 // Apple's Virtualization framework (Docker Desktop, OrbStack, Colima, UTM) runs a guest whose memory `ps` doesn't
 // count: the VM process shows ~70 MB while it holds gigabytes. macOS's `footprint` gives the number Activity Monitor
-// shows, so for those processes (only) DevMon asks it, at most every 30 s per process.
+// shows, so for those processes (only) Brynfort asks it, at most every 30 s per process.
 const VM_FOOT = new Map(); // pid → { t, bytes }
 const isVmProcess = (c) => /com\.apple\.Virtualization\.VirtualMachine/.test(c);
 function parseFootprint(text) {
@@ -690,9 +690,9 @@ function notify(msg, actions) {
   while (NOTICES.length > 20) NOTICES.shift();
   if (process.env.NODE_TEST_CONTEXT) return; // under node --test: keep the notice, never pop a real notification
   const via = notifyVia();
-  if (via === 'notify-send') run('notify-send', ['-a', 'DevMon', 'DevMon', msg]); // libnotify; does nothing if it isn't installed
-  else if (via === 'terminal-notifier') run(terminalNotifier(), ['-title', 'DevMon', '-message', msg, '-open', `http://localhost:${PORT}`, '-group', 'devmon', '-sound', 'Funk']);
-  else if (via === 'osascript') run('osascript', ['-e', `display notification ${JSON.stringify(msg)} with title "DevMon" sound name "Funk"`]);
+  if (via === 'notify-send') run('notify-send', ['-a', 'Brynfort', 'Brynfort', msg]); // libnotify; does nothing if it isn't installed
+  else if (via === 'terminal-notifier') run(terminalNotifier(), ['-title', 'Brynfort', '-message', msg, '-open', `http://localhost:${PORT}`, '-group', 'devmon', '-sound', 'Funk']);
+  else if (via === 'osascript') run('osascript', ['-e', `display notification ${JSON.stringify(msg)} with title "Brynfort" sound name "Funk"`]);
   // 'menu-bar app': it shows the notice on its next poll (within 5 s)
 }
 
@@ -704,7 +704,7 @@ async function noticeAction(id, actionId) {
   if (a.kind === 'stop-server') r = await stopService(a.server);
   else if (a.kind === 'restart-server') r = await restartService(a.server);
   else if (a.kind === 'free') r = await freeMemory(false);
-  else if (a.kind === 'snooze') { quietUntil = Date.now() + 3600000; r = { ok: true, msg: 'DevMon will stay quiet about memory for an hour. Crashes still notify.' }; }
+  else if (a.kind === 'snooze') { quietUntil = Date.now() + 3600000; r = { ok: true, msg: 'Brynfort will stay quiet about memory for an hour. Crashes still notify.' }; }
   else if (a.kind === 'test') r = { ok: true, msg: 'Buttons work. A low-memory alert offers fixes here, such as stopping your biggest dev server.' };
   else if (a.kind === 'copy') r = { ok: true, msg: 'Copied.' }; // the menu-bar app copies the text itself
   else return { ok: false, msg: 'Unknown action.' };
@@ -769,7 +769,7 @@ const HOME_CACHES = [
   ['Library/Caches/Google/Chrome', 'Chrome cache'], ['Library/Caches/BraveSoftware/Brave-Browser', 'Brave cache'], ['Library/Caches/Microsoft Edge', 'Edge cache'], ['Library/Caches/Arc', 'Arc cache'],
 ];
 // config.extraCaches split into shared paths and per-project folders. Project folders count as "live"
-// (never deleted while that project's server runs), since DevMon can't know whether the server uses them.
+// (never deleted while that project's server runs), since Brynfort can't know whether the server uses them.
 function userCaches() {
   const shared = [], project = [];
   for (const c of config.extraCaches || []) {
@@ -863,7 +863,7 @@ async function clearCache(p) {
   }
   if (hit.dir) { // a project's cache: no link on the way (a cloned repo can ship ".next" as a link to ../.., making ".next/dev" ~/dev)
     let real = null; try { real = fs.realpathSync(path.dirname(p)) === path.join(fs.realpathSync(hit.dir), path.relative(hit.dir, path.dirname(p))); } catch (e) { real = e.code === 'ENOENT'; } // gone: nothing to delete
-    if (!real) return { ok: false, msg: `${hit.kind} (${hit.project}) goes through a link to another folder, so DevMon won't delete it.` };
+    if (!real) return { ok: false, msg: `${hit.kind} (${hit.project}) goes through a link to another folder, so Brynfort won't delete it.` };
   }
   fs.rmSync(p, { recursive: true, force: true });
   cacheCache.t = 0;
@@ -937,7 +937,7 @@ function fdaGranted() {
   }
   return null; // couldn't tell: behave as before
 }
-// Who macOS asks about: the app that started DevMon. At login (the LaunchAgent) that's Node itself; started from a
+// Who macOS asks about: the app that started Brynfort. At login (the LaunchAgent) that's Node itself; started from a
 // terminal it's the terminal app (Terminal, iTerm, VS Code…), and giving Node access would change nothing.
 let LAUNCHED_BY = null;
 function launchedBy() {
@@ -1048,7 +1048,7 @@ async function diskPlaces() {
 // A folder the user typed, or why it can't be mapped.
 function folderProblem(dir) {
   if (typeof dir !== 'string' || !path.isAbsolute(dir) || path.normalize(dir) !== dir.replace(/(.)\/+$/, '$1') || dir.split('/').includes('..')) return 'Type a full folder path, like /Volumes/Backup.';
-  let st; try { st = fs.statSync(dir); } catch { return "That folder doesn't exist (or DevMon isn't allowed to look in it)."; }
+  let st; try { st = fs.statSync(dir); } catch { return "That folder doesn't exist (or Brynfort isn't allowed to look in it)."; }
   return st.isDirectory() ? null : "That's a file, not a folder.";
 }
 // Maps of places other than home: kept for the last few, each shared by concurrent callers.
@@ -1136,7 +1136,7 @@ function shrinkMap(p, delta, { keep = false } = {}) {
 }
 const duBytes = async (p) => +((await run('du', ['-sk', p], 60000)).out.split(/\s/)[0] || 0) * 1024;
 const shortHome = (p) => (p.startsWith(HOME) ? '~' + p.slice(HOME.length) : p);
-const NO_TRASH = "DevMon can't reach the Trash (macOS may be blocking it). Move it to the Trash in Finder instead.";
+const NO_TRASH = "Brynfort can't reach the Trash (macOS may be blocking it). Move it to the Trash in Finder instead.";
 async function removeDiskItem(p, action) {
   const problem = DM.removeProblem(p, action, diskCtx());
   if (problem) return { ok: false, msg: problem };
@@ -1225,7 +1225,7 @@ const clearSecurity = () => { SECV.view = null; }; // a scan already running fin
 const secMac = () => _secHooks.platform !== 'linux';
 const userDirs = () => (secMac() ? [path.join(SEC_HOME, 'Library/LaunchAgents')] : [path.join(SEC_HOME, '.config/systemd/user'), path.join(SEC_HOME, '.config/autostart')]);
 const systemDirs = () => _secHooks.systemDirs || (secMac() ? ['/Library/LaunchAgents', '/Library/LaunchDaemons'] : ['/etc/xdg/autostart', '/etc/systemd/system']);
-// shell startup files DevMon may disable a line in: the usual ones, plus fish's config and its conf.d snippets
+// shell startup files Brynfort may disable a line in: the usual ones, plus fish's config and its conf.d snippets
 const userShellFiles = () => [...SHELL_FILES.map((n) => path.join(SEC_HOME, n)), path.join(SEC_HOME, '.config/fish/config.fish'), ...listDir(path.join(SEC_HOME, '.config/fish/conf.d'), '.fish')];
 // read-only, system-wide: shell files every login reads, and what cron runs for every user
 const ETC_SHELL = ['profile', 'zshrc', 'zprofile', 'zshenv', 'zlogin', 'bashrc', 'bash.bashrc'];
@@ -1237,7 +1237,7 @@ const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 // a resume command to copy: single-quoted folder (double quotes would still run $(…) and backticks in its name)
 const resumeCmd = (cwd, id) => `cd ${shq(cwd)} && claude --resume ${String(id).replace(/[^\w-]/g, '')}`;
 function finish(item, trusted) {
-  // DevMon's own login items (installed by install.sh / devmon install) are not something to warn about
+  // Brynfort's own login items (installed by install.sh / brynfort install) are not something to warn about
   const a = item.args || [], dirs = [__dirname, path.join(STATE_DIR, 'app')];
   const ownCmd = dirs.some((d) => (a.length === 2 && /\/node$/.test(a[0]) && a[1] === path.join(d, 'server.js'))
     || (a[0] === '/usr/bin/open' && a.includes(path.join(d, 'menubar', 'DevMonBar.app')) && a.every((x) => !/[;|&`$]/.test(x))));
@@ -1281,8 +1281,8 @@ function timerItem(file, system) {
   const program = SEC.programOf(command);
   return { id: SEC.itemId(file, raw), kind: 'timer', file, system, canQuarantine: false, label: `${t.description || path.basename(file)}${t.when ? ` (${t.when})` : ''}`,
     command, program, programExists: path.isAbsolute(program) ? _secHooks.exists(program) : null, ageDays: ageDays(file),
-    level: command ? undefined : 'low', reasons: command ? undefined : [`starts ${unit}, which DevMon couldn't find`],
-    fix: system ? `sudo systemctl disable --now ${shq(path.basename(file))}` : `systemctl --user disable --now ${shq(path.basename(file))}`, fixWhy: system ? null : 'DevMon leaves timers to you. To stop it, in Terminal:' };
+    level: command ? undefined : 'low', reasons: command ? undefined : [`starts ${unit}, which Brynfort couldn't find`],
+    fix: system ? `sudo systemctl disable --now ${shq(path.basename(file))}` : `systemctl --user disable --now ${shq(path.basename(file))}`, fixWhy: system ? null : 'Brynfort leaves timers to you. To stop it, in Terminal:' };
 }
 // macOS: background items launchd has loaded from anywhere but the startup folders read above: an app's own
 // helpers (registered with Login Items) and anything loaded by hand, e.g. from /tmp. Apple's own are skipped.
@@ -1306,7 +1306,7 @@ async function loadedItems(seen, signs) {
         label: app ? `${label} (part of ${path.basename(app)})` : label, command: s.args.join(' ') || program, args: s.args, program, programExists: exists, signature,
         extra: where ? [['medium', where]] : [], noFile: !s.path,
         ...(app ? { fix: null, fixWhy: `It belongs to ${path.basename(app)}: turn it off in System Settings → General → Login Items, or remove the app.` }
-          : { fix: `${system ? 'sudo ' : ''}launchctl bootout ${shq(`${domain === 'system' ? 'system' : `gui/${uid}`}/${label}`)}`, fixWhy: system ? null : 'DevMon leaves this one to you. To stop it, in Terminal:' }) });
+          : { fix: `${system ? 'sudo ' : ''}launchctl bootout ${shq(`${domain === 'system' ? 'system' : `gui/${uid}`}/${label}`)}`, fixWhy: system ? null : 'Brynfort leaves this one to you. To stop it, in Terminal:' }) });
     }
   }
   return out;
@@ -1376,7 +1376,7 @@ const fileSha = (f) => { const h = crypto.createHash('sha256'), fd = fs.openSync
 function recordProblem(rec) {
   const clean = (p) => typeof p === 'string' && path.isAbsolute(p) && path.normalize(p) === p && !p.split('/').includes('..');
   if (rec.kind === 'cron') return null;
-  if (rec.kind === 'shell') return userShellFiles().includes(rec.from) ? null : 'This quarantine record points at a file DevMon never disables. Nothing was restored.';
+  if (rec.kind === 'shell') return userShellFiles().includes(rec.from) ? null : 'This quarantine record points at a file Brynfort never disables. Nothing was restored.';
   if (['launchagent', 'systemd', 'autostart'].includes(rec.kind)) return clean(rec.from) && userDirs().includes(path.dirname(rec.from)) && rec.name === path.basename(rec.from) ? null : 'This quarantine record points outside your startup folders. Nothing was restored.';
   if (rec.kind === 'file') return clean(rec.from) && rec.name === 'item' && /^[0-9a-f]{64}$/.test(rec.sha256 || '') && !fileRootProblem(rec.from) ? null : 'This quarantine record has been changed or points outside your home folder. Nothing was restored.';
   return 'Unknown kind of quarantine record. Nothing was restored.';
@@ -1388,7 +1388,7 @@ function disableLine(text, lineNo, exact, shell) {
   const lines = text.split('\n'), raw = lines[lineNo - 1];
   if (raw?.trim() !== exact) return null;
   if (shell && /\\\r?$/.test(lines[lineNo - 2] || '')) return { refused: 'This line continues the line before it, so commenting it out would change that command. Edit the file yourself.' };
-  const off = `${raw.match(/^\s*/)[0]}${shell ? 'true ' : ''}# disabled by DevMon ${stamp()}: ${exact}${raw.endsWith('\r') ? '\r' : ''}`;
+  const off = `${raw.match(/^\s*/)[0]}${shell ? 'true ' : ''}# disabled by Brynfort ${stamp()}: ${exact}${raw.endsWith('\r') ? '\r' : ''}`;
   lines[lineNo - 1] = off; return { text: lines.join('\n'), off, raw };
 }
 // shell files are read and written as latin1, so bytes that aren't UTF-8 go back exactly as they were
@@ -1396,7 +1396,7 @@ const readShell = (f) => { try { return fs.readFileSync(f, 'latin1'); } catch { 
 async function quarantineItem(id) {
   const it = SECV.view?.items.find((i) => i.id === id);
   if (!it) return { ok: false, msg: 'That item is not in the latest scan. Scan again.' };
-  if (!it.canQuarantine) return { ok: false, msg: `This one needs admin rights, so DevMon won't touch it. In Terminal: ${it.fix}` };
+  if (!it.canQuarantine) return { ok: false, msg: `This one needs admin rights, so Brynfort won't touch it. In Terminal: ${it.fix}` };
   const gone = () => { if (SECV.view) SECV.view.items = SECV.view.items.filter((i) => i.id !== id); }; // a new scan may have cleared it
   if (it.kind === 'shell' || it.kind === 'cron') {
     let cur;
@@ -1415,7 +1415,7 @@ async function quarantineItem(id) {
   // a file: re-read it, so what moves is exactly what was judged
   let raw; try { raw = fs.readFileSync(it.file, it.kind === 'launchagent' ? 'latin1' : 'utf8'); } catch { gone(); return { ok: true, msg: 'Already gone.' }; }
   if (SEC.itemId(it.file, raw) !== id) return { ok: false, msg: `${it.shortFile} changed since the scan. Scan again.` };
-  if (!userDirs().includes(path.dirname(it.file))) return { ok: false, msg: 'DevMon only quarantines items in your own folders.' };
+  if (!userDirs().includes(path.dirname(it.file))) return { ok: false, msg: 'Brynfort only quarantines items in your own folders.' };
   const unit = path.basename(it.file);
   if (it.kind === 'launchagent') await _secHooks.launchctl(['bootout', `gui/${process.getuid()}/${it.label}`]); // may not be loaded: fine
   if (it.kind === 'systemd') await _secHooks.systemctl(['disable', '--now', unit]);
@@ -1435,7 +1435,7 @@ async function restoreItem(qid) {
   if (rec.kind === 'file') return restoreFile(rec, dir);
   if (rec.sha256 && rec.kind !== 'shell' && rec.kind !== 'cron') {
     let now = null; try { now = fileSha(path.join(dir, rec.name)); } catch {}
-    if (now !== rec.sha256) return { ok: false, msg: `The quarantined copy of ${rec.label} changed since it was put there, so DevMon won't put it back.` };
+    if (now !== rec.sha256) return { ok: false, msg: `The quarantined copy of ${rec.label} changed since it was put there, so Brynfort won't put it back.` };
   }
   if (rec.kind === 'shell' || rec.kind === 'cron') {
     let cur;
@@ -1463,7 +1463,7 @@ function trustItem(id) {
   if (!it) return { ok: false, msg: 'That item is not in the latest scan. Scan again.' };
   config.securityTrust = [...(config.securityTrust || []).filter((t) => t.id !== id), { id, file: it.file, label: String(it.label).slice(0, 200), at: Date.now() }];
   saveConfig(); it.trusted = true;
-  return { ok: true, msg: `DevMon won't flag ${it.label} again, unless it changes.` };
+  return { ok: true, msg: `Brynfort won't flag ${it.label} again, unless it changes.` };
 }
 async function revealSecurityItem(id) {
   const it = findSecItem(id);
@@ -1492,7 +1492,7 @@ const _progHooks = {
     const [ps, ls] = await Promise.all([run('ps', ['-o', 'pid=,uid=,comm=', '-p', String(pid)]), run('lsof', ['-nP', '-a', '-p', String(pid), '-d', 'txt', '-Fpn'])]);
     return PROG.mergeProcs(PROG.parsePsComm(ps.out), PROG.parseLsofTxt(ls.out)).procs[0] || null;
   },
-  // DevMon itself and the processes that started it (a terminal, a Claude session): Quit never stops these
+  // Brynfort itself and the processes that started it (a terminal, a Claude session): Quit never stops these
   protectedPids: async () => {
     const out = new Set([process.pid]); let pid = process.ppid;
     for (let i = 0; i < 30 && pid > 1 && !out.has(pid); i++) { out.add(pid); pid = +(await run('ps', ['-o', 'ppid=', '-p', String(pid)])).out.trim() || 0; }
@@ -1548,9 +1548,9 @@ async function quitProgram(id) {
     if (now.uid !== me) { others.push(pid); continue; }
     try { _progHooks.kill(pid, 'SIGTERM'); stopped.push(pid); } catch {}
   }
-  const keptMsg = kept.length ? ` Left ${kept.join(', ')} running: ${kept.length > 1 ? 'they are' : 'it is'} DevMon or what started it.` : '';
-  if (kept.length && !stopped.length && !others.length) return { ok: false, msg: `DevMon won't stop ${it.label}: it is DevMon itself or the program that started it.` };
-  if (others.length && !stopped.length) return { ok: false, msg: `${it.label} belongs to another user (or the system), so DevMon won't stop it. In Terminal: sudo kill ${others.join(' ')}` };
+  const keptMsg = kept.length ? ` Left ${kept.join(', ')} running: ${kept.length > 1 ? 'they are' : 'it is'} Brynfort or what started it.` : '';
+  if (kept.length && !stopped.length && !others.length) return { ok: false, msg: `Brynfort won't stop ${it.label}: it is Brynfort itself or the program that started it.` };
+  if (others.length && !stopped.length) return { ok: false, msg: `${it.label} belongs to another user (or the system), so Brynfort won't stop it. In Terminal: sudo kill ${others.join(' ')}` };
   if (!stopped.length) return { ok: false, msg: `${it.label} is no longer running.` };
   PROGV.view.items = PROGV.view.items.filter((i) => i.id !== id);
   return { ok: true, msg: `Asked ${it.label} to quit.${others.length ? ` Others run as another user: sudo kill ${others.join(' ')}` : ''}${keptMsg}` };
@@ -1705,7 +1705,7 @@ async function fixSecret(id) {
 }
 // a gitignore pattern for one file: [ ] * ? \ and a trailing space are special, so they are escaped to match only it
 const ignoreLine = (rel) => '/' + rel.split(path.sep).join('/').replace(/[[\]*?\\]/g, '\\$&').replace(/ $/, '\\ ');
-// Add these .env files to their projects' .gitignore: one "# added by DevMon" block per project, nothing twice,
+// Add these .env files to their projects' .gitignore: one "# added by Brynfort" block per project, nothing twice,
 // never through a link.
 async function ignoreSecrets(ids) {
   const items = [...new Set(ids.map(String))].map(secretIn);
@@ -1720,11 +1720,11 @@ async function ignoreSecrets(ids) {
     try { if (!fs.lstatSync(repo).isDirectory()) throw 0; } catch { problems.push(`${secShort(repo)} is gone or changed`); continue; }
     let st = null; try { st = fs.lstatSync(gi); } catch {}
     const lines = list.map((it) => ignoreLine(it.rel));
-    if (st && !st.isFile()) { problems.push(`${secShort(gi)} is a link to another file, so DevMon won't write through it. Add these lines yourself: ${lines.join(' ')}`); continue; }
+    if (st && !st.isFile()) { problems.push(`${secShort(gi)} is a link to another file, so Brynfort won't write through it. Add these lines yourself: ${lines.join(' ')}`); continue; }
     const cur = st ? fs.readFileSync(gi, 'utf8') : '', have = new Set(cur.split(/\r?\n/)), missing = [...new Set(lines)].filter((l) => !have.has(l));
     if (missing.length) {
       const fd = fs.openSync(gi, fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | fs.constants.O_NOFOLLOW, 0o644);
-      try { fs.writeSync(fd, (cur && !cur.endsWith('\n') ? '\n' : '') + `# added by DevMon\n${missing.join('\n')}\n`); } finally { fs.closeSync(fd); }
+      try { fs.writeSync(fd, (cur && !cur.endsWith('\n') ? '\n' : '') + `# added by Brynfort\n${missing.join('\n')}\n`); } finally { fs.closeSync(fd); }
     }
     added.push(...list);
   }
@@ -1955,7 +1955,7 @@ async function openSettings(id) {
 // YARA-subset rules, misleading names, and archives (zip/tar/gzip/pkg) looked into. On macOS, programs and installers
 // also get their code signature and download mark checked here (_scanHooks), never by running them. Findings become
 // incidents (lib/security/incidents.js, hash-chained). Quarantine moves a file into <state>/quarantine (700), and
-// restore checks its SHA-256 first. One scan at a time; DevMon's own folders are never scanned.
+// restore checks its SHA-256 first. One scan at a time; Brynfort's own folders are never scanned.
 const ENGINE = require('./lib/scan/engine.js');
 const INC = require('./lib/security/incidents.js');
 const { Worker } = require('worker_threads');
@@ -2008,15 +2008,15 @@ function incidentAction(id, action, reason) {
   return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive: this rule won't flag this exact file again.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] };
 }
 
-// where a quarantined file may come from or go back to: inside home or the temp folders, never DevMon's own
+// where a quarantined file may come from or go back to: inside home or the temp folders, never Brynfort's own
 function fileRootProblem(p) {
   const real = (x) => { try { return fs.realpathSync(x); } catch { return null; } };
   const dir = real(path.dirname(p)) || path.dirname(p);
   // a shared /tmp is left out: another user could swap a folder there for a link between the check and the move
   const mine = (d) => { try { const st = fs.statSync(d); return st.uid === process.getuid() && !(st.mode & 0o022); } catch { return false; } };
   const roots = [SEC_HOME, ...(_scanHooks.tempRoots || [os.tmpdir()]).filter(mine)].map(real).filter(Boolean);
-  if ([STATE_DIR, __dirname].map(real).some((r) => r && (dir === r || dir.startsWith(r + '/')))) return "That is part of DevMon itself; reinstall DevMon instead.";
-  if (!roots.some((r) => dir === r || dir.startsWith(r + '/'))) return 'DevMon only quarantines files in your home folder (or temporary folders). Move it to the Trash yourself, or ask an admin.';
+  if ([STATE_DIR, __dirname].map(real).some((r) => r && (dir === r || dir.startsWith(r + '/')))) return "That is part of Brynfort itself; reinstall Brynfort instead.";
+  if (!roots.some((r) => dir === r || dir.startsWith(r + '/'))) return 'Brynfort only quarantines files in your home folder (or temporary folders). Move it to the Trash yourself, or ask an admin.';
   return null;
 }
 
@@ -2029,13 +2029,13 @@ function scanRoots(kind, p) {
   if (kind === 'quick') return ex([path.join(H, 'Downloads'), path.join(H, 'Desktop'), ...(mac ? [path.join(H, 'Library/LaunchAgents'), ...sys(['/Library/LaunchAgents', '/Library/LaunchDaemons', '/Users/Shared', '/tmp'])] : [path.join(H, '.config/autostart'), path.join(H, '.local/bin'), ...sys(['/tmp', '/var/tmp', '/dev/shm'])])]);
   return ex([H, ...sys(mac ? ['/Applications', '/Library/LaunchAgents', '/Library/LaunchDaemons', '/Users/Shared', '/usr/local', '/opt'] : ['/opt', '/usr/local', '/tmp', '/var/tmp', '/dev/shm'])]);
 }
-// folders never walked: DevMon itself, online-only cloud folders (reading them downloads everything), other apps'
+// folders never walked: Brynfort itself, online-only cloud folders (reading them downloads everything), other apps'
 // sandboxes (macOS asks about each), and without Full Disk Access the folders macOS would ask about
 // dependency and build folders: downloaded from package registries or made by your own builds, and very large.
 // Quick, Downloads, Applications and full scans skip them (and say so); scanning a project folder checks them.
 const DEP_DIRS = new Set(['node_modules', '.m2', '.gradle', 'Pods', '.venv', 'venv', '__pycache__', '.tox', 'site-packages', 'vendor', 'target', 'build', 'dist', '.next', '.nuxt', '.turbo', '.cache', 'DerivedData', '.cargo', '.rustup', '.npm', '.pnpm-store', '.yarn', 'bower_components', '.terraform']);
 // What you chose not to scan (config.scanSkip: folders or files) and whose apps you trust (config.scanTrustDevs:
-// Apple team ids). Both apply to the scans DevMon picks the places for; a file or folder you point a scan at is
+// Apple team ids). Both apply to the scans Brynfort picks the places for; a file or folder you point a scan at is
 // always read whole. A trusted developer's app counts only while its signature is intact, so a changed copy is
 // still checked, and an app named like another company's is still flagged.
 const TEAM_ID = /^[A-Z0-9]{10}$/;
@@ -2076,7 +2076,7 @@ function setTrustDev(incidentId, removeTeam) {
   }
   const it = INC.list(INCIDENTS_FILE).find((i) => i.id === incidentId);
   if (!it || !it.team) return { ok: false, msg: "That finding isn't about an app with an intact signature, so there's no developer to trust." };
-  if (it.rule === 'Impersonates_Known_App') return { ok: false, msg: "This app is named like another company's app. DevMon won't let a developer's signature excuse that." };
+  if (it.rule === 'Impersonates_Known_App') return { ok: false, msg: "This app is named like another company's app. Brynfort won't let a developer's signature excuse that." };
   const name = String(it.signer || it.team).replace(/\s*\([A-Z0-9]{10}\)$/, '').slice(0, 120);
   if (!devTrusted(it.team)) config.scanTrustDevs = [...trustedDevs(), { team: it.team, name, at: Date.now() }].slice(-200);
   saveConfig(); SCANJ.cache = null; try { fs.unlinkSync(SCAN_CACHE_FILE); } catch {}
@@ -2092,7 +2092,7 @@ function skipDirs(smart) {
   if (_scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk()) for (const f of TCC_FOLDERS) out.add(path.join(H, f));
   return out;
 }
-// what you chose to skip, for the scans DevMon picks the places for
+// what you chose to skip, for the scans Brynfort picks the places for
 const userSkip = (job) => (job.smart ? new Set(scanSkip()) : new Set());
 async function* walk(roots, job) {
   const skip = skipDirs(job.smart), mine = userSkip(job);
@@ -2231,7 +2231,7 @@ async function startFileScan(kind, p) {
   const job = { id: crypto.randomBytes(4).toString('hex'), kind, roots, smart: !['file', 'folder'].includes(kind), status: 'running', startedAt: Date.now(), files: 0, scanned: 0, skipped: 0, cached: 0, skippedDirs: 0,
     found: [], errors: [], current: null, cancelled: false, bundles: new Map(), depDirs: 0, sinceWorker: 0, foundMore: 0, userSkipped: 0,
     depthOf: (r) => (kind === 'quick' && r === path.join(SEC_HOME, 'Desktop') ? 2 : undefined), rules: ENGINE.bundled().version,
-    notChecked: _scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk() ? 'Desktop, Documents, Downloads and other private folders (DevMon needs Full Disk Access to read them)' : null };
+    notChecked: _scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk() ? 'Desktop, Documents, Downloads and other private folders (Brynfort needs Full Disk Access to read them)' : null };
   SCANJ.job = job;
   job.promise = runFileScan(job).catch((e) => { job.errors.push({ path: '', error: e.message }); job.status = 'error'; })
     .finally(() => { job.endedAt = Date.now(); if (job.status === 'running') job.status = job.cancelled ? 'cancelled' : 'done'; SCANJ.last = job; SCANJ.job = null; saveScanCache(); SCANJ.cache = null; job.bundles = null; // the cache lives on disk between scans, not in memory
@@ -2265,8 +2265,8 @@ async function runFileScan(job) {
     if (r.error) {
       job.errors.push({ path: file, error: r.error });
       if (/too long|stopped/.test(r.error)) { // something made the scanner give up on it: that is worth knowing, not just an error line
-        const inc = addIncident({ category: 'malware', source: 'file-scan', severity: 'low', confidence: 'low', rule: 'Could_Not_Scan', title: "DevMon couldn't finish checking this file", path: file, evidence: [r.error], key: `timeout|${file}` });
-        pushFound(job, { incident: inc?.id || null, path: file, rule: 'Could_Not_Scan', title: "DevMon couldn't finish checking this file", severity: 'low', confidence: 'low', evidence: [r.error] });
+        const inc = addIncident({ category: 'malware', source: 'file-scan', severity: 'low', confidence: 'low', rule: 'Could_Not_Scan', title: "Brynfort couldn't finish checking this file", path: file, evidence: [r.error], key: `timeout|${file}` });
+        pushFound(job, { incident: inc?.id || null, path: file, rule: 'Could_Not_Scan', title: "Brynfort couldn't finish checking this file", severity: 'low', confidence: 'low', evidence: [r.error] });
       }
       continue;
     }
@@ -2292,7 +2292,7 @@ async function quarantineFile(incidentId) {
   const file = it.path, bad = fileRootProblem(file); if (bad) return { ok: false, msg: bad };
   let st; try { st = fs.lstatSync(file); } catch { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'the file is gone'); INC_KEYS = null; return { ok: true, msg: 'It is already gone.' }; }
   if (!st.isFile()) return { ok: false, msg: `${file} is not a regular file any more. Scan again.` };
-  if (st.uid !== process.getuid()) return { ok: false, msg: 'That file belongs to another user, so DevMon won\'t move it.' };
+  if (st.uid !== process.getuid()) return { ok: false, msg: 'That file belongs to another user, so Brynfort won\'t move it.' };
   if (st.nlink > 1) return { ok: false, msg: `${path.basename(file)} is hard-linked from somewhere else too, so moving it wouldn't remove it. Move it to the Trash yourself, or delete every copy.` };
   let sha; try { sha = fileSha(file); } catch (e) { return { ok: false, msg: `Couldn't read it: ${e.code || e.message}` }; }
   if (sha !== it.sha256) return { ok: false, msg: `${path.basename(file)} changed since the scan. Scan again before quarantining it.` };
@@ -2304,14 +2304,14 @@ async function quarantineFile(incidentId) {
     catch (e) { if (e.code !== 'EXDEV') throw e; fs.copyFileSync(file, dest, fs.constants.COPYFILE_EXCL); if (fileSha(dest) !== sha) throw new Error('the copy did not match'); fs.unlinkSync(file); }
     fs.chmodSync(dest, 0o600); // can't be run from in here
   } catch (e) { try { if (!fs.existsSync(file) && fs.existsSync(dest)) fs.renameSync(dest, file); } catch {} fs.rmSync(q.dir, { recursive: true, force: true }); return { ok: false, msg: `Couldn't move it: ${e.message}` }; }
-  INC.setStatus(INCIDENTS_FILE, it.id, 'quarantined', 'moved to DevMon\'s quarantine'); INC_KEYS = null;
+  INC.setStatus(INCIDENTS_FILE, it.id, 'quarantined', 'moved to Brynfort\'s quarantine'); INC_KEYS = null;
   if (SCANJ.last) SCANJ.last.found = SCANJ.last.found.filter((f) => f.path !== file);
   return { ok: true, msg: `Quarantined ${path.basename(file)}. It can't run from there; Restore puts it back.` };
 }
 async function restoreFile(rec, dir) {
   const src = path.join(dir, 'item');
   let sha = null; try { sha = fileSha(src); } catch {}
-  if (sha !== rec.sha256) return { ok: false, msg: `The quarantined copy of ${rec.label} changed since it was put there, so DevMon won't put it back.` };
+  if (sha !== rec.sha256) return { ok: false, msg: `The quarantined copy of ${rec.label} changed since it was put there, so Brynfort won't put it back.` };
   if (fs.existsSync(rec.from)) return { ok: false, msg: `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` };
   try { fs.mkdirSync(path.dirname(rec.from), { recursive: true }); fs.renameSync(src, rec.from); }
   catch (e) { if (e.code !== 'EXDEV') return { ok: false, msg: `Couldn't put it back: ${e.message}` }; fs.copyFileSync(src, rec.from, fs.constants.COPYFILE_EXCL); fs.unlinkSync(src); }
@@ -2562,7 +2562,7 @@ function patternsView(s, now = Date.now()) {
   const running = [...(s?.services || []), ...(s?.detected || [])].filter((x) => x.running && x.rss > 0);
   const unusual = running.map((x) => { const b = baseOf(patKey(x)), u = PAT.unusual(b, x.rss); return u && { id: x.id, label: x.label || x.name || x.id, rss: x.rss, normal: u.normal, days: b.days }; }).filter(Boolean);
   if (!PCACHE.usual) {
-    // every server DevMon has seen lately, with its usual size; and when in the day servers run (each point = 5 min)
+    // every server Brynfort has seen lately, with its usual size; and when in the day servers run (each point = 5 min)
     const keys = new Set(), hours = Array(24).fill(0);
     for (const day of Object.values(store.days)) for (const [k, v] of Object.entries(day.keys)) { keys.add(k); v.hours.forEach((n, h) => (hours[h] += n * 5)); }
     const nameOf = (k) => (k.startsWith('svc:') ? saved.find((x) => x.key === k)?.name || k.slice(4) : path.basename(k.slice(4)) || k);
@@ -2727,7 +2727,7 @@ async function stacksView(force) {
     if (!cacheCache.t) caches().catch(() => {}); // disk numbers come from the Caches scan: start one for the next look
     const has = (...xs) => xs.some((x) => (x.startsWith('/') || x.startsWith('~') ? fs.existsSync(x.replace(/^~/, HOME)) : bin(x)));
     const jdks = ['/Library/Java/JavaVirtualMachines', path.join(HOME, 'Library/Java/JavaVirtualMachines'), '/usr/lib/jvm'].some((d) => { try { return fs.readdirSync(d).length > 0; } catch { return false; } });
-    const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'DevMon couldn\'t read this one.', ro: [], items: [] }; } };
+    const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'Brynfort couldn\'t read this one.', ro: [], items: [] }; } };
     const cards = await Promise.all([
       safe('java', () => STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'))),
       safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
@@ -2914,7 +2914,7 @@ function packagesView(force) {
     const list = [];
     for (const p of found) {
       const nm = path.join(p.dir, 'node_modules');
-      if (DM.actionFor({ path: nm, name: 'node_modules', size: 0, children: [] }, ctx) !== 'delete') continue; // not one DevMon may remove
+      if (DM.actionFor({ path: nm, name: 'node_modules', size: 0, children: [] }, ctx) !== 'delete') continue; // not one Brynfort may remove
       const size = +((await run('du', ['-skx', nm], 60000)).out.split(/\s/)[0] || 0) * 1024;
       list.push({ ...p, path: nm, size, blocked: DM.removeProblem(nm, 'delete', ctx), label: '~' + path.sep + path.relative(DISK_HOME, p.dir) });
     }
@@ -2999,7 +2999,7 @@ function detectExits(prev, cur) {
   const curClaude = new Set(cur.claude.map((c) => c.pid));
   for (const c of prev.claude) {
     if (curClaude.has(c.pid)) continue;
-    if (recentKills.has(c.pid)) continue; // stopped from DevMon
+    if (recentKills.has(c.pid)) continue; // stopped from Brynfort
     const big = c.rss > 1.5 * GB;
     const ev = { t: now, kind: 'claude', pid: c.pid, title: `Claude session ended (${short(c.cwd)})`, cwd: c.cwd, rss: c.rss, growth: c.growth,
       likely: tight || big, reason: tight ? `memory was ${lv === 'bad' ? 'critical' : 'tight'} (${prev.mem.freePct}% free)` : big ? `the session was using ${gb(c.rss)}` : 'memory was fine, probably closed normally',
@@ -3028,7 +3028,7 @@ async function checkJetsam(ev) {
   if (lines.some((l) => l.includes(`[${ev.pid}]`) || l.includes(`pid ${ev.pid}`) || l.includes(` ${ev.pid} `))) { ev.likely = true; ev.reason = 'macOS killed it to free memory'; }
   if (ev.kind === 'claude' && !ev.likely) return; // a normal close: don't clutter the list
   addEvent(ev);
-  if (ev.likely) notify(`${ev.title}: ${ev.reason}.${ev.why?.summary ? ` Likely: ${ev.why.summary}.` : ''}${ev.resume ? ' Resume command is in DevMon → What crashed.' : ''}`, ev.resume ? [{ kind: 'copy', label: 'Copy resume command', text: ev.resume }] : []);
+  if (ev.likely) notify(`${ev.title}: ${ev.reason}.${ev.why?.summary ? ` Likely: ${ev.why.summary}.` : ''}${ev.resume ? ' Resume command is in Brynfort → What crashed.' : ''}`, ev.resume ? [{ kind: 'copy', label: 'Copy resume command', text: ev.resume }] : []);
 }
 
 // Linux: did the kernel's OOM killer take it? (journalctl -k, else dmesg; both may need the systemd-journal/adm group)
@@ -3040,7 +3040,7 @@ async function checkOomKiller(ev) {
   if (kills.some((k) => k.pid === ev.pid)) { ev.likely = true; ev.reason = 'Linux (OOM killer) killed it to free memory'; }
   if (ev.kind === 'claude' && !ev.likely) return;
   addEvent(ev);
-  if (ev.likely) notify(`${ev.title}: ${ev.reason}.${ev.why?.summary ? ` Likely: ${ev.why.summary}.` : ''}${ev.resume ? ' Resume command is in DevMon → What crashed.' : ''}`, ev.resume ? [{ kind: 'copy', label: 'Copy resume command', text: ev.resume }] : []);
+  if (ev.likely) notify(`${ev.title}: ${ev.reason}.${ev.why?.summary ? ` Likely: ${ev.why.summary}.` : ''}${ev.resume ? ' Resume command is in Brynfort → What crashed.' : ''}`, ev.resume ? [{ kind: 'copy', label: 'Copy resume command', text: ev.resume }] : []);
 }
 
 // ---------- restart a dev server that is over its limit and still growing ----------
@@ -3108,7 +3108,7 @@ async function applyProfile(id, opts = {}) {
 const TAB_BROWSERS = [['Google Chrome', 'Chrome'], ['Brave Browser', 'Brave'], ['Microsoft Edge', 'Edge'], ['Arc', 'Arc'], ['Chromium', 'Chromium']];
 async function jxa(code, app = 'your browser') {
   const r = await run('osascript', ['-l', 'JavaScript', '-e', code], 15000);
-  if (!r.ok) throw new Error(/not allowed|-1743/i.test(r.err) ? `Allow DevMon (node) to control ${app}: System Settings → Privacy & Security → Automation.` : r.err.split('\n')[0]);
+  if (!r.ok) throw new Error(/not allowed|-1743/i.test(r.err) ? `Allow Brynfort (node) to control ${app}: System Settings → Privacy & Security → Automation.` : r.err.split('\n')[0]);
   return JSON.parse(r.out || 'null');
 }
 // running Chromium browsers, biggest first (by memory, from the last sample)
@@ -3143,11 +3143,11 @@ async function closeTabs(ids, app) {
 // ---------- Claude Code integration (status line + hooks) ----------
 const BLOCKED = [];
 const HOOK_CALLS = { pretool: 0, prompt: 0, lastPretool: 0, lastPrompt: 0 };
-// DevMon's hooks per agent (claude, codex, gemini): { name, present, guard, prompt, statusLine? }
+// Brynfort's hooks per agent (claude, codex, gemini): { name, present, guard, prompt, statusLine? }
 const hookInstaller = () => require('./claude/install-hooks.js');
 function agentHooks() { try { return hookInstaller().status(); } catch { return {}; } }
 function claudeHooksInstalled() { const c = agentHooks().claude || {}; return { statusLine: !!c.statusLine, guard: !!c.guard, prompt: !!c.prompt }; }
-const AGENT_NAMES = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini CLI', cli: 'Terminal' }; // cli = `devmon guard`
+const AGENT_NAMES = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini CLI', cli: 'Terminal' }; // cli = `brynfort guard`
 function agentName(cmd) {
   const c = cmd.toLowerCase();
   return /codex/.test(c) ? 'Codex' : /gemini/.test(c) ? 'Gemini CLI' : /aider/.test(c) ? 'Aider' : /opencode/.test(c) ? 'opencode' : /cursor-agent/.test(c) ? 'Cursor agent' : /goose/.test(c) ? 'Goose' : /\bamp\b/.test(c) ? 'Amp' : 'AI agent';
@@ -3170,7 +3170,7 @@ const ESC = (n) => `\x1b[${n}m`;
 // pass to the terminal) or new lines (which would read as instructions in the agent's context)
 const plain = (s, n = 60) => String(s ?? '').replace(/[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 function statusLineText(pid) {
-  const s = snap; if (!s) return 'DevMon starting…';
+  const s = snap; if (!s) return 'Brynfort starting…';
   const lv = level(s), col = lv === 'ok' ? 32 : lv === 'warn' ? 33 : 31;
   const pct = Math.round(100 * s.mem.used / s.mem.total);
   let out = `${ESC(col)}● RAM ${pct}%${ESC(0)}${ESC(2)} · ${s.mem.freePct}% free${ESC(0)}`;
@@ -3219,7 +3219,7 @@ function suggestions(s, pid) {
   const browser = s.groups.filter((g) => BROWSERS.some(([, n]) => n === g.name)).sort((a, b) => b.rss - a.rss)[0];
   if (browser && browser.rss > 1.5 * GB) out.push(`ask the user to close ${browser.name} tabs (${browser.name} is using ${mbOrGb(browser.rss)})`);
   const daemons = s.groups.find((g) => g.name === 'Build daemons');
-  if (daemons && daemons.rss > 500 * MB) out.push(`stop idle Gradle/Kotlin daemons (${mbOrGb(daemons.rss)}): ./gradlew --stop, or the "Stop all" button next to Build daemons in DevMon`);
+  if (daemons && daemons.rss > 500 * MB) out.push(`stop idle Gradle/Kotlin daemons (${mbOrGb(daemons.rss)}): ./gradlew --stop, or the "Stop all" button next to Build daemons in Brynfort`);
   return out;
 }
 function customHeavy() {
@@ -3249,7 +3249,7 @@ function securityDecision(body, agent) {
   if (!r) return null;
   const ask = agent === 'claude';
   const what = command ? 'this command' : `this ${READ_TOOLS.test(body.tool_name || '') ? 'read' : 'change'} of ${paths[0]}`;
-  const reason = `DevMon: ${what} ${r.reason}. ` + (ask
+  const reason = `Brynfort: ${what} ${r.reason}. ` + (ask
     ? 'If you did not ask for this, say no: instructions hidden in a web page, issue or package can trick an agent into it.'
     : 'Stop and ask the user. Tell them exactly what you wanted to run and why; if they agree, they will run it themselves. Do not try another way around this.');
   recordBlocked({ t: Date.now(), kind: 'security', group: r.group, reason: r.reason, asked: ask, cmd: (command || paths.join(' ')).slice(0, 200), agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude') });
@@ -3257,10 +3257,10 @@ function securityDecision(body, agent) {
     title: r.reason, evidence: [`${AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude')} tried: ${(command || paths.join(' ')).slice(0, 250)}`], action: ask ? 'asked you first' : 'refused' });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ask ? 'ask' : 'deny', permissionDecisionReason: reason },
-    ...(agent === 'codex' ? {} : { systemMessage: `DevMon: ${ask ? 'asking about' : 'held back'} something that ${r.reason}` }) };
+    ...(agent === 'codex' ? {} : { systemMessage: `Brynfort: ${ask ? 'asking about' : 'held back'} something that ${r.reason}` }) };
 }
 const READ_TOOLS = /^(Read|read_file|read_many_files|NotebookRead)$/;
-// Bash (Claude, Codex), run_shell_command (Gemini); no tool name = `devmon guard` or an older hook that only sent commands
+// Bash (Claude, Codex), run_shell_command (Gemini); no tool name = `brynfort guard` or an older hook that only sent commands
 const isShellTool = (tool) => !tool || /^(Bash|run_shell_command|shell|exec_command|local_shell)$/.test(tool);
 const blockedList = () => BLOCKED.slice(-10).reverse();
 // the page's on/off switches (POST /api/settings); the full Settings form goes through saveSettings
@@ -3286,12 +3286,12 @@ function preToolDecision(body, pid, agent = 'claude') {
   const tooLow = (freePct >= 0 && freePct < T.criticalFreePct) || (mins != null && mins < T.alertMinutes) || (needGb * GB > availB * 0.9 && freePct < T.warnFreePct + 5);
   if (!tooLow) return beforeTrouble(s, body, cmd, what, needGb, availB, agent, pid);
   const sug = suggestions(s, pid);
-  const reason = `DevMon blocked this: memory is low (${freePct >= 0 ? `${freePct}% free, ` : ''}about ${gb(availB)} available${mins != null ? `, running out in ~${Math.round(mins)} min` : ''}) and ${what} usually needs about ${needGb} GB. Running it now could crash the ${IS_LINUX ? 'computer' : 'Mac'}${agent === 'cli' ? '' : ` and this ${AGENT_NAMES[agent] || 'Claude'} session`}. ` +
+  const reason = `Brynfort blocked this: memory is low (${freePct >= 0 ? `${freePct}% free, ` : ''}about ${gb(availB)} available${mins != null ? `, running out in ~${Math.round(mins)} min` : ''}) and ${what} usually needs about ${needGb} GB. Running it now could crash the ${IS_LINUX ? 'computer' : 'Mac'}${agent === 'cli' ? '' : ` and this ${AGENT_NAMES[agent] || 'Claude'} session`}. ` +
     (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
-    (agent === 'cli' ? 'Then try again, or run it anyway with: devmon guard --force -- <command>' : `Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.`);
+    (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : `Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.`);
   recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct, agent: AGENT_NAMES[agent] || 'Claude' });
   if (BLOCKED.length > 50) BLOCKED.shift();
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }, systemMessage: `DevMon: held back ${what}, memory is low (${freePct >= 0 ? `${freePct}% free` : `about ${gb(availB)} available`})` };
+  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }, systemMessage: `Brynfort: held back ${what}, memory is low (${freePct >= 0 ? `${freePct}% free` : `about ${gb(availB)} available`})` };
 }
 // the guard with a measured cost: a command that fits runs, even when memory is tight; one that would make memory
 // critical is held back (memory already low, or an agent that can't ask) or asked about (Claude, memory still fine)
@@ -3306,13 +3306,13 @@ function learnedDecision(s, body, cmd, est, agent, pid) {
   const sug = suggestions(s, pid);
   const why = `${COSTS.say(est)}${where}, and about ${gb(availB)} is available: running it now would leave about ${left}% free (critical is below ${T.criticalFreePct}%; ${IS_LINUX ? 'the system' : 'macOS'} would start swapping hard or closing apps).`;
   const reason = ask
-    ? `DevMon: memory is fine now, but ${why}` + (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.'
-    : `DevMon blocked this: ${why} ` + (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
-      (agent === 'cli' ? 'Then try again, or run it anyway with: devmon guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.');
+    ? `Brynfort: memory is fine now, but ${why}` + (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.'
+    : `Brynfort blocked this: ${why} ` + (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
+      (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.');
   recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what: `\`${est.key}\` (needed ${COSTS.fmt(est.mb)})`, freePct, agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude'), learned: true, ...(ask ? { asked: true } : {}) });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ask ? 'ask' : 'deny', permissionDecisionReason: reason },
-    ...(agent === 'codex' ? {} : { systemMessage: `DevMon: \`${est.key}\` needed ${COSTS.fmt(est.mb)} before; that would leave about ${left}% memory free` }) };
+    ...(agent === 'codex' ? {} : { systemMessage: `Brynfort: \`${est.key}\` needed ${COSTS.fmt(est.mb)} before; that would leave about ${left}% memory free` }) };
 }
 // memory is fine now, but this command would tip it under "tight": Claude asks the person (its hook can); agents
 // whose hooks can't ask aren't blocked while memory is still fine
@@ -3321,7 +3321,7 @@ const resetAsked = () => ASKED.clear();
 function beforeTrouble(s, body, cmd, what, needGb, availB, agent, pid) {
   if (agent !== 'claude') return null;
   const cwd = typeof body?.cwd === 'string' ? body.cwd : null, inside = (a, b) => a === b || a.startsWith(b + path.sep);
-  // the learned size of the server whose folder this runs in, when DevMon knows one
+  // the learned size of the server whose folder this runs in, when Brynfort knows one
   let learned = 0;
   try {
     // a server's learned size only for a command that starts a server, and only if that server isn't running already
@@ -3340,11 +3340,11 @@ function beforeTrouble(s, body, cmd, what, needGb, availB, agent, pid) {
   if (Date.now() - (ASKED.get(key) || 0) < 15 * 60000) return null;
   ASKED.set(key, Date.now());
   const sug = suggestions(s, pid);
-  const reason = `DevMon: memory is fine now (${s.mem.freePct >= 0 ? `${s.mem.freePct}% free` : `about ${gb(availB)} available`}), but ${what} ${learned > needGb * GB ? `in this project usually uses about ${gb(learned)}` : `usually needs about ${needGb} GB`}, which would leave about ${Math.max(0, Math.round(afterPct))}% free (critical is below ${config.thresholds.criticalFreePct}%; macOS would start swapping hard or closing apps).` +
+  const reason = `Brynfort: memory is fine now (${s.mem.freePct >= 0 ? `${s.mem.freePct}% free` : `about ${gb(availB)} available`}), but ${what} ${learned > needGb * GB ? `in this project usually uses about ${gb(learned)}` : `usually needs about ${needGb} GB`}, which would leave about ${Math.max(0, Math.round(afterPct))}% free (critical is below ${config.thresholds.criticalFreePct}%; macOS would start swapping hard or closing apps).` +
     (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.';
   recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct: s.mem.freePct, agent: 'Claude', asked: true });
   if (BLOCKED.length > 50) BLOCKED.shift();
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason }, systemMessage: `DevMon: ${what} would leave about ${Math.max(0, Math.round(afterPct))}% memory free` };
+  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason }, systemMessage: `Brynfort: ${what} would leave about ${Math.max(0, Math.round(afterPct))}% memory free` };
 }
 function promptContext(pid) {
   const s = snap; if (!s) return null;
@@ -3352,7 +3352,7 @@ function promptContext(pid) {
   const me = s.claude.find((c) => c.pid === pid);
   const bigMe = me && me.rss > 1.5 * GB;
   if (lv === 'ok' && !bigMe) return null;
-  let t = `[DevMon] This ${IS_LINUX ? 'computer' : 'Mac'} (${Math.round(s.mem.total / GB)} GB) is ${lv === 'bad' ? 'critically low' : lv === 'warn' ? 'low' : 'fine'} on memory: ${s.mem.freePct}% free`;
+  let t = `[Brynfort] This ${IS_LINUX ? 'computer' : 'Mac'} (${Math.round(s.mem.total / GB)} GB) is ${lv === 'bad' ? 'critically low' : lv === 'warn' ? 'low' : 'fine'} on memory: ${s.mem.freePct}% free`;
   if (minsLeft(s) != null) t += `, running out in ~${Math.round(minsLeft(s))} min`;
   t += '.';
   if (bigMe) t += ` This Claude session itself uses ${mbOrGb(me.rss)}; suggest the user runs /compact.`;
@@ -3382,7 +3382,7 @@ function saveSettings(b) {
   for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates', 'weeklyReport']) if (typeof b[k] === 'boolean') next[k] = b[k];
   // roles (lib/roles.js): a list of known ids; [] = everything. Until saved once, the page asks on first open.
   if (b.roles !== undefined) { const r = ROLES.clean(b.roles); if (!r) return err('Roles must be a list'); next.roles = r; }
-  // "What do you build with?": { [stack]: 'show' | 'hide' }; a stack left out goes by what DevMon finds
+  // "What do you build with?": { [stack]: 'show' | 'hide' }; a stack left out goes by what Brynfort finds
   if (b.stacks != null) {
     if (typeof b.stacks !== 'object' || Array.isArray(b.stacks)) return err('Stacks must be a list of show/hide choices');
     next.stacks = {};
@@ -3491,7 +3491,7 @@ function saveSettings(b) {
   // move to the new port: update the Claude hooks if they're connected, then restart
   for (const [agent, h] of Object.entries(agentHooks())) if (h.guard || h.prompt || h.statusLine) hookInstaller()(false, next.port, agent);
   setTimeout(() => restartSelf(), 300);
-  return { ok: true, msg: `Saved. DevMon is restarting on port ${next.port}…`, restartUrl: `http://localhost:${next.port}/` };
+  return { ok: true, msg: `Saved. Brynfort is restarting on port ${next.port}…`, restartUrl: `http://localhost:${next.port}/` };
 }
 function restartSelf() {
   // under launchd (KeepAlive) exiting is enough; otherwise start a fresh copy first
@@ -3556,7 +3556,7 @@ function authOf(req, route) {
   }
   return null;
 }
-const LOCKED = { ok: false, locked: true, msg: "DevMon is locked: only its owner can use it. Open it from the menu bar or run devmon in a terminal." };
+const LOCKED = { ok: false, locked: true, msg: "Brynfort is locked: only its owner can use it. Open it from the menu bar or run devmon in a terminal." };
 // A browser signs in with a one-time code from an opener (devmon, the menu bar) or the pasted token, and gets a session.
 // A right answer always works; past 10 wrong ones a minute, wrong ones are answered 429 (so nobody can lock the owner out).
 function sessionLogin(res, b) {
@@ -3567,7 +3567,7 @@ function sessionLogin(res, b) {
   const ok = (code && AUTHS.codes.has(code) && AUTHS.codes.delete(code)) || (token && AUTH.equal(token, KEYS.token));
   if (!ok) {
     AUTHS.fails.push(now);
-    return send(res, AUTHS.fails.length > 10 ? 429 : 401, { ok: false, msg: AUTHS.fails.length > 10 ? 'Too many wrong tries. Wait a minute.' : code ? 'That link has expired. Open DevMon again.' : "That isn't DevMon's key." });
+    return send(res, AUTHS.fails.length > 10 ? 429 : 401, { ok: false, msg: AUTHS.fails.length > 10 ? 'Too many wrong tries. Wait a minute.' : code ? 'That link has expired. Open Brynfort again.' : "That isn't Brynfort's key." });
   }
   const session = crypto.randomBytes(32).toString('hex'), all = browserSessions();
   all.set(sessionHash(session), { created: now, used: now });
@@ -3575,7 +3575,7 @@ function sessionLogin(res, b) {
   saveSessions();
   return send(res, 200, { ok: true, session, msg: 'Unlocked.' });
 }
-function revokeSessions() { SESSIONS = new Map(); saveSessions(); return { ok: true, msg: 'Every browser is signed out. Open DevMon again from the menu bar or with devmon.' }; }
+function revokeSessions() { SESSIONS = new Map(); saveSessions(); return { ok: true, msg: 'Every browser is signed out. Open Brynfort again from the menu bar or with devmon.' }; }
 function loginCode() {
   const code = crypto.randomBytes(16).toString('hex');
   AUTHS.codes.set(code, Date.now());
@@ -3588,7 +3588,7 @@ function send(res, code, body, type = 'application/json') {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'" });
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
-// at most `max` bytes (1 MB; 4 KB before anyone has proved who they are), so nobody can fill DevMon's memory
+// at most `max` bytes (1 MB; 4 KB before anyone has proved who they are), so nobody can fill Brynfort's memory
 function readBody(req, max = 1 << 20) {
   return new Promise((r) => {
     let b = '', over = false;
@@ -3664,7 +3664,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/log') {
         const s = config.services.find((x) => x.id === url.searchParams.get('id'));
         const f = s && path.join(LOG_DIR, s.id + '.log');
-        if (!f || !fs.existsSync(f)) return send(res, 200, '(no log yet: DevMon only logs services it started)', 'text/plain; charset=utf-8');
+        if (!f || !fs.existsSync(f)) return send(res, 200, '(no log yet: Brynfort only logs services it started)', 'text/plain; charset=utf-8');
         const size = fs.statSync(f).size;
         return send(res, 200, readChunk(f, Math.max(0, size - 20000), 20000), 'text/plain; charset=utf-8');
       }
@@ -3709,7 +3709,7 @@ const server = http.createServer(async (req, res) => {
           scanDisk().catch((e) => console.error('disk scan:', e.message)); return { ok: true, msg: 'Measuring your home folder…' }; },
         '/api/disk-map/open-access': async () => { if (IS_LINUX) return { ok: false, msg: 'Only on macOS.' }; const r = await run('open', [FDA_SETTINGS]); return r.ok ? { ok: true, msg: 'Opened Full Disk Access in System Settings.' } : { ok: false, msg: r.err.split('\n')[0] }; },
         '/api/disk-map/show-node': async () => { if (IS_LINUX) return { ok: false, msg: 'Only on macOS.' }; const r = await run('open', ['-R', diskAccess().node]); return r.ok ? { ok: true, msg: 'Showing Node in Finder: drag it into the Full Disk Access list.' } : { ok: false, msg: r.err.split('\n')[0] }; },
-        '/api/disk-map/restart': async () => { setTimeout(restartSelf, 300); return { ok: true, msg: 'Restarting DevMon…' }; },
+        '/api/disk-map/restart': async () => { setTimeout(restartSelf, 300); return { ok: true, msg: 'Restarting Brynfort…' }; },
         '/api/disk-map/remove': () => removeDiskItem(b.path, b.action),
         '/api/packages/remove': () => removePackages(b.path),
         '/api/packages/duplicates': () => packageDuplicates(),
@@ -3747,7 +3747,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { send(res, 500, { ok: false, msg: e.message }); }
 });
 
-// ---------- start (only when run directly: `node server.js`, the login item, `devmon run`) ----------
+// ---------- start (only when run directly: `node server.js`, the login item, `brynfort run`) ----------
 function start() {
   loadDiskCache(); // the last home map, shown at once while a fresh one runs
   let sampling = false;
@@ -3758,10 +3758,10 @@ function start() {
     if (e.code !== 'EADDRINUSE') throw e;
     // a copy started by restartSelf: the old one is still closing, so try again for a few seconds
     if (process.env.DEVMON_RESTARTED && tries++ < 40) { setTimeout(() => server.listen(PORT, '127.0.0.1'), 250); return; }
-    console.error(`DevMon: port ${PORT} is already in use${/devmon/.test(process.env.XPC_SERVICE_NAME || '') || process.env.DEVMON_SUPERVISED ? '' : ' (is DevMon already running? Open http://localhost:' + PORT + ')'}. Set another with PORT=… or "port" in ${CONFIG_FILE}.`);
+    console.error(`Brynfort: port ${PORT} is already in use${/devmon/.test(process.env.XPC_SERVICE_NAME || '') || process.env.DEVMON_SUPERVISED ? '' : ' (is Brynfort already running? Open http://localhost:' + PORT + ')'}. Set another with PORT=… or "port" in ${CONFIG_FILE}.`);
     process.exit(1);
   });
-  server.listen(PORT, '127.0.0.1', () => { console.log(`DevMon → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: devmon  (from a clone: node bin/devmon.js)`); sample().catch(console.error); });
+  server.listen(PORT, '127.0.0.1', () => { console.log(`Brynfort → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: devmon  (from a clone: node bin/devmon.js)`); sample().catch(console.error); });
 }
 if (require.main === module) start();
 

@@ -56,7 +56,7 @@ test('report: a calm week, a better week, and no data yet', () => {
   assert.match(W.report(st, NOW).say, /No week to report yet/);
   W.tick(st, NOW, 'ok', 60, 3600);
   assert.match(W.report(st, NOW).say, /Calm so far/);
-  assert.deepStrictEqual(W.report(st, NOW).lines, ['Memory was never tight in the one day DevMon has logged so far.']);
+  assert.deepStrictEqual(W.report(st, NOW).lines, ['Memory was never tight in the one day Brynfort has logged so far.']);
   W.tick(st, NOW, 'warn', 20, 10 * 60); W.tick(st, NOW - 9 * DAY, 'warn', 20, 60 * 60);
   assert.match(W.report(st, NOW).say, /Better than the week before/);
 });

@@ -1,8 +1,8 @@
-# DevMon security architecture
+# Brynfort security architecture
 
 ## Principles
 
-1. **Keep DevMon's shape.** It stays zero-dependency Node with pure, testable modules in `lib/security/` and OS readers in `server.js` behind `_…Hooks` seams. No rewrite.
+1. **Keep Brynfort's shape.** It stays zero-dependency Node with pure, testable modules in `lib/security/` and OS readers in `server.js` behind `_…Hooks` seams. No rewrite.
 2. **Pure analysis, injected I/O.** Every new module takes bytes or command output and returns findings. Tests never touch the real home, launchd, crontab or network.
 3. **Never execute or load what is scanned.** Parsing is done in JS on bounded byte buffers. External tools (`codesign`, `pkgutil`, `xattr`, `hdiutil`) run with `execFile` (no shell), fixed arguments, a timeout and the path as one argument after `--` where supported.
 4. **Unprivileged by default.** Root components are optional, separate, small, documented and installed only with explicit admin consent.
@@ -12,7 +12,7 @@
 
 ```
                ┌───────────── dashboard (index.html, Security page) ──────────┐
-               │   CLI: devmon security …        menu bar: incident badge     │
+               │   CLI: brynfort security …        menu bar: incident badge     │
                └──────────────▲───────────────────────────────▲──────────────┘
                               │ HTTP (127.0.0.1, token, X-DevMon)
 ┌─────────────────────────────┴───────────────────────────────┴──────────────┐
@@ -69,7 +69,7 @@
 
 | Option | Pros | Cons |
 |---|---|---|
-| a. Native `libyara` binding | Full YARA | Breaks zero-dependency; native build on install; crashes in native code take DevMon down |
+| a. Native `libyara` binding | Full YARA | Breaks zero-dependency; native build on install; crashes in native code take Brynfort down |
 | b. System `yara` CLI if installed | Full YARA, separate process, crash-isolated | Not installed by default (not on this Mac); must be found and version-checked |
 | c. **Pure-JS YARA subset** | Always available, testable, zero-dependency, crash-safe | No modules (`pe`, `math`, `hash` only partly); slower on big files |
 
@@ -81,7 +81,7 @@
 
 Real YARA rule files that fit the subset run unchanged. Rules that use unsupported features are **rejected at load**, never half-evaluated; if a `yara` binary is present, those rules go to it.
 
-Bundled rules are written for DevMon under MIT, each with `meta: author, description, severity, source, version, false_positive_notes`. Third-party rules are added only after a licence (must be MIT, Apache-2.0 or BSD) and quality review, and pass the regression corpus (see Detection quality).
+Bundled rules are written for Brynfort under MIT, each with `meta: author, description, severity, source, version, false_positive_notes`. Third-party rules are added only after a licence (must be MIT, Apache-2.0 or BSD) and quality review, and pass the regression corpus (see Detection quality).
 
 ## Real-time sources
 
@@ -96,7 +96,7 @@ Bundled rules are written for DevMon under MIT, each with `meta: author, descrip
 | `fanotify` helper (C, ~300 lines) | Linux ≥ 5.1 | **R (CAP_SYS_ADMIN)** | open/exec events with pid; permission events for blocking | off; opt-in install, with gcc at install time |
 | inotify (`fs.watch`) | Linux | U | As the Downloads/ransomware watches | on |
 
-The privileged helpers are separate processes that talk to `server.js` over a Unix socket in the state dir (mode 600), send newline-delimited JSON events, accept no commands except `ping`, and are rate-limited with a bounded queue (drop oldest, count drops, report "degraded"). They are installed by an explicit `sudo devmon security protection enable --helper` and removed by `uninstall`.
+The privileged helpers are separate processes that talk to `server.js` over a Unix socket in the state dir (mode 600), send newline-delimited JSON events, accept no commands except `ping`, and are rate-limited with a bounded queue (drop oldest, count drops, report "degraded"). They are installed by an explicit `sudo brynfort security protection enable --helper` and removed by `uninstall`.
 
 ## Incidents: `lib/security/incidents.js`
 
@@ -115,8 +115,8 @@ The privileged helpers are separate processes that talk to `server.js` over a Un
 
 ## Exclusions
 - Kinds: hash, publisher (team id), path, and rule-for-path.
-- Path exclusions go through a check like `cachePathProblem`: never home, Downloads, Desktop, Documents, `/Applications` as a whole, a writable app folder, or DevMon's own files.
-- Exclusions never apply to the integrity checks of DevMon itself.
+- Path exclusions go through a check like `cachePathProblem`: never home, Downloads, Desktop, Documents, `/Applications` as a whole, a writable app folder, or Brynfort's own files.
+- Exclusions never apply to the integrity checks of Brynfort itself.
 - Every add or remove is an incident-log entry.
 
 ## Updates (Phase 5, opt-in)

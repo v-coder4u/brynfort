@@ -1,4 +1,4 @@
-// Things DevMon runs on its own must not run code that a folder, a config value or a page title brings with it.
+// Things Brynfort runs on its own must not run code that a folder, a config value or a page title brings with it.
 process.env.GIT_CONFIG_GLOBAL = '/dev/null';
 process.env.GIT_CONFIG_NOSYSTEM = '1';
 const test = require('node:test');

@@ -1,4 +1,4 @@
-// Requests a browser makes on behalf of other sites (or another localhost port) must not reach DevMon:
+// Requests a browser makes on behalf of other sites (or another localhost port) must not reach Brynfort:
 // a GET can't be read cross-origin, but it still runs (notification routing, scans, osascript).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,7 +41,7 @@ test('following a link to the dashboard from another site still opens it', async
 });
 
 test('the page itself, typed URLs and non-browser clients still work', async () => {
-  const key = { 'X-DevMon-Token': S.KEYS.token }; // past the origin checks, the API also wants DevMon's key (test/http-auth.test.js)
+  const key = { 'X-DevMon-Token': S.KEYS.token }; // past the origin checks, the API also wants Brynfort's key (test/http-auth.test.js)
   assert.equal((await req('/api/stats', { ...site('same-origin', 'empty', 'cors'), ...key })).statusCode, 200);
   assert.equal((await req('/api/config', { ...site('none', 'document', 'navigate'), ...key })).statusCode, 200);
   assert.equal((await req('/api/stats?client=bar&notify=granted', key)).statusCode, 200); // menu bar, curl, hooks: no Sec-Fetch headers

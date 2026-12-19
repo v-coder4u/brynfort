@@ -8,7 +8,7 @@ const { tempDir, loadServer } = require('./helpers.js');
 // caches() also looks at shared caches in the home folder: point it at a temp one
 process.env.HOME = fs.realpathSync(tempDir('fs-home'));
 const proj = fs.realpathSync(tempDir('fs-proj'));
-process.env.DEVMON_DISK_HOME = fs.realpathSync(tempDir("fs-diskhome")); // not inside the state folder, which DevMon never removes from
+process.env.DEVMON_DISK_HOME = fs.realpathSync(tempDir("fs-diskhome")); // not inside the state folder, which Brynfort never removes from
 const S = loadServer('file-safety', { services: [{ id: 'evil', name: 'evil', cwd: proj, port: 39999, kind: 'node', cmd: 'true' }] });
 const HOME = process.env.DEVMON_DISK_HOME;
 const big = (f) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.alloc(2 * 2 ** 20, 1)); };

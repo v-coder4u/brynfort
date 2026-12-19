@@ -23,7 +23,7 @@ const found = (v) => v.found.map((f) => `${path.relative(DL, f.path)}:${f.rule}`
 
 test.beforeEach(() => { linuxHooks(); S.forgetScanCache(); Object.assign(S.getConfig(), { scanExclusions: [], scanSkip: [], scanTrustDevs: [] }); }); // one test marks EICAR's hash as a false positive
 
-test("DevMon's state folder is private, and so is the quarantine", () => {
+test("Brynfort's state folder is private, and so is the quarantine", () => {
   assert.strictEqual(fs.statSync(S.STATE_DIR).mode & 0o077, 0);
 });
 
@@ -115,7 +115,7 @@ test('quarantine refuses a file that changed since the scan, and files outside h
   await scan('file', path.join(S.STATE_DIR, 'e.com'));
   const own = S.incidentsView().items.find((i) => i.path === path.join(S.STATE_DIR, 'e.com') && i.rule === 'EICAR_Test_File');
   const r3 = await S.quarantineFile(own.id);
-  assert.ok(!r3.ok); assert.match(r3.msg, /part of DevMon/);
+  assert.ok(!r3.ok); assert.match(r3.msg, /part of Brynfort/);
 });
 
 test('"false positive" stops that rule for that file; other checks still apply', async () => {
@@ -286,7 +286,7 @@ test('quarantine refuses hard-linked files and incidents that are not open', asy
   assert.ok(!(await S.quarantineFile(id)).ok);
 });
 
-test("DevMon's new state files are git-ignored (older installs keep state in the checkout)", () => {
+test("Brynfort's new state files are git-ignored (older installs keep state in the checkout)", () => {
   const gi = fs.readFileSync(path.join(H.ROOT, '.gitignore'), 'utf8');
   for (const f of ['incidents.jsonl', 'incidents.head', 'scan-cache.json', 'quarantine/']) assert.ok(gi.split('\n').some((l) => l.trim() === f || l.trim() === '/' + f), f);
 });

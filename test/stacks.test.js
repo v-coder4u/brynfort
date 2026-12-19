@@ -65,7 +65,7 @@ test('kubernetes: local only; OOMKilled and crash loops with commands to copy', 
   assert.strictEqual(K.isLocal('arn:aws:eks:us-east-1:123:cluster/prod'), false);
   assert.strictEqual(K.isLocal('default'), false);
   const remote = K.judge({ installed: true, context: 'gke_prod_europe' });
-  assert.match(remote.say, /isn't on this computer, so DevMon doesn't look at it/);
+  assert.match(remote.say, /isn't on this computer, so Brynfort doesn't look at it/);
   const card = K.judge({ installed: true, context: 'kind-shop', pods: K.parsePods(PODS), top: K.parseTop('shop api-7c9d8f6b5-x2kq9 120m 241Mi\nshop db-0 5m 80Mi') });
   assert.strictEqual(card.lv, 'bad');
   assert.match(card.say, /shop\/api-7c9d8f6b5-x2kq9 was killed for running out of memory \(restarted 4 times\)/);

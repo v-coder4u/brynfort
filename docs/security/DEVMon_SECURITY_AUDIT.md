@@ -1,9 +1,9 @@
-# DevMon security audit (Phase Zero)
+# Brynfort security audit (Phase Zero)
 
 Audited code: branch `fix/security-audit` (main at 0.5.0 plus the fixes in PR #32), December 2026.
 Every statement below was checked against the source. File and line references are to that branch.
 
-## 1. What DevMon is today
+## 1. What Brynfort is today
 
 | Item | Finding |
 |---|---|
@@ -12,7 +12,7 @@ Every statement below was checked against the source. File and line references a
 | Entry points | `server.js` (HTTP server on 127.0.0.1:7777, sampler every 5 s), `bin/devmon.js` (CLI: `start`, `run`, `install`, `uninstall`, `hooks`, `status`, `guard`, `doctor`), `index.html` (dashboard), `menubar/DevMonBar.swift`, `claude/*.sh` (agent hooks) |
 | Size | `server.js` 2,741 lines, `index.html` 1,921, `lib/` 1,746 (6 security modules: 862) |
 | Tests | 372 tests in 34 files (`node --test`), all passing. CI: macOS (Node 20/22/24) and Linux (Node 20/24). |
-| Privileges | Runs entirely as the logged-in user. Installs as a **user** LaunchAgent / systemd user unit. No root component, no setuid, no system extension. Admin-only fixes are shown as `sudo` commands for the user to run; DevMon never runs them. |
+| Privileges | Runs entirely as the logged-in user. Installs as a **user** LaunchAgent / systemd user unit. No root component, no setuid, no system extension. Admin-only fixes are shown as `sudo` commands for the user to run; Brynfort never runs them. |
 | Platforms | macOS and Linux. Platform code is split into pure parsers (`lib/linux.js`, `lib/security/*.js`) and readers in `server.js` behind test hooks. |
 
 ## 2. Outbound network requests
@@ -24,7 +24,7 @@ Verified by searching for `http(s).get/request`, `fetch(`, `net`, `dns`, `tls`:
 | `server.js:2620` `checkForUpdate()` | `api.github.com/repos/<repo>/releases/latest` | Once a day; shows an "update available" pill. Downloads no code. Off with `checkUpdates: false`. |
 | `bin/devmon.js:62`, `lib/doctor.js:13` | `127.0.0.1:<port>` | The CLI talking to the local server. |
 
-There is no telemetry and nothing else leaves the machine. Code reaches users through npm (`npx devmon-mac`), whose integrity is the registry's; **releases are not signed by DevMon** and there is no provenance attestation.
+There is no telemetry and nothing else leaves the machine. Code reaches users through npm (`npx brynfort`), whose integrity is the registry's; **releases are not signed by Brynfort** and there is no provenance attestation.
 
 Commands that may contact the network on their own: `codesign --verify` and `spctl` can do an online revocation/notarization check. `lib/security/afterlink.js` deliberately avoids `spctl` for that reason (offline `codesign` and `pkgutil` only).
 
@@ -39,12 +39,12 @@ Commands that may contact the network on their own: `codesign --verify` and `spc
 
 ### 3.2 Step 2, coding-agent guard: `lib/security/agent.js`
 - A **real-time, pre-execution** check: Claude Code, Codex and Gemini hooks send every shell command and file path to `/api/claude/pretool` before it runs. Groups: download-run, secrets, upload, wipe, persist, protections, tamper. 16 bypasses were closed in PR #32.
-- This is the only place DevMon can block something before it happens, and only for coding agents.
+- This is the only place Brynfort can block something before it happens, and only for coding agents.
 - Tests: `test/agent-guard.test.js`, `test/guard.test.js`.
 
 ### 3.3 Step 3, running programs: `lib/security/programs.js`, `server.js:1296-1345`
 - Groups processes by executable. Flags: running from temp folders, odd hidden folders, deleted executables (Linux), unsigned or rejected signatures outside the OS and home, listening on the network.
-- Quit re-checks every pid before sending SIGTERM and never touches other users' processes or DevMon's own tree.
+- Quit re-checks every pid before sending SIGTERM and never touches other users' processes or Brynfort's own tree.
 - Tests: `test/programs.test.js`, `test/programs-scan.test.js`.
 
 ### 3.4 Step 4, exposed secrets: `lib/security/secrets.js`, `server.js:1354-1530`
@@ -55,7 +55,7 @@ Commands that may contact the network on their own: `codesign --verify` and `spc
 ### 3.5 Step 5, system protection: `lib/security/system.js`
 - macOS: firewall, FileVault, Gatekeeper, SIP, automatic security updates (which include XProtect data).
 - Linux: firewall (ufw/firewalld), automatic updates, and others.
-- States are on/off/unknown/info; anything unrecognised is `unknown`, never `on`. DevMon only opens the matching Settings pane and never changes settings.
+- States are on/off/unknown/info; anything unrecognised is `unknown`, never `on`. Brynfort only opens the matching Settings pane and never changes settings.
 - Tests: `test/system.test.js`.
 
 ### 3.6 Step 6, after a bad link: `lib/security/afterlink.js`
@@ -90,13 +90,13 @@ Commands that may contact the network on their own: `codesign --verify` and `spc
 | Network monitoring | Listening ports per program; proxy, DNS, hosts, firewall state | Outbound connections per process, IoC lists, change history | One-off snapshots, no change detection | programs, afterlink, system tests |
 | Rootkit indicators | Deleted-executable flag (Linux) | Kernel extension / module inventory, hidden-process cross-check (ps against /proc), SUID inventory | n/a | partial |
 | Quarantine | Persistence items (move + record, comment out lines); Trash for downloads | Arbitrary files; integrity hash; expiry; audit history | **Folder is created with mode 755** (see F-1); `record.json` is trusted on restore (F-2); no SHA-256 check | security-scan tests |
-| Tamper protection | Agent guard blocks agents editing DevMon config and hooks; config mode 600 | Integrity of DevMon's files, rules, logs; a tamper-evident audit log | A same-user process can do anything DevMon can (see threat model) | agent-guard tests |
+| Tamper protection | Agent guard blocks agents editing Brynfort config and hooks; config mode 600 | Integrity of Brynfort's files, rules, logs; a tamper-evident audit log | A same-user process can do anything Brynfort can (see threat model) | agent-guard tests |
 | Threat intelligence | None (by design: one outbound request) | Opt-in signed updates, rollback protection | n/a | none |
 | Incidents | `BLOCKED` list (agent guard, **in memory**, lost on restart); `data/events.jsonl` (crashes, not security) | Structured, persisted, tamper-evident incidents with review states | n/a | none |
 
 ## 5. Findings
 
-Severity is the effect on a user if exploited, assuming an attacker who is **not** already running code as the user. Anything running as the user can already do what DevMon can.
+Severity is the effect on a user if exploited, assuming an attacker who is **not** already running code as the user. Anything running as the user can already do what Brynfort can.
 
 | ID | Severity | Finding | Where | Fix (phase) |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@ Severity is the effect on a user if exploited, assuming an attacker who is **not
 | F-2 | Low (fixed in Phase 1) | Restore trusts `record.json` for the destination (`rec.from`) and the file name (`rec.name`). Writing the record needs the user's own rights, so this isn't an escalation, but it becomes a path-traversal sink once quarantine handles arbitrary files. | `server.js:1222-1245` | Validate `name` as a basename, require `from` inside home, add a hash check (Phase 1) |
 | F-3 | Low (fixed in Phase 1) | Quarantined content has no integrity check; a swapped file would be restored silently. | quarantine | SHA-256 stored at quarantine time and verified before restore (Phase 1) |
 | F-4 | Medium (fixed: local token) | No local authentication: any other account on the Mac can call the API (it binds to loopback, which every local user can reach). Carried over from the #32 audit. | `server.js` HTTP | Token file mode 600 shared by the page, hooks, CLI and menu bar (Phase 4) |
-| F-5 | Low (fixed: signed answers) | The hook scripts trust whatever answers on the port when DevMon is down. | `claude/common.sh` | Same token, verified in the response (Phase 4) |
+| F-5 | Low (fixed: signed answers) | The hook scripts trust whatever answers on the port when Brynfort is down. | `claude/common.sh` | Same token, verified in the response (Phase 4) |
 | F-6 | Info | Releases are unsigned; no provenance. | npm publish | `npm publish --provenance` from CI (Phase 7) |
 | F-7 | Info (fixed in Phase 1) | The agent guard's `BLOCKED` list is lost on restart, so there's no investigation history. | `server.js:2287` | Write it to the incident log (Phase 1) |
 | F-8 | Low (mostly fixed) | Persistence coverage gaps (login items, system units and timers, `/etc/cron.*`). Now read: systemd timers, `/etc/systemd/system`, `/etc/crontab`, `/etc/cron.d`, `cron.*` scripts, `/etc/profile.d` and system shell files, fish config, and on macOS every loaded launchd item outside the startup folders (apps' login-item helpers, items loaded by hand). Still open: `at` jobs, and "Open at Login" apps (`sfltool dumpbtm` needs admin). | §4 | Phase 3 |
@@ -125,7 +125,7 @@ Severity is the effect on a user if exploited, assuming an attacker who is **not
 
 | Capability | Needs |
 |---|---|
-| Everything DevMon does today | The user only |
+| Everything Brynfort does today | The user only |
 | Reading other users' processes (Linux) | root |
 | Quarantining `/Library/LaunchDaemons`, `/etc/systemd/system` | root (shown as sudo commands) |
 | Reading Desktop, Documents, Downloads under launchd (macOS) | Full Disk Access for node (already handled by the disk map) |

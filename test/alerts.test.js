@@ -1,4 +1,4 @@
-// One-click fixes on DevMon's alerts (lib/alerts.js) and the server's /api/notice-action runner.
+// One-click fixes on Brynfort's alerts (lib/alerts.js) and the server's /api/notice-action runner.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadServer, fakeSnapshot } = require('./helpers.js');

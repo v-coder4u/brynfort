@@ -1,5 +1,5 @@
 // Shared setup: every test file loads server.js against its own throwaway settings folder,
-// so tests never read or change a real DevMon install or an agent's settings (~/.claude, ~/.codex, ~/.gemini).
+// so tests never read or change a real Brynfort install or an agent's settings (~/.claude, ~/.codex, ~/.gemini).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

@@ -104,17 +104,17 @@ test('the Scan route runs both scans and the view carries programs', async () =>
   assert.ok(Array.isArray(v.items) && Array.isArray(v.programs.items));
 });
 
-test('review: Quit never stops DevMon or the programs that started it', async () => {
+test('review: Quit never stops Brynfort or the programs that started it', async () => {
   setup();
   H.protectedPids = async () => new Set([10]);
   const v = await server.programsScan();
   const r = await server.quitProgram(byExe(v, '/agent').id);
   assert.deepEqual(kills, [[11, 'SIGTERM']]);
-  assert.match(r.msg, /DevMon/);
+  assert.match(r.msg, /Brynfort/);
   H.protectedPids = async () => new Set([10, 11]);
   server.clearPrograms(); const v2 = await server.programsScan();
   const r2 = await server.quitProgram(byExe(v2, '/agent').id);
-  assert.equal(r2.ok, false); assert.match(r2.msg, /DevMon/);
+  assert.equal(r2.ok, false); assert.match(r2.msg, /Brynfort/);
 });
 
 test('review: the view says what could not be checked', async () => {

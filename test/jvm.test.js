@@ -1,4 +1,4 @@
-// Java: the hsperfdata reader and what DevMon makes of it (lib/jvm.js), plus the server's jcmd guard rails.
+// Java: the hsperfdata reader and what Brynfort makes of it (lib/jvm.js), plus the server's jcmd guard rails.
 const test = require('node:test');
 const assert = require('node:assert');
 const J = require('../lib/jvm.js');
@@ -117,7 +117,7 @@ test('summarizeThreads and parseHistogram read jcmd output', () => {
   assert.deepStrictEqual(J.parseHistogram(hist), [{ instances: 18095, bytes: 174900648, cls: 'byte[]' }, { instances: 3315, bytes: 398896, cls: 'java.lang.Class' }, { instances: 12, bytes: 960, cls: 'com.acme.Order[]' }]);
 });
 
-test('server: jcmd only for a JVM DevMon found; jcmd from the JVM\'s own JDK', async () => {
+test('server: jcmd only for a JVM Brynfort found; jcmd from the JVM\'s own JDK', async () => {
   const S = loadServer('jvm');
   S.setSnapshot({ jvms: [] });
   assert.match((await S.jvmTool(process.pid, 'threads')).msg, /isn't running any more/);

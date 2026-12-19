@@ -1,4 +1,4 @@
-# DevMon security roadmap
+# Brynfort security roadmap
 
 Each phase is its own PR (or a few), built test-first. Every phase follows the same steps: spec, failing tests, code, an independent review, a real-Mac read-only check, and an honest list of what works and what doesn't.
 
@@ -14,7 +14,7 @@ Each phase is its own PR (or a few), built test-first. Every phase follows the s
 8. Scans: file, folder, Downloads, Applications, quick, full; a job queue with progress and cancel; the cache.
 9. Quarantine for any scanned file; restore with verification.
 10. API: `POST /api/security/scan-files`, `GET /api/security/jobs/:id`, `GET /api/security/incidents`, `POST /api/security/incident` (review, false positive, ignore + reason).
-11. CLI: `devmon security status | scan --file/--folder/--downloads/--quick/--full | incidents | quarantine list | quarantine restore <id>`.
+11. CLI: `brynfort security status | scan --file/--folder/--downloads/--quick/--full | incidents | quarantine list | quarantine restore <id>`.
 12. Dashboard: a "Scan files" card on the Security page.
 
 **Tests**:
@@ -38,7 +38,7 @@ Each phase is its own PR (or a few), built test-first. Every phase follows the s
 - The YARA-subset engine (refuses unsupported rules at load).
 - zip, tar, gzip, cpio and xar (`.pkg`) readers with bomb, depth and size limits.
 - 15 bundled rules.
-- The hash list: EICAR only, because DevMon does not invent hashes.
+- The hash list: EICAR only, because Brynfort does not invent hashes.
 - Misleading-name checks.
 - macOS signature checks: unsigned downloads, broken seals, impersonated apps (only verified team ids), unsigned `.pkg`.
 - Scan jobs (file, folder, downloads, apps, quick, full) in a worker with a watchdog, cancel and progress.
@@ -48,7 +48,7 @@ Each phase is its own PR (or a few), built test-first. Every phase follows the s
 - Record validation (F-2, F-3).
 - The private state dir (F-1).
 - Move to Trash for apps.
-- `devmon security …`.
+- `brynfort security …`.
 - The "Scan files" card.
 
 **Not done in Phase 1:**
@@ -62,7 +62,7 @@ Each phase is its own PR (or a few), built test-first. Every phase follows the s
 
 | Scan | Files seen / read | Time | Peak memory (process) | Memory 4 s after |
 |---|---|---|---|---|
-| DevMon idle (server loaded, no scan) | n/a | n/a | 52 MB | n/a |
+| Brynfort idle (server loaded, no scan) | n/a | n/a | 52 MB | n/a |
 | Quick (Downloads, Desktop 2 levels, startup folders, /tmp; /tmp held 30k temp files that day) | 36,098 / 20,115 | 18 s | 151 MB | ~105 MB |
 | Applications (/Applications + ~/Applications) | 100,392 / 52,586 | 55 s | 194 MB | ~85 MB |
 | Quick again (cache) | 5,061 / 0 | 0.3 s | 99 MB | 73 MB |
@@ -83,14 +83,14 @@ Findings on that Mac:**
 - `lib/security/behaviour.js`: correlates events within a time window, e.g.:
   - a new persistence item plus an unsigned program;
   - a download, then exec, then a key-file open;
-  - DevMon files changed.
+  - Brynfort files changed.
 - `lib/security/ransomware.js`: scoring, thresholds, attribution, optional SIGSTOP (user opt-in, never system or other users).
 - Synthetic ransomware fixture in a temp dir.
 
 ## Phase 4: network, integrity, tamper
 - Process-to-connection correlation; listener and DNS/proxy/firewall change history.
 - System integrity inventories: SUID, kexts and modules, sudoers, sshd, PAM.
-- DevMon self-integrity manifest; unclean-stop detection.
+- Brynfort self-integrity manifest; unclean-stop detection.
 - The local API token (F-4, F-5).
 
 ## Phase 5: signed threat intelligence (opt-in)
@@ -100,7 +100,7 @@ Findings on that Mac:**
 
 ## Phase 6: dashboard, CLI, reports
 - Security overview with honest capability states, an incident stream (SSE or polling), scan progress, quarantine management with "Delete for good" confirmation.
-- `devmon security report` exports incidents as JSON and Markdown.
+- `brynfort security report` exports incidents as JSON and Markdown.
 
 ## Phase 7: hardening and release
 - Benchmarks: idle CPU, memory (`vmmap` footprint), scan throughput (MB/s, files/s), event latency.

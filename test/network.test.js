@@ -49,7 +49,7 @@ node      41877 dev   21u  IPv4 0xae      0t0  TCP 127.0.0.1:3000->127.0.0.1:530
   assert.equal(N.scopeOf('172.20.0.1'), 'lan'); assert.equal(N.scopeOf('172.40.0.1'), 'internet'); assert.equal(N.scopeOf('2606:4700::1'), 'internet');
 });
 
-test('apps: grouped by DevMon\'s names, rates from the last reading, and who they talk to', () => {
+test('apps: grouped by Brynfort\'s names, rates from the last reading, and who they talk to', () => {
   const procs = new Map([[897, { name: 'Chrome Helper', group: 'Chrome' }], [898, { name: 'Google Chrome', group: 'Chrome' }], [6260, { name: 'claude', group: 'Claude Code' }]]);
   const prev = new Map(), t0 = 1000000;
   N.apps({ nettop: [{ pid: 897, name: 'x', in: 1000, out: 100 }, { pid: 6260, name: '2.1', in: 50, out: 50 }], procs, prev, now: t0 });
