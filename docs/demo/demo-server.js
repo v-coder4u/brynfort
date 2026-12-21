@@ -327,6 +327,17 @@ const fixed = {
     ].map(([id, m, cwd, first, last]) => ({ id, mtime: now - m * MIN, size: (4 + m / 40) * MB, cwd: `${H}/${cwd}`, first, last, cmd: `cd '${H}/${cwd}' && claude --resume ${id}` }));
   },
   '/api/network': () => ({ perApp: true, conns: 64,
+    usage: (() => { // made-up days, through the same code as the real page; today's numbers move
+      const U = require('../../lib/net-usage.js'), st = U.empty(), now = Date.now(), day = 86400e3;
+      [1.3, 0.8, 1.9, 1.1, 0.5, 1.6].forEach((k, i) => {
+        const t = now - (6 - i) * day;
+        U.addApps(st, t, [['Chrome', 1.42e9, 96e6], ['Docker / VMs', i === 2 ? 2.1e9 : 60e6, 18e6], ['Claude Code', 210e6, 64e6], ['Slack', 88e6, 21e6], ['Spotify', 140e6, 3e6], ['Node (other)', 74e6, 9e6], ['Xcode & Simulator', 31e6, 2e6]].map(([name, d, u]) => ({ name, down: d * k, up: u * k })));
+        U.addTotal(st, t, (2.06e9 + (i === 2 ? 2.1e9 : 60e6)) * k, 226e6 * k);
+      });
+      const live = (now % 3600e3) / 1000;
+      U.addApps(st, now, [['Chrome', 884e6 + live * 160e3, 61e6 + live * 9e3], ['Claude Code', 173e6 + live * 22e3, 52e6 + live * 6e3], ['Slack', 64e6, 14e6], ['Docker / VMs', 48e6, 11e6], ['Spotify', 41e6, 1e6], ['Node (other)', 26e6, 3e6]].map(([name, down, up]) => ({ name, down, up })));
+      U.addTotal(st, now, 1.29e9 + live * 184e3, 149e6 + live * 15.5e3);
+      return U.view(st, now); })(),
     apps: [{ name: 'Chrome', pids: [1201], down: 2410e3, up: 96e3, totalIn: 1.9e9, totalOut: 120e6, measured: true, conns: 38, internet: 21, hosts: ['142.250.183.14', '2606:4700::6810:84e5', '151.101.1.69', '140.82.113.26'], lan: 0, local: 4 },
       { name: 'Claude Code', pids: [41210], down: 64e3, up: 22e3, totalIn: 310e6, totalOut: 48e6, measured: true, conns: 6, internet: 2, hosts: ['160.79.104.10', '34.36.57.103'], lan: 0, local: 2 },
       { name: 'Slack', pids: [2201], down: 12e3, up: 3e3, totalIn: 220e6, totalOut: 30e6, measured: true, conns: 5, internet: 4, hosts: ['3.123.45.67'], lan: 0, local: 0 },
