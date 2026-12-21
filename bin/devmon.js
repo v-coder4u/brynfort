@@ -27,14 +27,27 @@ if (process.platform !== 'darwin' && !LINUX) { console.error('Brynfort runs on m
 const UNIT = path.join(os.homedir(), '.config', 'systemd', 'user', 'devmon.service');
 
 // Linux: a systemd user service instead of the macOS LaunchAgent + menu-bar icon
-function linuxInstall() {
-  const app = persistentApp();
+async function linuxInstall() {
+  const app = persistentApp(), lin = require(path.join(app, 'lib', 'linux.js'));
   fs.mkdirSync(path.join(STATE, 'logs'), { recursive: true });
   fs.mkdirSync(path.dirname(UNIT), { recursive: true });
-  fs.writeFileSync(UNIT, require(path.join(app, 'lib', 'linux.js')).systemdUnit(process.execPath, path.join(app, 'server.js'), STATE));
-  execFileSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'inherit' });
-  execFileSync('systemctl', ['--user', 'enable', '--now', 'devmon.service'], { stdio: 'inherit' });
+  fs.writeFileSync(UNIT, lin.systemdUnit(process.execPath, path.join(app, 'server.js'), STATE));
+  const version = require(path.join(app, 'package.json')).version;
+  const r = await lin.startUnit({
+    systemctl: (args) => execFileSync('systemctl', ['--user', ...args], { stdio: 'inherit' }),
+    running: async () => { try { return (await Promise.race([api('/api/stats'), new Promise((res) => setTimeout(res, 3000))]))?.version || 'starting'; } catch (e) { return e.code === 'not-devmon' ? 'other' : null; } },
+    pids: () => { try { return Object.entries(lin.parseSs(execFileSync('ss', ['-Htlnp'], { encoding: 'utf8' }))).filter(([, ports]) => ports.includes(String(PORT))).map(([pid]) => +pid); } catch { return []; } },
+    kill: (pid) => process.kill(pid, 'SIGTERM'),
+    sleep: (ms) => new Promise((res) => setTimeout(res, ms)),
+  }, version);
   console.log(require(path.join(app, 'claude', 'install-hooks.js')).all(false, PORT).msg);
+  if (!r.ok) {
+    console.error(r.why === 'other' ? `Installed, but another program is using port ${PORT}, so Brynfort can't start. Find it with: ss -Htlnp 'sport = :${PORT}'`
+      : r.why === 'old' ? 'Installed, but an older Brynfort is still running. Quit it, then run: systemctl --user restart devmon.service'
+      : 'Installed, but Brynfort is not answering yet. See why with: systemctl --user status devmon.service');
+    process.exitCode = 1; return;
+  }
+  console.log(`Brynfort ${version} is running.`);
   console.log('Done. Brynfort starts at login (the menu-bar icon and browser tabs are macOS-only).');
   // the plain URL would open on the lock screen: `devmon` signs the browser in
   console.log(`To open it, run: ${APP.includes(`${path.sep}_npx${path.sep}`) ? 'npx brynfort' : 'devmon'}`);
@@ -267,7 +280,7 @@ async function main() {
       break;
     }
     case 'run': require(path.join(APP, 'server.js')).start(); break;
-    case 'install': if (LINUX) linuxInstall(); else execFileSync('/bin/sh', [path.join(persistentApp(), 'install.sh')], { stdio: 'inherit' }); break;
+    case 'install': if (LINUX) await linuxInstall(); else execFileSync('/bin/sh', [path.join(persistentApp(), 'install.sh')], { stdio: 'inherit' }); break;
     case 'uninstall': if (LINUX) linuxUninstall(); else execFileSync('/bin/sh', [path.join(APP, 'uninstall.sh')], { stdio: 'inherit' }); break;
     case 'hooks': {
       const remove = args.includes('--remove'), agent = args.find((a) => !a.startsWith('-')) || 'claude';

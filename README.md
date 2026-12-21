@@ -162,7 +162,7 @@ node bin/devmon.js         # run it now (opens the dashboard, signed in)
 ```
 
 - **macOS:** the menu-bar icon is built during install and needs `swiftc` (`xcode-select --install`).
-- **Linux:** install sets up a systemd user service. Notifications use `notify-send`. Crash explanations read the kernel log (`journalctl -k`), which may need your user in the `systemd-journal` or `adm` group. The menu-bar icon, the browser tabs panel and "purge cached memory" are macOS-only.
+- **Linux:** install sets up a systemd user service. Running it again after an update restarts Brynfort on the new version; dev servers it started keep running. Notifications use `notify-send`. Crash explanations read the kernel log (`journalctl -k`), which may need your user in the `systemd-journal` or `adm` group. The menu-bar icon, the browser tabs panel and "purge cached memory" are macOS-only.
 
 Something not working? `npx brynfort doctor` checks everything Brynfort depends on and prints the command that fixes each problem.
 

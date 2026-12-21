@@ -86,6 +86,36 @@ test('the systemd unit restarts Brynfort and marks it supervised', () => {
   const unit = linux.systemdUnit('/usr/bin/node', '/home/me/.devmon/app/server.js', '/home/me/.devmon');
   assert.match(unit, /^ExecStart=\/usr\/bin\/node \/home\/me\/\.devmon\/app\/server\.js$/m);
   assert.match(unit, /^Restart=always$/m);
+  assert.match(unit, /^KillMode=process$/m, 'a restart must not stop the dev servers Brynfort started');
   assert.match(unit, /^Environment=DEVMON_SUPERVISED=1$/m);
   assert.match(unit, /^WantedBy=default\.target$/m);
+});
+
+// a made-up machine: what runs, and what each systemctl call does to it. Nothing real is started or stopped.
+function machine({ service = null, stray = null, other = false, installs = '2.0.0', stubborn = false, broken = false }) {
+  const m = { service, stray, calls: [], killed: [] };
+  m.h = {
+    systemctl: (a) => { m.calls.push(a[0]); if (a[0] === 'stop') m.service = null; if (a[0] === 'start' && !m.stray && !other && !broken) m.service = installs; },
+    running: async () => (other ? 'other' : m.stray || m.service),
+    pids: () => (m.stray ? [4242] : []),
+    kill: (pid) => { m.killed.push(pid); if (!stubborn) m.stray = null; },
+    sleep: async () => {},
+  };
+  return m;
+}
+test('install runs the new version, whatever was running before', async () => {
+  for (const [what, was] of [['nothing', {}], ['the old service', { service: '1.0.0' }], ['a copy started by hand', { stray: '1.0.0' }], ['both', { service: '1.0.0', stray: '1.0.0' }]]) {
+    const m = machine(was);
+    assert.deepEqual(await linux.startUnit(m.h, '2.0.0'), { ok: true }, what);
+    assert.equal(m.service, '2.0.0', what);
+    assert.deepEqual(m.killed, was.stray ? [4242] : [], what);
+    assert.deepEqual(m.calls, ['daemon-reload', 'enable', 'stop', 'start'], 'the new unit is loaded before anything is stopped');
+  }
+});
+test('install says so when the new version is not what runs, and never stops another program', async () => {
+  const o = machine({ other: true });
+  assert.deepEqual(await linux.startUnit(o.h, '2.0.0'), { ok: false, why: 'other' }); assert.deepEqual(o.killed, []);
+  assert.deepEqual(await linux.startUnit(machine({ stray: '1.0.0', stubborn: true }).h, '2.0.0'), { ok: false, why: 'old' });
+  assert.deepEqual(await linux.startUnit(machine({ installs: 'starting' }).h, '2.0.0'), { ok: false, why: 'silent' });
+  assert.deepEqual(await linux.startUnit(machine({ broken: true }).h, '2.0.0'), { ok: false, why: 'silent' });
 });
