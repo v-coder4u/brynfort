@@ -135,7 +135,7 @@ if (require.main === module) {
   // disconnecting turns the guard off: a person and their password only (lib/security/authorize.js)
   if (remove) {
     const app = path.dirname(DIR), state = process.env.DEVMON_HOME || (fs.existsSync(path.join(app, 'config.json')) ? app : path.join(home, '.devmon'));
-    if (!require('../lib/security/authorize.js').authorize('disconnect the guard', state).ok) process.exit(1);
+    if (!require('../lib/security/authorize.js').authorize(`disconnect the guard from ${agent}`, state, `agent:${agent}`).ok) process.exit(1);
   }
   const r = agent === 'all' ? installAll(remove) : install(remove, undefined, agent);
   console.log(r.msg); process.exit(r.ok ? 0 : 1);

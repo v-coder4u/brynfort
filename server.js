@@ -3607,6 +3607,7 @@ function authOf(req, route) {
 // so a disguised command or a script is recognised by its parents.
 const CALLER = require('./lib/security/caller.js');
 const AUTHORIZE = require('./lib/security/authorize.js');
+const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
   '/api/security/scan-skip', '/api/security/incident', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit']);
 const _callerHooks = {
@@ -3631,10 +3632,12 @@ async function agentRefusal(req, pathname, b) {
   return pathname === '/api/security/protection' && b.on !== true && who.unknown ? "Refused: Brynfort couldn't tell which program sent this." : null;
 }
 // on: anyone allowed in. off: only `brynfort protection off`, which has just had your password checked and written that down
+const YES_USED = new Set(); // each yes turns the check off once; one from before this server started doesn't count
 function setProtection(on, req, now = Date.now()) {
   if (on !== true) {
-    const signed = !!(req && req.headers['x-devmon-auth']), said = AUTHORIZE.entries(STATE_DIR).find((e) => e.key === 'allowed');
-    if (!signed || !said || now - said.at > 60_000 || said.at > now + 5000) return { ok: false, msg: OFF_IN_TERMINAL };
+    const signed = !!(req && req.headers['x-devmon-auth']), said = AUTHORIZE.entries(STATE_DIR).find((e) => e.key === 'allowed' && e.rule === 'rules');
+    if (!signed || !said || now - said.at > 60_000 || said.at > now + 5000 || said.at < STARTED || YES_USED.has(said.id)) return { ok: false, msg: OFF_IN_TERMINAL };
+    YES_USED.add(said.id);
   }
   config.guardSecurity = on === true; saveConfig();
   return { ok: true, msg: on === true ? 'The security check is on.' : 'The security check is off. Turn it back on with: brynfort protection on' };
@@ -3647,7 +3650,6 @@ let GUARD_CHECKED = 0, GUARD_MISSED = 0;
 function guardWatch(now = Date.now(), hooks = agentHooks()) {
   const agents = {}; for (const [id, h] of Object.entries(hooks)) if (h.present !== false) agents[id] = !!h.guard && !(h.missing || []).some((f) => /pretool\.sh$/.test(f));
   let was = null; try { was = JSON.parse(fs.readFileSync(GUARD_STATE, 'utf8')); } catch {}
-  if (was) for (const id of Object.keys(was.agents || {})) if (!(id in agents)) delete was.agents[id]; // that agent itself is gone
   const v = GUARDWATCH.compare(was, { agents, rules: config.guardSecurity !== false }, AUTHORIZE.entries(STATE_DIR), now);
   if (v.lost.length && !GUARD_MISSED) { GUARD_MISSED = 1; return []; } // another program may be writing the file: look again before saying so
   GUARD_MISSED = 0;

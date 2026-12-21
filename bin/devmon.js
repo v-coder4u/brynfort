@@ -267,7 +267,7 @@ async function protection(to) {
     for (const e of AUTHORIZE.entries(STATE).slice(0, 5)) console.log(`  ${new Date(e.at).toLocaleString()}  ${e.title}: ${e.action}${(e.evidence || []).length ? ` (${e.evidence.join(', ')})` : ''}`);
     return;
   }
-  if (to === 'off' && !AUTHORIZE.authorize('turn the security check off', STATE).ok) process.exit(1);
+  if (to === 'off' && !AUTHORIZE.authorize('turn the security check off', STATE, 'rules').ok) process.exit(1);
   let r = null; try { r = await api('/api/security/protection', { on: to === 'on' }); } catch {}
   if (!r) {
     if (await listening()) { console.error(`Something is on port ${PORT} and didn't answer as Brynfort, so nothing was changed.`); process.exit(1); }
@@ -320,11 +320,11 @@ async function main() {
       break;
     case 'uninstall':
       if (args.includes('--manual')) { console.log(AUTHORIZE.BY_HAND); break; }
-      if (LINUX) { if (!AUTHORIZE.authorize('uninstall Brynfort', STATE).ok) process.exit(1); linuxUninstall(); } else process.exitCode = require('child_process').spawnSync('/bin/sh', [path.join(APP, 'uninstall.sh')], { stdio: 'inherit' }).status ?? 1;
+      if (LINUX) { if (!AUTHORIZE.authorize('uninstall Brynfort', STATE, 'all').ok) process.exit(1); linuxUninstall(); } else process.exitCode = require('child_process').spawnSync('/bin/sh', [path.join(APP, 'uninstall.sh')], { stdio: 'inherit' }).status ?? 1;
       break;
     case 'hooks': {
       const remove = args.includes('--remove'), agent = args.find((a) => !a.startsWith('-')) || 'claude';
-      if (remove && !AUTHORIZE.authorize('disconnect the guard', STATE).ok) process.exit(1);
+      if (remove && !AUTHORIZE.authorize(`disconnect the guard from ${agent}`, STATE, `agent:${agent}`).ok) process.exit(1);
       const ih = require(path.join(remove ? APP : persistentApp(), 'claude', 'install-hooks.js'));
       const r = agent === 'all' ? ih.all(remove) : ih(remove, undefined, agent);
       console.log(r.msg); process.exit(r.ok ? 0 : 1);

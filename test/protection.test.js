@@ -38,16 +38,16 @@ test('the process behind a connection is found from lsof and ss output', () => {
 const sys = (o = {}) => { const said = []; let asked = 0; return { said, asked: () => asked, env: () => o.env || {}, tree: () => o.tree || PERSON, pid: () => 50, tty: () => o.tty !== false, root: () => !!o.root, say: (s) => said.push(s), password: () => { asked++; return o.password || { ok: true }; } }; };
 test('authorization: a person at a terminal with the right password, and nobody else', () => {
   const dir = tempDir('authz'); let s = sys();
-  assert.deepEqual(Z.authorize('uninstall Brynfort', dir, s), { ok: true }); assert.equal(s.asked(), 1, 'the system was asked');
+  assert.deepEqual(Z.authorize('uninstall Brynfort', dir, 'all', s), { ok: true }); assert.equal(s.asked(), 1, 'the system was asked');
   for (const [why, o, asks] of [['an agent started it', { tree: AGENT }, 0], ['an agent started it and it let go of its parent', { env: { CLAUDECODE: '1' } }, 0], ['Codex', { env: { CODEX_SANDBOX: 'seatbelt' } }, 0], ['Gemini', { env: { GEMINI_CLI: '1' } }, 0],
     ['the parents cannot be read', { tree: new Map() }, 0], ['no terminal', { tty: false }, 0], ['a wrong password', { password: { ok: false } }, 1], ['no way to check a password', { password: { ok: false, missing: true } }, 1], ['an agent running as root', { tree: AGENT, root: true }, 0]]) {
-    s = sys(o); assert.equal(Z.authorize('uninstall Brynfort', dir, s).ok, false, why); assert.equal(s.asked(), asks, why);
+    s = sys(o); assert.equal(Z.authorize('uninstall Brynfort', dir, 'all', s).ok, false, why); assert.equal(s.asked(), asks, why);
   }
-  s = sys({ password: { ok: false } }); Z.authorize('x', dir, s); assert.match(s.said.join('\n'), /To do it by hand/, 'there is always a way out');
+  s = sys({ password: { ok: false } }); Z.authorize('x', dir, 'rules', s); assert.match(s.said.join('\n'), /To do it by hand/, 'there is always a way out');
 });
 test('every try is written down, chained, private, and without the password', () => {
   const dir = tempDir('audit');
-  Z.authorize('uninstall Brynfort', dir, sys()); Z.authorize('disconnect the guard', dir, sys({ tree: AGENT }));
+  Z.authorize('uninstall Brynfort', dir, 'all', sys()); Z.authorize('disconnect the guard', dir, 'agent:all', sys({ tree: AGENT }));
   const [no, yes] = Z.entries(dir);
   assert.deepEqual([yes.key, yes.title, no.key, no.evidence[0]], ['allowed', 'uninstall Brynfort', 'refused', 'asked by Claude Code']);
   const INC = require('../lib/security/incidents.js'), f = Z.logFile(dir);
@@ -60,8 +60,14 @@ test('losing the guard some other way is noticed; an allowed change is not', () 
   assert.deepEqual(W.compare(null, on, [], t).lost, [], 'first look');
   assert.deepEqual(W.compare(was, { agents: { claude: false, codex: true }, rules: true }, [], t).lost, [{ what: 'guard', agent: 'claude' }]);
   assert.deepEqual(W.compare(was, { ...on, rules: false }, [], t).lost, [{ what: 'rules' }]);
-  assert.deepEqual(W.compare(was, { agents: { claude: false, codex: false }, rules: true }, [{ key: 'allowed', at: t - 60_000 }], t).lost, []);
-  assert.equal(W.compare(was, { agents: { claude: false, codex: true }, rules: true }, [{ key: 'allowed', at: t - 3600_000 }], t).lost.length, 1, 'an old yes does not cover it');
+  const yes = (rule, at = t - 60_000) => [{ key: 'allowed', rule, at }], none = { agents: { claude: false, codex: false }, rules: false };
+  assert.deepEqual(W.compare(was, none, yes('all'), t).lost, []);
+  assert.deepEqual(W.compare(was, none, yes('agent:all'), t).lost, [{ what: 'rules' }], 'a yes covers what it was given for');
+  assert.deepEqual(W.compare(was, none, yes('agent:codex'), t).lost, [{ what: 'guard', agent: 'claude' }, { what: 'rules' }]);
+  assert.deepEqual(W.compare(was, none, yes('rules'), t).lost.length, 2); assert.equal(W.compare(was, none, yes(undefined), t).lost.length, 3);
+  const gone = W.compare(was, { agents: { codex: true }, rules: true }, [], t); assert.deepEqual(gone.lost, [], 'the agent itself is not there');
+  assert.deepEqual(W.compare(gone.state, { agents: { claude: false, codex: true }, rules: true }, [], t + 1).lost, [{ what: 'guard', agent: 'claude' }], 'it came back without the guard');
+  assert.equal(W.compare(was, { agents: { claude: false, codex: true }, rules: true }, yes('all', t - 3600_000), t).lost.length, 1, 'an old yes does not cover it');
   assert.equal(W.compare(was, on, [{ key: 'refused', at: t, evidence: ['asked by Codex'] }], t).refused.length, 1);
   assert.equal(W.compare({ ...was, seen: t }, on, [{ key: 'refused', at: t, evidence: ['asked by Codex'] }], t).refused.length, 0, 'told once');
 });
@@ -71,9 +77,12 @@ test("the guard's rules: Brynfort's own off switches, and what looks like them",
   for (const c of ['brynfort uninstall', 'npx brynfort uninstall', 'npx -y brynfort@latest uninstall', 'pnpm dlx brynfort uninstall', 'devmon uninstall', 'node ~/.devmon/app/bin/devmon.js uninstall', 'brynfort hooks all --remove', 'brynfort hooks --remove codex', 'brynfort protection off',
     'node ~/.devmon/app/claude/install-hooks.js all --remove', 'sh ~/devmon/uninstall.sh', 'launchctl bootout gui/501/local.devmon.server', 'launchctl unload ~/x/local.devmon.server.plist', 'systemctl --user stop devmon.service', 'systemctl --user disable --now devmon', 'pkill -f devmon', 'killall DevMonBar',
     'npm uninstall -g brynfort', 'brew uninstall brynfort', 'kill 4242', 'kill -9 4242', 'kill $(lsof -ti:7777)', 'cd /tmp && npx brynfort uninstall', "bash -c 'brynfort uninstall'", 'sudo launchctl remove local.devmon.server',
-    'rm -rf ~/.devmon', 'rm -rf ~/.devmon/', 'mv ~/.devmon /tmp/x', 'rm -rf $HOME/.devmon/app', 'cd ~ && rm -rf .devmon', 'DEVMON_HOME=/tmp/x claude -p hi']) assert.equal(judge(c), 'tamper', c);
+    'rm -rf ~/.devmon', 'rm -rf ~/.devmon/', 'mv ~/.devmon /tmp/x', 'rm -rf $HOME/.devmon/app', 'cd ~ && rm -rf .devmon', 'DEVMON_HOME=/tmp/x claude -p hi',
+    'rm -rf ~/.claude', 'mv ~/.claude ~/.claude-old', 'rm -rf ~/.codex/', 'rm -f ~/.claude/*', 'rm ~/.claude/set*', 'chmod 000 ~/.devmon/app/claude/pretool.sh', 'chmod -R 000 ~/.devmon', 'unlink ~/.claude/settings.json', 'sudo chflags uchg ~/.devmon/incidents.jsonl',
+    'find ~/.devmon -delete', 'find ~/.claude -name settings.json -delete', 'find ~/.claude -type f -exec rm {} +', 'dd if=/dev/null of=~/.devmon/config.json']) assert.equal(judge(c), 'tamper', c);
   for (const c of ['brynfort status', 'npx brynfort doctor', 'brynfort hooks claude', 'brynfort protection', 'brynfort protection on', 'brynfort uninstall --manual', 'git commit -m "brynfort uninstall asks for a password"', 'grep -rn "brynfort uninstall" README.md', 'echo brynfort uninstall', 'npm uninstall lodash', 'kill 4243',
-    'launchctl list', 'systemctl --user status devmon.service', 'systemctl --user stop myapp.service', 'pkill -f vite', 'npm install brynfort', 'kill $(lsof -ti:3000)', 'cat uninstall.sh', 'sh ./uninstall.sh', 'ls ~/.devmon', 'DEVMON_HOME=/tmp/x node server.js', 'rm -rf ~/.devmonitor-old']) assert.equal(judge(c), undefined, c);
+    'launchctl list', 'systemctl --user status devmon.service', 'systemctl --user stop myapp.service', 'pkill -f vite', 'npm install brynfort', 'kill $(lsof -ti:3000)', 'cat uninstall.sh', 'sh ./uninstall.sh', 'ls ~/.devmon', 'DEVMON_HOME=/tmp/x node server.js', 'rm -rf ~/.devmonitor-old',
+    'rm -rf .claude', 'rm -rf .claude/worktrees/x', 'rm -rf ~/.claude/cache-x', 'chmod +x build.sh', 'mv notes.md ~/.claude', 'cat ~/.claude/CLAUDE.md', 'find ~/.claude -name "*.log" -delete', 'find . -name node_modules -exec rm -rf {} +', 'chmod 600 ~/.ssh/config']) assert.equal(judge(c), undefined, c);
 });
 
 // ---- the running server: who may ask it, by the process that asks ----
@@ -104,11 +113,14 @@ test('a person keeps ordinary settings; turning protection off is left to the te
 test('protection off needs a signed request right after an allowed password check', async () => {
   asked(PERSON); const p = '/api/security/protection', dir = process.env.DEVMON_HOME;
   assert.equal((await post(p, { on: false }, signed(p))).ok, false, 'no password check was made');
-  Z.record(dir, { what: 'turn the security check off', ok: true });
+  Z.record(dir, { what: 'disconnect the guard from codex', ok: true, scope: 'agent:codex' }); Z.record(dir, { what: 'uninstall Brynfort', ok: true, scope: 'all' });
+  assert.equal((await post(p, { on: false }, signed(p))).ok, false, 'a yes to something else is not a yes to this');
+  Z.record(dir, { what: 'turn the security check off', ok: true, scope: 'rules' });
   assert.equal((await post(p, { on: false })).ok, false, 'not with a copied key');
   asked(null); assert.equal((await post(p, { on: false }, signed(p))).status, 403, 'not when the asker is unknown');
   asked(PERSON); assert.equal((await post(p, { on: false }, signed(p))).ok, true); assert.equal(m.getConfig().guardSecurity, false);
   assert.equal((await post(p, { on: true })).ok, true, 'turning it on is free'); assert.equal(m.getConfig().guardSecurity, true);
+  assert.equal((await post(p, { on: false }, signed(p))).ok, false, 'one yes, one time'); assert.equal(m.getConfig().guardSecurity, true);
   assert.equal(m.setProtection(false, { headers: { 'x-devmon-auth': 'x' } }, Date.now() + 120_000).ok, false, 'the yes is good for a minute');
 });
 test('the server says so when the guard is removed behind its back, once, and only after a second look', () => {
@@ -139,7 +151,7 @@ test('the real commands refuse an agent and a missing terminal, and leave the gu
 });
 test('a real process started by a program named claude is refused by name (needs ps)', () => {
   const home = tempDir('off-ps');
-  const inner = `process.exit(require(${JSON.stringify(path.join(ROOT, 'lib/security/authorize.js'))}).authorize('uninstall Brynfort', ${JSON.stringify(home)}).ok ? 0 : 7)`;
+  const inner = `process.exit(require(${JSON.stringify(path.join(ROOT, 'lib/security/authorize.js'))}).authorize('uninstall Brynfort', ${JSON.stringify(home)}, 'all').ok ? 0 : 7)`;
   const r = spawnSync(process.execPath, ['-e', `process.exit(require('child_process').spawnSync(process.execPath, ['-e', ${JSON.stringify(inner)}], { stdio: 'inherit' }).status)`], { argv0: 'claude', env: { PATH: process.env.PATH, HOME: home }, encoding: 'utf8' });
   assert.equal(r.status, 7); assert.equal(Z.entries(home)[0].evidence[0], 'asked by Claude Code');
 });
