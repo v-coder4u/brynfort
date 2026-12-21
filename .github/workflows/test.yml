@@ -2,54 +2,60 @@ name: test
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'security/**']
   pull_request:
+  workflow_dispatch:
 
+# read the code, nothing else: no secrets are used, nothing is published from here
 permissions:
   contents: read
 
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_COLOR: 0
+
 jobs:
-  macos:
-    runs-on: macos-latest
+  # the whole suite on every system Brynfort says it runs on
+  suite:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        include:
+          - { os: macos-latest, node: 20 }
+          - { os: macos-latest, node: 22 }
+          - { os: macos-latest, node: 24 }
+          - { os: macos-15-intel, node: 24 }
+          - { os: ubuntu-latest, node: 20 }
+          - { os: ubuntu-latest, node: 24 }
+          - { os: ubuntu-24.04-arm, node: 24 }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node }}
+      # actions are pinned to exact commits (v4)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: '${{ matrix.node }}' }
+      - name: What this ran on
+        run: echo "commit $(git rev-parse HEAD) | $(uname -srm) | node $(node -v) | $( [ "$(uname)" = Darwin ] && sw_vers -productVersion || . /etc/os-release && echo "${PRETTY_NAME:-}")"
       - run: npm run check
       - run: npm test
       - name: Menu-bar app compiles
-        if: matrix.node == 24
+        if: runner.os == 'macOS' && matrix.node == 24
         run: swiftc -O menubar/DevMonBar.swift -o "$RUNNER_TEMP/DevMonBar"
 
-  # Linux: the full suite, including a live server reading /proc, ss and ps
-  linux:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [20, 24]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node }}
-      - run: npm run check
-      - run: npm test
-
-  # Linux: a real systemd user service goes from the published 0.9.1 to this code, with a dev server running
+  # a real systemd user service: the published 0.9.1 to this code, with a dev server running; real password prompts
   linux-update:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 24 }
       - name: zsh (0.9.1 needs it to start a dev server; the script removes it again), and a systemd user session
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq zsh
@@ -57,3 +63,33 @@ jobs:
           for _ in $(seq 20); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep 0.5; done
           ls -l "/run/user/$(id -u)/bus"
       - run: ./test/ci/linux-update.sh
+
+  # real launchd login items, from the packages as published, and real password prompts
+  macos-lifecycle:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 24 }
+      - run: ./test/ci/macos-lifecycle.sh
+
+  # Brynfort's own memory and processor time, next to the published 0.9.1
+  performance:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 24 }
+      - run: node tools/performance.js 0.9.1 6
