@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Real launchd, real packages, a real password prompt: install, update, refuse, uninstall. For CI only: it sets this
-# account's password, installs login items and replaces ~/.devmon.
+# Real launchd, real packages, a real password prompt: install, update, refuse, uninstall. For CI only: it makes an
+# account, installs login items and replaces ~/.devmon.
 set -euo pipefail
 [ "${CI:-}" = true ] && [ "${GITHUB_ACTIONS:-}" = true ] && [ "$(uname)" = Darwin ] || { echo "This changes the machine it runs on. CI on macOS only."; exit 1; }
 LA="$HOME/Library/LaunchAgents"
@@ -21,31 +21,51 @@ free() { for _ in $(seq 60); do [ -z "$(listener)" ] && return 0; sleep 0.25; do
 person() { python3 "$ROOT/test/ci/as-person.py" "$@"; }
 prints() { (cd "$HOME" && find .ssh .aws .gitconfig .zshrc .zprofile .bash_profile -type f 2>/dev/null | sort | xargs shasum -a 256 2>/dev/null || true); }
 
-PASS="ci-$RANDOM-$RANDOM-x"; sudo dscl . -passwd "/Users/$ME" "$PASS"
-for v in 0.9.0 0.9.1; do (cd "$W" && npm pack "brynfort@$v" --silent >/dev/null && mkdir "$v" && tar xzf "brynfort-$v.tgz" -C "$v"); done
-(cd "$ROOT" && npm pack --silent --pack-destination "$W" >/dev/null); mkdir "$W/new"; tar xzf "$W/brynfort-$NEW.tgz" -C "$W/new"; echo "package under test: $(shasum -a 256 "$W/brynfort-$NEW.tgz")"
-run() { local v=$1; shift; node "$W/$v/package/bin/devmon.js" "$@"; }
+for v in 0.9.0 0.9.1; do (cd "$W" && npm pack "brynfort@$v" --silent >/dev/null && mkdir "$v" && tar xzf "brynfort-$v.tgz" -C "$v" && mv "$v/package" "$v/brynfort"); done
+(cd "$ROOT" && npm pack --silent --pack-destination "$W" >/dev/null); mkdir "$W/new"; tar xzf "$W/brynfort-$NEW.tgz" -C "$W/new"; mv "$W/new/package" "$W/new/brynfort"; echo "package under test: $(shasum -a 256 "$W/brynfort-$NEW.tgz")"
+run() { local v=$1; shift; node "$W/$v/brynfort/bin/devmon.js" "$@"; }
+# GitHub doesn't tell us this account's password, so the real prompt is tried in an account made here (part 1), and where
+# this account has to say yes (part 2) a copy of the package is used whose password check answers yes. Nothing else differs.
+mkdir "$W/yes"; cp -R "$W/new/brynfort" "$W/yes/brynfort"
+printf 'exports.authorize=()=>({ok:true});exports.entries=()=>[];exports.covers=()=>false;exports.BY_HAND="";if(require.main===module)process.exit(0);\n' > "$W/yes/brynfort/lib/security/authorize.js"
+
+echo "== 1. the real password prompt, in an account made for this"
+PASS="ci-$RANDOM-$RANDOM-x"; U=bfci; T=/tmp/bfci; sudo sysadminctl -addUser $U -password "$PASS" -home $T/home >/dev/null 2>&1; dscl /Search -authonly $U "$PASS" || fail "the test account wasn't made"
+sudo mkdir -p $T/home/.claude $T/home/.devmon $T/home/Library/LaunchAgents; sudo cp "$(command -v node)" $T/node; sudo cp -R "$W/new/brynfort" $T/brynfort; sudo cp "$ROOT/test/ci/as-person.py" $T/
+echo '{"model":"theirs"}' | sudo tee $T/home/.claude/settings.json >/dev/null; for l in server bar; do echo x | sudo tee $T/home/Library/LaunchAgents/local.devmon.$l.plist >/dev/null; done; sudo chown -R $U $T/home; sudo chmod -R a+rX $T
+as() { sudo -u $U -H env -i HOME=$T/home PATH=$T:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=/tmp PORT=7999 "$@"; }
+B="$T/brynfort/bin/devmon.js"; typed() { as /usr/bin/python3 $T/as-person.py "$@"; }; theirs() { sudo cat "$T/home/$1"; }
+as $T/node "$B" hooks claude >/dev/null; theirs .claude/settings.json | grep -q pretool.sh || fail "couldn't connect"
+! typed wrong $T/node "$B" protection off > "$W/a1.log" 2>&1 || fail "a wrong password was accepted"; grep -qi "password" "$W/a1.log" && grep -q "wasn't accepted" "$W/a1.log" || { cat "$W/a1.log"; fail "no real prompt"; }
+! theirs .devmon/config.json 2>/dev/null | grep -q '"guardSecurity": false' || fail "off after a wrong password"; ok "a wrong password is refused"
+! typed wrong $T/node "$B" hooks claude --remove > "$W/a2.log" 2>&1 || fail "disconnected with a wrong password"; ! typed "" $T/node "$B" uninstall > "$W/a3.log" 2>&1 || fail "uninstalled with no password"
+theirs .claude/settings.json | grep -q pretool.sh || fail "the guard was disconnected"; ok "and so is an empty one"
+typed "$PASS" $T/node "$B" protection off > "$W/a4.log" 2>&1 || { cat "$W/a4.log"; fail "the right password was refused"; }; theirs .devmon/config.json | grep -q '"guardSecurity": false' || fail "not off"; ok "the right password turns the check off"
+as $T/node "$B" protection on >/dev/null; theirs .devmon/config.json | grep -q '"guardSecurity": true' || fail "not on"; ok "turning it on needs none"
+! typed "$PASS" /usr/bin/env CLAUDECODE=1 $T/node "$B" uninstall > "$W/a5.log" 2>&1 || fail "an agent's environment was accepted"
+! typed "$PASS" /bin/bash -c "exec -a claude /bin/bash -c '$T/node $B uninstall; exit \$?'" > "$W/a6.log" 2>&1 || fail "a program named claude was accepted"; grep -q "Claude Code started it" "$W/a6.log" || { cat "$W/a6.log"; fail "refused for another reason"; }; ok "an agent is refused even with the right password"
+typed "$PASS" $T/node "$B" hooks claude --remove > "$W/a7.log" 2>&1 || { cat "$W/a7.log"; fail "couldn't disconnect"; }; ! theirs .claude/settings.json | grep -q pretool.sh || fail "still connected"; theirs .claude/settings.json | grep -q theirs || fail "their settings are gone"; ok "a person can disconnect"
+typed "$PASS" $T/node "$B" uninstall > "$W/a8.log" 2>&1 || { cat "$W/a8.log"; fail "couldn't uninstall"; }; [ -z "$(sudo ls $T/home/Library/LaunchAgents)" ] || fail "login items are left"; ok "a person can uninstall"
+! sudo grep -rqF "$PASS" $T/home && ! grep -qF "$PASS" "$W"/*.log || fail "the password was written somewhere"; ok "the password is in no log and no file"
+theirs .devmon/protection.jsonl | grep -c '"key":"allowed"' | grep -qx 3 || fail "the record doesn't show three yeses"; ok "every yes and no is on record"
+
+echo "== 2. real login items"
 mkdir -p "$HOME/.claude"; [ -e "$HOME/.claude/settings.json" ] || printf '{\n  "model": "mine"\n}\n' > "$HOME/.claude/settings.json"; MINE=$(cat "$HOME/.claude/settings.json"); BEFORE=$(prints)
 
 echo "== clean install"
 run new install < /dev/null > "$W/i1.log" 2>&1 || { cat "$W/i1.log"; fail "install"; }
 wait_version "$NEW"; [ "$(listener)" = "$(job)" ] || fail "launchd's process isn't what answers"; ok "installed, and it is launchd's process that answers"
 [ "$(cat "$HOME/.claude/settings.json")" = "$MINE" ] || fail "an agent was connected without a yes"; ok "no agent connected without a yes"
-ANSWER=n person x node "$W/new/package/bin/devmon.js" install > "$W/i2.log" 2>&1 || { cat "$W/i2.log"; fail "install again"; }
+ANSWER=n person x node "$W/new/brynfort/bin/devmon.js" install > "$W/i2.log" 2>&1 || { cat "$W/i2.log"; fail "install again"; }
 grep -q "Connect them?" "$W/i2.log" || fail "it didn't ask"; [ "$(cat "$HOME/.claude/settings.json")" = "$MINE" ] || fail "no was taken as yes"; wait_version "$NEW"; ok "asked at a terminal, and a no is a no"
 
 echo "== uninstall needs a person"
-ANSWER=y person x node "$W/new/package/bin/devmon.js" install > "$W/i3.log" 2>&1; grep -q pretool.sh "$HOME/.claude/settings.json" || fail "a yes didn't connect"; ok "a yes connects"; wait_version "$NEW"
+ANSWER=y person x node "$W/new/brynfort/bin/devmon.js" install > "$W/i3.log" 2>&1; grep -q pretool.sh "$HOME/.claude/settings.json" || fail "a yes didn't connect"; ok "a yes connects"; wait_version "$NEW"
 ! run new uninstall < /dev/null > "$W/u1.log" 2>&1 || fail "uninstalled without a terminal"
-! person wrong node "$W/new/package/bin/devmon.js" uninstall > "$W/u2.log" 2>&1 || fail "uninstalled with a wrong password"
-! CLAUDECODE=1 person "$PASS" node "$W/new/package/bin/devmon.js" uninstall > "$W/u3.log" 2>&1 || fail "uninstalled for an agent"
-! person "$PASS" bash -c "exec -a claude bash -c 'node \"$W/new/package/bin/devmon.js\" uninstall; exit \$?'" > "$W/u4.log" 2>&1 || fail "uninstalled for a program named claude"
-! person wrong node "$W/new/package/bin/devmon.js" protection off > "$W/u5.log" 2>&1 || fail "protection off with a wrong password"
-grep -q pretool.sh "$HOME/.claude/settings.json" && [ "$(version)" = "$NEW" ] || fail "a refused request changed something"; ok "refused: no terminal, wrong password, an agent's environment, an agent's process"
-person "$PASS" node "$W/new/package/bin/devmon.js" protection off > "$W/p.log" 2>&1 || { cat "$W/p.log"; fail "protection off"; }; grep -q '"guardSecurity": false' "$STATE/config.json" || fail "not off"
-run new protection on < /dev/null; grep -q '"guardSecurity": true' "$STATE/config.json" || fail "not on"; ok "the right password turns the check off; on needs none"
-! grep -rqF "$PASS" "$STATE" "$W"/*.log || fail "the password was written somewhere"; ok "the password is in no log and no file"
-person "$PASS" node "$W/new/package/bin/devmon.js" uninstall > "$W/u6.log" 2>&1 || { cat "$W/u6.log"; fail "uninstall"; }; free
+! person wrong node "$W/new/brynfort/bin/devmon.js" uninstall > "$W/u2.log" 2>&1 || fail "uninstalled with a wrong password"
+! CLAUDECODE=1 person wrong node "$W/new/brynfort/bin/devmon.js" uninstall > "$W/u3.log" 2>&1 || fail "uninstalled for an agent"
+grep -q pretool.sh "$HOME/.claude/settings.json" && [ "$(version)" = "$NEW" ] || fail "a refused request changed something"; ok "refused: no terminal, wrong password, an agent's environment"
+run yes uninstall < /dev/null > "$W/u6.log" 2>&1 || { cat "$W/u6.log"; fail "uninstall"; }; free
 ! ls "$LA"/local.devmon.* >/dev/null 2>&1 || fail "a login item is left"; ! grep -q pretool.sh "$HOME/.claude/settings.json" || fail "the guard is left behind"; [ -s "$STATE/token" ] || fail "your data is gone"; ok "uninstalled; your data stays"
 
 for OLD in 0.9.0 0.9.1; do
@@ -55,7 +75,7 @@ for OLD in 0.9.0 0.9.1; do
   run new install < /dev/null > "$W/n-$OLD.log" 2>&1 || { cat "$W/n-$OLD.log"; fail "update"; }; wait_version "$NEW"
   [ "$(cat "$STATE/token")" = "$KEY" ] && [ "$(cat "$STATE/quarantine/x")" = kept ] || fail "data lost"; [ "$(grep -c pretool.sh "$HOME/.claude/settings.json")" = 1 ] || fail "the guard isn't connected exactly once"; [ "$(listener)" = "$(job)" ] || fail "not launchd's process"
   ok "$OLD to $NEW: key, data and the guard kept"
-  person "$PASS" node "$W/new/package/bin/devmon.js" uninstall >/dev/null 2>&1; free
+  run yes uninstall < /dev/null >/dev/null 2>&1; free
 done
 
 echo "== a copy started by hand is replaced"
@@ -64,7 +84,7 @@ echo "== cut short, then again"
 run new install < /dev/null > "$W/cut.log" 2>&1 & CUT=$!; sleep 1.2; pkill -9 -P $CUT 2>/dev/null || true; kill -9 $CUT 2>/dev/null || true; wait $CUT 2>/dev/null || true; sleep 1
 run new install < /dev/null > "$W/cut2.log" 2>&1 || { cat "$W/cut2.log"; fail "install after an interrupted one"; }; wait_version "$NEW"; ok "recovers"
 echo "== another program on the port"
-person "$PASS" node "$W/new/package/bin/devmon.js" uninstall >/dev/null 2>&1; free
+run yes uninstall < /dev/null >/dev/null 2>&1; free
 python3 -m http.server $PORT --bind 127.0.0.1 > "$W/other.log" 2>&1 & OTHER=$!; for _ in $(seq 40); do [ -n "$(listener)" ] && break; sleep 0.25; done
 ! run new install < /dev/null > "$W/busy.log" 2>&1 || fail "install said it worked"; grep -q "is in use, so nothing was installed or stopped" "$W/busy.log" || { cat "$W/busy.log"; fail "it didn't say why"; }
 kill -0 $OTHER || fail "install stopped another program"; ! ls "$LA"/local.devmon.* >/dev/null 2>&1 || fail "it changed something anyway"; kill $OTHER; ok "it says so, changes nothing, and that program lives"
