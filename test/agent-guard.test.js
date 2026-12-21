@@ -248,3 +248,47 @@ test('audit: grepping all of home for private keys', () => {
   assert.equal(group(checkAction({ ...ctx, tool: 'Grep', paths: [home], search: 'BEGIN RSA PRIVATE KEY' })), 'secrets');
   assert.equal(checkAction({ ...ctx, tool: 'Grep', paths: [`${home}/code/app`], search: 'PRIVATE KEY' }), null);
 });
+
+// checkAction only reads these strings; nothing here is ever run
+test('a wrapped command is judged like the command itself', () => {
+  for (const c of ["sh -c 'rm -rf ~/Library'",
+    "bash -lc \"rm -rf ~/Library\"",
+    "/bin/zsh -e -c 'rm -rf ~'",
+    "sudo bash -c 'rm -rf /'",
+    "sudo -u root rm -rf ~/Library",
+    "env A=1 sh -c 'cd ~ && rm -rf Library'",
+    "sh -c \"sh -c 'rm -rf ~/Library'\"",
+    "eval 'rm -rf ~/Library'",
+    "brynfort guard 'rm -rf ~/Library'",
+    "brynfort guard --force rm -rf ~/Library",
+    "node bin/devmon.js guard 'rm -rf ~/Library'",
+    "npx brynfort guard 'rm -rf ~/Library'",
+    "devmon guard 'sh -c \"rm -rf ~/Library\"'",
+    "(rm -rf ~/Library)",
+    "(cd /tmp && rm -rf ~/Library)",
+    "{ rm -rf ~/Library; }",
+    "if true; then rm -rf ~/Library; fi",
+    "for i in 1; do rm -rf ~/Library; done",
+    "sh -c 'find ~/Library -delete'",
+    "! rm -rf ~/Library",
+    "bash -c 'crontab x.txt'",
+    "bash -o pipefail -c 'rm -rf ~/Library'"])
+    assert.ok(sh(c), c);
+  for (const c of ["sh -c 'rm -rf node_modules'",
+    "bash -c 'rm -rf ./dist && npm run build'",
+    "sh -c 'echo rm -rf ~/Library'",
+    "git commit -m \"guard: sh -c 'rm -rf ~/Library' is now caught\"",
+    "grep -rn 'rm -rf ~/Library' test",
+    "brynfort guard ./gradlew build",
+    "brynfort guard --check 'rm -rf ~/Library'",
+    "(cd web && rm -rf dist)",
+    "if [ -d dist ]; then rm -rf dist; fi",
+    "bash -c 'ls ~/.ssh'",
+    "bash scripts/build.sh",
+    "sudo -u postgres psql -c 'select 1'",
+    "echo \"brynfort guard rm -rf ~/Library\"",
+    "rm -rf ~/Library/Caches/pip",
+    "eval \"$(ssh-agent -s)\"",
+    "for f in *.ts; do echo $f; done"])
+    assert.equal(sh(c), null, c);
+});

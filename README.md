@@ -209,16 +209,16 @@ The **What commands cost** card on the Learned page lists every command Brynfort
 For tools without hooks (Cursor, Aider, Makefiles, git hooks, your own scripts), put `brynfort guard` in front of the command:
 
 ```sh
-brynfort guard -- npm run build             # runs it, or stops with the reason when memory is too low
+brynfort guard -- npm run build             # runs it, or stops with the reason when it's risky or memory is too low
 brynfort guard 'make test && make e2e'      # one argument is run as a shell command line
 brynfort guard --check -- ./gradlew build   # only check: exit 0 = fine, 2 = held back
-brynfort guard --force -- npm run build     # skip the check
+brynfort guard --force -- npm run build     # skip the memory check (never the security rules)
 
 brynfort status                             # memory, running servers and agent sessions
 brynfort status --json                      # the same, for scripts and status bars
 ```
 
-`guard` uses the same rules as the agent hooks, passes on the command's exit code, and never blocks when Brynfort isn't running. In a Makefile: `build: ; brynfort guard -- ./gradlew build`. If you only use npx, write `npx brynfort guard …`.
+`guard` uses the same rules as the agent hooks and passes on the command's exit code. The security rules (downloaded code that runs, keys, uploads, wipes…) are checked on your machine every time, even when Brynfort isn't running; only the memory check needs Brynfort, and it never blocks when Brynfort is off. In a Makefile: `build: ; brynfort guard -- ./gradlew build`. If you only use npx, write `npx brynfort guard …`.
 
 ## When memory counts as low
 
