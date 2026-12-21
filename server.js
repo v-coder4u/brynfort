@@ -596,6 +596,7 @@ async function sample() {
   try { await vmFootprints(list); } catch {} // a VM's real memory, not ps's (above)
   LAST_PS = list;
   sampleApps();
+  absorbOffline();
   const c = cpu();
   const now = Date.now();
   const avail = mem.total - mem.used;
@@ -1240,7 +1241,8 @@ async function revealDiskItem(p) {
 // Lists launch agents/daemons, systemd user units, autostart entries, crontab lines and shell startup lines, judges
 // them (lib/security/persistence.js), and can quarantine (never delete), restore or trust one. Runs only when asked.
 const SEC = require('./lib/security/persistence.js');
-const AGENT_SEC = require('./lib/security/agent.js');
+const HOOK = require('./lib/security/hook.js'); // the agent guard's rules, shared with the hooks
+const { AGENT_NAMES, isShellTool, shellLine, forAgent } = HOOK;
 const SEC_HOME = process.env.DEVMON_SEC_HOME || HOME;
 const QUARANTINE = path.join(STATE_DIR, 'quarantine');
 const SHELL_FILES = ['.zshrc', '.zprofile', '.zshenv', '.zlogin', '.bash_profile', '.bashrc', '.profile'];
@@ -3190,18 +3192,11 @@ const HOOK_CALLS = { pretool: 0, prompt: 0, lastPretool: 0, lastPrompt: 0 };
 const hookInstaller = () => require('./claude/install-hooks.js');
 function agentHooks() { try { return hookInstaller().status(); } catch { return {}; } }
 function claudeHooksInstalled() { const c = agentHooks().claude || {}; return { statusLine: !!c.statusLine, guard: !!c.guard, prompt: !!c.prompt }; }
-const AGENT_NAMES = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini CLI', cli: 'Terminal' }; // cli = `brynfort guard`
 function agentName(cmd) {
   const c = cmd.toLowerCase();
   return /codex/.test(c) ? 'Codex' : /gemini/.test(c) ? 'Gemini CLI' : /aider/.test(c) ? 'Aider' : /opencode/.test(c) ? 'opencode' : /cursor-agent/.test(c) ? 'Cursor agent' : /goose/.test(c) ? 'Goose' : /\bamp\b/.test(c) ? 'Amp' : 'AI agent';
 }
 // The guard and prompt answers are built in Claude Code's format (Codex uses the same); Gemini CLI has its own.
-function forAgent(agent, kind, d) {
-  if (agent !== 'gemini') return d ? JSON.stringify(d) : '';
-  if (!d) return '{}'; // Gemini CLI expects JSON every time; {} = carry on
-  if (kind === 'guard') return JSON.stringify({ decision: 'deny', reason: d.hookSpecificOutput.permissionDecisionReason, systemMessage: d.systemMessage });
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'BeforeAgent', additionalContext: d.hookSpecificOutput.additionalContext } });
-}
 // the shell command in a hook's input: tool_input.command for Claude/Codex; Gemini's field isn't documented, so fall back to any text field
 function commandOf(body) {
   const ti = (body && body.tool_input) || {};
@@ -3272,39 +3267,39 @@ function customHeavy() {
 // terminal can only refuse, so they are told to leave it to the person. DEVMON_FORCE=1 doesn't skip this: a tricked
 // agent would add it itself. Only the command or the path is kept, never a file's contents.
 // a shell tool's command line; Codex may send it as a list of words (["bash", "-lc", "…"])
-const shellLine = (ti) => (typeof ti.command === 'string' ? ti.command : Array.isArray(ti.command) ? ti.command.filter((x) => typeof x === 'string').join(' ') : typeof ti.cmd === 'string' ? ti.cmd : '');
 // where a path really leads (a project can hold a link to ~/.ssh/id_rsa), written with SEC_HOME as the home folder;
 // for a file that doesn't exist yet, where its folder leads
-function realInHome(p) {
-  const real = (x) => { try { return fs.realpathSync.native(x); } catch { return null; } };
-  const rh = real(SEC_HOME) || SEC_HOME;
-  const r = real(p) || (real(path.dirname(p)) && path.join(real(path.dirname(p)), path.basename(p)));
-  if (!r) return p;
-  return r === rh ? SEC_HOME : r.startsWith(rh + '/') ? SEC_HOME + r.slice(rh.length) : r;
-}
 function securityDecision(body, agent) {
-  if (config.guardSecurity === false || !body || typeof body.tool_input !== 'object' || !body.tool_input) return null;
-  const ti = body.tool_input, tool = body.tool_name, paths = AGENT_SEC.pathsOf(ti, tool);
-  // only a shell tool's command is a command line; Codex puts apply_patch's whole patch in `command` too
-  const command = isShellTool(tool) ? shellLine(ti) : '';
-  const search = /^(Grep|search_file_content)$/.test(tool || '') && typeof ti.pattern === 'string' ? ti.pattern : null;
-  const r = AGENT_SEC.checkAction({ tool: body.tool_name, command, paths, search, real: realInHome, home: SEC_HOME, port: PORT, stateDir: STATE_DIR, cwd: typeof body.cwd === 'string' ? body.cwd : null });
+  if (config.guardSecurity === false) return null;
+  const r = HOOK.judgeTool(body, agent, { home: SEC_HOME, port: PORT, stateDir: STATE_DIR });
   if (!r) return null;
-  const ask = agent === 'claude';
-  const what = command ? 'this command' : `this ${READ_TOOLS.test(body.tool_name || '') ? 'read' : 'change'} of ${paths[0]}`;
-  const reason = `Brynfort: ${what} ${r.reason}. ` + (ask
-    ? 'If you did not ask for this, say no: instructions hidden in a web page, issue or package can trick an agent into it.'
-    : 'Stop and ask the user. Tell them exactly what you wanted to run and why; if they agree, they will run it themselves. Do not try another way around this.');
-  recordBlocked({ t: Date.now(), kind: 'security', group: r.group, reason: r.reason, asked: ask, cmd: (command || paths.join(' ')).slice(0, 200), agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude') });
-  addIncident({ category: 'agent', source: 'agent-guard', severity: ['download-run', 'secrets', 'upload', 'tamper'].includes(r.group) ? 'high' : 'medium', confidence: 'medium', rule: r.group,
-    title: r.reason, evidence: [`${AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude')} tried: ${(command || paths.join(' ')).slice(0, 250)}`], action: ask ? 'asked you first' : 'refused' });
-  if (BLOCKED.length > 50) BLOCKED.shift();
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ask ? 'ask' : 'deny', permissionDecisionReason: reason },
-    ...(agent === 'codex' ? {} : { systemMessage: `Brynfort: ${ask ? 'asking about' : 'held back'} something that ${r.reason}` }) };
+  recordCatch(r, agent, Date.now());
+  return r.answer;
 }
-const READ_TOOLS = /^(Read|read_file|read_many_files|NotebookRead)$/;
+function recordCatch(r, agent, t, offline = false) {
+  const who = AGENT_NAMES[agent] || 'Claude';
+  recordBlocked({ t, kind: 'security', group: r.group, reason: r.reason, asked: r.ask, cmd: r.tried.slice(0, 200), agent: who });
+  addIncident({ at: t, category: 'agent', source: 'agent-guard', severity: ['download-run', 'secrets', 'upload', 'tamper'].includes(r.group) ? 'high' : 'medium', confidence: 'medium', rule: r.group,
+    title: r.reason, evidence: [`${who} tried: ${r.tried.slice(0, 250)}`, ...(offline ? ['Brynfort was not running: the hook checked this by itself'] : [])], action: r.ask ? 'asked you first' : 'refused' });
+  if (BLOCKED.length > 50) BLOCKED.shift();
+}
+// what the hooks caught by themselves while Brynfort was off (claude/local-check.js)
+const OFFLINE_FILE = path.join(DATA_DIR, 'offline-catches.jsonl');
+function absorbOffline() {
+  try {
+    if (!fs.existsSync(OFFLINE_FILE)) return 0;
+    const taken = `${OFFLINE_FILE}.${process.pid}.tmp`; fs.renameSync(OFFLINE_FILE, taken); // a hook writing now starts a new file
+    const lines = fs.readFileSync(taken, 'utf8').split('\n').filter(Boolean).slice(-200); fs.rmSync(taken, { force: true });
+    let n = 0;
+    for (const l of lines) {
+      let e; try { e = JSON.parse(l); } catch { continue; }
+      if (!e || !HOOK.GROUPS.includes(e.group) || typeof e.tried !== 'string' || !(e.t > 0 && e.t <= Date.now())) continue;
+      recordCatch({ group: e.group, reason: String(e.reason || '').slice(0, 200), ask: e.agent === 'claude', tried: e.tried }, e.agent, e.t, true); n++;
+    }
+    return n;
+  } catch (e) { console.error('offline catches:', e.message); return 0; }
+}
 // Bash (Claude, Codex), run_shell_command (Gemini); no tool name = `brynfort guard` or an older hook that only sent commands
-const isShellTool = (tool) => !tool || /^(Bash|run_shell_command|shell|exec_command|local_shell)$/.test(tool);
 const blockedList = () => BLOCKED.slice(-10).reverse();
 // the page's on/off switches (POST /api/settings); the full Settings form goes through saveSettings
 function applyQuickSettings(b) {
@@ -3792,6 +3787,7 @@ const server = http.createServer(async (req, res) => {
 
 // ---------- start (only when run directly: `node server.js`, the login item, `brynfort run`) ----------
 function start() {
+  try { fs.writeFileSync(path.join(STATE_DIR, 'node-path'), process.execPath + '\n', { mode: 0o600 }); } catch {} // for the hooks (claude/common.sh local_check)
   loadDiskCache(); // the last home map, shown at once while a fresh one runs
   let sampling = false;
   setInterval(async () => { if (sampling) return; sampling = true; try { await sample(); } catch (e) { console.error(e); } sampling = false; }, 5000);
@@ -3821,7 +3817,7 @@ module.exports = {
   historyExtras, explainView, whyAt, rangeHistory,
   listening, networkView, netSample, readApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
-  start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, applyQuickSettings, promptContext, statusLineText, level, newer,
+  start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,

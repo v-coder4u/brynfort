@@ -188,7 +188,7 @@ You can also connect and disconnect them from the dashboard.
 
 - Each file is backed up first, and everything else in it is kept, including a Claude status line you already have.
 - **Codex** only runs new hooks after you trust them: open Codex and run `/hooks` once.
-- The hooks never get in the way when Brynfort is off: if it isn't running, every command goes ahead.
+- When Brynfort isn't running, the hooks check the security rules by themselves, so a wipe or a downloaded script still needs your OK. Only the low-memory check stops, and Claude Code tells you so once an hour. What they catch meanwhile is added to the incident log when Brynfort is back.
 - To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `DEVMON_FORCE=1`.
 
 ### It learns what each command costs
