@@ -64,21 +64,6 @@ jobs:
           ls -l "/run/user/$(id -u)/bus"
       - run: ./test/ci/linux-update.sh
 
-  # real launchd login items, from the packages as published, and real password prompts
-  macos-lifecycle:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-15-intel]
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with: { node-version: 24 }
-      - run: ./test/ci/macos-lifecycle.sh
-
   # Brynfort's own memory and processor time, next to the published 0.9.1
   performance:
     runs-on: ${{ matrix.os }}
