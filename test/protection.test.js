@@ -70,9 +70,10 @@ test("the guard's rules: Brynfort's own off switches, and what looks like them",
   const judge = (command, o = {}) => checkAction({ tool: 'Bash', command, paths: [], home: '/Users/me', port: 7777, stateDir: '/Users/me/.devmon', cwd: '/Users/me/p', selfPid: 4242, ...o })?.group;
   for (const c of ['brynfort uninstall', 'npx brynfort uninstall', 'npx -y brynfort@latest uninstall', 'pnpm dlx brynfort uninstall', 'devmon uninstall', 'node ~/.devmon/app/bin/devmon.js uninstall', 'brynfort hooks all --remove', 'brynfort hooks --remove codex', 'brynfort protection off',
     'node ~/.devmon/app/claude/install-hooks.js all --remove', 'sh ~/devmon/uninstall.sh', 'launchctl bootout gui/501/local.devmon.server', 'launchctl unload ~/x/local.devmon.server.plist', 'systemctl --user stop devmon.service', 'systemctl --user disable --now devmon', 'pkill -f devmon', 'killall DevMonBar',
-    'npm uninstall -g brynfort', 'brew uninstall brynfort', 'kill 4242', 'kill -9 4242', 'kill $(lsof -ti:7777)', 'cd /tmp && npx brynfort uninstall', "bash -c 'brynfort uninstall'", 'sudo launchctl remove local.devmon.server']) assert.equal(judge(c), 'tamper', c);
+    'npm uninstall -g brynfort', 'brew uninstall brynfort', 'kill 4242', 'kill -9 4242', 'kill $(lsof -ti:7777)', 'cd /tmp && npx brynfort uninstall', "bash -c 'brynfort uninstall'", 'sudo launchctl remove local.devmon.server',
+    'rm -rf ~/.devmon', 'rm -rf ~/.devmon/', 'mv ~/.devmon /tmp/x', 'rm -rf $HOME/.devmon/app', 'cd ~ && rm -rf .devmon', 'DEVMON_HOME=/tmp/x claude -p hi']) assert.equal(judge(c), 'tamper', c);
   for (const c of ['brynfort status', 'npx brynfort doctor', 'brynfort hooks claude', 'brynfort protection', 'brynfort protection on', 'brynfort uninstall --manual', 'git commit -m "brynfort uninstall asks for a password"', 'grep -rn "brynfort uninstall" README.md', 'echo brynfort uninstall', 'npm uninstall lodash', 'kill 4243',
-    'launchctl list', 'systemctl --user status devmon.service', 'systemctl --user stop myapp.service', 'pkill -f vite', 'npm install brynfort', 'kill $(lsof -ti:3000)', 'cat uninstall.sh', 'sh ./uninstall.sh']) assert.equal(judge(c), undefined, c);
+    'launchctl list', 'systemctl --user status devmon.service', 'systemctl --user stop myapp.service', 'pkill -f vite', 'npm install brynfort', 'kill $(lsof -ti:3000)', 'cat uninstall.sh', 'sh ./uninstall.sh', 'ls ~/.devmon', 'DEVMON_HOME=/tmp/x node server.js', 'rm -rf ~/.devmonitor-old']) assert.equal(judge(c), undefined, c);
 });
 
 // ---- the running server: who may ask it, by the process that asks ----
