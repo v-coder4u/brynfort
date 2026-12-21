@@ -39,7 +39,7 @@ Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "Wha
 A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn't. Brynfort watches 30 minutes of each server's memory and says which it is ("leaking 29 MB/min for 30 min; reaches its limit in about 25 min"), so builds and start-ups don't raise false alarms. A coding agent's session growing with its conversation is never called a leak.
 
 **Shows your ports and network.**
-The Ports page lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. **Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
+The Servers page also lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. **Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
 
 <img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
 
@@ -123,7 +123,9 @@ What it doesn't do:
 
 macOS's own XProtect keeps running alongside it.
 
-**Checks what starts by itself.**
+**Checks what starts by itself, and keeps checking.**
+Every hour Brynfort looks again at what starts by itself and at your key files (`~/.ssh`, `~/.aws/credentials`, `.netrc`, `.git-credentials`, `.pgpass`, npm and Docker logins), and sends one notification when something new turns up: a startup item that looks wrong, or a key file other accounts can suddenly read. The first check only takes note of what's already there; that's on the Security page. Turn it off in Settings → General.
+
 The Security card lists everything set to run on its own: launch agents and daemons, plus background items launchd has loaded from anywhere else (an app's own login-item helpers, or something loaded by hand from `/tmp`); systemd services, timers and autostart entries on Linux; your crontab, `/etc/crontab`, `/etc/cron.d` and the `cron.daily`-style scripts; and suspicious lines in shell startup files, your own (`~/.zshrc`, fish config) and system-wide (`/etc/profile.d`, `/etc/zshrc`) and explains anything that looks like something an attacker left behind: code downloaded and run on the spot, remote-control shells, hidden or temporary folders, unsigned programs, fake `com.apple` names. "Disable" stops it and moves it to a quarantine folder (a shell or crontab line is commented out instead; system-wide items and apps' own helpers get the command or the System Settings page instead of a button); Restore puts it back, and "Trust" stops it being flagged until it changes. Nothing is ever deleted, nothing leaves your machine, and it only runs when you click Scan. The same Scan also checks every program running right now: one running from a temporary folder or Downloads, named like part of macOS but living elsewhere, kept in a hidden folder, unsigned (outside your home folder, where your own builds live), or whose file was deleted after it started, and one level more serious if it also accepts network connections. You can show it in Finder, quit it (your own programs only; others get the `sudo kill` command) or trust it until it's updated. Every Scan also shows whether the system's own protection is on: the firewall, FileVault, Gatekeeper, System Integrity Protection and automatic security updates (on Linux: disk encryption, ufw/firewalld and unattended upgrades), plus sharing services like Remote Login that are worth knowing about. "Open Settings" takes you to the right page; Brynfort never changes these itself.
 
 A separate "Scan for secrets" looks through your own git projects (ones you've committed to) for API keys and tokens in files git tracks (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, private keys), `.env` files git would commit or already tracks, key and credential files other users can read (`~/.ssh`, `~/.aws/credentials`, `.env`…) and keys pasted into your shell history. "Make private" sets the permissions to 600 and "Add to .gitignore" adds the line; a key that's already committed gets a link to replace it with its provider. Keys are only ever shown masked. It isn't an antivirus: macOS's own XProtect still does that.
@@ -131,7 +133,7 @@ A separate "Scan for secrets" looks through your own git projects (ones you've c
 <img src="docs/security.png?v=0.3.1" alt="The Security card with two high findings, a quarantined item and the list of items that look fine" width="720">
 
 **Works the way you do.**
-The dashboard is a few pages in a sidebar: an Overview that fits on one screen (the memory gauge, what to do now, the vitals, and a tile per page saying what needs you there), then Servers, Coding agents, Disk, Caches, Security, and Apps & processes, each with a count when something needs a look. Light and dark themes, cards you can reorder and hide on each page ("Arrange" in the sidebar), keyboard shortcuts (1–7 switch pages, `?` lists the rest), and a menu-bar icon on macOS that shows memory in colour.
+The dashboard is a few pages in a sidebar: an Overview that fits on one screen (the memory gauge, what to do now, the vitals, and a tile per page saying what needs you there), then Servers & ports, Network, Stacks, Coding agents, Apps & processes, Disk & caches, Security and History, each with a count when something needs a look. A plain white look, or dark mode from the button at the top (or `T`), cards you can reorder and hide on each page ("Arrange" in the sidebar), keyboard shortcuts (1–9 switch pages, `?` lists the rest), and a menu-bar icon on macOS that shows memory in colour.
 
 <details>
 <summary>Stacks, commands and caches it knows</summary>
@@ -188,6 +190,7 @@ You can also connect and disconnect them from the dashboard.
 
 - Each file is backed up first, and everything else in it is kept, including a Claude status line you already have.
 - **Codex** only runs new hooks after you trust them: open Codex and run `/hooks` once.
+- **It reads scripts before they run.** `bash setup.sh`, `npm run setup`, `npm install` (your project's own install scripts) and `make install` are judged by what's in them, including scripts they call, and the question shows you the line. It doesn't look into the packages npm downloads, or into compiled programs, and well-disguised code can still get past it: it's a safety net, not a sandbox.
 - When Brynfort isn't running, the hooks check the security rules by themselves, so a wipe or a downloaded script still needs your OK. Only the low-memory check stops, and Claude Code tells you so once an hour. What they catch meanwhile is added to the incident log when Brynfort is back.
 - To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `DEVMON_FORCE=1`.
 
@@ -198,9 +201,9 @@ The first time an agent runs a command, Brynfort goes by its name (a Next.js bui
 - `npm test` used 200 MB in this project, so it runs even when memory is tight.
 - `npx next build` used 2.1 GB. With 1.8 GB available, it's held back, or Claude asks you first, even though memory looks fine.
 
-The **What commands cost** card on the Learned page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `data/command-costs.json` on your computer.
+The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `data/command-costs.json` on your computer.
 
-<img src="docs/learned.png?v=0.7.1" alt="The Learned page: what commands cost (npx next build needs up to 2.1 GB and won't fit now; pnpm test 380 MB fits now), usual sizes of each server, and when your servers run" width="720">
+<img src="docs/learned.png?v=0.7.1" alt="What commands cost, usual sizes and busy hours, on the History page: what commands cost (npx next build needs up to 2.1 GB and won't fit now; pnpm test 380 MB fits now), usual sizes of each server, and when your servers run" width="720">
 
 ![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused, and what crashed](docs/claude-guard.png?v=0.4.1)
 

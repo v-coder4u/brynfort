@@ -1,0 +1,203 @@
+/* The hero's check-up: six checks on the left, what was found and its fix on the right. Works without JavaScript as a
+   finished report (js/checkup.js adds the run-through, the tabs and the fixes). */
+/* the first screen: headline, one sentence, the command, and enough of the product to want the rest */
+.hero2:has(.cu) { padding: clamp(2.6rem, 6vh, 4.2rem) 0 clamp(3.5rem, 7vw, 5.5rem); }
+.hero2:has(.cu) h1 { font-size: clamp(2.1rem, 4.8vw, 3.8rem) !important; max-width: none; }
+.hero2:has(.cu) h1 .l { padding-top: .08em; margin-top: -.08em; } /* room for the tops of the letters while they slide in */
+.hero2:has(.cu) .lede { font-size: clamp(1.08rem, 1.7vw, 1.28rem); max-width: 41rem; margin-top: 1.1rem; text-wrap: balance; }
+.hero2:has(.cu) .ctas { margin-top: 1.5rem; }
+.hero-visual:has(.cu) { max-width: 64rem; margin-top: clamp(2rem, 4.5vh, 3rem); transform: none !important; }
+.cu { --ok: #1E8A5B; --warn: #B4690E; --bad: #C2392F; position: relative; margin: 0; text-align: left; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .07), 0 50px 100px -45px var(--shadow); }
+.cu-bar { display: flex; align-items: center; gap: .9rem; padding: .8rem 1.2rem; border-bottom: 1px solid var(--rule); font-size: .92rem; }
+.cu-bar b { font-weight: 600; }
+.cu-dots { display: flex; gap: .42rem; }
+.cu-dots i { width: .72rem; height: .72rem; border-radius: 50%; background: #E1E3E7; }
+.cu-host { color: var(--ink-soft); }
+.cu-sum { margin-left: auto; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cu.healthy .cu-sum { color: var(--ok); font-weight: 600; }
+.cu-body { display: grid; grid-template-columns: 16rem minmax(0, 1fr); min-height: 27rem; }
+
+.cu-list { padding: .7rem; border-right: 1px solid var(--rule); background: #FAFAFB; display: grid; align-content: start; gap: .1rem; }
+.cu-list button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 2.15rem minmax(0, 1fr) .7rem; gap: .8rem; align-items: center; padding: .55rem .75rem .55rem .6rem; border-radius: 12px; transition: background .15s; }
+.cu-list button:hover { background: #F0F1F4; }
+.cu-list button[aria-selected="true"] { background: #fff; box-shadow: 0 0 0 1px var(--rule), 0 6px 16px -10px rgba(20, 28, 40, .35); }
+.cu-list button:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.cu-list span { line-height: 1.3; }
+.cu-list i { order: 3; width: .7rem; height: .7rem; border-radius: 50%; background: var(--ok); transition: background .3s, box-shadow .3s; }
+.cu-list .warn i { background: #E0962B; } .cu-list .bad i { background: var(--bad); }
+.cu-list b { display: block; font-weight: 600; font-size: .98rem; line-height: 1.3; }
+.cu-list em { display: block; margin-top: .1rem; font-style: normal; font-size: .85rem; line-height: 1.35; color: var(--ink-soft); }
+/* while a check runs its light is hollow and turning */
+.cu-list .wait i { background: transparent; border: 2px solid #C9CDD4; border-top-color: var(--accent); box-sizing: border-box; animation: cu-turn .7s linear infinite; }
+.cu-list .wait em, .cu-list .later em { color: var(--ink-soft); }
+.cu-list .later i { background: #DDE0E5; }
+@keyframes cu-turn { to { transform: rotate(360deg); } }
+
+.cu-panels { padding: clamp(1.2rem, 2.4vw, 1.9rem) clamp(1.2rem, 2.8vw, 2.1rem) 1.2rem; display: grid; }
+.cu-panels > div { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; }
+.cu-panels > div[hidden] { display: none; }
+.cu-panels h2 { font-size: clamp(1.35rem, 2.4vw, 1.75rem); margin: 0; text-wrap: balance; }
+.cu-panels p { margin: .5rem 0 0; color: var(--ink-soft); max-width: 56ch; line-height: 1.5; }
+/* under every finding: what puts it right, and what stops it next time */
+.cu-steps { margin: auto 0 0; display: grid; border-top: 1px solid var(--rule); }
+.cu-steps > div { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); align-items: center; min-height: 3.6rem; padding: .7rem 0; }
+.cu-steps > div + div { border-top: 1px solid var(--rule); min-height: 0; padding-bottom: 0; }
+.cu-steps dt { font-weight: 600; font-size: .95rem; }
+.cu-steps dd { margin: 0; color: var(--ink-soft); font-size: .95rem; line-height: 1.45; }
+.cu-act { display: flex; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; }
+.fixed .cu-hint { display: none; }
+.cu-fix { font: 600 1rem/1 var(--text); color: #fff; background: var(--accent); border: 0; border-radius: 999px; padding: .75rem 1.35rem; cursor: pointer; transition: background .15s, transform .1s; }
+.cu-fix:is(:hover, .hov) { background: #2A4E88; } .cu-fix:active { transform: scale(.98); } .cu-fix:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+html:not(.js) .cu-fix { display: none; }
+.cu-done { color: var(--ok); font-weight: 600; }
+.cu-done:empty { display: none; }
+.cu-path { font: 500 .88rem/1.5 var(--code) !important; color: var(--ink) !important; overflow-wrap: anywhere; background: var(--alt); border-radius: 10px; padding: .6rem .85rem; max-width: none !important; }
+.cu-why { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .35rem; }
+.cu-why li { padding-left: 1.3rem; position: relative; }
+.cu-why li::before { content: ""; position: absolute; left: .15rem; top: .62em; width: .45rem; height: .45rem; border-radius: 50%; background: var(--bad); }
+.cu-code { margin: 1.1rem 0 0; padding: .9rem 0; background: var(--alt); border-radius: 12px; font: 500 .84rem/1.85 var(--code); color: var(--ink); overflow-x: auto; }
+.cu-code > span { display: block; padding: 0 1rem .3rem; color: var(--ink-soft); }
+.cu-code i { display: inline-block; width: 2.6rem; padding-right: 1rem; box-sizing: border-box; text-align: right; font-style: normal; color: #8A8F98; }
+.cu-code mark { display: inline-block; min-width: 100%; box-sizing: border-box; background: rgba(194, 57, 47, .1); color: #A32A21; box-shadow: inset 3px 0 0 var(--bad); }
+/* memory over the last half hour, with the numbers on it */
+.cu-chart { position: relative; margin: 2rem 0 1.5rem; flex: 1; min-height: 9.5rem; font-size: .82rem; color: var(--ink-soft); }
+.cu-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cu-chart .line { fill: none; stroke: #D98A1C; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cu-chart .area { fill: rgba(224, 150, 43, .13); }
+.cu-chart .limit { stroke: #C9CDD4; stroke-width: 1.5; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; }
+.cu-chart .after { display: none; } .cu-chart .after .line { stroke: var(--ok); } .cu-chart .after .area { fill: rgba(30, 138, 91, .1); }
+.fixed .cu-chart .up { display: none; } .fixed .cu-chart .after { display: inline; }
+.cu-chart span { position: absolute; line-height: 1.2; } .cu-lim { left: 0; top: calc(12% - 1.35rem); } .cu-from { left: .7rem; bottom: .55rem; } .cu-now { right: .7rem; bottom: .55rem; }
+.cu-chart b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; } .cu-now .is, .fixed .cu-now .was { display: none; } .fixed .cu-now .is { display: inline; color: var(--ok); }
+.fixed .cu-now { bottom: auto; top: .5rem; } /* after the fix the line runs along the bottom */
+.cu-sys li::before { background: var(--ok); } .cu-sys .off::before { background: #E0962B; } .fixed .cu-sys .off::before { background: var(--ok); }
+.cu-code, .cu-why, .cu-path { margin-bottom: 1.4rem !important; }
+.cu-note { font-size: .88rem; color: var(--ink-soft); margin: 1.4rem 0 0; }
+.hero2:has(.cu) .fine { margin-top: .3rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cu-panels > div.show > * { animation: cu-in .4s cubic-bezier(.2, .7, .2, 1) both; }
+  .cu-panels > div.show > :nth-child(3) { animation-delay: .06s; } .cu-panels > div.show > :nth-child(n+4) { animation-delay: .1s; }
+  /* uncovered from the left; a dash pattern breaks when the drawing is stretched */
+  .show .cu-chart svg { animation: cu-draw 1.1s cubic-bezier(.3, .6, .3, 1) both; }
+  .show.fixed .cu-chart svg { animation-name: cu-redraw; animation-duration: .9s; }
+}
+@media (prefers-reduced-motion: reduce) { .cu-list .wait i { animation: none; } }
+@keyframes cu-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes cu-draw { from { clip-path: inset(-5% 100% -5% 0); } to { clip-path: inset(-5% -1% -5% 0); } }
+@keyframes cu-redraw { from { clip-path: inset(-5% 28% -5% 0); } to { clip-path: inset(-5% -1% -5% 0); } }
+
+/* phones: the checks become two columns above what was found */
+@media (max-width: 760px) {
+  .cu-body { grid-template-columns: minmax(0, 1fr); }
+  .cu-list { grid-template-columns: 1fr 1fr; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .cu-list button { padding: .55rem .6rem; gap: .6rem; align-items: start; }
+  .cu-list b { font-size: .92rem; } .cu-list em { font-size: .8rem; }
+  .cu-panels { min-height: 21rem; }
+  .cu-host, .cu-dots { display: none; }
+  .cu-steps > div { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+}
+.cu-next { font: 600 1rem/1 var(--text); color: var(--link); background: none; border: 0; border-radius: 999px; padding: .75rem .2rem; cursor: pointer; order: 2; }
+.cu-next::after { content: " ›"; } .cu-next:is(:hover, .hov) { text-decoration: underline; } .cu-next:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+
+/* the pointer that shows how it goes, and the button that stops or restarts it */
+.cu-ctl { font: 500 .88rem/1 var(--text); color: var(--ink); background: var(--alt); border: 0; border-radius: 999px; padding: .45rem .85rem; margin: -.3rem 0; cursor: pointer; }
+.cu-ctl:hover { background: #E8E9ED; } .cu-ctl:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; } .cu-ctl[hidden] { display: none; }
+.cu-mouse { position: absolute; left: 0; top: 0; width: 28px; height: 28px; overflow: visible; pointer-events: none; opacity: 0; z-index: 2; transition: transform .45s cubic-bezier(.45, .05, .2, 1), opacity .3s; will-change: transform; }
+.demo .cu-mouse { opacity: 1; }
+.cu-mouse path { fill: #111; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); transform-origin: 5px 3px; transition: transform .12s; }
+.cu-mouse .ring { fill: var(--link); opacity: 0; transform: scale(.3); transform-origin: 6px 5px; transition: transform .35s ease-out, opacity .35s ease-out; }
+.cu-mouse.down path { transform: scale(.86); } .cu-mouse.down .ring { opacity: .28; transform: scale(1.25); transition-duration: .1s; }
+.demo .cu-fix, .demo .cu-next { transition: background .2s; }
+/* a touch screen has no pointer: a fingertip instead */
+@media (hover: none) { .cu-mouse path { opacity: 0; } .cu-mouse .ring { fill: #111; opacity: .22; transform: scale(.9); } .cu-mouse.down .ring { opacity: .4; transform: scale(1.2); } }
+
+/* vital signs, across the top */
+.cu .is, .fixed .was { display: none; } .fixed .is { display: inline; }
+.cu-vit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--rule); }
+.cu-vit > li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: .8rem; align-items: center; padding: .85rem 1.2rem; }
+.cu-vit > li + div { border-left: 1px solid var(--rule); }
+.cu-vit svg { grid-row: 1 / 3; width: 2.5rem; height: 2.5rem; fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
+.cu-vit .k { align-self: end; font-size: .8rem; line-height: 1.3; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cu-vit b { align-self: start; margin: 0; font: 600 1.25rem/1.15 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.v-mem svg { transform: rotate(-90deg); } .v-mem .t { stroke: #E9EBEF; } .v-mem .g { stroke: #E0962B; stroke-dasharray: 18 100; transition: stroke-dasharray 1s cubic-bezier(.3, .6, .2, 1), stroke .6s; }
+.v-mem b { color: var(--warn); transition: color .4s; } .fx-mem .v-mem b { color: var(--ok); } .fx-mem .v-mem .g { stroke: var(--ok); stroke-dasharray: 37 100; } .fx-mem .v-mem .was { display: none; } .fx-mem .v-mem .is { display: inline; }
+.v-cpu path { transition: d .5s; } .v-disk rect { stroke: none; } .v-disk .t { fill: #E9EBEF; } .v-disk .g { fill: var(--accent); }
+.v-ag circle { stroke: none; fill: var(--accent); } .v-ag circle:nth-child(2) { opacity: .65; } .v-ag circle:nth-child(3) { opacity: .4; }
+
+/* an icon per check; its light becomes a tick once it has been put right */
+.cu-list svg { order: -1; width: 2.15rem; height: 2.15rem; padding: .45rem; box-sizing: border-box; border-radius: 9px; background: #EEF0F4; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; transition: background .3s, stroke .3s; }
+.cu-list .warn svg { background: #FCF1E0; stroke: #A8640F; } .cu-list .bad svg { background: #FBE9E7; stroke: var(--bad); } .cu-list .ok svg { background: #E6F4ED; stroke: var(--ok); }
+.cu-list .ok i { width: .95rem; height: .5rem; margin: 0 -.12rem; border-radius: 0; background: none; border: solid var(--ok); border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg) translate(.08rem, -.1rem); box-sizing: border-box; }
+
+/* evidence: rows of what is so, and what the fix changed */
+.cu-rows { list-style: none; margin: 1.1rem 0 1.4rem; padding: .2rem 1rem; background: var(--alt); border-radius: 12px; }
+.cu-rows li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; font-size: .95rem; } .cu-rows li + li { border-top: 1px solid var(--rule); }
+.cu-rows em { font-style: normal; font-weight: 600; } .cu-rows .ok, .cu-rows .is { color: var(--ok); } .cu-rows .was { color: var(--bad); }
+.cu-path + .cu-rows { margin-top: -.6rem; }
+.cu-run { margin: 1.1rem 0 1.4rem; border-radius: 12px; background: var(--alt); overflow: hidden; }
+.cu-panels .cu-cmd { margin: 0; max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: .7rem 1rem; font-size: .9rem; border-bottom: 1px solid var(--rule); }
+.cu-cmd b { color: var(--ink); font-weight: 600; } .cu-cmd code { font: 500 .86rem var(--code); color: var(--ink); background: #fff; border-radius: 6px; padding: .15rem .5rem; } .cu-cmd em { margin-left: auto; font-style: normal; font-weight: 600; color: var(--warn); } .fixed .cu-cmd em { color: var(--ok); }
+.cu-run .cu-code { margin: 0 !important; border-radius: 0; background: none; transition: opacity .4s; } .fixed .cu-run .cu-code { opacity: .45; }
+
+/* the last thing that happened */
+.cu-log { display: flex; align-items: center; gap: .55rem; padding: .7rem 1.2rem; border-top: 1px solid var(--rule); background: #FAFAFB; font-size: .88rem; color: var(--ink-soft); white-space: nowrap; }
+.cu-log svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .cu-log b { color: var(--ink); font-weight: 600; }
+.cu-log span { overflow: hidden; text-overflow: ellipsis; } .cu-log span.new { animation: cu-in .4s both; }
+/* a soft light behind the window, so it lifts off the page */
+.hero-visual:has(.cu) { position: relative; } .hero-visual:has(.cu)::before { content: ""; position: absolute; inset: -6% -10% 8%; z-index: -1; background: radial-gradient(50% 50% at 50% 45%, rgba(31, 95, 191, .13), rgba(31, 95, 191, 0)); }
+.hero2:has(.cu) { position: relative; z-index: 0; }
+@media (prefers-reduced-motion: reduce) { .cu-log span.new { animation: none; } }
+@media (max-width: 760px) {
+  .cu-vit { grid-template-columns: 1fr 1fr; } .cu-vit > li { padding: .7rem .9rem; } .cu-vit > li:nth-child(3) { border-left: 0; } .cu-vit > li:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .cu-list button { grid-template-columns: 1.9rem minmax(0, 1fr); } .cu-list svg { width: 1.9rem; height: 1.9rem; padding: .38rem; } .cu-list i { display: none; } .cu-log { white-space: normal; }
+}
+
+/* the end: put right, and now yours */
+.cu-end { justify-content: center; }
+.cu-end h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem) !important; color: var(--ok); }
+.cu-end ul { list-style: none; margin: 1.3rem 0 0; padding: 0; display: grid; gap: .55rem; }
+.cu-end li { position: relative; padding-left: 1.8rem; color: var(--ink); }
+.cu-end li::before { content: ""; position: absolute; left: .15rem; top: .42em; width: .85rem; height: .42rem; border: solid var(--ok); border-width: 0 0 2.2px 2.2px; transform: rotate(-45deg); box-sizing: border-box; }
+.cu-you { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.3rem; margin-top: 1.8rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+.cu-you b { font: 600 1.2rem/1.2 var(--display); letter-spacing: -.015em; }
+@media (prefers-reduced-motion: no-preference) {
+  .cu-end.show li { animation: cu-in .4s cubic-bezier(.2, .7, .2, 1) both; } .cu-end.show li:nth-child(1) { animation-delay: .15s; } .cu-end.show li:nth-child(2) { animation-delay: .27s; } .cu-end.show li:nth-child(3) { animation-delay: .39s; } .cu-end.show li:nth-child(4) { animation-delay: .51s; } .cu-end.show li:nth-child(5) { animation-delay: .63s; }
+  .cu-panels > .cu-end.show > .cu-you { animation-delay: .85s; }
+}
+
+/* phones: the checks as a compact grid of icons, so the finding and the pointer stay in view */
+@media (max-width: 760px) {
+  .cu-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; padding: .55rem; }
+  .cu-list button { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: .3rem; padding: .55rem .2rem .5rem; position: relative; }
+  .cu-list b { font-size: .8rem; line-height: 1.2; } .cu-list em { display: none; }
+  .cu-list i { display: block; position: absolute; top: .45rem; right: .55rem; width: .5rem; height: .5rem; }
+  .cu-list .ok i { width: .7rem; height: .36rem; border-width: 0 0 2px 2px; top: .5rem; }
+  .cu-vit > li:nth-child(n+3) { display: none; } .cu-vit .lg { display: none; }
+  .cu-vit > li { grid-template-columns: 2rem minmax(0, 1fr); column-gap: .6rem; } .cu-vit svg { width: 2rem; height: 2rem; } .cu-vit .k { white-space: normal; }
+  .cu-code { white-space: pre-wrap; overflow-wrap: anywhere; } .cu-code mark { display: block; padding-left: 2.6rem; text-indent: -2.6rem; }
+}
+
+.cu-sim { font-size: .78rem; font-weight: 600; color: var(--ink-soft); border: 1px solid var(--rule); border-radius: 999px; padding: .12rem .55rem; }
+/* what's true at a glance, under the product */
+.hero2 .trust { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.4rem; margin: 1.4rem auto 0; padding: 0; font-size: .9rem; color: var(--ink-soft); }
+.hero2 .trust li { display: inline-flex; align-items: center; gap: .45rem; }
+.hero2 .trust li::before { content: ""; width: .7rem; height: .36rem; border: solid #1E8A5B; border-width: 0 0 2px 2px; transform: rotate(-45deg) translateY(-.1rem); }
+/* the header: compact, with one clear action */
+.top nav .nav-cta { opacity: 1 !important; color: #fff !important; background: var(--accent); border-radius: 999px; padding: .42rem .95rem; font-weight: 600; }
+.top nav .nav-cta:hover { background: #2A4E88; text-decoration: none; }
+@media (max-width: 760px) { .cu-bar b { white-space: nowrap; } .cu-sim { display: none; } } /* the line under the window says it's simulated */
+
+/* the universal hero: one clear action, the command for those who want it */
+.hero2 .get, .cu-you .get { display: inline-flex; align-items: center; font: 600 1.05rem/1 var(--font-sans); color: #fff; background: var(--rampart); border-radius: var(--r-pill); padding: .95rem 1.6rem; text-decoration: none; transition: background var(--t-fast); }
+.hero2 .get:hover, .cu-you .get:hover { background: var(--rampart-hover); text-decoration: none; }
+.hero2 .devline { margin: 1.1rem 0 0; color: var(--fg-2); font-size: .92rem; display: flex; justify-content: center; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.pill-sm { padding: .25rem .25rem .25rem .9rem !important; gap: .6rem !important; font-size: .88rem !important; }
+.pill-sm button { padding: .38rem .8rem !important; font-size: .82rem !important; }
+/* plain words first; the numbers for those who want them */
+.cu-tech { margin-top: .9rem; font-size: .9rem; }
+.cu-tech summary { cursor: pointer; color: var(--link); width: max-content; list-style: none; }
+.cu-tech summary::-webkit-details-marker { display: none; } .cu-tech summary::after { content: " ›"; } .cu-tech[open] summary::after { content: " ⌄"; }
+.cu-tech dl { margin: .6rem 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1rem; padding: .75rem .9rem; background: var(--canvas); border-radius: var(--r); }
+.cu-tech dt { color: var(--fg-2); } .cu-tech dd { margin: 0; font-family: var(--font-mono); font-size: .84rem; overflow-wrap: anywhere; }
+.cu-you { gap: .8rem 1rem !important; }

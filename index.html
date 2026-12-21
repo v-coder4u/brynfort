@@ -1,15 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
+<script data-theme-start>/* before anything is drawn, so dark mode never flashes white */ try { if (localStorage.getItem('devmon-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brynfort</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cstyle%3Epath%7Bfill:%231F3C6B%7D@media (prefers-color-scheme:dark)%7Bpath%7Bfill:%238FB2EE%7D%7D%3C/style%3E%3Cpath fill-rule='evenodd' d='M6 6h12v8h8V6h12v8h8V6h12v28c0 13-11 21.5-26 25C17 55.5 6 47 6 34Z M20 53V36a12 12 0 0 1 24 0v17Z'/%3E%3Cpath d='M24 31h4v9l-2 4.5-2-4.5Z M30 31h4v9l-2 4.5-2-4.5Z M36 31h4v9l-2 4.5-2-4.5Z M21 31h22v4H21Z'/%3E%3C/svg%3E">
 <style>
   /* "Instrument deck": telemetry colours. Status colours only ever mean status; Ion = something you can act on. */
   :root{--m-app:#5b9dff;--m-sys:#2fb7c7;--m-sq:#a98bff;--hud:#4fe3ff;--bg:#050a13;--card:#0a1322;--line:#15293f;--tx:#dde8f7;--mut:#7d90ae;--ok:#34e0a1;--warn:#ffb547;--bad:#ff5468;--acc:#5b9dff;--inset:#060b14;--row:#111d31;--hover:#14223a;--chip:#16243b;--chip-tx:#a9bfdf;--btn:#101c30;--btn-line:#26395a;--danger-tx:#ffb0b9;--danger-line:#5a2532;--danger-bg:#331722;--on-acc:#04101f;--code-tx:#b9d3ff;--soft-tx:#c3d1e6;--bad-tx:#ff9aa6;--scrim:#020610cc;--muted-fill:#2f405e;--off-dot:#3d4d68;--grid:#18253b;--plot:rgba(110,150,215,.045);--glass:rgba(255,255,255,.03);--glow:.55;color-scheme:dark}
-  /* light: follows the system appearance unless the header button picks one */
-  @media (prefers-color-scheme: light){:root:not([data-theme=dark]){--m-app:#2f6beb;--m-sys:#0f8fa0;--m-sq:#7a52e0;--hud:#0a83b8;--bg:#eef2f8;--card:#ffffff;--line:#d6deea;--tx:#0e1726;--mut:#5b6b84;--ok:#0f9d6b;--warn:#a86a12;--bad:#d12f45;--acc:#2f6beb;--inset:#e6ecf5;--row:#eef2f8;--hover:#f3f6fb;--chip:#e5ebf5;--chip-tx:#3c4c68;--btn:#ffffff;--btn-line:#cdd6e4;--danger-tx:#c0263b;--danger-line:#efc0c7;--danger-bg:#fdebee;--on-acc:#ffffff;--code-tx:#2246b8;--soft-tx:#2e3a50;--bad-tx:#c0263b;--scrim:#0b152855;--muted-fill:#c3cddd;--off-dot:#aab5c7;--grid:#e1e7f0;--plot:rgba(30,60,120,.045);--glass:rgba(255,255,255,0);--glow:0;color-scheme:light}}
-  :root[data-theme=light]{--m-app:#2f6beb;--m-sys:#0f8fa0;--m-sq:#7a52e0;--hud:#0a83b8;--bg:#eef2f8;--card:#ffffff;--line:#d6deea;--tx:#0e1726;--mut:#5b6b84;--ok:#0f9d6b;--warn:#a86a12;--bad:#d12f45;--acc:#2f6beb;--inset:#e6ecf5;--row:#eef2f8;--hover:#f3f6fb;--chip:#e5ebf5;--chip-tx:#3c4c68;--btn:#ffffff;--btn-line:#cdd6e4;--danger-tx:#c0263b;--danger-line:#efc0c7;--danger-bg:#fdebee;--on-acc:#ffffff;--code-tx:#2246b8;--soft-tx:#2e3a50;--bad-tx:#c0263b;--scrim:#0b152855;--muted-fill:#c3cddd;--off-dot:#aab5c7;--grid:#e1e7f0;--plot:rgba(30,60,120,.045);--glass:rgba(255,255,255,0);--glow:0;color-scheme:light}
+  /* light is the default: plain white, one blue, no instrument lines (its other rules are at the end of this sheet).
+     Dark mode is the instrument deck above. The header button switches; the system's setting doesn't. */
+  :root[data-theme=light]{--m-app:#2563c9;--m-sys:#0e8595;--m-sq:#7a52e0;--hud:#1f5fbf;--bg:#ffffff;--card:#ffffff;--line:#e3e5e8;--tx:#1d1d1f;--mut:#66666b;--ok:#0b7a52;--warn:#935808;--bad:#c9283d;--acc:#1f5fbf;--inset:#f5f5f7;--row:#f5f5f7;--hover:#f0f0f3;--chip:#eeeef1;--chip-tx:#424247;--btn:#ffffff;--btn-line:#d2d2d7;--danger-tx:#b3202f;--danger-line:#efc6cb;--danger-bg:#fdf0f1;--on-acc:#ffffff;--code-tx:#1f4f9f;--soft-tx:#3a3a3f;--bad-tx:#b3202f;--scrim:rgba(29,29,31,.32);--muted-fill:#c7c7cc;--off-dot:#b4b4ba;--grid:#ececef;--plot:transparent;--glass:transparent;--glow:0;color-scheme:light}
   /* finish: one type stack for readouts, radii by size, and a quieter line between rows */
   :root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,sans-serif;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;--r-sm:7px;--r:9px;--r-lg:14px;--sep:color-mix(in srgb,var(--line) 55%,transparent)}
   *{box-sizing:border-box}
@@ -38,7 +40,7 @@
     background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:6}
   .side .brand{display:flex;align-items:center;gap:10px;padding:2px 10px 10px;color:var(--tx);text-decoration:none;font-size:16px;letter-spacing:-.01em}
   .side .brand b{font-weight:650}
-  .logo{width:18px;height:18px;border-radius:5px;flex:none;background:conic-gradient(from 210deg,var(--acc),var(--ok),var(--acc));box-shadow:0 0 calc(12px * var(--glow)) color-mix(in srgb,var(--acc) 60%,transparent)}
+  .logo{width:20px;height:20px;flex:none;color:var(--acc);filter:drop-shadow(0 0 calc(6px * var(--glow)) color-mix(in srgb,var(--acc) 55%,transparent))} /* the fort mark, its portcullis half down */
   .side>#status{align-self:flex-start;margin:0 10px 14px}
   .side-links{display:grid;gap:2px}
   .setup{all:unset;cursor:pointer;display:grid;gap:6px;margin:auto 6px 8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:10px;font-size:12.5px;color:var(--tx);background:color-mix(in srgb,var(--acc) 8%,transparent)}
@@ -58,7 +60,7 @@
   .plain-list{margin:10px 0 6px;padding-left:18px;line-height:1.55;color:var(--soft-tx)}.plain-list li{margin:3px 0}.plain-list b{color:var(--tx);font-weight:600}
   @media (prefers-reduced-motion: reduce){.toggle,.toggle::after{transition:none}}
   .side-more{all:unset;cursor:pointer;font-size:12px;color:var(--mut);padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}.side-more:hover{color:var(--tx)}.side-more:focus-visible{outline:2px solid var(--acc);border-radius:6px}
-  .role-chip{all:unset;cursor:pointer;font-size:12px;color:var(--hud);margin:2px 10px 8px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--hud) 40%,transparent);border-radius:999px;justify-self:start;align-self:flex-start;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .role-chip{all:unset;cursor:pointer;font-size:12px;color:var(--hud);margin:2px 10px 8px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--hud) 40%,transparent);border-radius:999px;justify-self:start;align-self:flex-start;box-sizing:border-box;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .role-chip:hover{background:color-mix(in srgb,var(--hud) 12%,transparent)}.role-chip:focus-visible{outline:2px solid var(--acc)}
   .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 14px}
   .role{all:unset;cursor:pointer;display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--inset)}
@@ -144,7 +146,8 @@
   @media (prefers-reduced-motion:reduce){.rw-cells i,.rw-cells.boot i,.card[data-fold] h2::before{transition:none!important;transition-delay:0s!important}.page.enter>*{animation:none}}
   a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
-  @media(max-width:1100px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}.c3{grid-column:span 6}}
+  @media(max-width:1320px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+  @media(max-width:1100px){.c3{grid-column:span 6}}
   @media(max-width:640px){.c3{grid-column:span 12}}
   .big{font-size:27px;font-weight:600;letter-spacing:-.045em;line-height:1.15;margin:2px 0 4px}
   .big small{font-size:.5em;font-weight:500;letter-spacing:0;color:var(--mut);margin-left:4px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
@@ -161,8 +164,14 @@
   tbody tr:last-child td{border-bottom:0}
   tbody tr:hover td{background:var(--hover)}
   tbody tr:hover td:first-child{border-radius:var(--r-sm) 0 0 var(--r-sm)}tbody tr:hover td:last-child{border-radius:0 var(--r-sm) var(--r-sm) 0}
-  td.n,th.n{text-align:right;white-space:nowrap}
+  td.mono{font-family:var(--mono);font-size:12.5px}
+  td.n,th.n,td.nw{white-space:nowrap}td.n,th.n{text-align:right}
   td.n{font-family:var(--mono);font-size:12.5px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  /* a long path or command shortens with … instead of pushing the table out of its card: the cell takes the room that is
+     left (its width is the share it may have), and what's in it doesn't count towards the table's own width */
+  td.fit{width:99%;max-width:0;min-width:110px}td.fit.cmd{max-width:0}td.fit.half{width:45%}td.fit.part{width:22%}
+  td>.cmd,td>.q{contain:inline-size}
+  td .sub{overflow-wrap:anywhere}.ev-why{margin-top:3px;max-width:90ch;line-height:1.45}
   .cmd{color:var(--mut);font-size:11px;max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
   details.explain{margin-top:10px;font-size:12px;color:var(--mut)}details.explain summary{cursor:pointer;color:var(--mut);list-style:none;width:max-content;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin-left:-4px}
   details.explain summary::before{content:"i";display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font:600 10px/1 var(--mono);opacity:.8}
@@ -219,7 +228,7 @@
   .hap{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--row)}
   .hap-when{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.hap-when b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px}
   .hap ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--soft-tx)}
-  .hap-next{margin-top:6px;font-size:12.5px;color:var(--soft-tx)}.hap-next b,.why b{color:var(--tx);font-weight:600}
+  .hap-next{margin-top:6px;font-size:12.5px;color:var(--soft-tx)}.hap-next b,.ev-why b{color:var(--tx);font-weight:600}
   .sug-list{display:grid;gap:8px}
   .sug{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r,9px);background:var(--row)}
   .sug>div{min-width:0}.sug b{color:var(--tx);font-weight:600}.sug .sub{margin-top:2px}
@@ -338,6 +347,7 @@
   .set textarea{font-family:ui-monospace,Menlo,monospace;resize:vertical}
   .set .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;font-size:12px}
   .set .grid label{display:flex;flex-direction:column;gap:4px;color:var(--mut)}
+  .set .grid label>:is(input,select):last-child{margin-top:auto} /* one label wraps to two lines: the fields still line up */
   .set .grid input[type=number]{width:100%;text-align:left}
   .set .checks{display:flex;flex-wrap:wrap;gap:6px 14px}
   .set .foot{position:sticky;bottom:-16px;background:var(--card);padding:12px 0 0;margin-top:16px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
@@ -350,7 +360,7 @@
   .card h2{letter-spacing:.01em}
   .side-links a.on::before{background:var(--hud);box-shadow:0 0 calc(12px * var(--glow)) var(--hud)}
   .side-links a.on{background:color-mix(in srgb,var(--hud) 11%,transparent)}
-  .logo{background:conic-gradient(from 210deg,var(--hud),var(--acc),var(--hud));border-radius:50%;box-shadow:0 0 0 2px color-mix(in srgb,var(--hud) 25%,transparent),0 0 calc(14px * var(--glow)) var(--hud)}
+  .logo{color:var(--hud);filter:drop-shadow(0 0 calc(7px * var(--glow)) var(--hud))}
 
   /* the memory core: rings instead of a bar. Outer: how much is free, against the tight and critical zones.
      Inner: what the used part is made of. The tick ring turns slowly, the only motion nobody asked for. */
@@ -417,6 +427,7 @@
   @media (max-width:560px){.brief{padding:13px 14px 13px 16px}.brief-say{font-size:16.5px}.brief-ro b{font-size:15.5px}}
   /* keys: what the words on a card mean, always in view */
   dl.key{margin:14px 0 0;padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--hud) 18%,var(--line));display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 22px;font-size:12.5px;line-height:1.45}
+  .words{margin-top:12px}.words summary{display:inline-block;cursor:pointer;list-style:none;font-size:12.5px;color:var(--mut);border-radius:4px}.words summary::-webkit-details-marker{display:none}.words summary:hover{color:var(--acc)}.words summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}.words dl.key{margin-top:8px}
   dl.key div{min-width:0}dl.key dt{color:var(--tx);font-weight:600;margin-bottom:1px}dl.key dt .tag{font-weight:500}dl.key dd{margin:0;color:var(--mut)}
   /* caches: how much each kind of clearing would free */
   .mix{margin:2px 0 14px}
@@ -513,12 +524,17 @@
     .parts.compact{gap:0 14px}.parts.compact div{line-height:18px}.parts.compact span,.parts.compact em{font-size:12px}
     .runway{padding-block:10px}.page[data-page=overview] .card h2{min-height:22px;margin-bottom:2px}
   }
+  /* the network in one line, under the vitals */
+  .netline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 20px;color:var(--soft-tx);text-decoration:none;font-size:13px}
+  .netline[hidden]{display:none}.page[data-page=overview] .netline{padding:8px 16px}
+  .netline b{color:var(--tx);font-weight:600}.netline:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}.netline:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .netline-now{display:flex;gap:14px;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
   .linkish{all:unset;cursor:pointer;color:var(--acc);font-size:12.5px;font-weight:500}.linkish:hover{text-decoration:underline}
   @media (max-width:820px){.runway{grid-template-columns:1fr;padding:16px 14px}.core{max-width:190px}}
   .hap-all summary{list-style:none;cursor:pointer;font-size:13px;line-height:1.45}.hap-all summary::-webkit-details-marker{display:none}
   .hap-all[open] summary .linkish{display:none}.hap-list{display:grid;gap:8px;margin-top:8px}
 
-  /* History timeline, Learned busy hours */
+  /* History: the timeline and the busy hours */
   .tl{display:grid;gap:2px}.tl-item{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:13px}
   .tl-item:last-child{border-bottom:0}.tl-t{color:var(--mut);font-size:12px;padding-top:2px}.tl-item .sub{margin-top:2px;overflow-wrap:anywhere}
   .hours{display:flex;align-items:flex-end;gap:3px;height:64px;position:relative;margin:10px 0 22px}.hours i{flex:1;background:color-mix(in srgb,var(--hud) 55%,transparent);border-radius:2px 2px 0 0;min-width:4px}
@@ -536,13 +552,24 @@
   .jvm-say{margin:6px 0 2px}.jvm-say.warn{color:var(--warn)}.jvm-say.bad{color:var(--bad-tx)}
   .jvm ul{margin:4px 0 0;padding-left:18px;color:var(--soft-tx)}
   @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .stacks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;grid-column:1/-1;align-items:start}#stackOthers{grid-column:1/-1}.stacks .card{margin:0}
-  .stack.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}.stack.bad{border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
-  .stack-say{font-weight:600;margin:2px 0 10px}.stack.warn .stack-say{color:var(--warn)}.stack.bad .stack-say{color:var(--bad-tx)}
-  .stack-ro{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:8px}.stack-ro div{display:flex;flex-direction:column}.stack-ro b{font-size:17px}.stack-ro span{font-size:12px;color:var(--mut)}
-  .stack-it{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.stack-it .row{display:flex;gap:6px;flex-shrink:0}
-  .stack-it.warn>div:first-child>div:first-child{color:var(--warn)}.stack-it.bad>div:first-child>div:first-child{color:var(--bad-tx)}
-  @media (max-width:1100px){.stacks{grid-template-columns:1fr}}
+  /* Stacks: one list. Every row has the same columns (state, name, what's going on, how much), and opens for details */
+  .stk{border-top:1px solid var(--sep)}.stk:first-child{border-top:0}
+  .stk-row{display:grid;grid-template-columns:10px 150px minmax(0,1fr) 190px 14px;gap:4px 14px;align-items:center;padding:12px 6px;list-style:none;border-radius:var(--r)}
+  .stk-row::-webkit-details-marker{display:none}summary.stk-row{cursor:pointer}summary.stk-row:hover{background:var(--hover)}summary.stk-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  .stk-dot{width:9px;height:9px;border-radius:50%;background:var(--off-dot)}.stk.ok .stk-dot{background:var(--ok)}.stk.warn .stk-dot{background:var(--warn)}.stk.bad .stk-dot{background:var(--bad)}
+  .stk-name{font-weight:600}.stk-say{color:var(--soft-tx);font-size:13.5px;line-height:1.4}.stk.off .stk-name,.stk.off .stk-say{color:var(--mut);font-weight:400}
+  .stk-mem{text-align:right;font-size:12px;color:var(--mut);white-space:nowrap}.stk-mem b{font:600 13.5px var(--mono);color:var(--tx);font-variant-numeric:tabular-nums}
+  .stk-row::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+  .stk[open]>.stk-row::after{transform:rotate(-135deg) translate(-2px,-2px)}div.stk>.stk-row::after{visibility:hidden}
+  .stk-body{padding:2px 34px 14px 30px}.stk-body>.kv{padding:4px 0 6px}
+  .stk-facts{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin:0 0 6px;font-size:12.5px;color:var(--mut)}.stk-facts b{color:var(--tx);font-weight:600}
+  .stk-it{display:grid;grid-template-columns:minmax(0,1fr) 76px 230px;gap:3px 16px;align-items:center;padding:9px 0;border-top:1px solid var(--sep);font-size:13px}
+  .stk-it .sub{margin-top:2px;line-height:1.45;max-width:85ch;overflow-wrap:anywhere}.stk-it.warn>div>b,.stk-it.bad>div>b{font-weight:600}.stk-it.warn>div>b{color:var(--warn)}.stk-it.bad>div>b{color:var(--bad-tx)}.stk-it>div>b{font-weight:500}
+  .stk-it .row{flex-wrap:wrap}.stk-size{text-align:right;font:600 12.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stk-note{margin:2px 0 8px;font-size:13px;line-height:1.5;color:var(--soft-tx);max-width:85ch}.stk-note+.stk-it{border-top:1px solid var(--sep)}
+  #stackOthers{margin:12px 6px 0}
+  @media (max-width:820px){.stk-row{grid-template-columns:10px minmax(0,1fr) auto 14px}.stk-say{grid-column:2/4;grid-row:2}.stk-body{padding:0 4px 12px 24px}.stk-it{grid-template-columns:minmax(0,1fr) auto}.stk-it .row{grid-column:1/-1;justify-content:flex-start}.stk-it .row:empty{display:none}}
+  @media (prefers-reduced-motion:reduce){.stk-row::after{transition:none}}
   .hours-x{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
   @media (max-width:640px){.tl-item{grid-template-columns:1fr;gap:2px}}
 
@@ -555,12 +582,31 @@
   .use-days .on i::before{opacity:1}.use-days .none i::before{background:var(--mut);opacity:.25}
   .use-bar{display:block;height:4px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg,#5b9dff var(--w),transparent 0)}
   @media(max-width:900px){.use{grid-template-columns:1fr}}
+
+  /* ---------- light, the default: white and quiet ---------- */
+  [data-theme=light] body{background:var(--bg)}
+  [data-theme=light] .side{background:#f7f7f9}
+  [data-theme=light] header{background:rgba(255,255,255,.82)}
+  [data-theme=light] :is(.card,.runway){border-color:var(--line);border-radius:16px;box-shadow:none;background:var(--card)}
+  [data-theme=light] :is(.card,.runway)::before,[data-theme=light] :is(.card,.runway)::after{content:none}
+  [data-theme=light] .card h2{letter-spacing:-.01em}
+  [data-theme=light] .card[data-fold] h2::before{border-left-color:var(--mut)}
+  [data-theme=light] .brief{border-color:transparent;border-radius:16px;background:#f5f5f7}
+  [data-theme=light] .brief-ro div,[data-theme=light] dl.key{border-color:var(--line)}
+  [data-theme=light] .side-links a.on{background:#e9eef7;color:var(--tx);font-weight:500}
+  [data-theme=light] .side-links a.on::before{content:none}
+  [data-theme=light] .rw-do .item{border-color:transparent}
+  [data-theme=light] .core .ticks{animation:none}
+  [data-theme=light] .core .halo{stroke:none}
+  [data-theme=light] .core .ticks line{stroke:#d2d2d7}[data-theme=light] .core .ticks line.maj{stroke:#a1a1a6}
+  [data-theme=light] .ask-btn{border-color:var(--btn-line);background:var(--btn)}
+  [data-theme=light] .ask-panel{border-color:var(--line);box-shadow:0 24px 70px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
 <div class="app">
 <nav class="side" id="side" aria-label="Pages">
-  <a class="brand" href="#/" aria-label="Brynfort overview"><i class="logo" aria-hidden="true"></i><b>Brynfort</b></a>
+  <a class="brand" href="#/" aria-label="Brynfort overview"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="logo-gate"><path d="M20 53V36a12 12 0 0 1 24 0v17Z"/></clipPath></defs><path fill="currentColor" fill-rule="evenodd" d="M6 6h12v8h8V6h12v8h8V6h12v28c0 13-11 21.5-26 25C17 55.5 6 47 6 34Z M20 53V36a12 12 0 0 1 24 0v17Z"/><g clip-path="url(#logo-gate)"><path fill="currentColor" d="M24 0h4v40l-2 4.5-2-4.5Z M30 0h4v40l-2 4.5-2-4.5Z M36 0h4v40l-2 4.5-2-4.5Z M20 31h24v4H20Z"/></g></svg><b>Brynfort</b></a>
   <span id="status" class="pill ok">—</span>
   <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="What kind of developer you are: Brynfort leads with those pages">Pick your role</button>
   <div class="side-links" id="sideLinks"></div>
@@ -579,7 +625,7 @@
   <button class="ask-btn" onclick="openAsk()" title="Ask Brynfort (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2"/></svg><span>Ask Brynfort</span><kbd>⌘K</kbd></button>
   <button class="primary" onclick="freeMem()" title="Stop leftover test browsers and workers, and give back memory macOS is only caching">Free memory now</button>
   <button id="pause" title="Stop refreshing the numbers (P)">Pause updates</button>
-  <button id="themeBtn" onclick="cycleTheme()" title="Theme: follow the system, light or dark (T)">Theme: auto</button>
+  <button id="themeBtn" onclick="cycleTheme()" title="Switch between light and dark (T)">Dark mode</button>
 </header>
 <main>
 <section class="brief" id="brief" hidden aria-live="polite">
@@ -637,6 +683,9 @@
     <div class="bar"><i id="diskBar" style="background:var(--acc)"></i></div>
     <p class="verdict" id="diskPlain"></p>
   </section>
+
+  <a class="card c12 netline" id="netLine" href="#/network" title="What each app downloaded and uploaded, while Brynfort was running. Click for the Network page" hidden>
+    <span id="netLineSay"></span><span class="netline-now mono"><span id="netLineDown"></span><span id="netLineUp"></span></span></a>
   </div>
   <div class="blk" data-blk="tiles">
   <nav class="tiles" id="tiles" aria-label="Pages at a glance"></nav>
@@ -657,38 +706,49 @@
     <h2>Dev servers <span class="sp"></span><label class="sw" style="text-transform:none;letter-spacing:0" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, Brynfort restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label></h2>
     <div id="profileRow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><span class="sub">Work profile:</span><span id="profiles"></span><span class="sub" id="profileJob"></span></div>
     <table><thead><tr><th title="Your saved servers (Brynfort can start them), then servers found running that you started yourself">Server</th><th>Status</th><th class="n" title="Memory of the server plus everything it started (e.g. npm → node)">Memory</th><th class="n" title="100% = one full processor core">CPU</th><th class="n" title="How fast memory is rising, in MB per minute. Steady growth over many minutes can mean a memory leak">Growth</th><th class="n" title="The most memory the server may use. Node gets --max-old-space-size; Java uses {cap} in its command (e.g. -Xmx{cap}m). Applies from the next start">Limit (MB)</th><th></th></tr></thead><tbody id="services"></tbody></table>
-    <dl class="key">
+    <details class="words"><summary>What do these words mean?</summary><dl class="key">
       <div><dt>started here</dt><dd>Brynfort started it, so it can restart it and keep its output in the Log.</dd></div>
       <div><dt>found</dt><dd>You started it yourself, in a terminal for example. Stop works; <b>Save</b> lets Brynfort start it with a limit next time.</dd></div>
       <div><dt>Limit</dt><dd>The most memory one server may use. Memory in orange is over it.</dd></div>
       <div><dt>Growth</dt><dd>What its memory did over the last 30 min: <b>leak</b> (a steady climb), <b>rising</b>, <b>levelled off</b> or <b>up and down</b>. Hover a tag for why.</dd></div>
       <div><dt>Work profile</dt><dd>A named set of servers. Picking one stops the others, then starts these one at a time.</dd></div>
-    </dl>
+    </dl></details>
+  </section>
+  </div>
+  <div class="blk" data-blk="ports">
+  <section class="card c12" id="sec-ports">
+    <h2>Listening ports <span class="sub" id="portsSub"></span></h2>
+    <table><thead><tr><th class="n">Port</th><th>What's on it</th><th>Folder</th><th class="n" title="A server's whole process tree; otherwise the one process">Memory</th><th class="n">Running for</th><th></th></tr></thead><tbody id="ports"></tbody></table>
+    <details class="words"><summary>What do these words mean?</summary><dl class="key">
+      <div><dt>server</dt><dd>A dev server Brynfort knows. Stop ends it and everything it started.</dd></div>
+      <div><dt>Open</dt><dd>Opens <code>http://localhost:&lt;port&gt;</code> in your browser.</dd></div>
+      <div><dt>Only yours</dt><dd>Ports held by other users or the system need an admin to see, so they aren't listed.</dd></div>
+    </dl></details>
   </section>
   </div>
   <div class="blk" data-blk="growing">
-  <section class="card c12" id="sec-growing">
+  <section class="card c12" id="sec-growing" hidden>
     <h2>Growing fast <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">leaks and climbs that aren't levelling off, last 30 min</span></h2>
     <table><tbody id="leaks"></tbody></table>
     <div id="orphans" style="margin-top:12px"></div>
-    <dl class="key">
+    <details class="words"><summary>What do these words mean?</summary><dl class="key">
       <div><dt>leak</dt><dd>Memory has climbed in a steady line and isn't slowing down. Restarting the program gives it back.</dd></div>
       <div><dt>rising</dt><dd>Going up, but not steadily enough yet to call it a leak. Brynfort keeps watching.</dd></div>
       <div><dt>levelled off · up and down</dt><dd>Grew while starting, or rises and falls with work like a build. Normal, so not listed here.</dd></div>
       <div><dt>Leftovers</dt><dd>Test runners or test browsers whose parent has ended. Nothing uses them, so stopping them is safe.</dd></div>
-    </dl>
+    </dl></details>
   </section>
   </div>
   <div class="blk" data-blk="jvm">
-  <section class="card c12" id="sec-jvm">
+  <section class="card c12" id="sec-jvm" hidden>
     <h2>Java <span class="sub" id="jvmSub"></span></h2>
     <div id="jvms"></div>
-    <dl class="key">
+    <details class="words"><summary>What do these words mean?</summary><dl class="key">
       <div><dt>Heap</dt><dd>Where Java keeps your app's objects. In use now, then what the JVM has taken from macOS, up to its limit (-Xmx).</dd></div>
       <div><dt>After GC</dt><dd>What's still in the old generation when garbage collection is done: what the app really keeps. If it climbs over time, that's a leak.</dd></div>
       <div><dt>GC time</dt><dd>Share of the last minute the app was paused for garbage collection. Above about 10% with a full heap, it needs more heap or has a leak.</dd></div>
       <div><dt>Outside the heap</dt><dd>Classes (metaspace), thread stacks, compiled code and buffers. -Xmx doesn't limit them, which is why a Java app uses more than its -Xmx.</dd></div>
-    </dl>
+    </dl></details>
   </section>
   </div>
 </div>
@@ -696,7 +756,7 @@
   <div class="blk" data-blk="agents">
   <section class="card c7" id="sec-agents">
     <h2>Coding agent sessions running <span class="sp"></span><span class="sub" id="claudeTot" style="text-transform:none;letter-spacing:0"></span></h2>
-    <table><thead><tr><th title="Process id: the number the system uses for this session">PID</th><th title="The folder the session was started in">Folder</th><th class="n" title="Memory of the session and the tools it runs">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="How long since the session last did anything">Idle</th><th class="n" title="How long it has been open (hours:minutes:seconds; days-… if longer)">Running</th><th></th></tr></thead><tbody id="claude"></tbody></table>
+    <table><thead><tr><th title="Process id: the number the system uses for this session">PID</th><th title="The folder the session was started in">Folder</th><th class="n" title="Memory of the session and the tools it runs">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="How long since the session last did anything">Idle</th><th class="n" title="How long it has been open">Running</th><th></th></tr></thead><tbody id="claude"></tbody></table>
     <p class="sub" style="margin:10px 0 0">Big session → type <code>/compact</code> in it: the agent summarises the conversation so far and lets go of the rest. Sessions idle for a long time still hold memory; Stop ends one, and you can resume it later from the list below.</p>
   </section>
 
@@ -710,30 +770,17 @@
     <h2>What crashed <span class="sp"></span><button onclick="clearEvents()">Clear list</button></h2>
     <div class="scroll" style="max-height:420px"><table><tbody id="events"></tbody></table></div>
     <p class="sub" style="margin:10px 0 0">Recorded when a Claude session or dev server disappears while memory is tight, or when <span class="osname">macOS</span> kills something for memory. Click one for the full picture at that moment.</p>
-    <dl class="key">
+    <details class="words"><summary>What do these words mean?</summary><dl class="key">
       <div><dt>⚠ red title</dt><dd>Most likely ended because memory ran out: the system killed it, or memory was critically low.</dd></div>
       <div><dt>Restarted</dt><dd>Brynfort restarted a dev server that kept growing past its limit.</dd></div>
       <div><dt>Copy resume command</dt><dd>Reopens that Claude session with its whole conversation. Paste it in a terminal.</dd></div>
-    </dl>
+    </dl></details>
   </section>
   </div>
   <div class="blk" data-blk="sessions">
   <section class="card c12" id="sec-sessions">
     <h2>Recent Claude sessions <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">Crashed or closed? Copy the command, paste it in a terminal, and you're back with full context.</span></h2>
     <div class="scroll" style="max-height:420px"><table class="sess"><thead><tr><th>Last active</th><th>Folder</th><th title="The first and the latest thing you asked in that session">Conversation</th><th class="n" title="Size of the saved conversation. Bigger sessions use more memory when resumed">Size</th><th></th></tr></thead><tbody id="sessions"></tbody></table></div>
-  </section>
-  </div>
-</div>
-<div class="page" data-page="ports" hidden>
-  <div class="blk" data-blk="ports">
-  <section class="card c12" id="sec-ports">
-    <h2>Listening ports <span class="sub" id="portsSub"></span></h2>
-    <table><thead><tr><th class="n">Port</th><th>What's on it</th><th>Folder</th><th class="n" title="A server's whole process tree; otherwise the one process">Memory</th><th class="n">Running for</th><th></th></tr></thead><tbody id="ports"></tbody></table>
-    <dl class="key">
-      <div><dt>server</dt><dd>A dev server Brynfort knows. Stop ends it and everything it started.</dd></div>
-      <div><dt>Open</dt><dd>Opens <code>http://localhost:&lt;port&gt;</code> in your browser.</dd></div>
-      <div><dt>Only yours</dt><dd>Ports held by other users or the system need an admin to see, so they aren't listed.</dd></div>
-    </dl>
   </section>
   </div>
 </div>
@@ -768,19 +815,20 @@
   </section>
   </div>
 </div>
-<div class="page" data-page="data" hidden>
-  <div class="blk" data-blk="dbs">
-  <section class="card c12" id="sec-dbs" >
-    <h2>Databases &amp; containers</h2>
-    <p class="plain" id="vmNote"></p>
-    <div id="dbs" class="sub">Loading…</div>
-  </section>
-  </div>
-</div>
 <div class="page" data-page="stacks" hidden>
   <div class="blk" data-blk="stacks">
-  <div id="stackCards" class="stacks"><p class="sub">Looking at your tools…</p></div>
-  <p class="sub" id="stackOthers" style="margin:4px 2px 0"></p>
+  <section class="card c12" id="sec-stacks">
+    <h2>Your stacks <span class="sp"></span><span class="sub" id="stackSub"></span></h2>
+    <div id="stackCards"><p class="sub">Looking at your tools…</p></div>
+    <p class="sub" id="stackOthers"></p>
+  </section>
+  </div>
+  <div class="blk" data-blk="dbs">
+  <section class="card c12" id="sec-dbs">
+    <h2>Databases</h2>
+    <p class="plain" id="vmNote" style="margin:0 0 10px" hidden></p>
+    <div id="dbs"><p class="sub">Loading…</p></div>
+  </section>
   </div>
 </div>
 <div class="page" data-page="history" hidden>
@@ -805,11 +853,10 @@
   <div class="blk" data-blk="events">
   <section class="card c12" id="sec-events">
     <h2>What happened <span class="sub">last 24 hours, newest first</span><span class="sp"></span><span class="seg" id="evKinds"><button data-k="" class="on">All</button><button data-k="tight">Memory</button><button data-k="crash">Crashes</button><button data-k="guard">Guard</button><button data-k="note">Notifications</button></span></h2>
-    <div id="timelineList" class="tl"></div>
+    <div class="scroll" style="max-height:440px"><div id="timelineList" class="tl"></div></div>
   </section>
   </div>
-</div>
-<div class="page" data-page="learned" hidden>
+  <!-- what Brynfort learned from it -->
   <div class="blk" data-blk="costs">
   <section class="card c12" id="sec-costs">
     <h2>What commands cost <span class="sub" id="costsSub"></span></h2>
@@ -842,14 +889,12 @@
     <div id="dBody"><div class="dm-wait">Opening the disk map…</div></div>
   </section>
   </div>
-</div>
-<div class="page" data-page="caches" hidden>
   <div class="blk" data-blk="caches">
   <section class="card c12" id="sec-caches">
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
     <div class="mix" id="cacheMix"></div>
     <table><thead><tr><th>Cache</th><th>Used by</th><th class="n">Size</th><th></th></tr></thead><tbody id="caches"><tr><td class="sub" colspan="4">Scanning…</td></tr></tbody></table>
-    <p class="plain">A project's cache is never cleared while its dev server is running.</p>
+    <p class="plain">Clearing a cache frees disk space, not memory: the tool makes it again when it needs it. A project's cache is never cleared while its dev server is running.</p>
   </section>
   </div>
   <div class="blk" data-blk="packages">
@@ -879,14 +924,14 @@
   <section class="card c12" id="sec-procs">
     <h2>Top processes by memory <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">click a row for its memory chart</span><input type="search" id="filter" placeholder="Filter…"></h2>
     <div class="scroll">
-      <table><thead><tr><th title="Process id: the number the system uses for this program">PID</th><th title="Its name, then the full command it was started with">Process</th><th title="The group it belongs to (see By app)">App</th><th class="n" title="Memory it is holding in RAM right now">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="100% = one full processor core; can go above 100% with several cores">CPU</th><th class="n" title="Network ports it listens on, e.g. 3000 = http://localhost:3000">Ports</th><th class="n" title="How long it has been running (hours:minutes:seconds; days-… if longer)">Running</th><th></th></tr></thead><tbody id="procs"></tbody></table>
+      <table><thead><tr><th title="Process id: the number the system uses for this program">PID</th><th title="Its name, then the full command it was started with">Process</th><th title="The group it belongs to (see By app)">App</th><th class="n" title="Memory it is holding in RAM right now">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="100% = one full processor core; can go above 100% with several cores">CPU</th><th class="n" title="Network ports it listens on, e.g. 3000 = http://localhost:3000">Ports</th><th class="n" title="How long it has been running">Running</th><th></th></tr></thead><tbody id="procs"></tbody></table>
     </div>
-    <dl class="key">
+    <details class="words"><summary>What do these words mean?</summary><dl class="key">
       <div><dt>Stop</dt><dd>Asks the program to quit, so it can save its work and close cleanly.</dd></div>
       <div><dt>Force</dt><dd>Ends it at once and anything unsaved is lost. Use it only when Stop doesn't work.</dd></div>
       <div><dt>Xmx / heap</dt><dd>The memory limit a Java or Node program was started with.</dd></div>
       <div><dt>system</dt><dd>Belongs to the system or another user, so Brynfort leaves it alone.</dd></div>
-    </dl>
+    </dl></details>
   </section>
   </div>
   <div class="blk" data-blk="apps">
@@ -969,16 +1014,15 @@ function showLocked() {
 }
 const $ = (id) => document.getElementById(id);
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-// theme: auto (follow the system) → light → dark, remembered in this browser
-const THEMES = ['auto', 'light', 'dark'];
+// theme: light unless dark mode was picked, remembered in this browser ('auto', saved by older versions, was never a choice)
+const theme = () => { try { return localStorage.getItem('devmon-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } };
 function applyTheme(t) {
-  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  $('themeBtn').textContent = 'Theme: ' + t;
-  localStorage.setItem('devmon-theme', t);
+  document.documentElement.dataset.theme = t;
+  $('themeBtn').textContent = t === 'dark' ? 'Light mode' : 'Dark mode'; // what a click gives you
   if (window._range) drawRange();
+  if (last) render(last); // charts and the gauge read their colours when drawn
 }
-const cycleTheme = () => applyTheme(THEMES[(THEMES.indexOf(localStorage.getItem('devmon-theme') || 'auto') + 1) % 3]);
-matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => window._range && drawRange());
+function cycleTheme() { const t = theme() === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('devmon-theme', t); } catch {} applyTheme(t); }
 const GB = 2 ** 30, MB = 2 ** 20;
 // 13.8 GB, 2.3 GB, 16 GB, 640 MB: enough digits to compare, no trailing zeros
 const trim0 = (t) => t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
@@ -993,7 +1037,7 @@ const TREND_TAG = { leak: ['up', 'leak'], rising: ['warn', 'rising'], settled: [
 const agentTrend = (t) => t && (t.kind === 'leak' || t.kind === 'rising') ? { ...t, kind: 'rising', say: `Its memory has grown about ${Math.round(t.slope)} MB/min over the last ${t.span} min: every turn of the conversation adds to it. Type /compact in it to shrink it.` } : t;
 const trendOf = (p) => /^(Claude Code|Other AI agents)$/.test(p.group) ? agentTrend(p.trend) : p.trend;
 const growthTag = (g, t) => t && TREND_TAG[t.kind] ? `<span class="tag ${TREND_TAG[t.kind][0]}" title="${esc(t.say)}">${TREND_TAG[t.kind][1]}${t.kind === 'leak' || t.kind === 'rising' ? ` +${Math.round(t.slope)} MB/min` : ''}</span>` : growthTag0(g);
-const growthTag0 = (g) => g == null ? '<span class="sub">—</span>' : g > 15 ? `<span class="tag up">+${g.toFixed(0)} MB/min</span>` : g < -15 ? `<span class="tag ok">${g.toFixed(0)} MB/min</span>` : `<span class="sub">${g >= 0 ? '+' : ''}${g.toFixed(0)}</span>`;
+const growthTag0 = (g) => g == null ? '<span class="sub">—</span>' : g > 15 ? `<span class="tag up">+${g.toFixed(0)} MB/min</span>` : g < -15 ? `<span class="tag ok">${g.toFixed(0)} MB/min</span>` : `<span class="sub">${Math.round(g) > 0 ? '+' : ''}${Math.round(g) || 0}</span>`;
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 let paused = false, last = null, notified = 0, modalPid = null;
 
@@ -1100,10 +1144,10 @@ function render(d) {
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
   renderBrief(d);
   renderCosts(d);
+  renderNetLine(d);
   if (PAGE === 'history') renderWeek(d);
-  if (PAGE === 'servers') renderJvms(d);
-  if (PAGE === 'ports') renderPorts(d);
-  if (PAGE === 'data') renderVm(d);
+  if (PAGE === 'servers') { renderJvms(d); renderPorts(d); }
+  if (PAGE === 'stacks') renderVm(d);
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
   if (PAGE === 'stacks' || (PAGE === 'overview' && roleView().tiles.includes('stacks'))) loadStacks();
   if (PAGE === 'history') renderTimeline(d);
@@ -1115,7 +1159,7 @@ function render(d) {
   $('profileJob').textContent = d.profileJob ? (d.profileJob.running ? `⏳ ${d.profileJob.name}: ${d.profileJob.step}…` : d.profileJob.step === 'Done' ? '' : d.profileJob.step) : '';
   window._events = d.events;
   $('events').innerHTML = d.events.length ? d.events.map((e, i) => `<tr class="clickable" onclick="showEvent(${i})"><td class="sub" style="white-space:nowrap">${ago(e.t)}</td>
-    <td><div class="${e.likely ? 'ev-likely' : ''}">${e.likely ? '⚠ ' : ''}${esc(e.title)}</div><div class="sub">${esc(e.reason || '')}</div>${e.why?.summary ? `<div class="sub why">Likely: ${esc(e.why.summary)}${e.why.advice?.[0] ? ` · <b>Next time:</b> ${esc(e.why.advice[0])}` : ''}</div>` : ''}</td>
+    <td><div class="${e.likely ? 'ev-likely' : ''}">${e.likely ? '⚠ ' : ''}${esc(e.title)}</div><div class="sub">${esc(e.reason || '')}</div>${e.why?.summary ? `<div class="sub ev-why">Likely: ${esc(e.why.summary)}${e.why.advice?.[0] ? ` · <b>Next time:</b> ${esc(e.why.advice[0])}` : ''}</div>` : ''}</td>
     <td class="n">${e.resume ? `<button onclick="event.stopPropagation();copy(_events[${i}].resume)">Copy resume command</button>` : ''}</td></tr>`).join('')
     : '<tr><td class="sub empty">No crashes recorded. Brynfort notes here when something ends because memory ran out.</td></tr>';
   const h = d.claudeHooks || {}, hc = d.hookCalls || {};
@@ -1131,7 +1175,7 @@ function render(d) {
     ${otherAgentsHtml(d.agentHooks || {})}
     <ul class="plain-list">
       <li><b>Risky action</b> (downloaded code, keys, wiping folders…): Claude Code asks you first. Codex and Gemini CLI can't ask, so they're stopped and told to leave it to you.</li>
-      <li><b>Heavy command that wouldn't fit</b>: it waits until memory is freed. Brynfort goes by what the command needed here before (Learned → What commands cost).</li>
+      <li><b>Heavy command that wouldn't fit</b>: it waits until memory is freed. Brynfort goes by what the command needed here before (History → What commands cost).</li>
       <li><b>To run it anyway</b>, tell the agent so. That skips the memory check, never the security one.</li>
     </ul>
     ${d.blocked.length ? '<div style="margin-top:8px"><b style="color:var(--tx)">Recently stopped or asked about</b>' + d.blocked.map((b) => {
@@ -1214,13 +1258,15 @@ function render(d) {
   const sessions = [...d.claude, ...(d.agents || [])];
   $('claudeTot').textContent = `${sessions.length} running · ${fmt(sessions.reduce((s, c) => s + c.rss, 0))}`;
   $('claude').innerHTML = sessions.length ? sessions.sort((a, b) => b.rss - a.rss).map((c) => `<tr class="clickable" onclick="showHist(${c.pid})">
-    <td>${c.pid}</td><td class="cmd" title="${esc(c.cwd)}">${c.agent ? `<span class="tag">${esc(c.agent)}</span> ` : ''}${esc(home(c.cwd))}</td>
+    <td class="mono sub">${c.pid}</td><td class="cmd fit" title="${esc(c.cwd)}">${c.agent ? `<span class="tag">${esc(c.agent)}</span> ` : ''}${esc(home(c.cwd))}</td>
     <td class="n" style="color:${c.rss > 1.5 * GB ? 'var(--bad)' : c.rss > GB ? 'var(--warn)' : ''}">${fmt(c.rss)}</td>
-    <td class="n">${growthTag(c.growth, agentTrend(c.trend))}</td><td class="n sub">${c.idleMin >= 1 ? c.idleMin + ' min' : 'active'}</td><td class="n sub">${c.etime}</td>
+    <td class="n">${growthTag(c.growth, agentTrend(c.trend))}</td><td class="n sub">${c.idleMin >= 1 ? c.idleMin + ' min' : 'active'}</td><td class="n sub" title="${esc(c.etime)}">${esc(upFor(c.etime))}</td>
     <td class="n"><button class="danger" onclick="event.stopPropagation();kill(${c.pid},'${nq(c.agent || 'Claude')} session in ${nq(home(c.cwd))}',false)">Stop</button></td></tr>`).join('')
     : '<tr><td colspan="7" class="sub empty">No coding agents running. Claude Code, Codex, Gemini CLI and others show up here when you start one.</td></tr>';
 
-  // leaks + orphans
+  // leaks + orphans: the card is there only when something is
+  $('sec-growing').hidden = !d.leaks.length && !d.orphans.length;
+  $('sec-crashes').hidden = !d.events.length;
   $('leaks').innerHTML = d.leaks.length ? d.leaks.map((p) => `<tr class="clickable" onclick="showHist(${p.pid})"><td>${esc(p.name)} <span class="sub">${p.pid} · ${esc(p.group)}</span>${(() => { const t = trendOf(p); return t?.say ? `<div class="sub" style="color:var(--soft-tx);margin-top:2px">${esc(t.say)}</div>` : ''; })()}</td>
     <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth, trendOf(p))}</td>
     <td class="n"><button class="danger" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></td></tr>`).join('')
@@ -1244,11 +1290,11 @@ function renderProcs(d) {
   const q = $('filter').value.toLowerCase();
   const rows = d.top.filter((p) => !q || (p.name + p.group + p.command + p.pid).toLowerCase().includes(q));
   $('procs').innerHTML = rows.map((p) => `<tr class="clickable" onclick="showHist(${p.pid})">
-    <td>${p.pid}</td>
-    <td><div>${esc(p.name)}${p.xmx ? ` <span class="tag">Xmx ${esc(p.xmx)}</span>` : ''}${p.heapMb ? ` <span class="tag">heap ${p.heapMb}MB</span>` : ''}</div><div class="cmd" title="${esc(p.command)}">${esc(p.command)}</div></td>
+    <td class="mono sub">${p.pid}</td>
+    <td class="fit half"><div>${esc(p.name)}${p.xmx ? ` <span class="tag">Xmx ${esc(p.xmx)}</span>` : ''}${p.heapMb ? ` <span class="tag">heap ${p.heapMb}MB</span>` : ''}</div><div class="cmd" title="${esc(p.command)}">${esc(p.command)}</div></td>
     <td><span class="tag">${esc(p.group)}</span></td>
     <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth, trendOf(p))}</td><td class="n">${p.cpu.toFixed(0)}%</td>
-    <td class="n sub">${(p.ports || []).join(', ')}</td><td class="n sub">${p.etime}</td>
+    <td class="n sub">${(p.ports || []).join(', ')}</td><td class="n sub" title="${esc(p.etime)}">${esc(upFor(p.etime))}</td>
     <td class="n">${p.mine ? `<div class="row"><button title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button><button class="danger" title="End it at once; unsaved work is lost" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',true)">Force</button></div>` : '<span class="sub" title="Belongs to the system or another user; Brynfort leaves it alone">system</span>'}</td></tr>`).join('');
 }
 
@@ -1606,7 +1652,7 @@ async function loadTabs(app) {
       <button class="danger" ${local.length ? '' : 'disabled'} onclick="closeTabs(_tabs.filter(t=>t.local).map(t=>t.id),'${local.length} localhost tab(s)')">Close localhost tabs (${local.length})</button>
       <button class="danger" ${dups.length ? '' : 'disabled'} onclick="closeTabs(_tabs.filter(t=>t.dup).map(t=>t.id),'${dups.length} duplicate tab(s)')">Close duplicates (${dups.length})</button>
       <span class="sub">Each open tab can take 100–500 MB. Your browser's memory saver setting also helps.</span></div>
-    <div class="scroll" style="max-height:320px"><table><tbody>${d.tabs.map((t, i) => `<tr><td><div class="q" style="max-width:700px">${t.local ? '<span class="tag">localhost</span> ' : ''}${t.dup ? '<span class="tag warn">duplicate</span> ' : ''}${esc(t.title || t.url)}</div><div class="cmd">${esc(t.url)}</div></td>
+    <div class="scroll" style="max-height:320px"><table><tbody>${d.tabs.map((t, i) => `<tr><td class="fit"><div class="q" style="max-width:700px">${t.local ? '<span class="tag">localhost</span> ' : ''}${t.dup ? '<span class="tag warn">duplicate</span> ' : ''}${esc(t.title || t.url)}</div><div class="cmd">${esc(t.url)}</div></td>
       <td class="n"><button onclick="closeTabs([_tabs[${i}].id])">Close</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 async function closeTabs(ids, label) {
@@ -1785,7 +1831,7 @@ function renderPorts(d) {
     const stop = p.server ? `<button class="danger" onclick="svc('stop', ${JSON.stringify(p.server.id).replace(/"/g, '&quot;')}, ${JSON.stringify(p.server.name).replace(/"/g, '&quot;')})">Stop</button>`
       // never macOS's own, Brynfort itself, a database, Docker, or an agent session (stopping that ends the session)
       : p.mine && !p.sys && !p.self && !/Postgres|Redis|Docker|Other databases|Claude Code|Other AI agents/.test(p.group) ? `<button class="danger" onclick="kill(${Number(p.pid)}, _ports[${i}].name)">Stop</button>` : '';
-    return `<tr><td class="n mono"><b>${Number(p.port)}</b></td><td>${what}</td><td class="sub cmd" title="${esc(p.dir || '')}">${esc(p.dir ? home(p.dir) : '')}</td><td class="n mono">${fmt(p.rss)}</td><td class="n sub">${esc(upFor(p.etime))}</td>
+    return `<tr><td class="n mono"><b>${Number(p.port)}</b></td><td>${what}</td><td class="sub cmd fit half" title="${esc(p.dir || '')}">${esc(p.dir ? home(p.dir) : '')}</td><td class="n mono">${fmt(p.rss)}</td><td class="n sub">${esc(upFor(p.etime))}</td>
       <td class="n" style="white-space:nowrap"><button onclick="window.open('http://localhost:${Number(p.port)}', '_blank', 'noopener')">Open</button> ${stop}</td></tr>`;
   }).join('') : '<tr><td colspan="6" class="sub">Nothing of yours is listening on a port.</td></tr>';
   if ($('ports').innerHTML !== html) $('ports').innerHTML = html;
@@ -1799,6 +1845,14 @@ function renderTraffic(d) {
   $('netDown').textContent = rateFmt(n.down); $('netUp').textContent = rateFmt(n.up); $('netLocal').textContent = rateFmt(n.local);
   const h = n.hist || [], max = Math.max(50e3, ...h.map((x) => Math.max(x.down, x.up))) * 1.15;
   if (h.length > 1) drawChart($('netChart'), h.map((x) => [x.down, x.up]), ['#5b9dff', '#c77dff'], [0, 1], max, (v) => rateFmt(v), h.map((x) => x.t), h[0].t, h[h.length - 1].t, []);
+}
+// the Overview's network line: today so far, who used the most, and the speed now
+function renderNetLine(d) {
+  const n = d.net, t = n && n.today; $('netLine').hidden = !n; if (!n) return;
+  const total = t ? t.down + t.up : 0, top = t && t.top && t.top.bytes >= 1e6 ? ` · ${esc(t.top.name)} used the most (${useBytes(t.top.bytes)})` : '';
+  const say = total > 0 ? `<b>Network today: ${useBytes(total)}</b>${top}` : '<b>Network</b> · nothing measured yet today';
+  if ($('netLineSay').innerHTML !== say) $('netLineSay').innerHTML = say;
+  $('netLineDown').textContent = `↓ ${rateFmt(n.down)}`; $('netLineUp').textContent = `↑ ${rateFmt(n.up)}`;
 }
 // "Finish setting up": the five things that make Brynfort useful, each with the button that does it.
 // Shown in the sidebar until all are done or the person hides it (localStorage 'devmon-setup-hidden').
@@ -1858,18 +1912,45 @@ async function loadStacks(force) {
   STACKBUSY = true;
   try { window._stacks = await (await fetch('/api/stacks' + (force ? '?refresh=1' : ''))).json(); STACKT = Date.now(); renderStacks(window._stacks); if (last) renderBrief?.(last); } catch {} finally { STACKBUSY = false; }
 }
+// one row of the Stacks page: { id, name, lv: ok|warn|bad|off, say, mem?: [value, label], body? (html) }. A row with a body
+// opens; what the person opened or closed stays that way while the page refreshes.
+const STK_OPEN = {};
+function stackRow(x, open) {
+  const row = `<span class="stk-dot"></span><span class="stk-name">${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}</span>`;
+  const state = { warn: 'needs a look', bad: 'has a problem', off: 'not in use' }[x.lv] || 'fine';
+  return x.body ? `<details class="stk ${x.lv}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
+    : `<div class="stk ${x.lv}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
+}
+const stackLv = (l) => (l === 'bad' ? 0 : l === 'warn' ? 1 : 2);
 function renderStacks(v) {
-  const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
-  $('stackCards').innerHTML = v.cards.length ? v.cards.map((c) => `<section class="card stack ${c.lv === 'bad' || c.lv === 'warn' ? c.lv : ''}">
-    <h2>${esc(c.name)}${c.found ? '' : ' <span class="tag">not found here</span>'}<span class="sp"></span>${c.link ? `<button class="linkish" onclick="go('${c.link.page}')">${esc(c.link.label)} ›</button>` : ''}</h2>
-    <p class="stack-say">${esc(c.say)}</p>
-    ${c.ro.length ? `<div class="stack-ro">${c.ro.map(([v, k]) => `<div><b class="mono">${esc(String(v))}</b><span>${esc(k)}</span></div>`).join('')}</div>` : ''}
-    ${c.items.filter((i) => i.text !== c.say && (!i.quiet || c.items.length < 6)).map((i) => `<div class="stack-it ${i.lv || ''}"><div><div>${esc(i.text)}</div>${i.sub ? `<div class="sub">${esc(i.sub)}</div>` : ''}</div>
-      <div class="row">${i.link ? `<button class="linkish" onclick="go('${i.link}')">Open ${esc(PAGES[i.link] || i.link)}</button>` : ''}${i.copy ? `<button onclick="copy(${q(i.copy.text)})" title="${esc(i.copy.text)}">${esc(i.copy.label)}</button>` : ''}${i.fix ? `<button class="${/^(Stop|Close|Remove|Clear)/.test(i.fix.label) ? 'danger' : ''}" onclick="stackFix(${q(c.id)}, ${q(i.fix.id)}, ${q(i.fix.confirm || '')})">${esc(i.fix.label)}</button>` : ''}</div></div>`).join('')}
-  </section>`).join('') : '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
+  const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;'), need = v.cards.filter((c) => stackLv(c.lv) < 2).length;
+  const list = [...v.cards].sort((a, b) => stackLv(a.lv) - stackLv(b.lv)); // what needs a look first, else the usual order
+  const html = list.length ? list.map((c, n) => {
+    // the size goes in the row; the other numbers are the first line inside
+    const mem = c.ro.find(([x]) => /[\d.]+ [KMGT]B$/.test(String(x))), rest = c.ro.filter((x) => x !== mem);
+    const text = (t) => esc(String(t).replace(/\b(?:\d+-)?\d\d:\d\d:\d\d\b/g, (e) => upFor(e))); // 02:14:09 → 2 h 14 min
+    const acts = (i) => `${i.link ? `<button class="linkish" onclick="go('${i.link}')">Open ${esc(PAGES[i.link] || i.link[0].toUpperCase() + i.link.slice(1))}</button>` : ''}${i.copy ? `<button onclick="copy(${q(i.copy.text)})" title="${esc(i.copy.text)}">${esc(i.copy.label)}</button>` : ''}${i.fix ? `<button class="${/^(Stop|Close|Remove|Clear)/.test(i.fix.label) ? 'danger' : ''}" onclick="stackFix(${q(c.id)}, ${q(i.fix.id)}, ${q(i.fix.confirm || '')})">${esc(i.fix.label)}</button>` : ''}`;
+    // the row already says the first thing: inside, only its advice; with a button it stays a line of its own
+    const said = c.items.find((i) => i.text === c.say && !i.fix && !i.copy && !i.link);
+    const items = c.items.filter((i) => i !== said && (i.text !== c.say || i.fix || i.copy || i.link) && (!i.quiet || c.items.length < 6)).sort((a, b) => stackLv(a.lv) - stackLv(b.lv));
+    if (c.id === 'docker') { // every container is here, so the list isn't repeated under Databases
+      const small = (window._dbs?.docker || []).filter((x) => !c.items.some((i) => i.text.startsWith(`${x.name}: `)));
+      if (small.length) items.push({ text: `${small.length} smaller container${small.length === 1 ? '' : 's'}`, sub: small.map((x) => `${x.name} ${String(x.mem).split(' / ')[0]}`).join(', ') });
+    }
+    const line = (i) => { const m = String(i.text).match(/^(.+): ([\d.]+ [KMGT]B)([.,].*)?$/), plain = m && !m[1].includes(': ') && !/^,/.test(m[3] || ''); // "name: 1.4 GB" → the size gets its own column
+      return `<div class="stk-it ${i.lv || ''}"><div><b>${text(plain ? m[1] : i.text)}</b>${i.sub ? `<div class="sub">${text(i.sub)}</div>` : ''}</div><span class="stk-size">${plain ? esc(m[2]) : ''}</span><div class="row">${acts(i)}</div></div>`; };
+    const one = (x, k) => (Number(x) === 1 ? k.replace('processes', 'process').replace(/\b(simulator|emulator|kernel|server|daemon|pod|JVM|restart|container)s\b/g, '$1') : k); // 1 pods → 1 pod
+    const body = (said?.sub ? `<p class="stk-note">${text(said.sub)}</p>` : '')
+      + (rest.length || c.link ? `<div class="stk-facts">${rest.map(([x, k]) => `<span><b>${esc(String(x))}</b> ${esc(one(x, k))}</span>`).join('')}${c.link ? `<button class="linkish" onclick="go('${c.link.page}')">${esc(c.link.label)} ›</button>` : ''}</div>` : '')
+      + items.map(line).join('');
+    return stackRow({ id: c.id, name: c.name, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', mem, body }, n === 0 && need > 0);
+  }).join('') : '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
+  if (STK_HTML !== html) { STK_HTML = html; $('stackCards').innerHTML = html; } // unchanged: keep the focus where it is
+  $('stackSub').textContent = need ? 'most urgent first' : list.length ? 'all fine' : ''; // how many need a look is in the line at the top
   const off = v.others || [];
   $('stackOthers').innerHTML = off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. <button class="linkish" onclick="openSettings('stacks')">Choose in Settings</button>` : '';
 }
+let STK_HTML = '';
 async function stackFix(stack, fix, ask) {
   if (ask && !confirm(ask)) return;
   await post('/api/stacks/fix', { stack, fix });
@@ -1924,6 +2005,8 @@ function renderNetApps(v) {
 }
 // ---------- Docker & databases: the VM behind containers ----------
 function renderVm(d) {
+  // the Docker card above says this already, unless that card is hidden
+  $('vmNote').hidden = (window._stacks?.cards || []).some((c) => c.id === 'docker'); if ($('vmNote').hidden) return;
   const vm = d.groups.find((g) => g.name === 'Docker / VMs'), boxes = (window._dbs?.docker || []).length;
   $('vmNote').innerHTML = !vm && boxes ? `Docker is running ${boxes} container${boxes === 1 ? '' : 's'}.` : vm ? `<b>Docker and virtual machines hold ${fmt(vm.rss)}</b> on this ${esc(d.osName || 'Mac')}. On a Mac, containers run inside one virtual machine, and it keeps the memory it was given even when containers are idle: lower it in Docker Desktop → Settings → Resources, or quit Docker when you don't need it.` : 'Docker isn\'t running.';
 }
@@ -1955,12 +2038,12 @@ function renderTimeline(d) {
     : `<p class="sub">${TL_KIND ? 'Nothing of this kind' : 'Nothing happened'} in the last 24 hours.</p>`;
   if ($('timelineList').innerHTML !== html) $('timelineList').innerHTML = html;
 }
-// ---------- Learned: usual sizes and busy hours (from /api/patterns, with the suggestions) ----------
+// ---------- History: usual sizes and busy hours (from /api/patterns, with the suggestions) ----------
 // Java apps (snap.jvms, lib/jvm.js): heap, garbage collection, threads, and jcmd tools on demand
 function renderJvms(d) {
-  const list = d.jvms || []; if (!$('jvms')) return;
+  const list = d.jvms || []; $('sec-jvm').hidden = !list.length;
   $('jvmSub').textContent = list.length ? `${list.length} running${list.some((j) => j.lv !== 'ok') ? ` · ${list.filter((j) => j.lv !== 'ok').length} need a look` : ''}` : '';
-  if (!list.length) { $('jvms').innerHTML = '<p class="sub">No Java running. When you start a Spring Boot app, Gradle or anything else on a JVM, its heap, garbage collection and threads show here.</p>'; return; }
+  if (!list.length) return;
   const per = (j, w) => j.heap.max ? Math.min(100, (100 * w) / j.heap.max).toFixed(1) : 0;
   const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
   $('jvms').innerHTML = list.map((j) => `<div class="jvm">
@@ -2030,25 +2113,25 @@ const ICON = {
   servers: '<rect x="3" y="3.5" width="14" height="5" rx="1.5"/><rect x="3" y="11.5" width="14" height="5" rx="1.5"/><path d="M6 6h.01M6 14h.01"/>',
   agents: '<rect x="3" y="4" width="14" height="10" rx="2"/><path d="m6.5 8 2 1.5-2 1.5M10.5 11h3M7 17h6"/>',
   disk: '<ellipse cx="10" cy="5.5" rx="6.5" ry="2.5"/><path d="M3.5 5.5v9c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-9M3.5 10c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/>',
-  caches: '<path d="M3.5 6h13M8 6V4h4v2M5.5 6l.9 10.2c.1.5.5.8 1 .8h5.2c.5 0 .9-.3 1-.8L14.5 6M8.5 9v5M11.5 9v5"/>',
   security: '<path d="M10 2.8 4 5v4.6c0 3.7 2.6 6.5 6 7.6 3.4-1.1 6-3.9 6-7.6V5z"/><path d="m7.4 10 1.8 1.8 3.5-3.6"/>',
   processes: '<path d="M3 16h14M5 16V9m4 7V4m4 12v-5m4 5V7"/>',
-  ports: '<path d="M7 3v4M13 3v4M5 7h10v3a5 5 0 0 1-10 0zM10 15v2.5"/>',
-  data: '<rect x="3" y="9" width="4" height="4" rx=".6"/><rect x="8" y="9" width="4" height="4" rx=".6"/><rect x="8" y="4" width="4" height="4" rx=".6"/><path d="M13 11h2.2c.4-1 1.2-1.4 1.8-1.4M3 14.5c1.5 2 4.5 2.6 7.5 2.3 3-.3 5.3-2 6-4.6"/>',
   history: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.8 1.8"/>',
   network: '<path d="M6.5 3.5v13M6.5 3.5 4 6M6.5 3.5 9 6M13.5 16.5v-13M13.5 16.5 11 14M13.5 16.5 16 14"/>',
   stacks: '<path d="M10 3 3 6.5 10 10l7-3.5zM3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5"/>',
-  learned: '<path d="M10 2.8a5 5 0 0 0-3 9c.6.5 1 1.1 1 1.9V15h4v-1.3c0-.8.4-1.4 1-1.9a5 5 0 0 0-3-9zM8.2 17.2h3.6"/>',
 };
-const PAGES = { overview: 'Overview', servers: 'Servers', ports: 'Ports', network: 'Network', data: 'Docker & DBs', stacks: 'Stacks', agents: 'Coding agents', processes: 'Apps & processes', disk: 'Disk', caches: 'Caches', security: 'Security', history: 'History', learned: 'Learned' };
+const PAGES = { overview: 'Overview', servers: 'Servers & ports', network: 'Network', stacks: 'Stacks', agents: 'Coding agents', processes: 'Apps & processes', disk: 'Disk & caches', security: 'Security', history: 'History' };
 const svg = (k) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 let PAGE = 'overview';
+// pages that became part of another one in 0.10, and the card to show there: old links, and Ask Brynfort, still use the names
+const MOVED = { learned: ['history', 'sec-costs'], data: ['stacks', 'sec-dbs'], ports: ['servers', 'sec-ports'], caches: ['disk', 'sec-caches'] };
+const toCard = (id) => $(id)?.scrollIntoView({ block: 'start' });
 const pageFromHash = () => {
-  const m = location.hash.match(/^#\/([a-z]+)/); if (m && PAGES[m[1]]) return m[1];
+  const m = location.hash.match(/^#\/([a-z]+)/); if (m && Object.hasOwn(PAGES, m[1])) return m[1];
+  if (m && Object.hasOwn(MOVED, m[1])) return MOVED[m[1]][0];
   const card = /^#[\w-]+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null; // an old #sec-… link
   return card?.closest('.page')?.dataset.page || 'overview';
 };
-const go = (p) => { const h = '#/' + (p === 'overview' ? '' : p); if (location.hash !== h) history.pushState(null, '', h); showPage(p); };
+const go = (p) => { const [page, card] = Object.hasOwn(MOVED, p) ? MOVED[p] : [p], h = '#/' + (page === 'overview' ? '' : page); if (location.hash !== h) history.pushState(null, '', h); showPage(page); if (card) toCard(card); };
 const SEEN = new Set();
 function showPage(p) {
   const was = PAGE; PAGE = p;
@@ -2057,16 +2140,16 @@ function showPage(p) {
   if (was !== p) scrollTo(0, 0);
   if (last) { renderSide(last); render(last); }
   if (p === 'overview') { drawRange(); loadExplain().catch(() => {}); }
-  if (p === 'caches' && !window._pkg) loadPackages().catch(() => {});
   const first = !SEEN.has(p); SEEN.add(p);
   if (p === 'disk') { if (first) dmStart(); else { if (DMV) drawDiskMap(); if (!DMV || DMV.cached) loadDiskMap(); } }
   if (p === 'security' && first) { loadSecurity().catch(() => {}); loadFileScan().catch(() => {}); }
-  if (p === 'learned') loadSuggestions().catch(() => {});
-  if (p === 'history') { loadRange2(); loadTimeline().catch(() => {}); }
-  if (p === 'data') loadDbs().catch(() => {});
+  if (p === 'history') { loadRange2(); loadTimeline().catch(() => {}); loadSuggestions().catch(() => {}); }
+  if (p === 'stacks') loadDbs().catch(() => {});
 }
 // show the page in the address; an old #sec-… link also scrolls to its card
-function route() { showPage(pageFromHash()); const id = location.hash.slice(1); if (/^[\w-]+$/.test(id) && $(id)?.closest('.page')) $(id).scrollIntoView({ block: 'start' }); }
+function route() { showPage(pageFromHash()); const m = location.hash.match(/^#\/([a-z]+)/); if (m && Object.hasOwn(MOVED, m[1])) toCard(MOVED[m[1]][1]); const id = location.hash.slice(1); if (/^[\w-]+$/.test(id) && $(id)?.closest('.page')) $(id).scrollIntoView({ block: 'start' }); }
+// looking through every project for node_modules is work: only when that card is on screen
+new IntersectionObserver((seen, o) => { if (seen.some((x) => x.isIntersecting) && !window._pkg) { o.disconnect(); loadPackages().catch(() => {}); } }).observe($('sec-packages'));
 addEventListener('hashchange', route);
 addEventListener('popstate', route);
 // ---------- page briefing: what's going on here, in one sentence, a few readouts, and what the page is for ----------
@@ -2085,30 +2168,11 @@ const BRIEF = {
       ro: [[rateFmt(n.down), 'download'], [rateFmt(n.up), 'upload'], [v ? v.conns : '…', 'connections'], [v ? v.apps.filter((a) => a.conns).length : '…', 'apps online']],
       what: 'Which apps use your internet connection, and who\'s using your dev servers. Addresses are never looked up, so Brynfort itself sends nothing.' };
   },
-  ports(d) {
-    const list = d.ports || [], n = new Set(list.map((p) => p.port)).size, srv = new Set(list.filter((p) => p.server).map((p) => p.server.id)).size;
-    const other = list.filter((p) => !p.server && p.mine && !p.sys && !p.self && !/Postgres|Redis|Docker|Other databases|Claude Code|Other AI agents/.test(p.group));
-    return { lv: '', say: n ? (other.length ? `${n} ports are open; ${other.length === 1 ? 'one isn\'t' : `${other.length} aren't`} a server Brynfort knows.` : `${n} ports are open, all of them servers or databases Brynfort knows.`) : 'Nothing of yours is listening on a port.',
-      ro: [[n, 'ports'], [srv, 'servers'], [list.filter((p) => KNOWN_PORTS[p.port]).length, 'databases & tools'], [fmt([...new Map(list.map((p) => [p.pid, p.rss])).values()].reduce((a, x) => a + x, 0)), 'their memory']],
-      what: '"Port 3000 is already in use"? It\'s here, with the project it came from. <b>Open</b> it, or <b>Stop</b> what holds it.' };
-  },
-  data(d) {
-    const vm = d.groups.find((g) => g.name === 'Docker / VMs'), dk = window._dbs?.docker, db = d.groups.filter((g) => /Postgres|Redis|Other databases/.test(g.name));
-    return { lv: vm && vm.rss > d.mem.total * 0.25 ? 'warn' : '', say: vm ? (vm.rss > d.mem.total * 0.25 ? 'Docker is holding a big share of your memory.' : 'Docker is running.') : dk && dk.length ? 'Docker is running your containers.' : db.length ? 'Your databases are running; Docker isn\'t.' : 'No databases or containers are running.',
-      ro: [[vm ? fmt(vm.rss) : dk && dk.length ? 'on' : 'off', 'Docker & VMs'], [dk ? dk.length : '—', 'containers'], [fmt(db.reduce((a, g) => a + g.rss, 0)), 'databases']],
-      what: 'Databases and containers keep their memory whether you use them or not. Lower Docker\'s memory in its settings, or quit it, when you aren\'t using it.' };
-  },
   history(d) {
     const day = 24 * 3600e3, crashes = (d.events || []).filter((e) => d.t - e.t < day && e.likely).length, guard = (d.blocked || []).filter((b) => d.t - b.t < day).length;
     return { lv: crashes ? 'bad' : TL_EP.length ? 'warn' : 'ok', say: crashes ? 'Something crashed for memory in the last day.' : TL_EP.length ? 'Memory got tight in the last day; here\'s why.' : 'A quiet day: memory never got tight.',
-      ro: [[TL_EP.length, 'tight spells'], [crashes, 'crashes', crashes ? 'bad' : ''], [guard, 'guard stops'], [(d.notices || []).filter((n) => d.t - n.t < day).length, 'notifications']],
-      what: 'Everything Brynfort saw and did in the last 24 hours, newest first, with what caused each slowdown.' };
-  },
-  learned(d) {
-    const c = d.costs || [], p = d.patterns || {};
-    return { lv: '', say: c.length || p.days ? 'Here\'s what Brynfort has learned about how you work.' : 'Brynfort is still learning how you work.',
-      ro: [[c.length, 'commands measured'], [p.days ?? 0, 'days of servers'], [p.suggestions ?? 0, 'suggestions']],
-      what: 'Learned on this computer and kept on it: what your agents\' commands need, how big each server usually gets, and limits and profiles that fit. The guard and Start use these numbers.' };
+      ro: [[TL_EP.length, 'tight spells'], [crashes, 'crashes', crashes ? 'bad' : ''], [guard, 'guard stops'], [(d.costs || []).length, 'commands measured']],
+      what: 'What happened and why, then what Brynfort learned from it: what your agents\' commands need, how big each server usually gets, and limits that fit. It all stays on this computer.' };
   },
   servers(d) {
     const run = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
@@ -2117,8 +2181,8 @@ const BRIEF = {
     return {
       lv: leak ? 'bad' : need.servers[1] ? 'warn' : left ? 'warn' : run.length ? 'ok' : '',
       say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? 'A server keeps growing. Brynfort is watching whether it levels off.' : left ? 'Leftover test browsers are holding memory.' : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
-      ro: [[run.length, 'running'], [fmt(mem), 'their memory'], [fast > 1 ? `+${Math.round(fast)} MB/min` : 'flat', 'fastest growth', fast > 15 ? 'warn' : ''], [left, 'leftovers', left ? 'warn' : '']],
-      what: 'Dev servers you start show up here on their own. <b>Save</b> one and Brynfort can start it with a memory limit, so one server can\'t take all your memory.',
+      ro: [[run.length, 'running'], [fmt(mem), 'their memory'], [fast > 1 ? `+${Math.round(fast)} MB/min` : 'flat', 'fastest growth', fast > 15 ? 'warn' : ''], left ? [left, 'leftovers', 'warn'] : [new Set((d.ports || []).map((p) => p.port)).size, 'ports open']],
+      what: 'Dev servers you start show up here on their own. <b>Save</b> one and Brynfort can start it with a memory limit, so one server can\'t take all your memory. "Port 3000 is already in use"? See what holds it under Listening ports.',
     };
   },
   agents(d) {
@@ -2135,18 +2199,9 @@ const BRIEF = {
   disk(d) {
     const k = d.disk, lv = k.avail < 10 * GB ? 'bad' : k.avail < 25 * GB ? 'warn' : 'ok';
     return {
-      lv, say: lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
-      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches']],
-      what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} moves some of it onto the disk (swap), and that needs free space. Click a block below to look inside it.`,
-    };
-  },
-  caches(d) {
-    const tot = cacheTotal(), low = d.disk.avail < 10 * GB;
-    return {
-      lv: low && tot > GB ? 'warn' : '',
-      say: !window._caches ? 'Measuring your caches…' : !tot ? 'No caches worth clearing.' : low ? `Clearing caches would free ${fmt(tot)} of disk you need.` : `You could free ${fmt(tot)} of disk space.`,
-      ro: [[window._caches ? fmt(cacheBy('safe')) : '…', 'safe to clear', 'ok'], [window._caches ? fmt(tot) : '…', 'all caches'], [fmt(d.disk.avail), 'disk free', low ? 'bad' : '']],
-      what: 'A cache is a copy a tool keeps so it doesn\'t have to build or download something again. Clearing one frees <b>disk space, not memory</b>: the tool simply makes it again when it needs it.',
+      lv, say: lv !== 'ok' && cacheTotal() > GB ? `${lv === 'bad' ? 'Your disk is nearly full' : 'Disk space is getting low'}; clearing caches would free ${fmt(cacheTotal())}.` : lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
+      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches'], [window._caches ? fmt(cacheBy('safe')) : '…', 'safe to clear', 'ok']],
+      what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} moves some of it onto the disk (swap), and that needs free space. Click a block to look inside it; what you can clear is under the map.`,
     };
   },
   security(d) {
@@ -2193,17 +2248,13 @@ function pageNeeds(d) {
     servers: [servers.length || '', growing ? 'warn' : ''],
     agents: [d.claude.length + (d.agents || []).length || (crashes ? '!' : ''), crashes ? 'bad' : '', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : ''],
     disk: [d.disk.avail < 25 * GB ? fmt(d.disk.avail) : '', d.disk.avail < 10 * GB ? 'bad' : d.disk.avail < 25 * GB ? 'warn' : ''],
-    caches: [cacheTotal() > 0 ? fmt(cacheTotal()) : '', d.disk.avail < 10 * GB && cacheTotal() > 1 * GB ? 'warn' : ''],
     security: [SEC_TOTAL || '', SEC_TOTAL ? 'warn' : ''],
-    ports: [new Set((d.ports || []).map((p) => p.port)).size || ''],
-    data: [(window._dbs?.docker || []).length || ''],
     stacks: (() => { const c = (window._stacks?.cards || []).filter((x) => x.lv === 'warn' || x.lv === 'bad'); return [c.length || '', c.some((x) => x.lv === 'bad') ? 'bad' : c.length ? 'warn' : '', c.length ? c.map((x) => x.name).join(', ') + ' need a look' : '']; })(),
     history: [crashes ? '!' : '', crashes ? 'bad' : '', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : ''],
-    learned: [(d.costs || []).length || ''],
   };
 }
 // roles (lib/roles.js, /roles.js): which pages lead the sidebar, the Overview's tiles, the stacks shown
-const roleView = () => (window.Roles ? Roles.view(last?.roles, Object.keys(PAGES)) : { all: true, main: Object.keys(PAGES), more: [], tiles: ['servers', 'agents', 'disk', 'caches', 'security', 'processes'], names: [] });
+const roleView = () => (window.Roles ? Roles.view(last?.roles, Object.keys(PAGES)) : { all: true, main: Object.keys(PAGES), more: [], tiles: ['servers', 'agents', 'disk', 'processes', 'security', 'history'], names: [] });
 const pageOrder = () => { const v = roleView(); return [...v.main, ...v.more]; }; // what the number keys follow
 let MORE_OPEN = localStorage.getItem('devmon-more') === '1';
 function toggleMore() { MORE_OPEN = !MORE_OPEN; localStorage.setItem('devmon-more', MORE_OPEN ? '1' : '0'); $('sideLinks').dataset.sig = ''; renderSide(last); }
@@ -2216,6 +2267,7 @@ function renderSide(d) {
     box.innerHTML = v.main.map(link).join('') + (v.more.length ? `<button type="button" class="side-more" onclick="toggleMore()" aria-expanded="${open}">${open ? 'Fewer' : `More pages (${v.more.length})`}</button>${open ? v.more.map(link).join('') : ''}` : '');
   }
   const chip = $('roleChip');
+  if (chip) chip.title = v.all ? 'What kind of developer you are: Brynfort leads with those pages' : `${v.names.join(' + ')}: these pages come first. Click to change.`;
   if (chip) chip.textContent = d && d.roles == null ? 'Pick your role' : v.all ? 'Showing everything' : v.names.join(' + ');
   pageOrder().forEach((k, i) => {
     if (!box.querySelector(`a[data-p="${k}"]`)) return;
@@ -2235,17 +2287,13 @@ function renderTiles(d) {
   const T = {
     servers: () => tile('servers', servers.length ? `${servers.length} running` : 'none running', servers.length ? `${fmt(sum(servers))}${need.servers[1] ? ' · one keeps growing' : ''}` : 'start one from Servers', need.servers[1]),
     agents: () => tile('agents', agents.length ? `${agents.length} session${agents.length > 1 ? 's' : ''}` : 'no sessions', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : `${agents.length ? fmt(sum(agents)) + ' · ' : ''}guard ${guard ? 'on' : 'off'}`, crashes ? 'bad' : ''),
-    disk: () => tile('disk', `${fmt(d.disk.avail)} free`, `of ${fmt(d.disk.total)} · see what uses it`, need.disk[1]),
-    caches: () => tile('caches', window._caches ? `${fmt(cacheTotal())}` : '…', window._caches ? `${window._caches.length} cache${window._caches.length === 1 ? '' : 's'} you can clear` : 'measuring', need.caches[1]),
+    disk: () => tile('disk', `${fmt(d.disk.avail)} free`, `of ${fmt(d.disk.total)}${cacheTotal() > GB ? ` · ${fmt(cacheTotal())} in caches` : ' · see what uses it'}`, need.disk[1]),
     security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'all clear', SEC_TOTAL == null ? 'scan what starts by itself, programs, secrets' : SEC_TOTAL ? 'open to see what and why' : 'nothing suspicious found', SEC_TOTAL ? 'warn' : ''),
     processes: () => tile('processes', top ? esc(top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `biggest: ${fmt(top.rss)} · ${d.groups.length} apps` : '', ''),
     // tiles a role can ask for (lib/roles.js)
     stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (n.length ? n.map((c) => c.name).join(', ') : v.cards.map((c) => c.name).join(', ')) : 'Docker, Kubernetes, Python, mobile, Go & Rust', n.length ? 'warn' : ''); },
-    data: () => { const c = (window._dbs?.docker || []).length, vm = d.groups.find((g) => g.name === 'Docker / VMs'); return tile('data', c ? `${c} container${c > 1 ? 's' : ''}` : vm ? 'Docker running' : 'Docker off', vm ? `the VM holds ${fmt(vm.rss)}` : 'databases and containers'); },
-    ports: () => { const n = new Set((d.ports || []).map((p) => p.port)).size; return tile('ports', `${n} open`, (d.ports || []).slice(0, 3).map((p) => ':' + p.port).join(' ') || 'nothing listening'); },
     network: () => tile('network', `${rateFmt(d.net?.down || 0)} down`, `${rateFmt(d.net?.up || 0)} up`),
     history: () => { const c = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length; return tile('history', d.week?.days ? (d.week.tightMin ? `${d.week.tightMin >= 90 ? (d.week.tightMin / 60).toFixed(1) + ' h' : d.week.tightMin + ' min'} tight` : 'calm week') : `${TL_EP.length} tight spells`, c ? `${c} crash${c > 1 ? 'es' : ''} today` : 'this week, next to the last', c ? 'bad' : ''); },
-    learned: () => tile('learned', `${(d.costs || []).length} commands`, 'what your agents\' commands cost'),
   };
   const html = roleView().tiles.filter((k) => T[k]).map((k) => T[k]()).join('');
   if ($('tiles').innerHTML !== html) $('tiles').innerHTML = html; // unchanged tiles keep keyboard focus
@@ -2253,10 +2301,11 @@ function renderTiles(d) {
 
 // ---------- page layout: order, hidden and swapped blocks, remembered per browser ----------
 const BLOCKS = { // [name, what it holds, page]
-  vitals: ['Vitals', 'Memory, swap & compression, CPU, disk', 'overview'],
+  vitals: ['Vitals', 'Memory, swap & compression, CPU, disk, network today', 'overview'],
   tiles: ['Pages at a glance', 'One tile per page, with what needs you there', 'overview'],
   history: ['History chart', 'Memory, CPU and pressure over time', 'overview'],
   servers: ['Dev servers', 'Start, stop and cap your servers', 'servers'],
+  ports: ['Listening ports', 'Every port with the app, project and memory behind it', 'servers'],
 
   stacks: ['Your stacks', 'Docker, Kubernetes, Python, mobile, Go & Rust, Java and Node: what each uses, and fixes', 'stacks'],
   jvm: ['Java', 'Heap, garbage collection and threads of each Java app', 'servers'],
@@ -2267,22 +2316,21 @@ const BLOCKS = { // [name, what it holds, page]
   crashes: ['What crashed', 'Sessions and servers that ended because memory ran out', 'agents'],
   sessions: ['Recent Claude sessions', 'Resume commands for closed sessions', 'agents'],
   diskmap: ['Disk map', 'What uses your storage', 'disk'],
-  caches: ['Caches you can clear', 'Disk space taken by caches', 'caches'],
-  packages: ['Project packages', 'node_modules in your projects: idle ones, and copies you could share', 'caches'],
+  caches: ['Caches you can clear', 'Disk space taken by caches', 'disk'],
+  packages: ['Project packages', 'node_modules in your projects: idle ones, and copies you could share', 'disk'],
   security: ['Security', 'System protection, what starts by itself, programs, secrets', 'security'],
   filescan: ['Scan files', 'Check downloads, apps or any folder for malware', 'security'],
   procs: ['Top processes', 'Every process by memory', 'processes'],
-  ports: ['Listening ports', 'Every port with the app, project and memory behind it', 'ports'],
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
   netuse: ['Data used by app', 'How much each app downloaded and uploaded today, yesterday and in the last 7 days', 'network'],
   netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
-  dbs: ['Databases & containers', 'Postgres, Redis and Docker containers', 'data'],
+  dbs: ['Databases', 'Postgres and Redis (and containers, when the Docker stack is hidden)', 'stacks'],
   week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
   timeline: ['Memory over time', 'Memory and processor, up to 24 hours', 'history'],
   events: ['What happened', 'Slowdowns, crashes, guard stops and notifications', 'history'],
-  costs: ['What commands cost', 'The most memory each command your agents ran really needed', 'learned'],
-  usual: ['Usual sizes', 'What each server usually uses, and when you run them', 'learned'],
-  suggest: ['Suggestions', 'Limits and profiles learned from how you use your servers', 'learned'],
+  costs: ['What commands cost', 'The most memory each command your agents ran really needed', 'history'],
+  usual: ['Usual sizes', 'What each server usually uses, and when you run them', 'history'],
+  suggest: ['Suggestions', 'Limits and profiles learned from how you use your servers', 'history'],
   apps: ['By app and browser tabs', 'Memory per app, next to browser tabs', 'processes'],
 };
 const LAYOUT_DEFAULT = { order: Object.keys(BLOCKS), hidden: [], swapped: [] };
@@ -2469,6 +2517,7 @@ function drawSettings() {
       <div class="opt"><span><b>Setup checklist</b><span class="sub">The five steps that make Brynfort useful.</span></span><button type="button" onclick="localStorage.removeItem('devmon-setup-hidden'); openSetup()">Show</button></div>
       <div class="opt-h">Alerts</div>
       ${opt('notify', 'Notifications', 'A desktop notification before memory runs out or when something crashes, with a button that fixes it.')}
+      ${opt('backgroundChecks', 'Check for new risks every hour', 'Tells you when something new is set to start by itself, or when other accounts can suddenly read one of your key files. Only what\'s new, once.')}
       ${opt('weeklyReport', 'Weekly report', 'Monday morning: how long memory was tight, crashes, what the guard held back. The full report is on History.')}
       <div class="opt-h">Coding agents</div>
       ${opt('guardClaude', 'Hold back heavy commands when memory is low', 'Builds, test runs and dev servers wait until they fit. Tell the agent "run it anyway" to override.')}
@@ -2981,7 +3030,7 @@ async function loadPackages(refresh) {
   try { const r = await fetch('/api/packages' + (refresh ? '?refresh=1' : '')); v = await r.json(); if (!r.ok || !Array.isArray(v.projects)) throw new Error(v.msg || r.status); }
   catch (e) { window._pkg = { projects: [], idle: [], failed: true }; $('packages').innerHTML = `Couldn't look for projects: ${esc(e.message)}. <button onclick="loadPackages(true)">Try again</button>`; return; }
   window._pkg = v;
-  const nm = v.notMeasured?.length ? `<div class="sub" style="margin-top:8px">Not looked in: ${v.notMeasured.map((n) => `~/${esc(n)}`).join(', ')} (Brynfort needs Full Disk Access for these; see the Disk page).</div>` : '';
+  const nm = v.notMeasured?.length ? `<div class="sub" style="margin-top:8px">Not looked in: ${v.notMeasured.map((n) => `~/${esc(n)}`).join(', ')} (Brynfort needs Full Disk Access for these; see the top of this page).</div>` : '';
   $('pkgSum').textContent = v.projects.length ? `${fmt(v.total)} in ${v.projects.length} project${v.projects.length === 1 ? '' : 's'}` : '';
   if (!v.projects.length) { $('packages').innerHTML = `No projects with node_modules found in your home folder.${nm}`; return; }
   // by path: idle and projects come from JSON as separate copies
@@ -3038,8 +3087,8 @@ async function loadSessions() {
   const list = await (await fetch('/api/sessions')).json();
   window._sess = list;
   $('sessions').innerHTML = list.length ? list.map((s, i) => `<tr><td class="sub" style="white-space:nowrap">${ago(s.mtime)}</td>
-    <td class="cmd" style="max-width:220px" title="${esc(s.cwd)}">${esc(home(s.cwd))}</td>
-    <td><div class="q" title="${esc(s.first)}"><span class="sub">started:</span> ${esc(s.first || '—')}</div>${s.last && s.last !== s.first ? `<div class="q" title="${esc(s.last)}"><span class="sub">last:</span> ${esc(s.last)}</div>` : ''}</td>
+    <td class="cmd fit part" title="${esc(s.cwd)}">${esc(home(s.cwd))}</td>
+    <td class="fit half"><div class="q" title="${esc(s.first)}"><span class="sub">started:</span> ${esc(s.first || '—')}</div>${s.last && s.last !== s.first ? `<div class="q" title="${esc(s.last)}"><span class="sub">last:</span> ${esc(s.last)}</div>` : ''}</td>
     <td class="n sub">${fmt(s.size)}</td>
     <td class="n"><button onclick="copy(_sess[${i}].cmd)">Copy resume command</button></td></tr>`).join('')
     : '<tr><td colspan="5" class="sub">No sessions found in ~/.claude/projects</td></tr>';
@@ -3047,12 +3096,22 @@ async function loadSessions() {
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
   const pg = d.postgres, rd = d.redis;
-  const pgHtml = !pg ? '<span class="sub">Postgres: not found</span>' : pg.error ? `<span class="sub">Postgres: ${esc(pg.error)}</span>`
-    : `<div class="kv"><span>Postgres</span><span>${pg.conns} connections (max ${pg.max_connections})</span><span>shared_buffers</span><span>${esc(pg.shared_buffers)}</span><span>work_mem</span><span>${esc(pg.work_mem)}</span></div>
-       <div class="sub" style="margin-top:6px">${/GB$/.test(pg.shared_buffers) ? `On a ${last ? Math.round(last.mem.total / GB) : ''} GB Mac, shared_buffers of 256MB is plenty for local dev.` : 'Settings are fine for local dev.'}${pg.conns > 40 ? ' <b style="color:var(--warn)">Lots of open connections: a dev server may be leaking them.</b>' : ''}</div>`;
-  const rdHtml = rd ? `<div class="kv"><span>Redis</span><span>${esc(rd.used)} used (peak ${esc(rd.peak)})</span><span>maxmemory</span><span>${rd.maxmemory === '0B' ? 'no limit <span class="tag warn">set one, e.g. 256mb</span>' : esc(rd.maxmemory)} · ${esc(rd.policy)}</span></div>` : '<span class="sub">Redis: not running</span>';
-  const dkHtml = d.docker ? (d.docker.length ? `<table><thead><tr><th>Container</th><th class="n">Memory</th><th class="n">CPU</th></tr></thead><tbody>${d.docker.map((c) => `<tr><td>${esc(c.name)}</td><td class="n">${esc(c.mem)}</td><td class="n">${esc(c.cpu)}</td></tr>`).join('')}</tbody></table>` : '<span class="sub">Docker: no containers running</span>') : '<span class="sub">Docker: not installed</span>';
-  $('dbs').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px">${[pgHtml, rdHtml, dkHtml].map((x) => `<div>${x}</div>`).join('')}</div>`;
+  const many = pg && pg.conns > 40, dk = d.docker;
+  const rows = [
+    !pg || pg.error ? { id: 'db-pg', name: 'Postgres', lv: 'off', say: pg ? pg.error : 'Not found' }
+      : { id: 'db-pg', name: 'Postgres', lv: many ? 'warn' : 'ok', say: many ? `${pg.conns} open connections: a dev server may be leaking them.` : `Running, ${pg.conns} connection${Number(pg.conns) === 1 ? '' : 's'} open.`, mem: [pg.shared_buffers, 'shared buffers'],
+        body: `<div class="kv"><span>Connections</span><span>${esc(String(pg.conns))} of ${esc(String(pg.max_connections))}</span><span>shared_buffers</span><span>${esc(pg.shared_buffers)}</span><span>work_mem</span><span>${esc(pg.work_mem)}</span></div>
+          <div class="sub">${/GB$/.test(pg.shared_buffers) ? `On a ${last ? Math.round(last.mem.total / GB) : ''} GB Mac, shared_buffers of 256MB is plenty for local dev.` : 'Settings are fine for local dev.'}</div>` },
+    !rd ? { id: 'db-redis', name: 'Redis', lv: 'off', say: 'Not running' }
+      : { id: 'db-redis', name: 'Redis', lv: rd.maxmemory === '0B' ? 'warn' : 'ok', say: rd.maxmemory === '0B' ? 'Running with no memory limit. Set one, e.g. 256mb.' : 'Running, with a memory limit.', mem: [rd.used, 'used'],
+        body: `<div class="kv"><span>Most used</span><span>${esc(rd.peak)}</span><span>maxmemory</span><span>${rd.maxmemory === '0B' ? 'no limit' : esc(rd.maxmemory)}</span><span>When full</span><span>${esc(rd.policy)}</span></div>` },
+    // only when the Docker card above is hidden
+    (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : 'Docker isn\'t installed' }
+      : { id: 'db-docker', name: 'Containers', lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,
+        body: `<table><thead><tr><th>Container</th><th class="n">Memory</th><th class="n">CPU</th></tr></thead><tbody>${dk.map((c) => `<tr><td>${esc(c.name)}</td><td class="n">${esc(c.mem)}</td><td class="n">${esc(c.cpu)}</td></tr>`).join('')}</tbody></table>` },
+  ];
+  $('dbs').innerHTML = rows.filter(Boolean).map((x) => stackRow(x, false)).join('');
+  if (window._stacks) renderStacks(window._stacks);
 }
 
 // the memory status, in the sidebar and in the top bar (which shows it when the sidebar is too narrow for it)
@@ -3065,7 +3124,7 @@ async function tick() {
   if (last && last.roles === null && window.Roles && !localStorage.getItem('devmon-roles-asked') && !$('modal').classList.contains('on') && !document.body.classList.contains('locked')) openRoles(true);
 }
 if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
-applyTheme(localStorage.getItem('devmon-theme') || 'auto');
+applyTheme(theme());
 renderSide(null); route();
 tick(); setInterval(tick, 5000);
 if (PAGE !== 'security') loadSecurity().catch(() => {}); // an earlier scan or anything in quarantine (the Security page loads it itself)

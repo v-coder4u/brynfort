@@ -44,6 +44,7 @@ const DEFAULT_CONFIG = {
   guardSecurity: true,         // coding agents: ask (Claude) or refuse (others) before risky actions: downloaded code, keys, uploads, wipes…
   guardClaude: true,           // Claude Code hook: refuse heavy commands (builds/tests) when memory is low
   notify: true,
+  backgroundChecks: true,      // every hour: tell you about new startup items and key files others can read (needs notify)
   weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
   checkUpdates: true,          // once a day, ask GitHub whether a newer Brynfort release exists (the only request Brynfort makes to the internet)
@@ -259,7 +260,7 @@ function projectRoot(dir) {
 const interactiveShell = (cmd) => /^-?\S*\b(zsh|bash|sh|fish|login|tmux)\s*(-l|-i|--login)?\s*$/.test(cmd.trim());
 const FRAMEWORKS = [
   [/next[- ]server|next dev|next\/dist/, 'Next.js'], [/nuxt/, 'Nuxt'], [/astro/, 'Astro'], [/remix|react-router dev/, 'Remix'], [/svelte-kit|sveltekit/, 'SvelteKit'],
-  [/@angular\/cli|ng serve/, 'Angular'], [/\bvite\b/, 'Vite'], [/webpack/, 'webpack'], [/expo|metro|react-native/, 'React Native'], [/storybook/, 'Storybook'],
+  [/@angular\/cli|ng serve/, 'Angular'], [/\bvite\b/, 'Vite'], [/webpack/, 'webpack'], [/\b(expo|metro)\b(?!-)|react-native/, 'React Native'], [/storybook/, 'Storybook'],
   [/nest(js)?\b.*start|@nestjs/, 'NestJS'], [/spring-boot|springframework|org\.springframework/, 'Spring Boot'], [/quarkus/, 'Quarkus'], [/micronaut/, 'Micronaut'],
   [/manage\.py runserver|django/, 'Django'], [/flask/, 'Flask'], [/uvicorn|fastapi/, 'FastAPI'], [/gunicorn/, 'Gunicorn'], [/streamlit/, 'Streamlit'], [/jupyter/, 'Jupyter'],
   [/rails|puma/, 'Rails'], [/artisan serve|laravel/, 'Laravel'], [/phx\.server|phoenix/, 'Phoenix'], [/\bhugo\b/, 'Hugo'], [/jekyll/, 'Jekyll'],
@@ -327,7 +328,7 @@ function netSample(cur, now) {
   NET_LAST = { t: now, v: cur };
   if (r) { NET_HIST.push({ t: now, down: Math.round(r.down), up: Math.round(r.up), local: Math.round(r.local) }); while (NET_HIST.length > 120) NET_HIST.shift(); }
   const last = NET_HIST[NET_HIST.length - 1];
-  return { down: last ? last.down : 0, up: last ? last.up : 0, local: last ? last.local : 0, hist: NET_HIST.slice(-120) };
+  return { down: last ? last.down : 0, up: last ? last.up : 0, local: last ? last.local : 0, hist: NET_HIST.slice(-120), today: USE.brief(loadUsage(), now) };
 }
 // how much each app used per day (lib/net-usage.js), in data/net-usage.json: names and byte counts, never addresses
 const USE = require('./lib/net-usage.js');
@@ -669,7 +670,7 @@ async function sample() {
     orphans: mine.filter((p) => p.ppid === 1 && ORPHAN_GROUPS.includes(p.group)),
     groups: Object.values(groups).sort((a, b) => b.rss - a.rss),
     services, detected,
-    ports: listening(list, pm, services, detected), // every port something of yours listens on (the Ports page)
+    ports: listening(list, pm, services, detected), // every port something of yours listens on (on the Servers page)
     net: netSample(net, now), // bytes per second now, and the last 10 minutes (the Network page)
     autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
     roles: config.roles ?? null, // lib/roles.js: what kind of developer; null = not asked yet
@@ -1660,6 +1661,55 @@ function secretItem(type, file, extra) {
   const detail = extra.keys ? extra.keys.map((k) => k.masked).join(',') : extra.mode != null ? extra.mode.toString(8) : '';
   return { id: SEC.itemId(file, `${type}:${detail}`), kind: 'secret', type, file, shortFile: secShort(file), label: path.basename(file), ...extra };
 }
+// a file other accounts can read that should be yours alone, as a finding (null: fine, missing or a link)
+function readableItem(f, why, dir) {
+  let st; try { st = fs.lstatSync(f); } catch { return null; } if (st.isSymbolicLink() || !SECRETS.othersCanRead(st.mode)) return null;
+  return secretItem('readable', f, { mode: st.mode & 0o777, dev: st.dev, ino: st.ino, dir: !!dir, level: 'medium', reasons: [`${why}, and other users on this ${IS_LINUX ? 'computer' : 'Mac'} can read it (permissions ${(st.mode & 0o777).toString(8)})`] });
+}
+// the key files in home: quick (a few stat calls), so the background check runs it every time
+function keyFileItems() {
+  const out = [], add = (f, why, dir) => { const it = readableItem(f, why, dir); if (it) out.push(it); };
+  const ssh = path.join(SEC_HOME, '.ssh');
+  add(ssh, 'your SSH folder holds your private keys', true);
+  for (const n of (() => { try { return fs.readdirSync(ssh); } catch { return []; } })()) {
+    const f = path.join(ssh, n); if (n.endsWith('.pub')) continue;
+    if (/PRIVATE KEY-----/.test((readSmall(f, 'latin1') || '').slice(0, 200))) add(f, 'this is a private SSH key');
+  }
+  for (const [rel, needs, why] of [['.aws/credentials', null, 'this file holds your AWS keys'], ['.netrc', null, 'this file holds logins'], ['.git-credentials', null, 'this file holds git passwords or tokens'],
+    ['.pgpass', null, 'this file holds database passwords'], ['.npmrc', /_authToken|_auth\s*=/, 'this file holds an npm token'], ['.docker/config.json', /"auth"\s*:/, 'this file holds registry logins']]) {
+    const f = path.join(SEC_HOME, rel); if (needs && !needs.test(readSmall(f, 'utf8') || '')) continue; add(f, why);
+  }
+  return out;
+}
+
+// ---------- the background check: startup items and key files, every hour ----------
+// Compares with what it found before (data/watch.json) and tells you only about what is new. The first check only
+// takes note: what was already there is on the Security page, and a notification about each would be noise.
+const WATCH_FILE = path.join(STATE_DIR, 'data', 'watch.json'); // (DATA_DIR is defined further down)
+const _watchHooks = { every: 3600e3, first: 120e3 };
+let WATCH_BUSY = false, WATCH_LAST = null;
+const watchSeen = () => { try { const j = JSON.parse(fs.readFileSync(WATCH_FILE, 'utf8')); return j && Array.isArray(j.seen) ? j : null; } catch { return null; } };
+function watchSave(seen, t) { try { const tmp = `${WATCH_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify({ t, seen: seen.slice(-2000) }), { mode: 0o600 }); fs.renameSync(tmp, WATCH_FILE); } catch {} }
+async function watchCheck(now = Date.now()) {
+  if (WATCH_BUSY || config.backgroundChecks === false) return null;
+  WATCH_BUSY = true;
+  try {
+    const v = await securityScan(), trusted = trustedIds();
+    const found = [...v.items.filter((i) => (i.level === 'high' || i.level === 'medium') && !i.trusted), ...keyFileItems().filter((i) => !trusted.has(i.id))];
+    const was = watchSeen(), seen = new Set(was ? was.seen : []), fresh = was ? found.filter((i) => !seen.has(i.id)) : [];
+    for (const i of found) seen.add(i.id);
+    watchSave([...seen], now); WATCH_LAST = { t: now, found: found.length, fresh: fresh.length };
+    for (const i of fresh) addIncident({ category: i.kind === 'secret' ? 'secrets' : 'persistence', source: 'background-check', severity: i.level === 'high' ? 'high' : 'medium', confidence: 'medium', rule: i.kind === 'secret' ? 'key-readable' : 'new-startup-item',
+      title: i.kind === 'secret' ? `Other accounts can read ${i.shortFile}` : `New startup item: ${i.label}`, path: i.file, evidence: (i.reasons || []).slice(0, 4), action: 'notified', key: `watch:${i.id}` });
+    if (fresh.length && config.notify) {
+      const keys = fresh.filter((i) => i.kind === 'secret'), starts = fresh.filter((i) => i.kind !== 'secret');
+      const one = fresh.length === 1 ? (keys.length ? `Other accounts on this ${IS_LINUX ? 'computer' : 'Mac'} can now read ${keys[0].shortFile}.` : `Something new will start by itself: ${starts[0].label}. ${String(starts[0].reasons?.[0] || '').replace(/^./, (c) => c.toUpperCase())}.`) : null;
+      notify(one ? `${one} Open Brynfort → Security to see why, and fix it.` : `${[starts.length && `${starts.length} new startup item${starts.length === 1 ? '' : 's'}`, keys.length && `${keys.length} key file${keys.length === 1 ? '' : 's'} other accounts can read`].filter(Boolean).join(' and ')} need a look. Open Brynfort → Security.`);
+    }
+    return { fresh, found: found.length };
+  } catch (e) { console.error('background check:', e.message); return null; } finally { WATCH_BUSY = false; }
+}
+
 function secretsScan() { // not async: a scan already running is returned as is
   if (SECRETS_V.running) return SECRETS_V.running;
   SECRETS_V.running = (async () => {
@@ -1703,19 +1753,8 @@ function secretsScan() { // not async: a scan already running is returned as is
           try { for (const n of fs.readdirSync(d)) if (SECRETS.isEnvFile(n)) envPerm.add(path.join(d, n)); } catch {}
         if (capped) break;
       }
-      const readable = (f, why, dir) => { let st; try { st = fs.lstatSync(f); } catch { return; } if (st.isSymbolicLink() || !SECRETS.othersCanRead(st.mode)) return;
-        items.push(secretItem('readable', f, { mode: st.mode & 0o777, dev: st.dev, ino: st.ino, dir: !!dir, level: 'medium', reasons: [`${why}, and other users on this ${IS_LINUX ? 'computer' : 'Mac'} can read it (permissions ${(st.mode & 0o777).toString(8)})`] })); };
-      for (const f of envPerm) readable(f, 'this .env file usually holds keys');
-      const ssh = path.join(SEC_HOME, '.ssh');
-      readable(ssh, 'your SSH folder holds your private keys', true);
-      for (const n of (() => { try { return fs.readdirSync(ssh); } catch { return []; } })()) {
-        const f = path.join(ssh, n); if (n.endsWith('.pub')) continue;
-        const head = (readSmall(f, 'latin1') || '').slice(0, 200);
-        if (/PRIVATE KEY-----/.test(head)) readable(f, 'this is a private SSH key');
-      }
-      const creds = [['.aws/credentials', null, 'this file holds your AWS keys'], ['.netrc', null, 'this file holds logins'], ['.git-credentials', null, 'this file holds git passwords or tokens'],
-        ['.pgpass', null, 'this file holds database passwords'], ['.npmrc', /_authToken|_auth\s*=/, 'this file holds an npm token'], ['.docker/config.json', /"auth"\s*:/, 'this file holds registry logins']];
-      for (const [rel, needs, why] of creds) { const f = path.join(SEC_HOME, rel); if (needs && !needs.test(readSmall(f, 'utf8') || '')) continue; readable(f, why); }
+      for (const f of envPerm) { const it = readableItem(f, 'this .env file usually holds keys'); if (it) items.push(it); }
+      items.push(...keyFileItems());
       for (const rel of ['.zsh_history', '.bash_history', '.local/share/fish/fish_history']) {
         const f = path.join(SEC_HOME, rel), t = readSmall(f, 'latin1', 50 * 1024 * 1024); if (t == null) continue;
         const found = SECRETS.findSecrets(t);
@@ -2883,7 +2922,7 @@ function explainView(points, now = Date.now(), extra = {}) {
 const whyAt = (points, t) => EXPLAIN.explainAt(points, t, explainOpts(t));
 
 // ---------- project packages: node_modules across your projects ----------
-// Found on demand (the Caches page), never in the sampler: projects below the home folder with a package.json next to
+// Found on demand (the Disk page), never in the sampler: projects below the home folder with a package.json next to
 // their node_modules. Removing goes through the disk map's own checks and remove (removeDiskItem), so the rules are
 // the same everywhere: only a package folder next to its package.json, never an app's or a version manager's, never
 // while that project's server runs.
@@ -3408,7 +3447,7 @@ function settingsView() {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
     services: config.services.map((s) => ({ ...s, env: s.env || {} })), profiles: config.profiles,
@@ -3419,7 +3458,7 @@ function saveSettings(b) {
   const err = (msg) => ({ ok: false, msg });
   const int = (v, lo, hi) => Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null;
   const next = structuredClone(config);
-  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates', 'weeklyReport']) if (typeof b[k] === 'boolean') next[k] = b[k];
+  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates', 'weeklyReport', 'backgroundChecks']) if (typeof b[k] === 'boolean') next[k] = b[k];
   // roles (lib/roles.js): a list of known ids; [] = everything. Until saved once, the page asks on first open.
   if (b.roles !== undefined) { const r = ROLES.clean(b.roles); if (!r) return err('Roles must be a list'); next.roles = r; }
   // "What do you build with?": { [stack]: 'show' | 'hide' }; a stack left out goes by what Brynfort finds
@@ -3794,6 +3833,7 @@ function start() {
   watchAppsForever();
   let sampling = false;
   setInterval(async () => { if (sampling) return; sampling = true; try { await sample(); } catch (e) { console.error(e); } sampling = false; }, 5000);
+  setTimeout(() => watchCheck(), _watchHooks.first).unref(); setInterval(() => watchCheck(), _watchHooks.every).unref();
   setTimeout(checkForUpdate, 15000).unref(); setInterval(checkForUpdate, 24 * 3600 * 1000).unref();
   let tries = 0;
   server.on('error', (e) => {
@@ -3823,7 +3863,7 @@ module.exports = {
   start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
-  securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
+  watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
   startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,

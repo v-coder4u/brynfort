@@ -1,0 +1,30 @@
+/* Brynfort's design system: one set of tokens for every page (index, how, brand, 404, fix/). Pages build on these;
+   nothing else should define colours, type, spacing or motion. */
+:root {
+  /* brand */
+  --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
+  /* surfaces and text */
+  --white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
+  /* signals: only ever for a state (the text variants pass 4.5:1 on white) */
+  --stopped: #C2392F; --passed: #3E8A63; --waiting: #C98A1B;
+  --stopped-text: #B0322A; --passed-text: #2F7150; --waiting-text: #8A5A0C;
+  --stopped-bg: #FBEAE8; --passed-bg: #E8F3EC; --waiting-bg: #FBF1E0;
+  /* type */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --t-xs: .8125rem; --t-sm: .9375rem; --t-base: 1.0625rem; --t-lg: 1.25rem; --t-xl: 1.6rem;
+  --t-h2: clamp(2rem, 4.2vw, 3.2rem); --t-h1: clamp(2.25rem, 5vw, 4.25rem);
+  /* space, shape, depth */
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem; --s9: 7rem;
+  --r-sm: 8px; --r: 12px; --r-lg: 20px; --r-pill: 999px;
+  --ring: 0 0 0 1px var(--border); --shadow-1: 0 6px 16px -10px rgba(15, 24, 35, .3); --shadow-2: 0 40px 80px -50px rgba(15, 24, 35, .45);
+  --content: 76rem; --measure: 40rem; --header-h: 64px;
+  /* motion */
+  --ease: cubic-bezier(.2, .7, .2, 1); --t-fast: 150ms; --t-mid: 250ms; --t-slow: 400ms;
+  --focus: 0 0 0 3px rgba(31, 95, 191, .35);
+  color-scheme: light;
+}
+@font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+:where(a, button, [tabindex], input, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { :root { --t-fast: 0ms; --t-mid: 0ms; --t-slow: 0ms; } }

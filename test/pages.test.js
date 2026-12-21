@@ -9,13 +9,22 @@ const pages = [...html.matchAll(/<div class="page" data-page="(\w+)"/g)].map((m)
 const script = html.slice(html.indexOf('<script>'));
 const BLOCKS = Object.fromEntries([...script.slice(script.indexOf('const BLOCKS = {'), script.indexOf('const LAYOUT_DEFAULT')).matchAll(/^\s+(\w+): \['[^']*', '[^']*', '(\w+)'\]/gm)].map((m) => [m[1], m[2]]));
 
-test('thirteen pages, the overview first and shown by default', () => {
+test('nine pages, the overview first and shown by default', () => {
   const sidebar = Object.keys(Function(`${script.match(/const PAGES = \{[^\n]*\};/)[0]}; return PAGES;`)());
-  assert.deepEqual(sidebar, ['overview', 'servers', 'ports', 'network', 'data', 'stacks', 'agents', 'processes', 'disk', 'caches', 'security', 'history', 'learned']);
+  assert.deepEqual(sidebar, ['overview', 'servers', 'network', 'stacks', 'agents', 'processes', 'disk', 'security', 'history']);
   assert.equal(pages[0], 'overview');
   assert.deepEqual([...pages].sort(), [...sidebar].sort(), 'every sidebar page has a <div class="page">, and no other');
   assert.match(html, /<div class="page" data-page="overview">/);
   for (const p of pages.slice(1)) assert.match(html, new RegExp(`<div class="page" data-page="${p}" hidden>`));
+});
+
+test('pages that were merged: their cards moved along, and old links still work', () => {
+  assert.deepEqual([BLOCKS.dbs, BLOCKS.ports, BLOCKS.caches, BLOCKS.packages], ['stacks', 'servers', 'disk', 'disk']);
+  for (const [, card] of Object.values(Function(`${script.match(/const MOVED = \{[^\n]*\};/)[0]}; return MOVED;`)())) assert.ok(html.includes(`id="${card}"`), `${card} is there to scroll to`);
+  for (const b of ['week', 'timeline', 'events', 'costs', 'usual', 'suggest']) assert.equal(BLOCKS[b], 'history', b);
+  const at = script.indexOf('const MOVED'), PAGES = Function(`${script.match(/const PAGES = \{[^\n]*\};/)[0]}; return PAGES;`)();
+  const from = (hash) => Function('PAGES', 'location', 'document', `${script.slice(at, script.indexOf('\n};', script.indexOf('const pageFromHash')) + 3)}; return pageFromHash();`)(PAGES, { hash }, { getElementById: () => null });
+  assert.deepEqual(['#/learned', '#/data', '#/ports', '#/caches', '#/history', '#/nope', '#/constructor', ''].map(from), ['history', 'stacks', 'servers', 'disk', 'history', 'overview', 'overview', 'overview']);
 });
 
 test('every block sits on the page its BLOCKS entry names, once', () => {
@@ -95,4 +104,26 @@ test('nothing slipped out of place: styles, blocks and top-level functions', () 
   const vm = require('vm');
   const js = script.slice('<script>'.length, script.indexOf('</script>'));
   for (const m of js.matchAll(/^(?:async )?function (\w+)/gm)) assert.doesNotThrow(() => new vm.Script(js.slice(0, m.index)), `${m[1]} is inside something else`);
+});
+
+test('white is the default; only a picked dark mode changes it', () => {
+  assert.match(html, /<html lang="en" data-theme="light">/);
+  assert.ok(!/@media[^{]*prefers-color-scheme/.test(html.slice(html.indexOf('<style>'), html.indexOf('</style>'))), "the system's setting doesn't pick the theme");
+  const start = html.match(/<script data-theme-start>([\s\S]*?)<\/script>/)[1], vm = require('vm');
+  for (const [saved, want] of [[null, 'light'], ['auto', 'light'], ['light', 'light'], ['dark', 'dark']]) {
+    const document = { documentElement: { dataset: { theme: 'light' } } };
+    vm.runInNewContext(start, { document, localStorage: { getItem: () => saved } });
+    assert.equal(document.documentElement.dataset.theme, want, `saved: ${saved}`);
+  }
+  const names = (sel) => [...html.match(new RegExp(`\\n  ${sel}\\{(--m-app[^}]*)\\}`))[1].matchAll(/--[\w-]+(?=:)/g)].map((m) => m[0]).sort();
+  assert.deepEqual(names(':root\\[data-theme=light\\]'), names(':root'), 'a colour missing from one theme would show the other one');
+});
+
+test('table cells and notes do not borrow the round ? button', () => {
+  for (const m of html.matchAll(/<(\w+)[^>]*class="([^"]*)"/g)) if (m[2].split(/\s+/).includes('why')) assert.equal(m[1], 'button', m[0]);
+});
+
+test('a card with nothing to report is hidden, and definitions are folded', () => {
+  for (const id of ['sec-growing', 'sec-jvm']) assert.match(html, new RegExp(`id="${id}" hidden>`), id);
+  assert.equal((html.match(/<dl class="key"/g) || []).length, (html.match(/<details class="words"><summary>[^<]+<\/summary><dl class="key"/g) || []).length);
 });

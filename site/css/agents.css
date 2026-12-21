@@ -1,0 +1,67 @@
+/* The AI agent section: example commands on the left, what happens to the chosen one on the right */
+.agents { background: #fff; padding: clamp(4.5rem, 9vw, 7rem) 0; }
+.agents h2 { font-size: clamp(2.1rem, 4.4vw, 3.3rem) !important; text-align: center; margin: 0 auto; max-width: 22ch; text-wrap: balance; }
+.agents h2 .soft { color: var(--ink-soft); }
+.agents-lede { text-align: center; color: var(--ink-soft); font-size: 1.15rem; max-width: 44rem; margin: 1.2rem auto 0; text-wrap: balance; }
+.ar { display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); margin-top: 3rem; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .07), 0 40px 80px -50px var(--shadow); }
+.ar-list { list-style: none; margin: 0; padding: .6rem; background: #FAFAFB; border-right: 1px solid var(--rule); display: grid; align-content: start; gap: .2rem; }
+.ar-list button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; padding: .7rem .85rem; border-radius: 12px; }
+.ar-list button:hover { background: #F0F1F4; } .ar-list button:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.ar-list button[aria-selected="true"] { background: #fff; box-shadow: 0 0 0 1px var(--rule), 0 6px 16px -10px rgba(20, 28, 40, .35); }
+.ar-who { font-size: .82rem; color: var(--ink-soft); }
+.ar-list code { grid-column: 1; font: 500 .86rem/1.4 var(--code); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-v { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: .8rem; font-weight: 600; padding: .2rem .6rem; border-radius: 999px; white-space: nowrap; }
+.pass .ar-v, .pass .ar-badge { color: #1E8A5B; background: #E6F4ED; } .ask .ar-v, .ask .ar-badge { color: #93560C; background: #FCF1E0; } .deny .ar-v, .deny .ar-badge { color: #B0322A; background: #FBE9E7; }
+.ar-detail { padding: clamp(1.3rem, 3vw, 2.2rem); background: #fff; min-height: 25rem; display: flex; flex-direction: column; }
+.ar-ask { margin: 0; color: var(--ink-soft); font-size: .95rem; } .ar-ask span { color: var(--ink); font-weight: 600; }
+.ar-cmd { margin: .5rem 0 0; padding: .85rem 1rem; background: #111827; color: #E5E7EB; border-radius: 12px; font: 500 .95rem/1.5 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ar-cmd::before { content: "$ "; color: #6B7280; }
+.ar-say { margin: .6rem 0 0; color: var(--ink-soft); font-size: .95rem; font-style: italic; }
+.ar-verdict { margin-top: 1.4rem; }
+.ar-badge { display: inline-block; margin: 0 0 .7rem; font-size: .85rem; font-weight: 600; padding: .25rem .75rem; border-radius: 999px; }
+.ar-verdict > p:not(.ar-badge) { margin: 0; color: var(--ink-soft); max-width: 52ch; }
+.ar-q { border: 1px solid var(--rule); border-left: 3px solid currentColor; border-radius: 12px; padding: .9rem 1rem; }
+.ask .ar-q { color: #D99522; } .deny .ar-q { color: #C14444; }
+.ar-q > p { margin: 0; color: var(--ink); font-size: .95rem; line-height: 1.5; }
+.ar-btns { display: flex; gap: .6rem; margin-top: .9rem; }
+.ar-btns button { font: 600 .92rem/1 var(--text); padding: .65rem 1.1rem; border-radius: 999px; cursor: pointer; border: 1px solid var(--rule); background: #fff; color: var(--ink); }
+.ar-btns button[data-a="no"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ar-btns button:disabled { opacity: .4; cursor: default; } .ar-btns button.picked { opacity: 1; box-shadow: 0 0 0 3px rgba(37, 99, 235, .25); }
+.ar-btns button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.ar-q .ar-out { margin-top: .7rem; color: var(--ink-soft); font-size: .92rem; } .ar-q .ar-out:empty { display: none; }
+.ar-log { margin-top: auto; padding-top: 1.4rem; }
+.ar-log b { display: block; font-size: .82rem; color: var(--ink-soft); font-weight: 600; margin-bottom: .4rem; }
+.ar-log pre { margin: 0; padding: .7rem .9rem; background: var(--alt); border-radius: 10px; font: 500 .78rem/1.55 var(--code); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.agents-facts { list-style: none; margin: 2.6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 2.4rem; }
+.agents-facts li { color: var(--ink-soft); line-height: 1.55; padding-left: 1rem; border-left: 2px solid var(--rule); }
+.agents-facts b { color: var(--ink); font-weight: 600; } .agents-facts code { font-size: .88em; background: var(--alt); border-radius: 5px; padding: .05em .35em; }
+.agents-more { text-align: center; margin: 2rem 0 0; } .agents-more a::after { content: " ›"; }
+@media (max-width: 860px) {
+  .ar { grid-template-columns: minmax(0, 1fr); } .ar-list { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .ar-detail { min-height: 0; } .agents-facts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- AI agent section, in the page's current form ---- */
+.agents h2 { max-width: none !important; text-wrap: balance; }
+.agents h2 .soft { display: block; }
+/* the guard's afternoon on a labelled stage, with a count of what happened */
+.ar-stage { max-width: 72rem; margin: 2.4rem auto .6rem !important; padding: 0 .3rem; font-size: .85rem !important; gap: .8rem; flex-wrap: wrap; }
+.ar-stage em { margin-left: 0; }
+.ar-sum { display: inline-flex; gap: .35rem; margin-left: auto; } .ar-sum i { font-style: normal; font-size: .75rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px; }
+.ar-sum .pass { background: #E6F4EC; color: #1E6B45; } .ar-sum .ask { background: #FBF0DC; color: #8A5A0B; } .ar-sum .deny { background: #FBE9E7; color: #A32A21; }
+/* the command, in the light theme like the page's other terminals */
+.ar-cmd { background: #fff !important; color: var(--fg) !important; box-shadow: inset 0 0 0 1px var(--border); }
+.ar-cmd::before { color: var(--rampart) !important; }
+.ar-log pre { background: var(--canvas) !important; box-shadow: inset 0 0 0 1px var(--border); }
+/* the four facts with check marks, like every other list on the page */
+.agents-facts li { border-left: 0 !important; padding-left: 2.3rem !important; position: relative; }
+.agents-facts li::before { content: ""; position: absolute; left: 0; top: .15rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: #E9EEF7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.5 3 3 6-7' fill='none' stroke='%231F3C6B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 1rem no-repeat; }
+.agents-facts li:last-child::before { background: #FBF0DC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 5v6M10 14.5v.5' fill='none' stroke='%238A5A0B' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / 1rem no-repeat; }
+/* links: plain navy like the other sections */
+.agents-more { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+.agents-more .who-go { font-weight: 600; color: var(--rampart); text-decoration: none; } .agents-more .who-go:hover { text-decoration: underline; }
+@media (max-width: 860px) { .ar-sum { margin-left: 0; order: 3; width: 100%; } }
+/* the stage label sits just above the panel, the same width, clear of the intro */
+.agents .ar-stage { max-width: none; margin: 2.8rem 0 .7rem !important; padding: 0 .2rem; }
+.agents .ar-stage + .ar { margin-top: 0 !important; }
+@media (max-width: 860px) { .agents-more { flex-direction: column; align-items: center; gap: .8rem !important; } }

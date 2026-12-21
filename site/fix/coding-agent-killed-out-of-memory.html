@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>“zsh: killed claude” on a Mac: the cause and the fix · Brynfort</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Your terminal says “zsh: killed claude” or “killed codex”. How to confirm macOS closed it to free memory, resume the conversation, and stop it happening again.">
+<link rel="canonical" href="https://brynfort.com/fix/coding-agent-killed-out-of-memory.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://brynfort.com/fix/coding-agent-killed-out-of-memory.html">
+<meta property="og:title" content="“zsh: killed claude”: why it happened, and how to get it back">
+<meta property="og:description" content="Your terminal says “zsh: killed claude” or “killed codex”. How to confirm macOS closed it to free memory, resume the conversation, and stop it happening again.">
+<meta property="og:image" content="https://brynfort.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "“zsh: killed claude”: why it happened, and how to get it back", "description": "Your terminal says “zsh: killed claude” or “killed codex”. How to confirm macOS closed it to free memory, resume the conversation, and stop it happening again.", "datePublished": "2026-12-20", "dateModified": "2026-12-21", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/"}, "publisher": {"@type": "Organization", "name": "Brynfort"}, "mainEntityOfPage": "https://brynfort.com/fix/coding-agent-killed-out-of-memory.html"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does “zsh: killed claude” mean?", "acceptedAnswer": {"@type": "Answer", "text": "The claude process received SIGKILL. If you didn’t send it, macOS most likely closed it because the Mac ran out of memory."}}, {"@type": "Question", "name": "How do I resume a Claude Code session after it was killed?", "acceptedAnswer": {"@type": "Answer", "text": "Run claude --continue in the same folder for the most recent conversation, or claude --resume to pick one. The conversation is kept on disk."}}, {"@type": "Question", "name": "How do I stop macOS killing my coding agent?", "acceptedAnswer": {"@type": "Answer", "text": "Keep sessions small with /compact, quit idle sessions, and avoid starting large builds when memory is low. Brynfort holds heavy commands back when they won’t fit."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Fixes", "item": "https://brynfort.com/fix/"}, {"@type": "ListItem", "position": 3, "name": "“zsh: killed claude”: why it happened, and how to get it back", "item": "https://brynfort.com/fix/coding-agent-killed-out-of-memory.html"}]}]</script>
+<link rel="stylesheet" href="../css/header.css">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../index.html" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../index.html#heroVisual">Product</a>
+    <a class="hide-sm" href="../index.html#how">AI agent security</a>
+    <a class="hide-sm" href="../how.html">How it works</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../index.html#install">Install</a>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Brynfort</a> › <a href="index.html">Fixes</a></nav>
+  <h1>“zsh: killed claude”: why it happened, and how to get it back</h1>
+  <p class="lede">When a terminal prints <code>zsh: killed</code> and you didn’t stop anything yourself, the system closed the program. On a Mac that almost always means memory ran out. A long AI agent session is one of the biggest things it can close.</p>
+  <p class="g-meta"><span>If you use AI agents</span><span>macOS</span><span>Nothing to install</span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#confirm-macos-killed-it-for-memory">Confirm macOS killed it for memory</a></li><li><a href="#get-the-conversation-back">Get the conversation back</a></li><li><a href="#why-the-agent-and-how-to-keep-it-alive">Why the agent, and how to keep it alive</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<article>
+  <div class="answer"><b>Short answer</b>Confirm it in the system log, resume the conversation with <code>claude --continue</code> in the same folder, and keep sessions smaller with <code>/compact</code>. Then stop starting heavy builds when memory is already low.</div>
+
+  <div class="screen" role="img" aria-label="A terminal where the agent was killed"><span class="dim">● Running ./gradlew build</span><br><span class="dim">  ⎿ &gt; Task :app:compileKotlin</span><br><span class="bad">zsh: killed     claude</span><br>~/code/shop ❯</div>
+  <h2 id="confirm-macos-killed-it-for-memory"><span class="n" aria-hidden="true">1</span>Confirm macOS killed it for memory</h2>
+  <p>macOS logs every process it closes for memory. Brynfort looks for the same lines:</p>
+<pre data-copy>/usr/bin/log show --last 30m --style compact --predicate \
+  '(process == "kernel" AND eventMessage CONTAINS[c] "memorystatus")
+   OR eventMessage CONTAINS[c] "jetsam"'</pre>
+  <p>Lines mentioning <code>jetsam</code> or <code>memorystatus</code> and a kill, around the time it died, confirm it. On Linux the equivalent is the OOM killer: <code>journalctl -k | grep -i "out of memory"</code>.</p>
+  <h2 id="get-the-conversation-back"><span class="n" aria-hidden="true">2</span>Get the conversation back</h2>
+  <p>Claude Code keeps each conversation on disk, so a killed session isn’t lost. In the same project folder:</p>
+<pre data-copy>claude --continue</pre>
+  <p>That opens the most recent one. To pick from a list instead:</p>
+<pre data-copy>claude --resume</pre>
+  <p>Work the agent did on disk is still there. Anything running in its shell at the time, like the build, is gone and needs starting again.</p>
+  <h2 id="why-the-agent-and-how-to-keep-it-alive"><span class="n" aria-hidden="true">3</span>Why the agent, and how to keep it alive</h2>
+  <ul>
+    <li><b>Sessions grow.</b> A coding agent keeps its whole conversation and tool output in memory. Run <code>/compact</code> in long sessions; it summarises and lets go of the rest.</li>
+    <li><b>Builds tip it over.</b> The kill usually follows a build or test run that needed 1–3 GB more. Free memory first, and see <a href="mac-out-of-application-memory.html">what to stop</a>.</li>
+    <li><b>Idle sessions still hold memory.</b> Quit agent sessions you’ve finished with, and resume them later.</li>
+  </ul>
+
+  <section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>What does “zsh: killed claude” mean?</summary><p>The claude process received SIGKILL. If you didn’t send it, macOS most likely closed it because the Mac ran out of memory.</p></details><details><summary>How do I resume a Claude Code session after it was killed?</summary><p>Run claude --continue in the same folder for the most recent conversation, or claude --resume to pick one. The conversation is kept on disk.</p></details><details><summary>How do I stop macOS killing my coding agent?</summary><p>Keep sessions small with /compact, quit idle sessions, and avoid starting large builds when memory is low. Brynfort holds heavy commands back when they won’t fit.</p></details></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Keep the next session alive.</h2>
+  <p>Brynfort sits on the coding agent’s own hook and <b>holds back builds and test runs that won’t fit</b> in the memory that’s left, telling the agent what to free first. If macOS still closes a session, Brynfort records what died and why, and gives you the exact command to resume that conversation.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how.html">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Other fixes</h2><ul class="cards"><li><a href="mac-out-of-application-memory.html"><b>“Your system has run out of application memory”</b><span>Free memory now, find what used it, and keep it from coming back.</span></a></li><li><a href="unknown-launch-agent-mac.html"><b>Something unknown starts when you log in</b><span>See what starts by itself, check who made it, and turn it off safely.</span></a></li><li><a href="prompt-injection-coding-agents.html"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../index.html" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../index.html#heroVisual">Demo</a></li><li><a href="../index.html#how">AI agent security</a></li><li><a href="../index.html#network">Network</a></li><li><a href="../index.html#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how.html">How it works</a></li><li><a href="../index.html#faq">Questions</a></li><li><a href="index.html">Fixes by hand</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand.html">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+</body>
+</html>

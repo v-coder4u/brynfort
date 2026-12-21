@@ -27,6 +27,13 @@ test('today, yesterday and the last 7 days, biggest app first', () => {
   assert.deepEqual(v.days.map((d) => d.known), [true, false, false, false, false, true, true]);
 });
 
+test('brief: today in one line', () => {
+  const s = U.empty();
+  assert.deepEqual(U.brief(s, at(21)), { down: 0, up: 0, top: null });
+  U.addTotal(s, at(20), 999, 9); U.addTotal(s, at(21), 130, 10); U.addApps(s, at(21), [{ name: 'Slack', down: 10, up: 5 }, { name: 'Chrome', down: 100, up: 1 }]);
+  assert.deepEqual(U.brief(s, at(21)), { down: 130, up: 10, top: { name: 'Chrome', bytes: 101 } });
+});
+
 test('the app sum is never bigger than the total shown', () => {
   const s = U.empty();
   U.addTotal(s, at(21), 90, 0); U.addApps(s, at(21), [{ name: 'Chrome', down: 100, up: 7 }]);

@@ -177,7 +177,7 @@ test('what commands cost: the list, one command, and nothing measured yet', () =
 
 test('the new pages open by name', () => {
   const d = { mem: { total: 8 * 2 ** 30, used: 2 ** 32, freePct: 50 }, claude: [], services: [], detected: [], groups: [], orphans: [] };
-  for (const [q, page, say] of [['open ports', 'ports', 'Ports'], ['go to docker', 'data', 'Docker & DBs'], ['show history', 'history', 'History'], ['open learned', 'learned', 'Learned']]) {
+  for (const [q, page, say] of [['open ports', 'ports', 'Ports'], ['go to docker', 'stacks', 'Stacks'], ['open databases', 'stacks', 'Stacks'], ['show history', 'history', 'History'], ['open learned', 'history', 'History'], ['open suggestions', 'history', 'History']]) {
     const a = answer(q, { d }); assert.equal(a.auto.page, page, q); assert.equal(a.say, `Opening ${say}.`);
   }
 });

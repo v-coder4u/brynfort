@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Something unknown starts at login on your Mac: how to check it · Brynfort</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="How to see what starts at login on a Mac, check who signed it and what it runs, spot the red flags, and turn it off safely without deleting the evidence.">
+<link rel="canonical" href="https://brynfort.com/fix/unknown-launch-agent-mac.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://brynfort.com/fix/unknown-launch-agent-mac.html">
+<meta property="og:title" content="Something unknown starts at login on your Mac: how to check it">
+<meta property="og:description" content="How to see what starts at login on a Mac, check who signed it and what it runs, spot the red flags, and turn it off safely without deleting the evidence.">
+<meta property="og:image" content="https://brynfort.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Something unknown starts at login on your Mac: how to check it", "description": "How to see what starts at login on a Mac, check who signed it and what it runs, spot the red flags, and turn it off safely without deleting the evidence.", "datePublished": "2026-12-20", "dateModified": "2026-12-21", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/"}, "publisher": {"@type": "Organization", "name": "Brynfort"}, "mainEntityOfPage": "https://brynfort.com/fix/unknown-launch-agent-mac.html"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I see what starts at login on my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Look in ~/Library/LaunchAgents, /Library/LaunchAgents and /Library/LaunchDaemons, and in System Settings → General → Login Items & Extensions."}}, {"@type": "Question", "name": "How can I tell if a launch agent is malware?", "acceptedAnswer": {"@type": "Answer", "text": "Read what it runs with plutil -p, then check that program with codesign. Unsigned programs, Apple-like names not signed by Apple, programs in /tmp or hidden folders, and open ports are red flags."}}, {"@type": "Question", "name": "How do I remove a launch agent safely?", "acceptedAnswer": {"@type": "Answer", "text": "Stop it with launchctl bootout, then move the plist to another folder instead of deleting it, so you can restore it if it turns out to be needed."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Fixes", "item": "https://brynfort.com/fix/"}, {"@type": "ListItem", "position": 3, "name": "Something unknown starts at login on your Mac: how to check it", "item": "https://brynfort.com/fix/unknown-launch-agent-mac.html"}]}]</script>
+<link rel="stylesheet" href="../css/header.css">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../index.html" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../index.html#heroVisual">Product</a>
+    <a class="hide-sm" href="../index.html#how">AI agent security</a>
+    <a class="hide-sm" href="../how.html">How it works</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../index.html#install">Install</a>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Brynfort</a> › <a href="index.html">Fixes</a></nav>
+  <h1>Something unknown starts at login on your Mac: how to check it</h1>
+  <p class="lede">Many apps start by themselves when you log in, and most are harmless. Malware does it too, often under a name that sounds like part of macOS. Here is how to tell them apart.</p>
+  <p class="g-meta"><span>For everyone</span><span>macOS</span><span>Nothing to install</span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#list-what-starts-on-its-own">List what starts on its own</a></li><li><a href="#see-what-one-of-them-runs">See what one of them runs</a></li><li><a href="#check-who-made-it">Check who made it</a></li><li><a href="#red-flags">Red flags</a></li><li><a href="#turn-it-off-safely">Turn it off safely</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<article>
+  <div class="answer"><b>Short answer</b>Look in System Settings → General → Login Items &amp; Extensions, and turn off anything you don’t recognise. To find out what a hidden item really is, look at the program it runs and who signed it. Move a suspicious one aside; don’t delete it.</div>
+
+  <h2 id="list-what-starts-on-its-own"><span class="n" aria-hidden="true">1</span>List what starts on its own</h2>
+  <p>Start in System Settings → General → <b>Login Items &amp; Extensions</b>. It lists the apps that open at login, and the ones allowed to run in the background.</p>
+  <p>The rest is in three folders. This lists them in Terminal:</p>
+<pre data-copy>ls -la ~/Library/LaunchAgents /Library/LaunchAgents /Library/LaunchDaemons</pre>
+  <p>Shell start-up files (<code>~/.zshrc</code>, <code>~/.zprofile</code>) and <code>crontab -l</code> can start things too.</p>
+  <h2 id="see-what-one-of-them-runs"><span class="n" aria-hidden="true">2</span>See what one of them runs</h2>
+  <p>The name here, <code>com.apple.updated</code>, is made up. Put in the file you want to check:</p>
+<pre>plutil -p ~/Library/LaunchAgents/com.apple.updated.plist</pre>
+  <p>These start-up items are small files called launch agents. In the output, look at <code>Program</code> or <code>ProgramArguments</code> (what runs), <code>RunAtLoad</code> (starts at login) and <code>KeepAlive</code> (restarts if stopped).</p>
+  <h2 id="check-who-made-it"><span class="n" aria-hidden="true">3</span>Check who made it</h2>
+  <p>Programs from known developers are signed. Use the path you found in step 2:</p>
+<pre>codesign -dv --verbose=2 /private/tmp/.cache-x/syncd</pre>
+  <p>“code object is not signed at all” means nobody vouches for it. That’s normal for a tool you built yourself, and a warning sign for anything else. An item named <code>com.apple.…</code> whose program isn’t signed by Apple is a strong warning sign.</p>
+  <h2 id="red-flags">Red flags</h2>
+  <ul>
+    <li>Runs from <code>/tmp</code>, <code>/private/tmp</code> or a hidden folder such as <code>.cache-x</code></li>
+    <li>An Apple-like name, but not signed by Apple</li>
+    <li><code>KeepAlive</code> set, so it comes back when you stop it</li>
+    <li>Listens on a port: <code>lsof -nP -iTCP -sTCP:LISTEN</code></li>
+    <li>You can’t connect it to anything you installed</li>
+  </ul>
+  <h2 id="turn-it-off-safely"><span class="n" aria-hidden="true">4</span>Turn it off safely</h2>
+  <p>This stops it, then moves its file into a folder called <code>quarantine</code>:</p>
+<pre>launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.apple.updated.plist
+mkdir -p ~/quarantine
+mv ~/Library/LaunchAgents/com.apple.updated.plist ~/quarantine/</pre>
+  <p>Move it, don’t delete it: if it was something you need, you can put it back, and if it wasn’t, you still have the evidence. Items in <code>/Library</code> need <code>sudo</code> and the <code>system</code> domain: <code>sudo launchctl bootout system /Library/LaunchDaemons/NAME.plist</code>.</p>
+
+  <section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>How do I see what starts at login on my Mac?</summary><p>Look in ~/Library/LaunchAgents, /Library/LaunchAgents and /Library/LaunchDaemons, and in System Settings → General → Login Items &amp; Extensions.</p></details><details><summary>How can I tell if a launch agent is malware?</summary><p>Read what it runs with plutil -p, then check that program with codesign. Unsigned programs, Apple-like names not signed by Apple, programs in /tmp or hidden folders, and open ports are red flags.</p></details><details><summary>How do I remove a launch agent safely?</summary><p>Stop it with launchctl bootout, then move the plist to another folder instead of deleting it, so you can restore it if it turns out to be needed.</p></details></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Check them all at once.</h2>
+  <p>Brynfort’s security scan reads launch agents and daemons, cron jobs and shell start-up files. It checks <b>what each one runs and who signed it</b>, and says in plain words why something looks wrong. It moves an item in your own folders aside, never deletes it, and can put it back. For system items it gives you the command. Apps under “Open at Login” aren’t covered, so check those in System Settings.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how.html">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Other fixes</h2><ul class="cards"><li><a href="mac-out-of-application-memory.html"><b>“Your system has run out of application memory”</b><span>Free memory now, find what used it, and keep it from coming back.</span></a></li><li><a href="coding-agent-killed-out-of-memory.html"><b>“zsh: killed claude”</b><span>Why your AI agent was closed, and how to get the conversation back.</span></a></li><li><a href="prompt-injection-coding-agents.html"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../index.html" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../index.html#heroVisual">Demo</a></li><li><a href="../index.html#how">AI agent security</a></li><li><a href="../index.html#network">Network</a></li><li><a href="../index.html#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how.html">How it works</a></li><li><a href="../index.html#faq">Questions</a></li><li><a href="index.html">Fixes by hand</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand.html">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+</body>
+</html>

@@ -118,7 +118,8 @@ async function status(json) {
 function localSecurity(command) {
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(STATE, 'config.json'), 'utf8')) || {}; } catch {}
   if (cfg.guardSecurity === false) return null;
-  const r = require(path.join(APP, 'lib', 'security', 'agent.js')).checkAction({ tool: undefined, command, paths: [], home: os.homedir(), port: PORT, stateDir: STATE, cwd: process.cwd() });
+  const HOOK = require(path.join(APP, 'lib', 'security', 'hook.js'));
+  const r = require(path.join(APP, 'lib', 'security', 'agent.js')).checkAction({ tool: undefined, command, paths: [], real: (p) => HOOK.realInHome(p, os.homedir()), read: HOOK.readScript, home: os.homedir(), port: PORT, stateDir: STATE, cwd: process.cwd() });
   return r ? `Brynfort: this command ${r.reason}. Not run. If you meant it, run it yourself without brynfort guard; --force skips only the memory check.` : null;
 }
 
