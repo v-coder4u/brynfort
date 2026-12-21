@@ -125,7 +125,7 @@ The same `claude/*.sh` scripts and `/api/claude/*` endpoints serve all three age
 
 `claude/install-hooks.js` adds the hooks to `~/.claude/settings.json` (`--remove` undoes it). It writes a `.bak` first, can be rerun safely, and keeps a status line the user already has. Run it from `install.sh` or the dashboard's "Connect Claude Code" button (`POST /api/claude/install`). To test it against a different file, set `CLAUDE_SETTINGS=/path/settings.json`.
 
-Every hook script exits 0 and prints nothing if the server is down, so Brynfort never blocks Claude when it is off. `claudeHooksInstalled()` checks `~/.claude/settings.json` for this folder's absolute `claude/<script>.sh` paths. It also accepts any path containing `devmon/claude/<script>.sh`.
+Every hook script exits 0. When the server can't be reached (or can't prove it is Brynfort), `pretool.sh` runs `claude/local-check.js`: the same security rules (`lib/security/hook.js`, shared with the server) without memory checks; catches go to `data/offline-catches.jsonl` and `absorbOffline()` adds them to the incident log. The other scripts print nothing. `claudeHooksInstalled()` checks `~/.claude/settings.json` for this folder's absolute `claude/<script>.sh` paths. It also accepts any path containing `devmon/claude/<script>.sh`.
 
 UI work: `node docs/demo/demo-server.js` serves the real `index.html` with made-up data on port 7790. If you add a field the page reads from `/api/stats`, add it to the demo's `stats()` too, or the demo will break. The README images (`docs/screenshot.png`, `docs/claude-guard.png`) were taken from the demo with headless Chrome; never take them from a real instance, because it shows real paths, processes and Claude prompts.
 
