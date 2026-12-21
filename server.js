@@ -311,10 +311,9 @@ async function detectServers(list, pm, known) {
   });
 }
 // ---------- network (lib/network.js) ----------
-// Totals every sample (cheap). Per app: every 30 s for the daily totals, and whenever the Network page asks (nettop takes ~0.7 s)
+// Totals every sample (cheap); per app from nettop, which watches all the time (watchApps)
 const NET = require('./lib/network.js');
 const NET_HIST = []; let NET_LAST = null, LAST_PS = [];
-const NET_PREV = new Map(); // pid → its bytes at the last /api/network, for rates
 async function netTotals() {
   try {
     if (IS_LINUX) return NET.parseProcNetDev(fs.readFileSync('/proc/net/dev', 'utf8'));
@@ -333,10 +332,9 @@ function netSample(cur, now) {
 // how much each app used per day (lib/net-usage.js), in data/net-usage.json: names and byte counts, never addresses
 const USE = require('./lib/net-usage.js');
 const usageFile = () => path.join(DATA_DIR, 'net-usage.json');
-const USE_EVERY = 30000;
-let USTORE = null, USAVED = 0, UTALLY = USE.newTally(), UREAD = null, UREAD_AT = 0;
+let USTORE = null, USAVED = 0;
 const loadUsage = () => { if (USTORE) return USTORE; try { USTORE = USE.clean(JSON.parse(fs.readFileSync(usageFile(), 'utf8'))); } catch { USTORE = USE.empty(); } return USTORE; };
-const resetUsage = () => { USTORE = USE.empty(); UTALLY = USE.newTally(); USAVED = 0; try { fs.rmSync(usageFile(), { force: true }); } catch {} };
+const resetUsage = () => { USTORE = USE.empty(); APPS_NOW = { t: 0, secs: APPS_SECS, used: [] }; USAVED = 0; try { fs.rmSync(usageFile(), { force: true }); } catch {} };
 // a problem here (a full disk) never stops the sampler
 function usageNote(fn, now = Date.now()) {
   try {
@@ -347,32 +345,37 @@ function usageNote(fn, now = Date.now()) {
   } catch (e) { console.error('network use:', e.message); }
 }
 const procNames = () => new Map(LAST_PS.map((p) => [p.pid, { name: p.name, group: p.group }]));
-// one nettop at a time, shared by the sampler and the page; every reading counts towards the day
+// Per app: one nettop after another, each watching for 10 s. It has to be watching: a single reading only knows the
+// connections open at that moment and misses everything that opened and closed since the last one (measured: 0 of 20 MB in
+// short downloads; watching counted all of it). Not one endless nettop: it holds its output back when that isn't a terminal.
 // -t external: Wi-Fi/Ethernet only (a browser talking to a dev server isn't network use)
-const _netHooks = { nettop: () => run('nettop', ['-P', '-L', '1', '-x', '-t', 'external', '-J', 'bytes_in,bytes_out'], 6000) };
-function readApps() {
-  if (IS_LINUX) return Promise.resolve([]);
-  return UREAD ||= (async () => {
-    try {
-      const r = await _netHooks.nettop(), rows = r && r.ok ? NET.parseNettop(r.out) : [], now = Date.now(), procs = procNames();
-      const used = USE.tally(UTALLY, rows, (pid, name) => NET.appName(procs.get(pid), name), now);
-      if (used.length) usageNote((st) => USE.addApps(st, now, used), now);
-      return rows;
-    } catch (e) { console.error('nettop:', e.message); return []; } // the page still shows connections and totals
-    finally { UREAD = null; UREAD_AT = Date.now(); }
-  })();
+const APPS_SECS = 10;
+const _netHooks = { nettop: () => run('nettop', ['-P', '-L', '3', '-s', String(APPS_SECS / 2), '-x', '-t', 'external', '-J', 'bytes_in,bytes_out'], (APPS_SECS + 15) * 1000) };
+let APPS_NOW = { t: 0, secs: APPS_SECS, used: [] }; // the last watch, for the page's speeds
+async function watchApps() {
+  const before = procNames(); // a program that ends during the watch keeps its name
+  let samples = [];
+  try { const r = await _netHooks.nettop(); if (r && r.ok) samples = NET.parseNettopSamples(r.out); } catch (e) { console.error('nettop:', e.message); }
+  if (samples.length < 2) return false;
+  const now = Date.now(), after = procNames();
+  const used = USE.watched(samples, (pid, name) => NET.appName(after.get(pid) || before.get(pid), name));
+  APPS_NOW = { t: now, secs: APPS_SECS, used };
+  if (used.length) usageNote((st) => USE.addApps(st, now, used), now);
+  return true;
 }
-const sampleApps = () => { if (!UREAD && Date.now() - UREAD_AT >= USE_EVERY) readApps(); }; // never waited for
+// from start(), for as long as Brynfort runs; a nettop that fails is tried again after half a minute
+async function watchAppsForever() {
+  if (IS_LINUX) return;
+  for (;;) { const t = Date.now(), ok = await watchApps(); if (!ok || Date.now() - t < 1000) await new Promise((res) => setTimeout(res, 30000).unref()); }
+}
 async function networkView() {
-  const [nettop, tcp] = await Promise.all([
-    readApps(),
-    IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000),
-  ]);
+  const tcp = await (IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000));
   const conns = tcp && tcp.ok ? (IS_LINUX ? NET.parseSsTcp(tcp.out) : NET.parseLsofTcp(tcp.out)) : [];
-  const apps = NET.apps({ nettop, conns, procs: procNames(), prev: NET_PREV, now: Date.now() });
+  const now = Date.now(), usage = USE.view(loadUsage(), now), measured = now - APPS_NOW.t < 60000;
+  const apps = NET.apps({ used: measured ? APPS_NOW.used : [], secs: APPS_NOW.secs, measured, today: usage.today.apps, conns, procs: procNames() });
   const servers = [...(snap?.services || []), ...(snap?.detected || [])].filter((x) => x.running);
   const vis = NET.visitors(conns, servers.flatMap((x) => x.ports || (x.port ? [x.port] : [])));
-  return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length, usage: USE.view(loadUsage(), Date.now()),
+  return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length, usage,
     servers: servers.map((x) => ({ id: x.id, name: x.name, ports: x.ports || [x.port], visitors: (x.ports || [x.port]).reduce((a, p) => a + (vis[p] || 0), 0), rss: x.rss })) };
 }
 // every listening port with what holds it: the server it belongs to (whole tree's memory) or the process alone
@@ -595,7 +598,6 @@ async function sample() {
   const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
   try { await vmFootprints(list); } catch {} // a VM's real memory, not ps's (above)
   LAST_PS = list;
-  sampleApps();
   absorbOffline();
   const c = cpu();
   const now = Date.now();
@@ -3789,6 +3791,7 @@ const server = http.createServer(async (req, res) => {
 function start() {
   try { fs.writeFileSync(path.join(STATE_DIR, 'node-path'), process.execPath + '\n', { mode: 0o600 }); } catch {} // for the hooks (claude/common.sh local_check)
   loadDiskCache(); // the last home map, shown at once while a fresh one runs
+  watchAppsForever();
   let sampling = false;
   setInterval(async () => { if (sampling) return; sampling = true; try { await sample(); } catch (e) { console.error(e); } sampling = false; }, 5000);
   setTimeout(checkForUpdate, 15000).unref(); setInterval(checkForUpdate, 24 * 3600 * 1000).unref();
@@ -3815,7 +3818,7 @@ module.exports = {
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
   historyExtras, explainView, whyAt, rangeHistory,
-  listening, networkView, netSample, readApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
+  listening, networkView, netSample, watchApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,

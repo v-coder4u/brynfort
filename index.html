@@ -548,7 +548,6 @@
 
   .net-now{display:flex;gap:28px;flex-wrap:wrap;margin:2px 0 10px}.net-now div{display:grid;gap:2px}.net-now span{font-size:12px;color:var(--mut)}
   .net-now b{font:600 22px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-</style>
   .use{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px 32px;align-items:start}
   .use-days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:4px}
   .use-days div{display:grid;gap:4px;justify-items:center;font-size:11px;color:var(--mut)}
@@ -556,6 +555,7 @@
   .use-days .on i::before{opacity:1}.use-days .none i::before{background:var(--mut);opacity:.25}
   .use-bar{display:block;height:4px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg,#5b9dff var(--w),transparent 0)}
   @media(max-width:900px){.use{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -746,7 +746,6 @@
     <canvas id="netChart" style="height:150px"></canvas>
   </section>
   </div>
-  <div class="blk" data-blk="netapps">
   <div class="blk" data-blk="netuse">
   <section class="card c12" id="sec-netuse">
     <h2>Data used by app <span class="seg" id="useRange"><button data-r="today" class="on" aria-pressed="true">Today</button><button data-r="yesterday" aria-pressed="false">Yesterday</button><button data-r="week" aria-pressed="false">Last 7 days</button></span><span class="sp"></span><span class="sub" id="useSince"></span></h2>
@@ -757,9 +756,10 @@
       <p class="plain">Everything sent over Wi-Fi and Ethernet while Brynfort is running, including to other devices on your network. App names and byte counts stay on this computer.</p></div></div>
   </section>
   </div>
+  <div class="blk" data-blk="netapps">
   <section class="card c8" id="sec-netapps">
     <h2>Apps on the network <span class="sub" id="netAppsSub"></span></h2>
-    <table><thead><tr><th>App</th><th class="n">Download</th><th class="n">Upload</th><th class="n" title="Since each of its processes started">Total</th><th class="n" title="Open connections right now">Connections</th><th title="Internet addresses it's connected to right now (not looked up: Brynfort sends nothing)">Talking to</th></tr></thead><tbody id="netApps"><tr><td colspan="6" class="sub">Measuring…</td></tr></tbody></table>
+    <table><thead><tr><th>App</th><th class="n">Download</th><th class="n">Upload</th><th class="n" title="Since midnight, while Brynfort was running">Today</th><th class="n" title="Open connections right now">Connections</th><th title="Internet addresses it's connected to right now (not looked up: Brynfort sends nothing)">Talking to</th></tr></thead><tbody id="netApps"><tr><td colspan="6" class="sub">Measuring…</td></tr></tbody></table>
   </section>
   <section class="card c4" id="sec-visitors">
     <h2>Who's using your dev servers</h2>
@@ -1880,7 +1880,6 @@ async function loadNetwork() {
   if (NETBUSY) return; NETBUSY = true;
   try { window._net = await (await fetch('/api/network')).json(); renderNetApps(window._net); } catch {} finally { NETBUSY = false; }
 }
-function renderNetApps(v) {
 // data used per app and day (v.usage, lib/net-usage.js); refreshed with the rest of the page, so today's numbers move live
 let USE_R = 'today';
 const useBytes = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(b >= 1e8 ? 0 : 1)} MB` : b >= 1e3 ? `${Math.round(b / 1e3)} KB` : `${Math.round(b || 0)} B`);
@@ -1901,15 +1900,16 @@ function renderUsage(v) {
   const other = r.other.down + r.other.up;
   const html = r.apps.slice(0, 12).map((a) => row(a.name, a)).join('')
     + (r.apps.length > 12 ? row(`${r.apps.length - 12 + r.more} smaller apps`, { down: r.down - r.other.down - r.apps.slice(0, 12).reduce((s, a) => s + a.down, 0), up: r.up - r.other.up - r.apps.slice(0, 12).reduce((s, a) => s + a.up, 0) }, 'Everything below the first 12, added up') : '')
-    + (other > 0 && tot > 0 ? row(v.perApp ? 'Not matched to an app' : 'All apps', r.other, v.perApp ? 'Programs that ran for only a few seconds, connections that closed between two readings, and the overhead of sending data' : 'Traffic per app needs macOS') : '');
+    + (other > 0 && tot > 0 ? row(v.perApp ? 'Not matched to an app' : 'All apps', r.other, v.perApp ? 'Programs that ran for only a moment, and the overhead of sending data' : 'Traffic per app needs macOS') : '');
   const out = html || `<tr><td colspan="4" class="sub">${USE_R === 'yesterday' && !days[5].known ? 'Brynfort was not measuring yesterday.' : 'Nothing measured yet. The first numbers take about a minute.'}</td></tr>`;
   if ($('useApps').innerHTML !== out) $('useApps').innerHTML = out;
   const max = Math.max(1, ...days.map((d) => d.down + d.up)), on = (i) => USE_R === 'week' || i === (USE_R === 'today' ? 6 : 5);
   $('useDays').innerHTML = days.map((d, i) => `<div class="${on(i) ? 'on' : ''}${d.known ? '' : ' none'}" title="${esc(at(d.day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))}: ${d.known ? `${useBytes(d.down)} down, ${useBytes(d.up)} up` : 'not measured'}"><i style="--h:${(100 * (d.down + d.up) / max).toFixed(1)}%"></i><span>${i === 6 ? 'Today' : esc(at(d.day).toLocaleDateString([], { weekday: 'short' }))}</span><span class="mono">${d.known ? bytesDec(d.down + d.up) : '–'}</span></div>`).join('');
 }
-  const apps = v.apps || [], measured = apps.some((a) => a.measured);
+function renderNetApps(v) {
   renderUsage(v);
-  $('netAppsSub').textContent = `${v.conns} open connection${v.conns === 1 ? '' : 's'}${!v.perApp ? ' · traffic per app needs macOS' : !measured ? ' · speeds after the next reading' : ''}`;
+  const apps = v.apps || [], measured = apps.some((a) => a.measured);
+  $('netAppsSub').textContent = `${v.conns} open connection${v.conns === 1 ? '' : 's'}${!v.perApp ? ' · traffic per app needs macOS' : !measured ? ' · speeds in about 10 seconds' : ''}`;
   const html = apps.length ? apps.slice(0, 15).map((a) => `<tr><td><b>${esc(a.name)}</b></td>
       <td class="n mono">${a.measured ? rateFmt(a.down) : '<span class="sub">…</span>'}</td><td class="n mono">${a.measured ? rateFmt(a.up) : '<span class="sub">…</span>'}</td>
       <td class="n mono sub" title="${bytesDec(a.totalIn)} in · ${bytesDec(a.totalOut)} out">${bytesDec(a.totalIn + a.totalOut)}</td><td class="n mono">${a.conns || ''}</td>
@@ -2274,8 +2274,8 @@ const BLOCKS = { // [name, what it holds, page]
   procs: ['Top processes', 'Every process by memory', 'processes'],
   ports: ['Listening ports', 'Every port with the app, project and memory behind it', 'ports'],
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
-  netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
   netuse: ['Data used by app', 'How much each app downloaded and uploaded today, yesterday and in the last 7 days', 'network'],
+  netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
   dbs: ['Databases & containers', 'Postgres, Redis and Docker containers', 'data'],
   week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
   timeline: ['Memory over time', 'Memory and processor, up to 24 hours', 'history'],

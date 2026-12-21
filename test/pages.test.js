@@ -79,3 +79,20 @@ test('xss: a value inside a quoted JS string in an inline handler goes through n
   const bad = [...html.matchAll(/ on\w+="[^"]*'\$\{esc\(/g)].map((m) => m[0]);
   assert.deepEqual(bad, [], 'use nq() for values inside quoted strings in on…= handlers');
 });
+
+// a merge once left lines a row off: the page still parsed, but styles showed as text and a function sat inside another
+test('nothing slipped out of place: styles, blocks and top-level functions', () => {
+  assert.match(html, /<\/style>\s*<\/head>/, 'styles after </style> would show as text');
+  assert.equal(html.split('<style').length, html.split('</style>').length);
+  const body = html.slice(html.indexOf('<body>'), html.indexOf('<script', html.indexOf('<body>')));
+  let depth = 0, page = -1;
+  for (const m of body.matchAll(/<div\b[^>]*>|<\/div>/g)) {
+    if (m[0] === '</div>') { depth--; continue; }
+    if (/class="page"/.test(m[0])) page = depth;
+    if (/class="blk"/.test(m[0])) assert.equal(depth, page + 1, `${m[0]} is inside another block`);
+    depth++;
+  }
+  const vm = require('vm');
+  const js = script.slice('<script>'.length, script.indexOf('</script>'));
+  for (const m of js.matchAll(/^(?:async )?function (\w+)/gm)) assert.doesNotThrow(() => new vm.Script(js.slice(0, m.index)), `${m[1]} is inside something else`);
+});

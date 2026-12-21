@@ -49,18 +49,13 @@ node      41877 dev   21u  IPv4 0xae      0t0  TCP 127.0.0.1:3000->127.0.0.1:530
   assert.equal(N.scopeOf('172.20.0.1'), 'lan'); assert.equal(N.scopeOf('172.40.0.1'), 'internet'); assert.equal(N.scopeOf('2606:4700::1'), 'internet');
 });
 
-test('apps: grouped by Brynfort\'s names, rates from the last reading, and who they talk to', () => {
-  const procs = new Map([[897, { name: 'Chrome Helper', group: 'Chrome' }], [898, { name: 'Google Chrome', group: 'Chrome' }], [6260, { name: 'claude', group: 'Claude Code' }]]);
-  const prev = new Map(), t0 = 1000000;
-  N.apps({ nettop: [{ pid: 897, name: 'x', in: 1000, out: 100 }, { pid: 6260, name: '2.1', in: 50, out: 50 }], procs, prev, now: t0 });
-  const out = N.apps({ nettop: [{ pid: 897, name: 'x', in: 11000, out: 600 }, { pid: 898, name: 'y', in: 5000, out: 0 }, { pid: 6260, name: '2.1', in: 50, out: 50 }],
-    conns: [{ pid: 897, local: ['a', 1], remote: ['2606:4700::1', 443] }, { pid: 898, local: ['a', 2], remote: ['2606:4700::1', 443] }, { pid: 898, local: ['a', 3], remote: ['127.0.0.1', 3000] }],
-    procs, prev, now: t0 + 5000 });
-  const chrome = out.find((a) => a.name === 'Chrome');
-  assert.equal(chrome.down, 2000); assert.equal(chrome.up, 100); // 10 KB and 500 B over 5 s; pid 898 is new, so no rate yet
-  assert.equal(chrome.conns, 3); assert.equal(chrome.internet, 1); assert.equal(chrome.local, 1);
-  assert.equal(out[0].name, 'Chrome');
-  assert.equal(out.find((a) => a.name === 'Claude Code').down, 0);
+test('apps: Brynfort\'s names, speeds from the last watch, today\'s total, and who they talk to', () => {
+  const procs = new Map([[897, { name: 'Chrome Helper', group: 'Chrome' }], [898, { name: 'Google Chrome', group: 'Chrome' }]]);
+  const out = N.apps({ used: [{ name: 'Chrome', down: 20000, up: 1000 }, { name: 'curl', down: 50, up: 0 }], secs: 10, measured: true, today: [{ name: 'Chrome', down: 9e6, up: 1e6 }],
+    conns: [{ pid: 897, local: ['a', 1], remote: ['2606:4700::1', 443] }, { pid: 898, local: ['a', 2], remote: ['2606:4700::1', 443] }, { pid: 898, local: ['a', 3], remote: ['127.0.0.1', 3000] }], procs });
+  assert.deepEqual(out.map((a) => a.name), ['Chrome', 'curl']);
+  const c = out[0]; assert.deepEqual([c.down, c.up, c.totalIn, c.totalOut, c.measured], [2000, 100, 9e6, 1e6, true]);
+  assert.deepEqual([c.conns, c.internet, c.local], [3, 1, 1]); assert.equal(out[1].conns, 0);
 });
 
 test('an app name loses the path ps glued on', () => {

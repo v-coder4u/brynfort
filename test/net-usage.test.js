@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const U = require('../lib/net-usage.js');
+const N = require('../lib/network.js');
 const { loadServer } = require('./helpers.js');
 
 const at = (d, h = 12, m = 0) => new Date(2026, 11, d, h, m).getTime(); // local time, December 2026
@@ -33,31 +34,37 @@ test('the app sum is never bigger than the total shown', () => {
   assert.deepEqual([t.down, t.up, t.other], [100, 7, { down: 0, up: 0 }]);
 });
 
-test('tally: the first reading is only a starting point, then what was added counts', () => {
-  const st = U.newTally(), go = (rows, t) => U.tally(st, rows, name, t);
-  assert.deepEqual(go([row(1, 'Chrome', 1e9, 1e6)], 1000), [], 'bytes from before Brynfort started are not today');
-  assert.deepEqual(go([row(1, 'Chrome', 1e9 + 500, 1e6 + 5), row(2, 'curl', 300, 20)], 2000), [{ name: 'Chrome', down: 500, up: 5 }, { name: 'curl', down: 300, up: 20 }]);
-  assert.deepEqual(go([row(1, 'Chrome', 1e9 + 500, 1e6 + 5)], 3000), []);
+// real nettop output (macOS 26): one curl making four 5 MB downloads, each on a connection that then closed
+const PROBE = `,bytes_in,bytes_out,
+mDNSResponder.481,24875767,19164524,
+Google Chrome H.27739,3509912,8371337,
+,bytes_in,bytes_out,
+mDNSResponder.481,24876083,19164690,
+Google Chrome H.27739,3509986,8371424,
+curl.53572,5013099,562,
+,bytes_in,bytes_out,
+mDNSResponder.481,24876083,19164690,
+Google Chrome H.27739,3518679,8383173,
+curl.53572,10025666,1128,
+,bytes_in,bytes_out,
+Google Chrome H.27739,3522286,8401597,
+curl.53572,15073739,1694,
+,bytes_in,bytes_out,
+mDNSResponder.481,24876083,19164690,
+Google Chrome H.27739,3522532,8401687,
+curl.53572,20125588,2260,
+`;
+test('watched: connections that opened and closed are counted, what was there before is not', () => {
+  const samples = N.parseNettopSamples(PROBE);
+  assert.equal(samples.length, 5);
+  assert.deepEqual(U.watched(samples, name), [{ name: 'mDNSResponder', down: 316, up: 166 }, { name: 'Google Chrome H', down: 12620, up: 30350 }, { name: 'curl', down: 20125588, up: 2260 }]);
+  assert.deepEqual(U.watched(samples.slice(0, 1), name), [], 'one reading says nothing about now'); assert.deepEqual(U.watched([], name), []);
 });
-
-test('tally never counts the same bytes twice', () => {
-  const st = U.newTally(), go = (rows, t) => U.tally(st, rows, name, t);
-  go([row(1, 'Chrome', 1000, 100), row(9, 'x', 1, 1)], 1000);
-  assert.deepEqual(go([row(1, 'Chrome', 400, 40), row(9, 'x', 1, 1)], 2000), [], 'connections closed: the counter fell, and what is left was counted before');
-  assert.deepEqual(go([row(1, 'Chrome', 450, 40), row(9, 'x', 1, 1)], 3000), [{ name: 'Chrome', down: 50, up: 0 }]);
-  go([row(9, 'x', 1, 1)], 4000); // no connections at all for a while
-  assert.deepEqual(go([row(1, 'Chrome', 450, 40), row(9, 'x', 1, 1)], 5000), [], 'back with the same counter: nothing new');
-  go([row(9, 'x', 1, 1)], 6000);
-  assert.deepEqual(go([row(1, 'Chrome', 70, 7), row(9, 'x', 1, 1)], 7000), [{ name: 'Chrome', down: 70, up: 7 }], 'back with a smaller one: new connections');
-  assert.deepEqual(go([row(1, 'git', 5000, 10), row(9, 'x', 1, 1)], 8000), [{ name: 'git', down: 5000, up: 10 }], 'the pid belongs to another program now');
-  assert.deepEqual(go([], 9000), [], 'a reading that failed changes nothing');
-  assert.deepEqual(go([row(1, 'git', 5001, 10), row(9, 'x', 1, 1)], 10000), [{ name: 'git', down: 1, up: 0 }]);
-});
-
-test('several processes of one app are one row', () => {
-  const st = U.newTally(), app = (pid, n) => (pid < 10 ? 'Chrome' : n);
-  U.tally(st, [row(1, 'a', 0, 0)], app, 1);
-  assert.deepEqual(U.tally(st, [row(1, 'a', 5, 1), row(2, 'b', 7, 2)], app, 2), [{ name: 'Chrome', down: 12, up: 3 }]);
+test('watched: never invents bytes, and one app is one row', () => {
+  assert.deepEqual(U.watched([[row(1, 'a', 1000, 100)], [row(1, 'a', 400, 40)], [row(1, 'a', 450, 40)]], name), [{ name: 'a', down: 50, up: 0 }], 'a counter that fell adds nothing');
+  assert.deepEqual(U.watched([[row(1, 'a', 1000, 100)], [], [row(1, 'a', 1000, 100)]], name), [], 'away and back with the same counter');
+  assert.deepEqual(U.watched([[row(1, 'a', 9000, 0)], [row(1, 'git', 50, 1)]], name), [{ name: 'git', down: 50, up: 1 }], 'a reused pid');
+  assert.deepEqual(U.watched([[row(1, 'a', 0, 0)], [row(1, 'a', 5, 1), row(2, 'b', 7, 2)]], () => 'Chrome'), [{ name: 'Chrome', down: 12, up: 3 }]);
 });
 
 test('the store is trimmed and capped, and a bad file is cleaned', () => {
@@ -74,21 +81,18 @@ test('the store is trimmed and capped, and a bad file is cleaned', () => {
   assert.deepEqual(U.clean(JSON.parse(JSON.stringify(c))), c, 'saving and loading keeps it');
 });
 
-test('server: readings add up by app, are shared, and are saved privately', { skip: process.platform === 'linux' && 'per app is macOS only' }, async () => {
+test('server: each watch adds up by app, gives the speeds, and is saved privately', { skip: process.platform === 'linux' && 'per app is macOS only' }, async () => {
   const S = loadServer('net-usage', { notify: false });
   S.resetUsage();
-  let calls = 0, out = 'Google Chrome H.897,1000,100,\n';
-  S._netHooks.nettop = async () => { calls++; return { ok: true, out }; };
-  await S.readApps();
-  out = 'Google Chrome H.897,51000,2100,\ncurl.1200,700,30,\n';
-  await Promise.all([S.readApps(), S.readApps()]);
-  assert.equal(calls, 2, 'two callers at once share one nettop');
-  const v = (await S.networkView()).usage;
-  assert.deepEqual(v.today.apps, [{ name: 'Google Chrome H', down: 50000, up: 2000 }, { name: 'curl', down: 700, up: 30 }]);
+  S._netHooks.nettop = async () => ({ ok: true, out: PROBE });
+  assert.equal(await S.watchApps(), true); await S.watchApps();
+  const v = await S.networkView();
+  assert.deepEqual(v.usage.today.apps[0], { name: 'curl', down: 2 * 20125588, up: 2 * 2260 });
+  const curl = v.apps.find((a) => a.name === 'curl');
+  assert.deepEqual([curl.down, curl.totalIn, curl.measured], [2012559, 2 * 20125588, true], 'the speed is the last watch over its 10 seconds');
   const f = path.join(S.STATE_DIR, 'data', 'net-usage.json');
   assert.equal(fs.statSync(f).mode & 0o777, 0o600);
   assert.ok(!/\d+\.\d+\.\d+\.\d+/.test(fs.readFileSync(f, 'utf8')), 'no addresses are kept');
-  S._netHooks.nettop = async () => { throw new Error('no nettop'); };
-  assert.deepEqual(await S.readApps(), []);
-  assert.equal((await S.networkView()).usage.today.apps.length, 2, 'the page still works, with what was counted before');
+  for (const bad of [async () => { throw new Error('no nettop'); }, async () => ({ ok: false, out: '' }), async () => ({ ok: true, out: ',bytes_in,bytes_out,\nx.1,5,5,\n' })]) { S._netHooks.nettop = bad; assert.equal(await S.watchApps(), false); }
+  assert.equal((await S.networkView()).usage.today.apps[0].down, 2 * 20125588, 'the page still works, with what was counted before');
 });
