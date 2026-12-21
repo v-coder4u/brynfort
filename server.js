@@ -1256,8 +1256,11 @@ const _secHooks = {
     const r = await run('plutil', ['-convert', 'json', '-o', '-', f]);
     if (r.ok) return JSON.parse(r.out);
     // a <date> or <data> value can't become JSON: take just the keys the check needs
-    const get = async (k, fmt) => { const x = await run('plutil', ['-extract', k, fmt, '-o', '-', f]); return x.ok ? (fmt === 'json' ? JSON.parse(x.out) : x.out.trim()) : undefined; };
-    const j = { Label: await get('Label', 'raw'), Program: await get('Program', 'raw'), ProgramArguments: await get('ProgramArguments', 'json') };
+    // (one value at a time, as text: up to macOS 15, plutil refuses JSON for any part of such a file)
+    const get = async (k) => { const x = await run('plutil', ['-extract', k, 'raw', '-o', '-', f]); return x.ok ? x.out.replace(/\n$/, '') : undefined; };
+    const n = Math.min(+(await get('ProgramArguments')) || 0, 200), args = [];
+    for (let i = 0; i < n; i++) args.push((await get(`ProgramArguments.${i}`)) ?? '');
+    const j = { Label: await get('Label'), Program: await get('Program'), ProgramArguments: n ? args : undefined };
     if (!j.Label && !j.Program && !j.ProgramArguments) throw new Error(r.err);
     return j;
   },
