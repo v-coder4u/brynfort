@@ -480,7 +480,9 @@ function startPlan(ids, freedIds = [], keepIds = []) {
 }
 const askFirst = (plan, ids) => ({ ok: false, confirm: { text: plan.text, level: plan.level, fits: plan.fits, learned: ids.every((id) => expectedFor(id).source === 'learned'),
   stop: plan.stopToFit.map((x) => ({ id: x.id, name: x.name, mb: Math.round(x.mb) })) } });
-const _startHooks = { ports: () => ports(true), spawn: (cmd, args, opts) => spawn(cmd, args, opts) }; // tests never start real processes
+// macOS always has zsh; Linux uses the person's own shell (lib/linux.js loginShell)
+const serverShell = () => { if (!IS_LINUX) return '/bin/zsh'; let own = process.env.SHELL; try { own = os.userInfo().shell || own; } catch {} return LINUX.loginShell(own); };
+const _startHooks = { ports: () => ports(true), shell: serverShell, spawn: (cmd, args, opts) => spawn(cmd, args, opts) }; // tests never start real processes
 // stop only what the person agreed to (and only if it is still running, and never one of keepIds), then wait for
 // those processes to exit (the 5-second sampler sees the memory come back; this never re-runs it). Returns the ids
 // that were stopped and are gone.
@@ -510,8 +512,16 @@ async function startService(id, opts = {}) {
   const env = { ...process.env, ...(s.env || {}) };
   if (s.kind === 'node') env.NODE_OPTIONS = [s.env?.NODE_OPTIONS, `--max-old-space-size=${s.capMb}`].filter(Boolean).join(' '); // keep the user's own options
   const cmd = s.cmd.replaceAll('{cap}', s.capMb);
-  const child = _startHooks.spawn('/bin/zsh', ['-lc', cmd], { cwd, env, detached: true, stdio: ['ignore', fd, fd] });
-  child.unref(); fs.closeSync(fd);
+  const shell = _startHooks.shell();
+  let child, err = null;
+  try {
+    child = _startHooks.spawn(shell, ['-lc', cmd], { cwd, env, detached: true, stdio: ['ignore', fd, fd] });
+    // a shell that is missing or may not run is reported as an event, and one nobody listens to would end Brynfort
+    if (child.once) err = await new Promise((res) => { child.once('error', res); child.once('spawn', () => res(null)); });
+  } catch (e) { err = e; }
+  fs.closeSync(fd);
+  if (err) return { ok: false, msg: `${s.name} didn't start: ${err.code === 'ENOENT' ? `${shell} is missing` : err.message}` };
+  child.unref();
   spawned[s.id] = child.pid;
   return { ok: true, msg: `Starting ${s.name} with a ${s.capMb} MB limit. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
 }

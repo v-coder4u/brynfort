@@ -119,3 +119,11 @@ test('install says so when the new version is not what runs, and never stops ano
   assert.deepEqual(await linux.startUnit(machine({ installs: 'starting' }).h, '2.0.0'), { ok: false, why: 'silent' });
   assert.deepEqual(await linux.startUnit(machine({ broken: true }).h, '2.0.0'), { ok: false, why: 'silent' });
 });
+
+test('dev servers run in the person\'s own shell when it fits, else bash, else sh', () => {
+  const has = (...l) => (x) => l.includes(x);
+  assert.equal(linux.loginShell('/usr/bin/zsh', has('/usr/bin/zsh', '/bin/bash')), '/usr/bin/zsh');
+  assert.equal(linux.loginShell('/bin/bash', has('/bin/bash')), '/bin/bash');
+  for (const own of ['/usr/bin/fish', '/usr/sbin/nologin', '', null, '/bin/zsh']) assert.equal(linux.loginShell(own, has('/usr/bin/fish', '/usr/sbin/nologin', '/bin/bash')), '/bin/bash', String(own));
+  assert.equal(linux.loginShell('/bin/zsh', has('/bin/sh')), '/bin/sh', 'a small container');
+});

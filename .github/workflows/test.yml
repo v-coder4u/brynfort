@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: zsh, and a systemd user session
+      - name: zsh (0.9.1 needs it to start a dev server; the script removes it again), and a systemd user session
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq zsh
           sudo loginctl enable-linger "$USER"

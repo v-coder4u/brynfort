@@ -59,7 +59,17 @@ echo "== 2. a plain restart leaves the dev server alone too"
 systemctl --user restart devmon.service; wait_version "$NEW"
 [ "$(listener $WEB)" = "$BEFORE" ] || fail "a restart stopped the dev server"
 
-echo "== 3. install while a copy started by hand has the port"
+echo "== 3. dev servers start on a machine without zsh"
+api POST /api/service/stop '{"id":"web"}'
+for _ in $(seq 60); do [ -z "$(listener $WEB)" ] && break; sleep 0.25; done
+[ -z "$(listener $WEB)" ] || fail "Stop didn't stop the dev server"
+sudo apt-get remove -y -qq zsh >/dev/null; [ ! -e /bin/zsh ] || fail "zsh is still here, so this proves nothing"
+api POST /api/service/start '{"id":"web","force":true}'
+for _ in $(seq 40); do [ -n "$(listener $WEB)" ] && break; sleep 0.25; done
+BEFORE=$(listener $WEB) || fail "the dev server didn't start without zsh"
+[ "$(version)" = "$NEW" ] || fail "Brynfort stopped answering"
+
+echo "== 4. install while a copy started by hand has the port"
 node "$W/new/bin/devmon.js" uninstall
 node "$W/old/bin/devmon.js" run > "$W/hand.log" 2>&1 & HAND=$!
 wait_version "$OLD"
@@ -67,7 +77,7 @@ node "$W/new/bin/devmon.js" install; wait_version "$NEW"
 [ "$(listener $PORT)" = "$(service_pid)" ] || fail "the service isn't what answers on $PORT"
 ! kill -0 "$HAND" 2>/dev/null || fail "the copy started by hand is still running"
 
-echo "== 4. another program on the port is reported, and left running"
+echo "== 5. another program on the port is reported, and left running"
 node "$W/new/bin/devmon.js" uninstall
 for _ in $(seq 40); do [ -z "$(listener $PORT)" ] && break; sleep 0.25; done
 python3 -m http.server "$PORT" --bind 127.0.0.1 > "$W/other.log" 2>&1 & OTHER=$!

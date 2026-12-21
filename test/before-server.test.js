@@ -13,6 +13,7 @@ const m = loadServer('before', { services: [
 ], profiles: [{ id: 'p1', name: 'API only', services: ['api'] }] });
 const T = () => m.getConfig().thresholds;
 // starting is recorded, never done: CI's Linux has no /bin/zsh, and tests must not start processes
+const realSpawn = m._startHooks.spawn;
 const started = []; m._startHooks.spawn = (cmd, args) => { started.push(args[1]); return { pid: 2 ** 22 + started.length, unref() {} }; };
 m._startHooks.ports = async () => ({});
 // a Mac with 8 GB, freePct free, shop-web running at webMb
@@ -105,4 +106,15 @@ test('review: unknown free memory never says "-1% free"', () => {
   const s = snapWith(30, 0); s.mem.freePct = -1; s.mem.used = 8 * GB * 0.75; m.setSnapshot(s);
   const r = m.preToolDecision({ tool_name: 'Bash', tool_input: { command: 'npm run build' }, cwd: proj + '/x' }, 0, 'claude');
   if (r) assert.doesNotMatch(JSON.stringify(r), /-1% free/);
+});
+
+test('a server whose shell cannot run says so, and Brynfort carries on', async () => {
+  const { spawn, shell } = m._startHooks;
+  m._startHooks.spawn = realSpawn; m._startHooks.shell = () => '/nowhere/zsh'; // nothing can start: the program doesn't exist
+  try {
+    const r = await m.startService('api', { force: true });
+    assert.equal(r.ok, false); assert.match(r.msg, /didn't start: \/nowhere\/zsh is missing/);
+    m._startHooks.spawn = () => { throw new Error('spawn EPERM'); };
+    assert.match((await m.startService('api', { force: true })).msg, /didn't start: spawn EPERM/);
+  } finally { Object.assign(m._startHooks, { spawn, shell }); }
 });
