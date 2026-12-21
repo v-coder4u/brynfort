@@ -49,9 +49,9 @@ let PORT = 7777;
 // the key in that folder to be believed (lib/auth.js).
 const q = (f, agent) => (process.env.DEVMON_HOME ? `DEVMON_HOOK_KEY_FILE=${JSON.stringify(path.join(process.env.DEVMON_HOME, 'hook-key'))} ` : '')
   + (PORT !== 7777 ? `DEVMON=http://127.0.0.1:${PORT} ` : '') + JSON.stringify(path.join(DIR, f)) + (agent && agent !== 'claude' ? ` ${agent}` : '');
-// ours = this folder's scripts, or Brynfort's scripts from any other install (a clone named devmon*, ~/.devmon/app, an npm/npx copy)
+// ours = this folder's scripts, or Brynfort's scripts from any other install (a clone named devmon* or brynfort*, ~/.devmon/app, a global npm or npx copy)
 const ours = (cmd) => typeof cmd === 'string' && /claude\/(statusline|pretool|prompt)\.sh"?( \w+)?$/.test(cmd) &&
-  (cmd.includes(DIR) || /devmon[^/"]*\/(app\/)?claude\/(statusline|pretool|prompt)\.sh/.test(cmd));
+  (cmd.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\/(statusline|pretool|prompt)\.sh/.test(cmd));
 
 // a matcher covers ours when it is '*' or empty (every tool), or lists at least every tool ours does
 const covers = (m, ours) => m === '*' || m === '' || m == null || ours.split('|').every((t) => String(m).split('|').includes(t));
@@ -67,7 +67,7 @@ function install(remove, port, agent = 'claude') {
     const text = fs.readFileSync(FILE, 'utf8');
     try { s = JSON.parse(text); } catch { return { ok: false, msg: `${FILE} isn't valid JSON; fix it first.` }; }
     // the .bak is your file before Brynfort: connecting again must not replace it with one that already has our hooks
-    if (!fs.existsSync(FILE + '.bak') || !text.split('\n').some((l) => /claude\/(statusline|pretool|prompt)\.sh/.test(l) && (l.includes(DIR) || /devmon[^/"]*\/(app\/)?claude\//.test(l)))) fs.writeFileSync(FILE + '.bak', text, { mode: fs.statSync(FILE).mode & 0o777 });
+    if (!fs.existsSync(FILE + '.bak') || !text.split('\n').some((l) => /claude\/(statusline|pretool|prompt)\.sh/.test(l) && (l.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\//.test(l)))) fs.writeFileSync(FILE + '.bak', text, { mode: fs.statSync(FILE).mode & 0o777 });
   }
   s.hooks ||= {};
   const keep = ourMatcher(s, A), matcher = keep != null && covers(keep, A.guard.matcher) ? keep : A.guard.matcher;
@@ -100,7 +100,7 @@ function status() {
   for (const [id, A] of Object.entries(AGENTS)) {
     const file = A.file();
     let t = ''; try { t = fs.readFileSync(file, 'utf8'); } catch {}
-    const has = (f) => t.split('\n').some((line) => line.includes(`claude/${f}`) && (line.includes(DIR) || /devmon[^/"]*\/(app\/)?claude\//.test(line)));
+    const has = (f) => t.split('\n').some((line) => line.includes(`claude/${f}`) && (line.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\//.test(line)));
     // Brynfort scripts this agent runs that no longer exist (e.g. the folder was moved or an npx copy was cleaned up)
     let cmds = [], files = false;
     try { const j = JSON.parse(t); files = (j.hooks?.[A.guard.event] || []).some((m) => covers(m.matcher, A.guard.matcher) && (m.hooks || []).some((h) => ours(h.command))); cmds = [...Object.values(j.hooks || {}).flat().flatMap((m) => (m.hooks || []).map((h) => h.command)), j.statusLine && j.statusLine.command]; } catch {}
