@@ -39,7 +39,7 @@ Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "Wha
 A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn't. Brynfort watches 30 minutes of each server's memory and says which it is ("leaking 29 MB/min for 30 min; reaches its limit in about 25 min"), so builds and start-ups don't raise false alarms. A coding agent's session growing with its conversation is never called a leak.
 
 **Shows your ports and network.**
-The Ports page lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. Addresses are never looked up, so Brynfort itself sends nothing.
+The Ports page lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. **Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
 
 <img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
 
@@ -162,7 +162,7 @@ node bin/devmon.js         # run it now (opens the dashboard, signed in)
 ```
 
 - **macOS:** the menu-bar icon is built during install and needs `swiftc` (`xcode-select --install`).
-- **Linux:** install sets up a systemd user service. Notifications use `notify-send`. Crash explanations read the kernel log (`journalctl -k`), which may need your user in the `systemd-journal` or `adm` group. The menu-bar icon, the browser tabs panel and "purge cached memory" are macOS-only.
+- **Linux:** install sets up a systemd user service. Running it again after an update restarts Brynfort on the new version; dev servers it started keep running. Notifications use `notify-send`. Crash explanations read the kernel log (`journalctl -k`), which may need your user in the `systemd-journal` or `adm` group. The menu-bar icon, the browser tabs panel and "purge cached memory" are macOS-only.
 
 Something not working? `npx brynfort doctor` checks everything Brynfort depends on and prints the command that fixes each problem.
 

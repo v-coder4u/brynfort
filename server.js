@@ -311,7 +311,7 @@ async function detectServers(list, pm, known) {
   });
 }
 // ---------- network (lib/network.js) ----------
-// Totals every sample (cheap); per app only when the Network page asks (/api/network: nettop takes ~0.7 s)
+// Totals every sample (cheap). Per app: every 30 s for the daily totals, and whenever the Network page asks (nettop takes ~0.7 s)
 const NET = require('./lib/network.js');
 const NET_HIST = []; let NET_LAST = null, LAST_PS = [];
 const NET_PREV = new Map(); // pid → its bytes at the last /api/network, for rates
@@ -324,23 +324,55 @@ async function netTotals() {
 function netSample(cur, now) {
   if (!cur) return null;
   const r = NET_LAST && NET.rate(NET_LAST.v, cur, (now - NET_LAST.t) / 1000);
+  if (NET_LAST) usageNote((st) => USE.addTotal(st, now, cur.down - NET_LAST.v.down, cur.up - NET_LAST.v.up));
   NET_LAST = { t: now, v: cur };
   if (r) { NET_HIST.push({ t: now, down: Math.round(r.down), up: Math.round(r.up), local: Math.round(r.local) }); while (NET_HIST.length > 120) NET_HIST.shift(); }
   const last = NET_HIST[NET_HIST.length - 1];
   return { down: last ? last.down : 0, up: last ? last.up : 0, local: last ? last.local : 0, hist: NET_HIST.slice(-120) };
 }
+// how much each app used per day (lib/net-usage.js), in data/net-usage.json: names and byte counts, never addresses
+const USE = require('./lib/net-usage.js');
+const usageFile = () => path.join(DATA_DIR, 'net-usage.json');
+const USE_EVERY = 30000;
+let USTORE = null, USAVED = 0, UTALLY = USE.newTally(), UREAD = null, UREAD_AT = 0;
+const loadUsage = () => { if (USTORE) return USTORE; try { USTORE = USE.clean(JSON.parse(fs.readFileSync(usageFile(), 'utf8'))); } catch { USTORE = USE.empty(); } return USTORE; };
+const resetUsage = () => { USTORE = USE.empty(); UTALLY = USE.newTally(); USAVED = 0; try { fs.rmSync(usageFile(), { force: true }); } catch {} };
+// a problem here (a full disk) never stops the sampler
+function usageNote(fn, now = Date.now()) {
+  try {
+    const st = loadUsage(); fn(st);
+    if (now - USAVED < 60000) return;
+    USAVED = now; USE.trim(st, now);
+    const tmp = `${usageFile()}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(st), { mode: 0o600 }); fs.renameSync(tmp, usageFile());
+  } catch (e) { console.error('network use:', e.message); }
+}
+const procNames = () => new Map(LAST_PS.map((p) => [p.pid, { name: p.name, group: p.group }]));
+// one nettop at a time, shared by the sampler and the page; every reading counts towards the day
+// -t external: Wi-Fi/Ethernet only (a browser talking to a dev server isn't network use)
+const _netHooks = { nettop: () => run('nettop', ['-P', '-L', '1', '-x', '-t', 'external', '-J', 'bytes_in,bytes_out'], 6000) };
+function readApps() {
+  if (IS_LINUX) return Promise.resolve([]);
+  return UREAD ||= (async () => {
+    try {
+      const r = await _netHooks.nettop(), rows = r && r.ok ? NET.parseNettop(r.out) : [], now = Date.now(), procs = procNames();
+      const used = USE.tally(UTALLY, rows, (pid, name) => NET.appName(procs.get(pid), name), now);
+      if (used.length) usageNote((st) => USE.addApps(st, now, used), now);
+      return rows;
+    } catch (e) { console.error('nettop:', e.message); return []; } // the page still shows connections and totals
+    finally { UREAD = null; UREAD_AT = Date.now(); }
+  })();
+}
+const sampleApps = () => { if (!UREAD && Date.now() - UREAD_AT >= USE_EVERY) readApps(); }; // never waited for
 async function networkView() {
-  // nettop -t external: Wi-Fi/Ethernet only (a browser talking to a dev server isn't network use)
-  const [nt, tcp] = await Promise.all([
-    IS_LINUX ? Promise.resolve(null) : run('nettop', ['-P', '-L', '1', '-x', '-t', 'external', '-J', 'bytes_in,bytes_out'], 6000),
+  const [nettop, tcp] = await Promise.all([
+    readApps(),
     IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000),
   ]);
   const conns = tcp && tcp.ok ? (IS_LINUX ? NET.parseSsTcp(tcp.out) : NET.parseLsofTcp(tcp.out)) : [];
-  const procs = new Map(LAST_PS.map((p) => [p.pid, { name: p.name, group: p.group }]));
-  const apps = NET.apps({ nettop: nt && nt.ok ? NET.parseNettop(nt.out) : [], conns, procs, prev: NET_PREV, now: Date.now() });
+  const apps = NET.apps({ nettop, conns, procs: procNames(), prev: NET_PREV, now: Date.now() });
   const servers = [...(snap?.services || []), ...(snap?.detected || [])].filter((x) => x.running);
   const vis = NET.visitors(conns, servers.flatMap((x) => x.ports || (x.port ? [x.port] : [])));
-  return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length,
+  return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length, usage: USE.view(loadUsage(), Date.now()),
     servers: servers.map((x) => ({ id: x.id, name: x.name, ports: x.ports || [x.port], visitors: (x.ports || [x.port]).reduce((a, p) => a + (vis[p] || 0), 0), rss: x.rss })) };
 }
 // every listening port with what holds it: the server it belongs to (whole tree's memory) or the process alone
@@ -448,7 +480,9 @@ function startPlan(ids, freedIds = [], keepIds = []) {
 }
 const askFirst = (plan, ids) => ({ ok: false, confirm: { text: plan.text, level: plan.level, fits: plan.fits, learned: ids.every((id) => expectedFor(id).source === 'learned'),
   stop: plan.stopToFit.map((x) => ({ id: x.id, name: x.name, mb: Math.round(x.mb) })) } });
-const _startHooks = { ports: () => ports(true), spawn: (cmd, args, opts) => spawn(cmd, args, opts) }; // tests never start real processes
+// macOS always has zsh; Linux uses the person's own shell (lib/linux.js loginShell)
+const serverShell = () => { if (!IS_LINUX) return '/bin/zsh'; let own = process.env.SHELL; try { own = os.userInfo().shell || own; } catch {} return LINUX.loginShell(own); };
+const _startHooks = { ports: () => ports(true), shell: serverShell, spawn: (cmd, args, opts) => spawn(cmd, args, opts) }; // tests never start real processes
 // stop only what the person agreed to (and only if it is still running, and never one of keepIds), then wait for
 // those processes to exit (the 5-second sampler sees the memory come back; this never re-runs it). Returns the ids
 // that were stopped and are gone.
@@ -478,8 +512,16 @@ async function startService(id, opts = {}) {
   const env = { ...process.env, ...(s.env || {}) };
   if (s.kind === 'node') env.NODE_OPTIONS = [s.env?.NODE_OPTIONS, `--max-old-space-size=${s.capMb}`].filter(Boolean).join(' '); // keep the user's own options
   const cmd = s.cmd.replaceAll('{cap}', s.capMb);
-  const child = _startHooks.spawn('/bin/zsh', ['-lc', cmd], { cwd, env, detached: true, stdio: ['ignore', fd, fd] });
-  child.unref(); fs.closeSync(fd);
+  const shell = _startHooks.shell();
+  let child, err = null;
+  try {
+    child = _startHooks.spawn(shell, ['-lc', cmd], { cwd, env, detached: true, stdio: ['ignore', fd, fd] });
+    // a shell that is missing or may not run is reported as an event, and one nobody listens to would end Brynfort
+    if (child.once) err = await new Promise((res) => { child.once('error', res); child.once('spawn', () => res(null)); });
+  } catch (e) { err = e; }
+  fs.closeSync(fd);
+  if (err) return { ok: false, msg: `${s.name} didn't start: ${err.code === 'ENOENT' ? `${shell} is missing` : err.message}` };
+  child.unref();
   spawned[s.id] = child.pid;
   return { ok: true, msg: `Starting ${s.name} with a ${s.capMb} MB limit. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
 }
@@ -553,6 +595,7 @@ async function sample() {
   const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
   try { await vmFootprints(list); } catch {} // a VM's real memory, not ps's (above)
   LAST_PS = list;
+  sampleApps();
   const c = cpu();
   const now = Date.now();
   const avail = mem.total - mem.used;
@@ -3776,7 +3819,7 @@ module.exports = {
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
   historyExtras, explainView, whyAt, rangeHistory,
-  listening, networkView, netSample, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
+  listening, networkView, netSample, readApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
