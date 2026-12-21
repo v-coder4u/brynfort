@@ -5,7 +5,7 @@
 // brynfort uninstall  undo install
 // brynfort hooks [claude|codex|gemini|all]   connect a coding agent (default claude; add --remove to disconnect)
 // brynfort status [--json]            memory, dev servers and agent sessions in the terminal
-// brynfort guard [--check] -- <cmd>   run <cmd> only if memory allows (exit 2 if held back; --force skips the check)
+// brynfort guard [--check] -- <cmd>   run <cmd> only if it isn't risky and memory allows (exit 2 if held back; --force skips the memory check only)
 // brynfort doctor [--json]            check the setup and say what to fix
 // brynfort security status | scan (--file P | --folder P | --downloads | --apps | --quick | --full) [--json]
 //                 | incidents [--all] [--json] | incident <id> reviewed|false-positive|ignored|resolved [reason]
@@ -101,16 +101,30 @@ async function status(json) {
   console.log(`  ${URL}`);
 }
 
-// brynfort guard [--check] [--force] -- <command...>: exit 2 with the reason when memory is too low for it; otherwise run it
+// the agent guard's rules (lib/security/agent.js, pure) without the server; null = nothing risky, or the user turned them off
+function localSecurity(command) {
+  let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(STATE, 'config.json'), 'utf8')) || {}; } catch {}
+  if (cfg.guardSecurity === false) return null;
+  const r = require(path.join(APP, 'lib', 'security', 'agent.js')).checkAction({ tool: undefined, command, paths: [], home: os.homedir(), port: PORT, stateDir: STATE, cwd: process.cwd() });
+  return r ? `Brynfort: this command ${r.reason}. Not run. If you meant it, run it yourself without brynfort guard; --force skips only the memory check.` : null;
+}
+
+// brynfort guard [--check] [--force] -- <command...>: exit 2 with the reason when it's risky (always checked, even when
+// Brynfort is off) or memory is too low for it (needs Brynfort running; --force skips this part); otherwise run it
 async function guard(args) {
   const i = args.indexOf('--');
   const opts = i < 0 ? args.filter((a) => a.startsWith('--')) : args.slice(0, i);
   const argv = i < 0 ? args.filter((a) => !a.startsWith('--')) : args.slice(i + 1);
   if (!argv.length) { console.error('Usage: brynfort guard [--check] [--force] -- <command> [args...]'); process.exit(64); }
   const command = argv.join(' ');
+  // The security rules are checked here, on this machine, every time: with --force, and when Brynfort isn't running or
+  // something else holds its port. A guard that runs whatever it's given when the server can't be reached would run
+  // `rm -rf ~/Library` the moment Brynfort is down. Only the memory check below needs the server, and only it fails open.
+  const sec = localSecurity(command);
+  if (sec) { console.error(sec); process.exit(2); }
   if (!opts.includes('--force')) {
     let d = null;
-    try { d = await api('/api/claude/pretool?agent=cli', { tool_input: { command } }); } catch { /* Brynfort not running, or not really Brynfort: don't block */ }
+    try { d = await api('/api/claude/pretool?agent=cli', { tool_input: { command } }); } catch { /* Brynfort not running, or not really Brynfort: the memory check can't run */ }
     const reason = d && d.hookSpecificOutput && d.hookSpecificOutput.permissionDecision === 'deny' && d.hookSpecificOutput.permissionDecisionReason;
     if (reason) { console.error(reason); process.exit(2); }
   }
