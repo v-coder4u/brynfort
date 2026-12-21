@@ -50,8 +50,17 @@ test('a real Brynfort of yours is stopped, and only it (needs ps and lsof or ss)
   try {
     for (let i = 0; i < 80; i++) { try { await fetch(`http://127.0.0.1:${port}/favicon.ico`); break; } catch { await new Promise((r) => setTimeout(r, 50)); } }
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lib/instance.js'), 'stop', String(port), home], { encoding: 'utf8' });
-    assert.equal(r.status, 0, r.stderr); assert.notEqual(own.exitCode ?? own.signalCode, null); assert.equal(bystander.exitCode, null);
+    assert.equal(r.status, 0, r.stderr);
+    // spawnSync held this process up, so Node hasn't been told yet that the server ended
+    await new Promise((res, no) => { if (own.exitCode != null || own.signalCode) return res(); own.on('exit', res); setTimeout(() => no(new Error('Brynfort is still running')), 5000).unref(); });
+    process.kill(bystander.pid, 0); assert.equal(bystander.exitCode ?? bystander.signalCode, null);
   } finally { own.kill('SIGKILL'); bystander.kill(); }
+});
+test('asking a program that is not Brynfort does not keep the command waiting', async () => {
+  const s = require('http').createServer((q, res) => res.end('hi')); await new Promise((r) => s.listen(0, '127.0.0.1', r)); const home = tempDir('quick'); require('../lib/auth.js').ensureKeys(home);
+  const t = Date.now(), c = spawn(process.execPath, ['-e', `require(${JSON.stringify(path.join(ROOT, 'lib/instance.js'))}).system(${s.address().port}, ${JSON.stringify(home)}).proves().then((r) => process.stdout.write(String(r)))`], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let out = ''; c.stdout.on('data', (d) => (out += d)); await new Promise((r) => c.on('exit', r)); s.close(); s.closeAllConnections();
+  assert.equal(out, 'false'); assert.ok(Date.now() - t < 4000, `${Date.now() - t} ms`);
 });
 test('the menu-bar icon is found by the exact program it runs, and only yours', () => {
   const ps = '  10   501 /Users/me/.devmon/app/menubar/DevMonBar.app/Contents/MacOS/DevMonBar\n  11   502 /Users/you/.devmon/app/menubar/DevMonBar.app/Contents/MacOS/DevMonBar\n  12   501 vim\n  13   501 /usr/bin/tail\n  14   501 /tmp/DevMonBar\n';
