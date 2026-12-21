@@ -3564,7 +3564,7 @@ function checkForUpdate() {
 // cookie: cookies are sent to every localhost port, where another account's server could pick them up.
 const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /roles.js', 'GET /favicon.ico', 'POST /api/session']);
 const HOOK_ROUTES = new Set(['GET /api/claude/statusline', 'POST /api/claude/pretool', 'POST /api/claude/prompt']);
-const AUTHS = { nonces: new Map(), codes: new Map(), fails: [] };
+const AUTHS = { nonces: new Map(), codes: new Map(), fails: [], since: 0 }; // since: set when listening (AUTH.sinceFor)
 // sessions.json keeps only a hash of each session, so the file can't be used to sign in; at most 20, least used dropped
 const SESSIONS_FILE = path.join(STATE_DIR, 'sessions.json');
 const sessionHash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -3583,8 +3583,8 @@ function authOf(req, route) {
   const sig = req.headers['x-devmon-auth'], now = Date.now();
   if (sig) {
     const nonce = AUTH.nonceOf(sig);
-    if (AUTH.verify(KEYS.token, sig, req.method, req.url, now, AUTHS.nonces)) return { proof: AUTH.proof(KEYS.token, nonce) };
-    if (HOOK_ROUTES.has(route) && AUTH.verify(KEYS.hookKey, sig, req.method, req.url, now, AUTHS.nonces)) return { proof: AUTH.proof(KEYS.hookKey, nonce) };
+    if (AUTH.verify(KEYS.token, sig, req.method, req.url, now, AUTHS.nonces, AUTHS.since)) return { proof: AUTH.proof(KEYS.token, nonce) };
+    if (HOOK_ROUTES.has(route) && AUTH.verify(KEYS.hookKey, sig, req.method, req.url, now, AUTHS.nonces, AUTHS.since)) return { proof: AUTH.proof(KEYS.hookKey, nonce) };
     return null;
   }
   if (req.headers['x-devmon-token']) return AUTH.equal(String(req.headers['x-devmon-token']), KEYS.token) ? {} : null;
@@ -3803,6 +3803,8 @@ function start() {
     console.error(`Brynfort: port ${PORT} is already in use${/devmon/.test(process.env.XPC_SERVICE_NAME || '') || process.env.DEVMON_SUPERVISED ? '' : ' (is Brynfort already running? Open http://localhost:' + PORT + ')'}. Set another with PORT=… or "port" in ${CONFIG_FILE}.`);
     process.exit(1);
   });
+  AUTHS.since = Infinity; // until it is known when this server began to listen, no signature counts
+  server.on('listening', () => { AUTHS.since = AUTH.sinceFor(Date.now()); });
   server.listen(PORT, '127.0.0.1', () => { console.log(`Brynfort → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: devmon  (from a clone: node bin/devmon.js)`); sample().catch(console.error); });
 }
 if (require.main === module) start();
