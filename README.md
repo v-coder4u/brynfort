@@ -89,8 +89,8 @@ Click the Disk card to see your home folder as coloured blocks, sized by the spa
 
 <img src="docs/disk-map.png?v=0.4.1" alt="The Disk page: the home folder as coloured blocks sized by space, with what each kind is and the disk's free space" width="720">
 
-**Stops a tricked coding agent.**
-Instructions hidden in a web page, an issue or a package can talk an agent into something harmful. With the hooks connected, Brynfort checks every command (and every file read or edit) before Claude Code, Codex or Gemini CLI runs it. It looks for running code downloaded on the spot, reading SSH keys or cloud logins, sending files to another computer, wiping your home folder or the disk, adding something that starts by itself, turning off Gatekeeper, SIP or the firewall, and changing Brynfort's own settings or the agent's hooks. Claude Code asks you first, with Brynfort's reason. Codex and Gemini CLI can't ask from a hook, so they're stopped and told to leave it to you. Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't affected. It's a tripwire for the obvious moves, not a sandbox, and it can be turned off on the guard card.
+**Helps stop a tricked coding agent.**
+Instructions hidden in a web page, an issue or a package can talk an agent into something harmful. With the hooks connected, Brynfort checks each shell command (and each file read or edit) before Claude Code, Codex or Gemini CLI runs it. It looks for running code downloaded on the spot, reading SSH keys or cloud logins, sending files to another computer, wiping your home folder or the disk, adding something that starts by itself, turning off Gatekeeper, SIP or the firewall, and changing Brynfort's own settings or the agent's hooks. Claude Code asks you first, with Brynfort's reason. Codex and Gemini CLI can't ask from a hook, so they're stopped and told to leave it to you. Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't affected. It's a tripwire for the obvious moves, not a sandbox, and it can be turned off on the guard card.
 
 **Helps after a bad link.**
 "I clicked a bad link" on the Security page checks what a malicious link usually leaves on a Mac: browser extensions installed by a policy, in developer mode or by a program; sites allowed to send notifications (the fake "your Mac is infected" pop-ups); recent downloads that are scripts or unsigned apps and installers; commands you were talked into pasting (download-and-run, hidden base64, removing macOS's download warning, fake password prompts); a proxy, hand-set DNS or `/etc/hosts` faking a login site; configuration profiles. Then it lists the steps in order, starting with the one that matters most: change your passwords from another device. It reads only, and checks signatures offline. Nothing on a Mac can show a password typed into a fake page.
@@ -118,8 +118,9 @@ Every finding goes into an incident log whose entries are chained together by ha
 
 What it doesn't do:
 - It doesn't watch new files as they arrive.
-- It can't catch brand-new malware that no rule describes.
-- Its list of known-bad hashes is tiny until signed rule updates arrive.
+- It can't catch malware that no rule describes. There are 15 rules today, and they look for behaviour, not for named malware.
+- Its list of known-bad files holds one entry: the harmless EICAR test file.
+- So it is an extra look, not an antivirus.
 
 macOS's own XProtect keeps running alongside it.
 
@@ -161,12 +162,32 @@ node bin/devmon.js         # run it now (opens the dashboard, signed in)
 ./install.sh               # start at login, then opens the dashboard
 ```
 
+Installing changes no AI agent's settings by itself. It shows which agents it found and which files would change, and connects them only if you answer yes. Without a terminal to ask in, it connects none.
+
+If another program is using Brynfort's port, install says so and stops. It never stops a program that hasn't proved to be your own Brynfort.
+
 - **macOS:** the menu-bar icon is built during install and needs `swiftc` (`xcode-select --install`).
 - **Linux:** install sets up a systemd user service. Running it again after an update restarts Brynfort on the new version; dev servers it started keep running. Notifications use `notify-send`. Crash explanations read the kernel log (`journalctl -k`), which may need your user in the `systemd-journal` or `adm` group. The menu-bar icon, the browser tabs panel and "purge cached memory" are macOS-only.
 
 Something not working? `npx brynfort doctor` checks everything Brynfort depends on and prints the command that fixes each problem.
 
-To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings stay in `~/.devmon`.
+To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings, and anything in quarantine, stay in `~/.devmon`.
+
+### Turning protection off
+
+Uninstalling, disconnecting an agent (`brynfort hooks claude --remove`) and `brynfort protection off` are for you, not for an AI agent. They need your own terminal and the password you log in to the computer with. The system checks the password; Brynfort doesn't see it. They refuse anything an AI agent started. Each try is written to `~/.devmon/protection.jsonl`, and if the guard disappears some other way, Brynfort tells you.
+
+If that doesn't work for you (an account without a password, say), do it by hand. `npx brynfort uninstall --manual` prints these steps:
+
+1. Remove the entries that name `claude/pretool.sh`, `claude/prompt.sh` and `claude/statusline.sh` from `~/.claude/settings.json`, `~/.codex/hooks.json` and `~/.gemini/settings.json`.
+2. macOS: `launchctl bootout gui/$(id -u)/local.devmon.server; launchctl bootout gui/$(id -u)/local.devmon.bar`, then delete those two files from `~/Library/LaunchAgents`.
+3. Linux: `systemctl --user disable --now devmon.service`, then delete `~/.config/systemd/user/devmon.service`.
+
+### What the guard can't do
+
+- **It isn't a sandbox.** An AI agent runs as you, so a program it starts can do what you can. The guard recognises the usual ways an agent gets tricked, and a command can be disguised to get past it. Keep your agent's own permission settings and sandbox on.
+- **It sees what the agent's hooks show it:** shell commands, and file reads and edits. It doesn't see other tools, such as MCP servers.
+- **It can't protect itself from a program that already runs as you,** or from an administrator. It makes that harder and tries to notice it.
 
 ## Coding agents
 
@@ -240,7 +261,7 @@ A trend only counts once free memory is already getting low, so a short spike wh
 40–60 MB for the server (the number Activity Monitor shows), with a dashboard open, measured after hours of running. It takes a reading every 5 seconds and uses around 2% of one CPU core. The macOS menu-bar icon adds about 12 MB.
 
 **Does it send anything anywhere?**
-No. It only listens on `127.0.0.1`. Its one internet request is a once-a-day check for a newer release on GitHub, which sends nothing about you or your machine. Turn it off in Settings.
+Nothing about you. It only listens on `127.0.0.1`. Its one internet request is a once-a-day check for a newer release on GitHub, which sends nothing about you or your machine. Turn it off in Settings.
 
 **Will it stop something I care about?**
 Only when you click Stop, or confirm a bulk action. The one exception is the optional auto-cleanup, which stops leftover Playwright browsers and test workers whose parent has already exited, and never touches your dev servers or agent sessions.
@@ -287,15 +308,19 @@ Environment variables: `PORT` (overrides `port`), `DEVMON_HOME`, `DEVMON_ROOT`, 
 ## Good to know
 
 - **Only you can use Brynfort.** It listens on your own computer only, and every request must also prove it comes from your account:
-  - **The dashboard:** install opens it for you, and `devmon` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays in for a year. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `devmon` instead, or paste the key from `~/.devmon/token`.
+  - **The dashboard:** install opens it for you, and `devmon` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `devmon` instead, or paste the key from `~/.devmon/token`.
   - **Agent hooks, CLI and menu bar:** they sign every request, and they ignore an answer that doesn't prove it came from Brynfort. So a program that grabs Brynfort's port while it's off can't fake answers to your agents.
   - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.devmon/token)"`.
   - **If the key leaks:** delete `~/.devmon/token` and restart Brynfort to get a new one.
   - **After updating from 0.6 or earlier:** run `brynfort install` again, so the menu-bar icon is rebuilt with the key.
 
-- "Purge cached memory" runs `sudo -n purge`, which only works if you've allowed that without a password. Brynfort never asks for your password.
+- "Purge cached memory" runs `sudo -n purge`, which only works if you've allowed that without a password. Brynfort never asks for your password for this.
 - The disk map measures your home folder with `du`, several folders at once, when you first open it (usually well under a minute; a whole disk can take several minutes). It keeps the last result, also across restarts, and shows it at once while a fresh one runs. On macOS, folders the system protects (Desktop, Documents, Downloads, iCloud Drive, and every app's own data) each need permission, and for app data macOS asks once per app. Rather than set off those prompts, Brynfort leaves them out until you give its Node **Full Disk Access** once: the map shows the steps (System Settings → Privacy & Security → Full Disk Access, add `/usr/local/bin/node` or wherever your Node is, restart Brynfort), and `brynfort doctor` says whether it's granted. "Move to Trash" moves the item into your Trash, where you can drag it back out (Finder's "Put Back" isn't available for it). "Delete" and "Empty Trash" can't be undone, and both ask first. Installed packages are only offered for deletion inside a project (next to its `package.json`, `Podfile` or Python venv), never inside apps, editors or Node version managers.
 - The browser tabs panel (macOS) uses AppleScript. macOS asks for Automation permission the first time, once per browser.
+
+## Reporting a security problem
+
+Please don't open a public issue. [SECURITY.md](SECURITY.md) says how to report it privately.
 
 ## Development
 
