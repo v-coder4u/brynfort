@@ -49,9 +49,9 @@ let PORT = 7777;
 // the key in that folder to be believed (lib/auth.js).
 const q = (f, agent) => (process.env.DEVMON_HOME ? `DEVMON_HOOK_KEY_FILE=${JSON.stringify(path.join(process.env.DEVMON_HOME, 'hook-key'))} ` : '')
   + (PORT !== 7777 ? `DEVMON=http://127.0.0.1:${PORT} ` : '') + JSON.stringify(path.join(DIR, f)) + (agent && agent !== 'claude' ? ` ${agent}` : '');
-// ours = this folder's scripts, or Brynfort's scripts from any other install (a clone named devmon*, ~/.devmon/app, an npm/npx copy)
+// ours = this folder's scripts, or Brynfort's scripts from any other install (a clone named devmon* or brynfort*, ~/.devmon/app, a global npm or npx copy)
 const ours = (cmd) => typeof cmd === 'string' && /claude\/(statusline|pretool|prompt)\.sh"?( \w+)?$/.test(cmd) &&
-  (cmd.includes(DIR) || /devmon[^/"]*\/(app\/)?claude\/(statusline|pretool|prompt)\.sh/.test(cmd));
+  (cmd.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\/(statusline|pretool|prompt)\.sh/.test(cmd));
 
 // a matcher covers ours when it is '*' or empty (every tool), or lists at least every tool ours does
 const covers = (m, ours) => m === '*' || m === '' || m == null || ours.split('|').every((t) => String(m).split('|').includes(t));
@@ -66,7 +66,8 @@ function install(remove, port, agent = 'claude') {
   if (fs.existsSync(FILE)) {
     const text = fs.readFileSync(FILE, 'utf8');
     try { s = JSON.parse(text); } catch { return { ok: false, msg: `${FILE} isn't valid JSON; fix it first.` }; }
-    fs.writeFileSync(FILE + '.bak', text);
+    // the .bak is your file before Brynfort: connecting again must not replace it with one that already has our hooks
+    if (!fs.existsSync(FILE + '.bak') || !text.split('\n').some((l) => /claude\/(statusline|pretool|prompt)\.sh/.test(l) && (l.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\//.test(l)))) fs.writeFileSync(FILE + '.bak', text, { mode: fs.statSync(FILE).mode & 0o777 });
   }
   s.hooks ||= {};
   const keep = ourMatcher(s, A), matcher = keep != null && covers(keep, A.guard.matcher) ? keep : A.guard.matcher;
@@ -85,7 +86,10 @@ function install(remove, port, agent = 'claude') {
   for (const ev of events) if (!s.hooks[ev].length) delete s.hooks[ev];
   if (!Object.keys(s.hooks).length) delete s.hooks;
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
-  fs.writeFileSync(FILE, JSON.stringify(s, null, 2) + '\n');
+  // whole or not at all, through a link if the file is one (dotfiles), keeping its permissions
+  let real = FILE, mode = 0o600; try { real = fs.realpathSync(FILE); mode = fs.statSync(real).mode & 0o777; } catch {}
+  const tmp = `${real}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(s, null, 2) + '\n', { mode }); fs.renameSync(tmp, real);
   const note = otherStatus && !remove ? ' Your own status line was kept; Brynfort\'s was not added.' : '';
   return { ok: true, msg: (remove ? `Removed Brynfort from ${A.name}.` : `${A.name} hooks installed. ${A.done}`) + note };
 }
@@ -96,7 +100,7 @@ function status() {
   for (const [id, A] of Object.entries(AGENTS)) {
     const file = A.file();
     let t = ''; try { t = fs.readFileSync(file, 'utf8'); } catch {}
-    const has = (f) => t.split('\n').some((line) => line.includes(`claude/${f}`) && (line.includes(DIR) || /devmon[^/"]*\/(app\/)?claude\//.test(line)));
+    const has = (f) => t.split('\n').some((line) => line.includes(`claude/${f}`) && (line.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\//.test(line)));
     // Brynfort scripts this agent runs that no longer exist (e.g. the folder was moved or an npx copy was cleaned up)
     let cmds = [], files = false;
     try { const j = JSON.parse(t); files = (j.hooks?.[A.guard.event] || []).some((m) => covers(m.matcher, A.guard.matcher) && (m.hooks || []).some((h) => ours(h.command))); cmds = [...Object.values(j.hooks || {}).flat().flatMap((m) => (m.hooks || []).map((h) => h.command)), j.statusLine && j.statusLine.command]; } catch {}
@@ -124,9 +128,15 @@ module.exports = install;
 module.exports.all = installAll;
 module.exports.status = status;
 module.exports.AGENTS = Object.keys(AGENTS);
+module.exports.files = () => Object.fromEntries(Object.entries(AGENTS).map(([id, A]) => [id, A.file()]));
 if (require.main === module) {
   const agent = process.argv.slice(2).find((a) => !a.startsWith('-')) || 'claude';
   const remove = process.argv.includes('--remove');
+  // disconnecting turns the guard off: a person and their password only (lib/security/authorize.js)
+  if (remove) {
+    const app = path.dirname(DIR), state = process.env.DEVMON_HOME || (fs.existsSync(path.join(app, 'config.json')) ? app : path.join(home, '.devmon'));
+    if (!require('../lib/security/authorize.js').authorize(`disconnect the guard from ${agent}`, state, `agent:${agent}`).ok) process.exit(1);
+  }
   const r = agent === 'all' ? installAll(remove) : install(remove, undefined, agent);
   console.log(r.msg); process.exit(r.ok ? 0 : 1);
 }

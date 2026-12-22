@@ -116,6 +116,18 @@ Brynfort is a local macOS memory/CPU monitor and dev-server manager for an 8 GB 
 
 The same `claude/*.sh` scripts and `/api/claude/*` endpoints serve all three agents. `pretool.sh` and `prompt.sh` take the agent as `$1` (default `claude`) and pass `?agent=`; `forAgent()` turns the Claude-format answer into Gemini CLI's (`{decision:'deny',reason}` / `BeforeAgent` `additionalContext`, and `{}` instead of empty output, which the scripts also print when the server is down). Codex uses Claude's format unchanged. `install-hooks.js` has an `AGENTS` table (file, event names, matcher, timeout units: Gemini is milliseconds) plus `status()` and `all()`. `snap.agentHooks` reports each agent; `snap.agents` lists non-Claude agent sessions (group `Other AI agents`). Tests must point `CODEX_HOOKS` and `GEMINI_SETTINGS` at temp files too (`loadServer()` does).
 
+### Turning protection off (0.9.2)
+
+Three layers, because an agent runs as the user and no check can be a wall:
+- `lib/security/caller.js`: which process asked. `whoStarted(tree, pid)` walks its parents; unknown is never "a person". The server applies it to `NOT_FOR_AGENTS` routes through `_callerHooks` (peer port → pid by lsof/ss).
+- `lib/security/authorize.js`: `brynfort uninstall`, `hooks … --remove`, `protection off` and `install-hooks.js --remove` need a terminal and the system's own password check (`dscl -authonly`, `su`). Every try goes to `<state>/protection.jsonl` (chained). `guardSecurity: false` is refused by Settings; only `setProtection()` with a signed request and an allowed entry under a minute old may do it.
+- `lib/security/watch.js`: `guardWatch()` once a minute compares `protection-state.json` with the hooks and says so when the guard went away without an allowed entry.
+Never add an environment variable or flag that skips the password: an agent would use it. Tests replace `authorize.system`.
+
+**Signatures** count once: `AUTH.sinceFor()` makes a server refuse any signature from before it began listening, because used nonces live in memory. `client()` tries once more after a second.
+
+**Installing** never stops a process by port or name: `lib/instance.js` `stopOwn()` needs a signed answer (or launchd's own job), one listener, your uid, and the same start time right before the signal. AI agents are connected only through `lib/consent.js`, on both systems. The app folder is replaced by `swapIn()`.
+
 ### Claude Code details
 
 `claude/statusline.sh`, `pretool.sh` and `prompt.sh` source `common.sh`. That script finds the calling Claude process's pid by walking up the parent chain, and the hooks pass it as `?pid=` to:

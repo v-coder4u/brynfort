@@ -2,8 +2,9 @@
 // brynfort          start Brynfort in the background (if needed) and open the dashboard
 // brynfort run        run the server in this terminal
 // brynfort install    start at login + menu-bar icon (+ hooks for the coding agents you have)
-// brynfort uninstall  undo install
-// brynfort hooks [claude|codex|gemini|all]   connect a coding agent (default claude; add --remove to disconnect)
+// brynfort uninstall  undo install (asks for your password; --manual prints the steps instead)
+// brynfort protection [on|off]   the security check for coding agents: show it, or turn it on or off (off asks for your password)
+// brynfort hooks [claude|codex|gemini|all]   connect a coding agent (default claude; add --remove to disconnect: asks for your password)
 // brynfort status [--json]            memory, dev servers and agent sessions in the terminal
 // brynfort guard [--check] -- <cmd>   run <cmd> only if it isn't risky and memory allows (exit 2 if held back; --force skips the memory check only)
 // brynfort doctor [--json]            check the setup and say what to fix
@@ -28,6 +29,9 @@ const UNIT = path.join(os.homedir(), '.config', 'systemd', 'user', 'devmon.servi
 
 // Linux: a systemd user service instead of the macOS LaunchAgent + menu-bar icon
 async function linuxInstall() {
+  const INST = require(path.join(APP, 'lib', 'instance.js'));
+  if (!INST.lock(STATE, process.pid)) { console.error('Another Brynfort install is running. Wait for it to finish.'); process.exitCode = 1; return; }
+  process.on('exit', () => INST.unlock(STATE, process.pid));
   const app = persistentApp(), lin = require(path.join(app, 'lib', 'linux.js'));
   fs.mkdirSync(path.join(STATE, 'logs'), { recursive: true });
   fs.mkdirSync(path.dirname(UNIT), { recursive: true });
@@ -36,11 +40,11 @@ async function linuxInstall() {
   const r = await lin.startUnit({
     systemctl: (args) => execFileSync('systemctl', ['--user', ...args], { stdio: 'inherit' }),
     running: async () => { try { return (await Promise.race([api('/api/stats'), new Promise((res) => setTimeout(res, 3000))]))?.version || 'starting'; } catch (e) { return e.code === 'not-devmon' ? 'other' : null; } },
-    pids: () => { try { return Object.entries(lin.parseSs(execFileSync('ss', ['-Htlnp'], { encoding: 'utf8' }))).filter(([, ports]) => ports.includes(String(PORT))).map(([pid]) => +pid); } catch { return []; } },
+    // asked only after running() proved it is Brynfort; one listener, and yours, or nothing is stopped
+    pids: () => { const m = INST.system(PORT, STATE), l = m.listeners(), w = l.length === 1 ? m.who(l[0]) : null; return w && w.uid === m.uid ? l : []; },
     kill: (pid) => process.kill(pid, 'SIGTERM'),
     sleep: (ms) => new Promise((res) => setTimeout(res, ms)),
   }, version);
-  console.log(require(path.join(app, 'claude', 'install-hooks.js')).all(false, PORT).msg);
   if (!r.ok) {
     console.error(r.why === 'other' ? `Installed, but another program is using port ${PORT}, so Brynfort can't start. Find it with: ss -Htlnp 'sport = :${PORT}'`
       : r.why === 'old' ? 'Installed, but an older Brynfort is still running. Quit it, then run: systemctl --user restart devmon.service'
@@ -48,6 +52,7 @@ async function linuxInstall() {
     process.exitCode = 1; return;
   }
   console.log(`Brynfort ${version} is running.`);
+  await require(path.join(app, 'lib', 'consent.js')).fromInstaller(require(path.join(app, 'claude', 'install-hooks.js')), PORT);
   console.log('Done. Brynfort starts at login (the menu-bar icon and browser tabs are macOS-only).');
   // the plain URL would open on the lock screen: `devmon` signs the browser in
   console.log(`To open it, run: ${APP.includes(`${path.sep}_npx${path.sep}`) ? 'npx brynfort' : 'devmon'}`);
@@ -69,9 +74,10 @@ const listening = () => new Promise((res) => {
 function persistentApp() {
   if (!APP.includes(`${path.sep}_npx${path.sep}`)) return APP;
   const dest = path.join(STATE, 'app');
-  fs.rmSync(dest, { recursive: true, force: true });
-  for (const f of ['server.js', 'index.html', 'install.sh', 'uninstall.sh', 'start.sh', 'package.json', 'bin', 'lib', 'claude', 'menubar'])
-    if (fs.existsSync(path.join(APP, f))) fs.cpSync(path.join(APP, f), path.join(dest, f), { recursive: true });
+  require(path.join(APP, 'lib', 'instance.js')).swapIn(dest, (to) => {
+    for (const f of ['server.js', 'index.html', 'install.sh', 'uninstall.sh', 'start.sh', 'package.json', 'LICENSE', 'bin', 'lib', 'claude', 'menubar'])
+      if (fs.existsSync(path.join(APP, f))) fs.cpSync(path.join(APP, f), path.join(to, f), { recursive: true });
+  });
   console.log(`Copied Brynfort to ${dest}`);
   return dest;
 }
@@ -252,6 +258,27 @@ async function security(args) {
   usage();
 }
 
+const AUTHORIZE = require(path.join(APP, 'lib', 'security', 'authorize.js'));
+// the security check for coding agents. Turning it off takes a person's password; the change goes through Brynfort when
+// it runs (it keeps the settings in memory), else into config.json.
+async function protection(to) {
+  const file = path.join(STATE, 'config.json'), read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch { return {}; } };
+  if (to !== 'on' && to !== 'off') {
+    console.log(`The security check for coding agents is ${read().guardSecurity === false ? 'off' : 'on'}.`);
+    for (const e of AUTHORIZE.entries(STATE).slice(0, 5)) console.log(`  ${new Date(e.at).toLocaleString()}  ${e.title}: ${e.action}${(e.evidence || []).length ? ` (${e.evidence.join(', ')})` : ''}`);
+    return;
+  }
+  if (to === 'off' && !AUTHORIZE.authorize('turn the security check off', STATE, 'rules').ok) process.exit(1);
+  let r = null; try { r = await api('/api/security/protection', { on: to === 'on' }); } catch {}
+  if (!r) {
+    if (await listening()) { console.error(`Something is on port ${PORT} and didn't answer as Brynfort, so nothing was changed.`); process.exit(1); }
+    const c = { ...read(), guardSecurity: to === 'on' }, tmp = `${file}.${process.pid}.tmp`;
+    fs.mkdirSync(STATE, { recursive: true, mode: 0o700 }); fs.writeFileSync(tmp, JSON.stringify(c, null, 2), { mode: 0o600 }); fs.renameSync(tmp, file);
+    r = { ok: true, msg: `The security check is ${to}.` };
+  }
+  console.log(r.msg); process.exit(r.ok ? 0 : 1);
+}
+
 async function main() {
   const [cmd = 'start', ...args] = process.argv.slice(2);
   switch (cmd) {
@@ -281,14 +308,29 @@ async function main() {
       break;
     }
     case 'run': require(path.join(APP, 'server.js')).start(); break;
-    case 'install': if (LINUX) await linuxInstall(); else execFileSync('/bin/sh', [path.join(persistentApp(), 'install.sh')], { stdio: 'inherit' }); break;
-    case 'uninstall': if (LINUX) linuxUninstall(); else execFileSync('/bin/sh', [path.join(APP, 'uninstall.sh')], { stdio: 'inherit' }); break;
+    case 'install':
+      if (LINUX) { await linuxInstall(); break; }
+      { // under npx the app is copied into place first, so look at the port before that (install.sh looks again)
+        const INST = require(path.join(APP, 'lib', 'instance.js')), look = await INST.stopOwn(INST.system(PORT, STATE), { check: true });
+        if (!look.ok) { console.error(INST.explain(look, PORT)); process.exit(3); }
+        if (!INST.lock(STATE, process.pid)) { console.error('Another Brynfort install is running. Wait for it to finish.'); process.exit(4); }
+        process.on('exit', () => INST.unlock(STATE, process.pid));
+        const r = require('child_process').spawnSync('/bin/sh', [path.join(persistentApp(), 'install.sh')], { stdio: 'inherit', env: { ...process.env, DEVMON_INSTALL_PID: String(process.pid) } });
+        process.exitCode = r.status ?? 1;
+      }
+      break;
+    case 'uninstall':
+      if (args.includes('--manual')) { console.log(AUTHORIZE.BY_HAND); break; }
+      if (LINUX) { if (!AUTHORIZE.authorize('uninstall Brynfort', STATE, 'all').ok) process.exit(1); linuxUninstall(); } else process.exitCode = require('child_process').spawnSync('/bin/sh', [path.join(APP, 'uninstall.sh')], { stdio: 'inherit' }).status ?? 1;
+      break;
     case 'hooks': {
       const remove = args.includes('--remove'), agent = args.find((a) => !a.startsWith('-')) || 'claude';
+      if (remove && !AUTHORIZE.authorize(`disconnect the guard from ${agent}`, STATE, `agent:${agent}`).ok) process.exit(1);
       const ih = require(path.join(remove ? APP : persistentApp(), 'claude', 'install-hooks.js'));
       const r = agent === 'all' ? ih.all(remove) : ih(remove, undefined, agent);
       console.log(r.msg); process.exit(r.ok ? 0 : 1);
     }
+    case 'protection': return protection(args[0]);
     case 'status': return status(args.includes('--json'));
     case 'guard': return guard(args);
     case 'security': return security(args);
@@ -299,7 +341,7 @@ async function main() {
       process.exit(list.some((x) => x.level === 'fail') ? 1 : 0);
     }
     default:
-      console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 13).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+      console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 14).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   }
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

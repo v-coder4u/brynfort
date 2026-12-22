@@ -44,6 +44,9 @@ node -e '
   require("fs").writeFileSync(file, JSON.stringify({ notify: false, checkUpdates: false, services: [{ id: "web", name: "web", cwd, port: +port, capMb: 256, kind: "other", cmd: `python3 -m http.server ${port}` }] }));
 ' "$DEVMON_HOME/config.json" "$W/web" "$WEB"
 
+PASS="ci-$RANDOM-$RANDOM"; echo "$(id -un):$PASS" | sudo chpasswd
+uninstall() { python3 "$ROOT/test/ci/as-person.py" "$PASS" node "$W/new/bin/devmon.js" uninstall; }
+
 echo "== 1. update an installed $OLD while it runs a dev server"
 node "$W/old/bin/devmon.js" install; wait_version "$OLD"
 api POST /api/service/start '{"id":"web","force":true}'
@@ -70,15 +73,23 @@ BEFORE=$(listener $WEB) || fail "the dev server didn't start without zsh"
 [ "$(version)" = "$NEW" ] || fail "Brynfort stopped answering"
 
 echo "== 4. install while a copy started by hand has the port"
-node "$W/new/bin/devmon.js" uninstall
+! node "$W/new/bin/devmon.js" uninstall < /dev/null || fail "uninstalled without a person"
+! python3 "$ROOT/test/ci/as-person.py" wrong node "$W/new/bin/devmon.js" uninstall || fail "uninstalled with a wrong password"
+! CLAUDECODE=1 python3 "$ROOT/test/ci/as-person.py" "$PASS" node "$W/new/bin/devmon.js" uninstall || fail "uninstalled for an agent"
+[ "$(version)" = "$NEW" ] || fail "a refused uninstall stopped Brynfort"
+uninstall
+mkdir -p "$HOME/.claude"; [ -e "$HOME/.claude/settings.json" ] || echo '{"model":"mine"}' > "$HOME/.claude/settings.json"; AGENT=$(cat "$HOME/.claude/settings.json")
 node "$W/old/bin/devmon.js" run > "$W/hand.log" 2>&1 & HAND=$!
 wait_version "$OLD"
 node "$W/new/bin/devmon.js" install; wait_version "$NEW"
 [ "$(listener $PORT)" = "$(service_pid)" ] || fail "the service isn't what answers on $PORT"
 ! kill -0 "$HAND" 2>/dev/null || fail "the copy started by hand is still running"
+[ "$(cat "$HOME/.claude/settings.json")" = "$AGENT" ] || fail "install changed an AI agent without asking"
+node "$W/new/bin/devmon.js" hooks claude; grep -q pretool.sh "$HOME/.claude/settings.json" || fail "the guard wasn't connected"
 
 echo "== 5. another program on the port is reported, and left running"
-node "$W/new/bin/devmon.js" uninstall
+uninstall
+! grep -q pretool.sh "$HOME/.claude/settings.json" || fail "uninstall left the guard behind"
 for _ in $(seq 40); do [ -z "$(listener $PORT)" ] && break; sleep 0.25; done
 python3 -m http.server "$PORT" --bind 127.0.0.1 > "$W/other.log" 2>&1 & OTHER=$!
 for _ in $(seq 40); do [ -n "$(listener $PORT)" ] && break; sleep 0.25; done
@@ -86,5 +97,5 @@ if node "$W/new/bin/devmon.js" install > "$W/install.log" 2>&1; then cat "$W/ins
 grep -q "another program is using port" "$W/install.log" || { cat "$W/install.log"; fail "install didn't say why"; }
 kill -0 "$OTHER" || fail "install stopped another program"
 
-node "$W/new/bin/devmon.js" uninstall; kill "$OTHER" "$BEFORE" 2>/dev/null || true
+uninstall; kill "$OTHER" "$BEFORE" 2>/dev/null || true
 echo "All good."

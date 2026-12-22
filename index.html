@@ -1166,7 +1166,7 @@ function render(d) {
   const okb = (v) => v ? '<span class="tag ok">on</span>' : '<span class="tag warn">not installed</span>';
   const sw2 = (id, on) => `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} onchange="post('/api/settings',{${id}:this.checked})"> On</label>`;
   const filesOld = h.guard && (d.agentHooks?.claude || {}).files === false; // installed before file tools were watched
-  $('claudeInt').innerHTML = `<div class="kv"><span>Security check</span><span>${sw2('guardSecurity', d.guardSecurity)} asks before risky actions: running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections</span>
+  $('claudeInt').innerHTML = `<div class="kv"><span>Security check</span><span>${d.guardSecurity ? '<span class="tag ok">on</span>' : sw2('guardSecurity', false)} asks before risky actions: running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections${d.guardSecurity ? '. <span class="sub">To turn it off, run <code>npx brynfort protection off</code> in your own terminal: it asks for your password</span>' : ''}</span>
     <span>Low-memory guard</span><span>${sw2('guardClaude', d.guardClaude)} holds back builds, test suites and dev servers that wouldn't fit, going by what each needed here before</span>
     <span>Claude Code hooks</span><span>${okb(h.guard)} ${hc.lastPretool ? `last checked ${ago(hc.lastPretool)} · ${hc.pretool} checks since restart` : 'not called yet'}</span>
     <span>Status line</span><span>${okb(h.statusLine)} memory % and this chat's size under the prompt</span>
@@ -2166,7 +2166,7 @@ const BRIEF = {
     const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;
     return { lv: '', say: n.down > 2e6 ? `Downloading a lot right now${top ? `, mostly ${top.name}` : ''}.` : n.up > 1e6 ? `Uploading a lot right now${top ? `, mostly ${top.name}` : ''}.` : idle ? `The network is quiet. ${idle === 1 ? 'One dev server has' : `${idle} dev servers have`} no one connected.` : 'The network is quiet.',
       ro: [[rateFmt(n.down), 'download'], [rateFmt(n.up), 'upload'], [v ? v.conns : '…', 'connections'], [v ? v.apps.filter((a) => a.conns).length : '…', 'apps online']],
-      what: 'Which apps use your internet connection, and who\'s using your dev servers. Addresses are never looked up, so Brynfort itself sends nothing.' };
+      what: 'Which apps use your internet connection, and who\'s using your dev servers. Addresses are never looked up. Brynfort itself only asks GitHub once a day whether there is a newer version (Settings).' };
   },
   history(d) {
     const day = 24 * 3600e3, crashes = (d.events || []).filter((e) => d.t - e.t < day && e.likely).length, guard = (d.blocked || []).filter((b) => d.t - b.t < day).length;
@@ -2476,12 +2476,12 @@ function otherAgentsHtml(all) {
   const rows = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt));
   if (!rows.length) return '';
   return `<div class="kv" style="margin-top:10px">${rows.map(([id, a]) => `<span>${esc(a.name)}</span><span>${a.guard && a.prompt
-    ? `<span class="tag ok">on</span> guard and low-memory note${id === 'codex' ? ' <span class="sub">(trust them once in Codex: /hooks)</span>' : ''} <button onclick="connectAgent('${id}','${nq(a.name)}','',true)">Disconnect</button>`
+    ? `<span class="tag ok">on</span> guard and low-memory note${id === 'codex' ? ' <span class="sub">(trust them once in Codex: /hooks)</span>' : ''} <button title="Turning protection off asks for your password, so it is done in your own terminal" onclick="copy('npx brynfort hooks ${id} --remove')">Copy disconnect command</button>`
     : `<span class="tag warn">not connected</span> <button onclick="connectAgent('${id}','${nq(a.name)}','${AGENT_FILES[id]}')">Connect</button>`}</span>`).join('')}</div>`;
 }
-function connectAgent(agent, name, file, remove) {
-  if (!confirm(remove ? `Remove Brynfort's hooks from ${name}?` : `Add Brynfort's hooks to ${file}? A backup is saved next to it.`)) return;
-  post('/api/claude/install', { agent, remove: !!remove });
+function connectAgent(agent, name, file) {
+  if (!confirm(`Add Brynfort's hooks to ${file}? A backup is saved next to it.`)) return;
+  post('/api/claude/install', { agent });
 }
 
 // ---------- settings ----------
@@ -2521,7 +2521,7 @@ function drawSettings() {
       ${opt('weeklyReport', 'Weekly report', 'Monday morning: how long memory was tight, crashes, what the guard held back. The full report is on History.')}
       <div class="opt-h">Coding agents</div>
       ${opt('guardClaude', 'Hold back heavy commands when memory is low', 'Builds, test runs and dev servers wait until they fit. Tell the agent "run it anyway" to override.')}
-      ${opt('guardSecurity', 'Ask before risky actions', 'Running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections.')}
+      ${opt('guardSecurity', 'Ask before risky actions', 'Running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections. Turning this off asks for your password: run npx brynfort protection off in your own terminal.')}
       <div class="opt-h">Fixes Brynfort makes on its own</div>
       ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers Brynfort started, when they are well over their limit and still growing.')}
       ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}
