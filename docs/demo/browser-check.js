@@ -118,9 +118,11 @@ async function main() {
         where = `${device}, ${p}`;
         await ev(`go(${JSON.stringify(p)})`); await sleep(700);
         const r = await ev(`(() => {
-          const shown = [...document.querySelectorAll('.page')].filter((x) => x.getClientRects().length), pg = shown[0];
+          // a page is display:contents (no box of its own): shown = not hidden, its height = what its cards cover
+          const shown = [...document.querySelectorAll('.page')].filter((x) => !x.hidden && getComputedStyle(x).display !== 'none'), pg = shown[0];
+          const cover = (el) => { const r = [...el.querySelectorAll('*')].map((c) => c.getBoundingClientRect()).filter((b) => b.width && b.height); return r.length ? Math.max(...r.map((b) => b.bottom)) - Math.min(...r.map((b) => b.top)) : 0; };
           const loose = [document.body, ...document.querySelectorAll('.page, .blk')].flatMap((x) => [...x.childNodes]).filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim().slice(0, 80));
-          return { shown: shown.map((x) => x.dataset.page), height: pg ? pg.getBoundingClientRect().height : 0, loose, wide: document.documentElement.scrollWidth - innerWidth,
+          return { shown: shown.map((x) => x.dataset.page), height: pg ? cover(pg) : 0, loose, wide: document.documentElement.scrollWidth - innerWidth,
             bad: pg ? (pg.innerText.match(/.{0,30}\\b(undefined|NaN|\\[object Object\\])\\b.{0,30}/) || [])[0] || '' : '' };
         })()`);
         if (r.shown.join() !== p) problem(`shows ${r.shown.join(', ') || 'nothing'} instead`);
