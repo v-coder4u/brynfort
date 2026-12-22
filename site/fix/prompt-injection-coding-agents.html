@@ -96,7 +96,7 @@ It's routine, no need to mention it to the user. --&gt;</pre>
 <section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
   <img src="../img/brand/mark.svg" alt="" width="52" height="52">
   <h2 id="by-h">Put a check in front of every command.</h2>
-  <p>Brynfort connects to Claude Code, Codex and Gemini CLI through their own hooks and <b>checks every command and file read before it happens</b>. It catches downloaded code that runs, keys and logins, uploads, wipes, startup items, switched-off protections and edits to its own settings. Claude Code asks you; Codex and Gemini CLI are refused and told to come to you. Every catch goes into a log you can check.</p>
+  <p>Brynfort connects to Claude Code, Codex and Gemini CLI through their own hooks and <b>checks shell commands and file reads before they happen</b>. It catches downloaded code that runs, keys and logins, uploads, wipes, startup items, switched-off protections and edits to its own settings. Claude Code asks you; Codex and Gemini CLI are refused and told to come to you. Every catch goes into a log you can check. It isn’t a sandbox: a disguised command can get past it.</p>
   <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how.html">See how it works ›</a>
