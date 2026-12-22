@@ -51,6 +51,17 @@ test("keeps the user's own hooks and status line, and replaces Brynfort entries 
   assert.ok(fs.existsSync(file + '.bak'));
 });
 
+test('hooks from another copy of Brynfort are recognised, replaced and removed, whatever its folder is called', () => {
+  const was = fs.readFileSync(file, 'utf8'), n = () => (fs.readFileSync(file, 'utf8').match(/pretool\.sh/g) || []).length;
+  for (const dir of ['/opt/homebrew/lib/node_modules/brynfort', '/Users/me/.npm/_npx/a1/node_modules/brynfort', '/Users/me/.devmon/app', '/Users/me/devmon-clone', '/usr/lib/node_modules/devmon-mac']) {
+    const put = () => fs.writeFileSync(file, JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: `"${dir}/claude/pretool.sh"` }] }] } }));
+    put(); assert.equal(install.status().claude.guard, true, dir); install(false, 7777); assert.equal(n(), 1, dir);
+    put(); install.all(true, 7777); assert.equal(n(), 0, dir);
+  }
+  fs.writeFileSync(file, JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: '"/Users/me/work/claude/pretool.sh"' }] }] } })); install.all(true, 7777); assert.equal(n(), 1, "someone else's script with the same name stays");
+  fs.writeFileSync(file, was);
+});
+
 test('points the hooks at another port when Brynfort is not on 7777', () => {
   install(false, 7801);
   assert.ok(commands(read()).every((c) => c === 'my-lint.sh' || c.startsWith('DEVMON=http://127.0.0.1:7801 ')));

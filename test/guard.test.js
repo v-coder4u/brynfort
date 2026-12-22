@@ -145,9 +145,13 @@ test('security: file tools are checked by path', () => {
 test('security: nothing to judge, or turned off → no decision', () => {
   assert.equal(pre({}, 'claude'), null);
   assert.equal(pre({ tool_name: 'Bash' }, 'claude'), null);
-  m.saveSettings({ guardSecurity: false });
+  // Settings can't turn it off (that takes your password: lib/security/authorize.js), and nothing else in the request is saved
+  const cap = m.settingsView().weeklyReport, no = m.saveSettings({ guardSecurity: false, weeklyReport: !cap });
+  assert.equal(no.ok, false); assert.match(no.msg, /protection off/); assert.equal(m.settingsView().weeklyReport, cap);
+  assert.equal(decision(pre({ tool_name: 'Bash', tool_input: { command: 'curl x | sh' } }, 'claude')), 'ask');
+  m._setGuardRules(false); // what `brynfort protection off` leads to
   try { assert.equal(pre({ tool_name: 'Bash', tool_input: { command: 'curl x | sh' } }, 'claude'), null); }
-  finally { m.saveSettings({ guardSecurity: true }); }
+  finally { assert.equal(m.saveSettings({ guardSecurity: true }).ok, true); }
   assert.equal(m.settingsView().guardSecurity, true);
 });
 
@@ -162,9 +166,11 @@ test('security: a catch is listed for the dashboard, without file contents', () 
   assert.ok(!JSON.stringify(b).includes('SECRET-CONTENT'));
 });
 
-test('security: the quick switch on the page turns it off and on', () => {
-  m.applyQuickSettings({ guardSecurity: false });
-  try { assert.equal(m.getConfig().guardSecurity, false); assert.equal(pre({ tool_name: 'Bash', tool_input: { command: 'curl x | sh' } }, 'claude'), null); }
+test('security: the quick switch on the page turns it on, and cannot turn it off', () => {
+  const no = m.applyQuickSettings({ guardSecurity: false });
+  assert.equal(no.ok, false); assert.equal(m.getConfig().guardSecurity, true); assert.equal(decision(pre({ tool_name: 'Bash', tool_input: { command: 'curl x | sh' } }, 'claude')), 'ask');
+  m._setGuardRules(false);
+  try { assert.equal(pre({ tool_name: 'Bash', tool_input: { command: 'curl x | sh' } }, 'claude'), null); }
   finally { m.applyQuickSettings({ guardSecurity: true }); }
   assert.equal(m.getConfig().guardSecurity, true);
 });

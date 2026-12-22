@@ -311,10 +311,9 @@ async function detectServers(list, pm, known) {
   });
 }
 // ---------- network (lib/network.js) ----------
-// Totals every sample (cheap). Per app: every 30 s for the daily totals, and whenever the Network page asks (nettop takes ~0.7 s)
+// Totals every sample (cheap); per app from nettop, which watches all the time (watchApps)
 const NET = require('./lib/network.js');
 const NET_HIST = []; let NET_LAST = null, LAST_PS = [];
-const NET_PREV = new Map(); // pid → its bytes at the last /api/network, for rates
 async function netTotals() {
   try {
     if (IS_LINUX) return NET.parseProcNetDev(fs.readFileSync('/proc/net/dev', 'utf8'));
@@ -333,10 +332,9 @@ function netSample(cur, now) {
 // how much each app used per day (lib/net-usage.js), in data/net-usage.json: names and byte counts, never addresses
 const USE = require('./lib/net-usage.js');
 const usageFile = () => path.join(DATA_DIR, 'net-usage.json');
-const USE_EVERY = 30000;
-let USTORE = null, USAVED = 0, UTALLY = USE.newTally(), UREAD = null, UREAD_AT = 0;
+let USTORE = null, USAVED = 0;
 const loadUsage = () => { if (USTORE) return USTORE; try { USTORE = USE.clean(JSON.parse(fs.readFileSync(usageFile(), 'utf8'))); } catch { USTORE = USE.empty(); } return USTORE; };
-const resetUsage = () => { USTORE = USE.empty(); UTALLY = USE.newTally(); USAVED = 0; try { fs.rmSync(usageFile(), { force: true }); } catch {} };
+const resetUsage = () => { USTORE = USE.empty(); APPS_NOW = { t: 0, secs: APPS_SECS, used: [] }; USAVED = 0; try { fs.rmSync(usageFile(), { force: true }); } catch {} };
 // a problem here (a full disk) never stops the sampler
 function usageNote(fn, now = Date.now()) {
   try {
@@ -347,32 +345,37 @@ function usageNote(fn, now = Date.now()) {
   } catch (e) { console.error('network use:', e.message); }
 }
 const procNames = () => new Map(LAST_PS.map((p) => [p.pid, { name: p.name, group: p.group }]));
-// one nettop at a time, shared by the sampler and the page; every reading counts towards the day
+// Per app: one nettop after another, each watching for 10 s. It has to be watching: a single reading only knows the
+// connections open at that moment and misses everything that opened and closed since the last one (measured: 0 of 20 MB in
+// short downloads; watching counted all of it). Not one endless nettop: it holds its output back when that isn't a terminal.
 // -t external: Wi-Fi/Ethernet only (a browser talking to a dev server isn't network use)
-const _netHooks = { nettop: () => run('nettop', ['-P', '-L', '1', '-x', '-t', 'external', '-J', 'bytes_in,bytes_out'], 6000) };
-function readApps() {
-  if (IS_LINUX) return Promise.resolve([]);
-  return UREAD ||= (async () => {
-    try {
-      const r = await _netHooks.nettop(), rows = r && r.ok ? NET.parseNettop(r.out) : [], now = Date.now(), procs = procNames();
-      const used = USE.tally(UTALLY, rows, (pid, name) => NET.appName(procs.get(pid), name), now);
-      if (used.length) usageNote((st) => USE.addApps(st, now, used), now);
-      return rows;
-    } catch (e) { console.error('nettop:', e.message); return []; } // the page still shows connections and totals
-    finally { UREAD = null; UREAD_AT = Date.now(); }
-  })();
+const APPS_SECS = 10;
+const _netHooks = { nettop: () => run('nettop', ['-P', '-L', '3', '-s', String(APPS_SECS / 2), '-x', '-t', 'external', '-J', 'bytes_in,bytes_out'], (APPS_SECS + 15) * 1000) };
+let APPS_NOW = { t: 0, secs: APPS_SECS, used: [] }; // the last watch, for the page's speeds
+async function watchApps() {
+  const before = procNames(); // a program that ends during the watch keeps its name
+  let samples = [];
+  try { const r = await _netHooks.nettop(); if (r && r.ok) samples = NET.parseNettopSamples(r.out); } catch (e) { console.error('nettop:', e.message); }
+  if (samples.length < 2) return false;
+  const now = Date.now(), after = procNames();
+  const used = USE.watched(samples, (pid, name) => NET.appName(after.get(pid) || before.get(pid), name));
+  APPS_NOW = { t: now, secs: APPS_SECS, used };
+  if (used.length) usageNote((st) => USE.addApps(st, now, used), now);
+  return true;
 }
-const sampleApps = () => { if (!UREAD && Date.now() - UREAD_AT >= USE_EVERY) readApps(); }; // never waited for
+// from start(), for as long as Brynfort runs; a nettop that fails is tried again after half a minute
+async function watchAppsForever() {
+  if (IS_LINUX) return;
+  for (;;) { const t = Date.now(), ok = await watchApps(); if (!ok || Date.now() - t < 1000) await new Promise((res) => setTimeout(res, 30000).unref()); }
+}
 async function networkView() {
-  const [nettop, tcp] = await Promise.all([
-    readApps(),
-    IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000),
-  ]);
+  const tcp = await (IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000));
   const conns = tcp && tcp.ok ? (IS_LINUX ? NET.parseSsTcp(tcp.out) : NET.parseLsofTcp(tcp.out)) : [];
-  const apps = NET.apps({ nettop, conns, procs: procNames(), prev: NET_PREV, now: Date.now() });
+  const now = Date.now(), usage = USE.view(loadUsage(), now), measured = now - APPS_NOW.t < 60000;
+  const apps = NET.apps({ used: measured ? APPS_NOW.used : [], secs: APPS_NOW.secs, measured, today: usage.today.apps, conns, procs: procNames() });
   const servers = [...(snap?.services || []), ...(snap?.detected || [])].filter((x) => x.running);
   const vis = NET.visitors(conns, servers.flatMap((x) => x.ports || (x.port ? [x.port] : [])));
-  return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length, usage: USE.view(loadUsage(), Date.now()),
+  return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length, usage,
     servers: servers.map((x) => ({ id: x.id, name: x.name, ports: x.ports || [x.port], visitors: (x.ports || [x.port]).reduce((a, p) => a + (vis[p] || 0), 0), rss: x.rss })) };
 }
 // every listening port with what holds it: the server it belongs to (whole tree's memory) or the process alone
@@ -595,7 +598,6 @@ async function sample() {
   const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
   try { await vmFootprints(list); } catch {} // a VM's real memory, not ps's (above)
   LAST_PS = list;
-  sampleApps();
   absorbOffline();
   const c = cpu();
   const now = Date.now();
@@ -687,6 +689,7 @@ async function sample() {
   if (prev) detectExits(prev, snap);
   await autoRestartCheck(snap);
   await guard(snap);
+  if (now - GUARD_CHECKED > 60_000) { GUARD_CHECKED = now; try { guardWatch(now); } catch (e) { console.error('guard watch:', e.message); } }
 }
 
 // ---------- guard: notifications + optional auto-cleanup ----------
@@ -1253,8 +1256,11 @@ const _secHooks = {
     const r = await run('plutil', ['-convert', 'json', '-o', '-', f]);
     if (r.ok) return JSON.parse(r.out);
     // a <date> or <data> value can't become JSON: take just the keys the check needs
-    const get = async (k, fmt) => { const x = await run('plutil', ['-extract', k, fmt, '-o', '-', f]); return x.ok ? (fmt === 'json' ? JSON.parse(x.out) : x.out.trim()) : undefined; };
-    const j = { Label: await get('Label', 'raw'), Program: await get('Program', 'raw'), ProgramArguments: await get('ProgramArguments', 'json') };
+    // (one value at a time, as text: up to macOS 15, plutil refuses JSON for any part of such a file)
+    const get = async (k) => { const x = await run('plutil', ['-extract', k, 'raw', '-o', '-', f]); return x.ok ? x.out.replace(/\n$/, '') : undefined; };
+    const n = Math.min(+(await get('ProgramArguments')) || 0, 200), args = [];
+    for (let i = 0; i < n; i++) args.push((await get(`ProgramArguments.${i}`)) ?? '');
+    const j = { Label: await get('Label'), Program: await get('Program'), ProgramArguments: n ? args : undefined };
     if (!j.Label && !j.Program && !j.ProgramArguments) throw new Error(r.err);
     return j;
   },
@@ -3271,7 +3277,7 @@ function customHeavy() {
 // for a file that doesn't exist yet, where its folder leads
 function securityDecision(body, agent) {
   if (config.guardSecurity === false) return null;
-  const r = HOOK.judgeTool(body, agent, { home: SEC_HOME, port: PORT, stateDir: STATE_DIR });
+  const r = HOOK.judgeTool(body, agent, { home: SEC_HOME, port: PORT, stateDir: STATE_DIR, selfPid: process.pid });
   if (!r) return null;
   recordCatch(r, agent, Date.now());
   return r.answer;
@@ -3302,7 +3308,11 @@ function absorbOffline() {
 // Bash (Claude, Codex), run_shell_command (Gemini); no tool name = `brynfort guard` or an older hook that only sent commands
 const blockedList = () => BLOCKED.slice(-10).reverse();
 // the page's on/off switches (POST /api/settings); the full Settings form goes through saveSettings
+// Turning the security rules off isn't a setting like the others: it takes a person and their password, in a terminal
+// (lib/security/authorize.js). Turning them on is free.
+const OFF_IN_TERMINAL = 'Turning the security check off needs your password, so it is done in your own terminal: npx brynfort protection off';
 function applyQuickSettings(b) {
+  if (b.guardSecurity === false && config.guardSecurity !== false) return { ok: false, msg: OFF_IN_TERMINAL };
   for (const k of ['autoCleanup', 'notify', 'autoRestart', 'guardClaude', 'guardSecurity']) if (typeof b[k] === 'boolean') config[k] = b[k];
   saveConfig(); return { ok: true, msg: 'Saved' };
 }
@@ -3417,6 +3427,7 @@ function saveSettings(b) {
   const err = (msg) => ({ ok: false, msg });
   const int = (v, lo, hi) => Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null;
   const next = structuredClone(config);
+  if (b.guardSecurity === false && config.guardSecurity !== false) return err(OFF_IN_TERMINAL);
   for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates', 'weeklyReport']) if (typeof b[k] === 'boolean') next[k] = b[k];
   // roles (lib/roles.js): a list of known ids; [] = everything. Until saved once, the page asks on first open.
   if (b.roles !== undefined) { const r = ROLES.clean(b.roles); if (!r) return err('Roles must be a list'); next.roles = r; }
@@ -3562,7 +3573,7 @@ function checkForUpdate() {
 // cookie: cookies are sent to every localhost port, where another account's server could pick them up.
 const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /roles.js', 'GET /favicon.ico', 'POST /api/session']);
 const HOOK_ROUTES = new Set(['GET /api/claude/statusline', 'POST /api/claude/pretool', 'POST /api/claude/prompt']);
-const AUTHS = { nonces: new Map(), codes: new Map(), fails: [] };
+const AUTHS = { nonces: new Map(), codes: new Map(), fails: [], since: 0 }; // since: set when listening (AUTH.sinceFor)
 // sessions.json keeps only a hash of each session, so the file can't be used to sign in; at most 20, least used dropped
 const SESSIONS_FILE = path.join(STATE_DIR, 'sessions.json');
 const sessionHash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -3581,8 +3592,8 @@ function authOf(req, route) {
   const sig = req.headers['x-devmon-auth'], now = Date.now();
   if (sig) {
     const nonce = AUTH.nonceOf(sig);
-    if (AUTH.verify(KEYS.token, sig, req.method, req.url, now, AUTHS.nonces)) return { proof: AUTH.proof(KEYS.token, nonce) };
-    if (HOOK_ROUTES.has(route) && AUTH.verify(KEYS.hookKey, sig, req.method, req.url, now, AUTHS.nonces)) return { proof: AUTH.proof(KEYS.hookKey, nonce) };
+    if (AUTH.verify(KEYS.token, sig, req.method, req.url, now, AUTHS.nonces, AUTHS.since)) return { proof: AUTH.proof(KEYS.token, nonce) };
+    if (HOOK_ROUTES.has(route) && AUTH.verify(KEYS.hookKey, sig, req.method, req.url, now, AUTHS.nonces, AUTHS.since)) return { proof: AUTH.proof(KEYS.hookKey, nonce) };
     return null;
   }
   if (req.headers['x-devmon-token']) return AUTH.equal(String(req.headers['x-devmon-token']), KEYS.token) ? {} : null;
@@ -3593,6 +3604,68 @@ function authOf(req, route) {
     return {};
   }
   return null;
+}
+// ---------- what an AI agent may not ask for, whatever key it has ----------
+// These change the protection or hand out access. The request is traced to the process that sent it (lib/security/caller.js),
+// so a disguised command or a script is recognised by its parents.
+const CALLER = require('./lib/security/caller.js');
+const AUTHORIZE = require('./lib/security/authorize.js');
+const STARTED = Date.now();
+const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
+  '/api/security/scan-skip', '/api/security/incident', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit']);
+const _callerHooks = {
+  peer: async (clientPort) => (IS_LINUX
+    ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
+    : CALLER.peerFromLsof((await run('lsof', ['-nP', '-a', `-iTCP:${clientPort}`, '-sTCP:ESTABLISHED', '-Fpn'], 3000)).out, clientPort, PORT)),
+  tree: async () => CALLER.parseTree((await run('ps', ['-axww', '-o', 'pid=,ppid=,command='], 3000)).out),
+};
+async function whoAsks(req) {
+  try { const pid = await _callerHooks.peer(req.socket.remotePort); return pid ? CALLER.whoStarted(await _callerHooks.tree(), pid) : { unknown: true }; } catch { return { unknown: true }; }
+}
+// → null (go ahead) or why not
+async function agentRefusal(req, pathname, b) {
+  const removes = pathname === '/api/claude/install' && !!b.remove;
+  if (!removes && !NOT_FOR_AGENTS.has(pathname)) return null;
+  const who = await whoAsks(req);
+  if (who.agent) {
+    addIncident({ category: 'protection', source: 'api', severity: 'high', confidence: 'high', rule: 'tamper', title: `${who.agent} tried to change Brynfort`, evidence: [`${who.agent} (process ${who.pid}) asked for ${pathname}`], action: 'refused' });
+    return `Refused: ${who.agent} sent this. Only you can change Brynfort's protection.`;
+  }
+  if (removes) return 'Disconnecting the guard needs your password, so it is done in your own terminal: npx brynfort hooks ' + String(b.agent || 'claude').replace(/[^a-z]/g, '') + ' --remove';
+  return pathname === '/api/security/protection' && b.on !== true && who.unknown ? "Refused: Brynfort couldn't tell which program sent this." : null;
+}
+// on: anyone allowed in. off: only `brynfort protection off`, which has just had your password checked and written that down
+const YES_USED = new Set(); // each yes turns the check off once; one from before this server started doesn't count
+function setProtection(on, req, now = Date.now()) {
+  if (on !== true) {
+    const signed = !!(req && req.headers['x-devmon-auth']), said = AUTHORIZE.entries(STATE_DIR).find((e) => e.key === 'allowed' && e.rule === 'rules');
+    if (!signed || !said || now - said.at > 60_000 || said.at > now + 5000 || said.at < STARTED || YES_USED.has(said.id)) return { ok: false, msg: OFF_IN_TERMINAL };
+    YES_USED.add(said.id);
+  }
+  config.guardSecurity = on === true; saveConfig();
+  return { ok: true, msg: on === true ? 'The security check is on.' : 'The security check is off. Turn it back on with: brynfort protection on' };
+}
+
+// ---------- did the guard disappear without you? (lib/security/watch.js), once a minute ----------
+const GUARDWATCH = require('./lib/security/watch.js');
+const GUARD_STATE = path.join(STATE_DIR, 'protection-state.json');
+let GUARD_CHECKED = 0, GUARD_MISSED = 0;
+function guardWatch(now = Date.now(), hooks = agentHooks()) {
+  const agents = {}; for (const [id, h] of Object.entries(hooks)) if (h.present !== false) agents[id] = !!h.guard && !(h.missing || []).some((f) => /pretool\.sh$/.test(f));
+  let was = null; try { was = JSON.parse(fs.readFileSync(GUARD_STATE, 'utf8')); } catch {}
+  const v = GUARDWATCH.compare(was, { agents, rules: config.guardSecurity !== false }, AUTHORIZE.entries(STATE_DIR), now);
+  if (v.lost.length && !GUARD_MISSED) { GUARD_MISSED = 1; return []; } // another program may be writing the file: look again before saying so
+  GUARD_MISSED = 0;
+  const save = () => { const tmp = `${GUARD_STATE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(v.state), { mode: 0o600 }); fs.renameSync(tmp, GUARD_STATE); };
+  if (!was || v.lost.length || v.refused.length || JSON.stringify([was.agents, was.rules]) !== JSON.stringify([v.state.agents, v.state.rules])) { try { save(); } catch {} }
+  for (const l of v.lost) {
+    const name = l.agent ? hooks[l.agent]?.name || l.agent : null;
+    const title = name ? `The guard is no longer connected to ${name}` : 'The security check was turned off';
+    addIncident({ category: 'protection', source: 'watch', severity: 'high', confidence: 'medium', rule: 'tamper', title, evidence: ['It was not done through Brynfort'], recommended: name ? 'If this was not you, reconnect it on the Coding agents page' : 'If this was not you, run: brynfort protection on', action: 'noticed' });
+    if (config.notify) notify(`${title}, and not through Brynfort. ${name ? 'If this was not you, reconnect it on the Coding agents page.' : 'If this was not you, run: brynfort protection on'}`);
+  }
+  for (const e of v.refused) addIncident({ at: e.at, category: 'protection', source: 'cli', severity: 'high', confidence: 'high', rule: 'tamper', title: `An AI agent tried to ${e.title}`, evidence: e.evidence, action: 'refused' });
+  return v.lost;
 }
 const LOCKED = { ok: false, locked: true, msg: "Brynfort is locked: only its owner can use it. Open it from the menu bar or run devmon in a terminal." };
 // A browser signs in with a one-time code from an opener (devmon, the menu bar) or the pasted token, and gets a session.
@@ -3713,6 +3786,9 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req, url.pathname === '/api/session' ? 4096 : undefined);
       if (b.tooBig) return send(res, 413, { ok: false, msg: 'Too much data.' });
       if (url.pathname === '/api/session') return sessionLogin(res, b);
+      const refused = await agentRefusal(req, url.pathname, b);
+      if (refused) return send(res, 403, { ok: false, msg: refused });
+      if (url.pathname === '/api/security/protection') return send(res, 200, setProtection(b.on, req));
       if (url.pathname === '/api/sessions/revoke') return send(res, 200, revokeSessions());
       if (url.pathname === '/api/login-code') return send(res, 200, loginCode());
       if (url.pathname === '/api/claude/pretool') { HOOK_CALLS.pretool++; HOOK_CALLS.lastPretool = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'guard', preToolDecision(b, +url.searchParams.get('pid'), ag)), 'application/json'); }
@@ -3789,6 +3865,7 @@ const server = http.createServer(async (req, res) => {
 function start() {
   try { fs.writeFileSync(path.join(STATE_DIR, 'node-path'), process.execPath + '\n', { mode: 0o600 }); } catch {} // for the hooks (claude/common.sh local_check)
   loadDiskCache(); // the last home map, shown at once while a fresh one runs
+  watchAppsForever();
   let sampling = false;
   setInterval(async () => { if (sampling) return; sampling = true; try { await sample(); } catch (e) { console.error(e); } sampling = false; }, 5000);
   setTimeout(checkForUpdate, 15000).unref(); setInterval(checkForUpdate, 24 * 3600 * 1000).unref();
@@ -3800,6 +3877,8 @@ function start() {
     console.error(`Brynfort: port ${PORT} is already in use${/devmon/.test(process.env.XPC_SERVICE_NAME || '') || process.env.DEVMON_SUPERVISED ? '' : ' (is Brynfort already running? Open http://localhost:' + PORT + ')'}. Set another with PORT=… or "port" in ${CONFIG_FILE}.`);
     process.exit(1);
   });
+  AUTHS.since = Infinity; // until it is known when this server began to listen, no signature counts
+  server.on('listening', () => { AUTHS.since = AUTH.sinceFor(Date.now()); });
   server.listen(PORT, '127.0.0.1', () => { console.log(`Brynfort → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: devmon  (from a clone: node bin/devmon.js)`); sample().catch(console.error); });
 }
 if (require.main === module) start();
@@ -3815,7 +3894,7 @@ module.exports = {
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
   historyExtras, explainView, whyAt, rangeHistory,
-  listening, networkView, netSample, readApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
+  listening, networkView, netSample, watchApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
@@ -3823,6 +3902,7 @@ module.exports = {
   securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
   startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
+  setProtection, guardWatch, _callerHooks, _guardReset: () => { GUARD_MISSED = 0; }, _setGuardRules: (on) => { config.guardSecurity = on; },
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,
   server, getConfig: () => config, setSnapshot: (s) => { snap = s; },
 };

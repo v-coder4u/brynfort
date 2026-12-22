@@ -12,6 +12,11 @@ if [ -n "$DEVMON_HOME" ]; then STATE="$DEVMON_HOME"; elif [ -f "$DIR/config.json
 LOGS="$STATE/logs"
 PORT=$("$NODE" -e 'try{console.log(+JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).port||7777)}catch{console.log(7777)}' "$STATE/config.json" 2>/dev/null || echo 7777)
 [ -n "$NODE" ] || { echo "Node.js 20+ is needed: https://nodejs.org"; exit 1; }
+OWNER="${DEVMON_INSTALL_PID:-$$}" # `brynfort install` holds the lock already, from before it copied the app
+"$NODE" "$DIR/lib/instance.js" lock "$STATE" "$OWNER" || exit 1
+trap '"$NODE" "$DIR/lib/instance.js" unlock "$STATE" "$OWNER"' EXIT
+# before anything is changed: is the port free, or held by a Brynfort of yours? Another program is never stopped.
+"$NODE" "$DIR/lib/instance.js" check "$PORT" "$STATE" || exit 1
 mkdir -p "$AGENTS" "$APP/Contents/MacOS" "$LOGS"
 
 BAR=1
@@ -52,25 +57,22 @@ EOF
   launchctl bootstrap "gui/$(id -u)" "$AGENTS/$1.plist"
 }
 
-# stop a copy started by hand so the agent can take the port
-PIDS=$(lsof -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null || true); [ -n "$PIDS" ] && kill $PIDS && sleep 1
+# make room for the new version: first our own login item, then a copy started by hand, if it proves to be Brynfort
+# (lib/instance.js: a signed answer, checked again right before it is stopped)
+launchctl bootout "gui/$(id -u)/local.devmon.server" 2>/dev/null || true
+i=0; while [ $i -lt 20 ] && launchctl print "gui/$(id -u)/local.devmon.server" >/dev/null 2>&1; do sleep 0.25; i=$((i+1)); done
+"$NODE" "$DIR/lib/instance.js" stop "$PORT" "$STATE" || exit 1
 
 write_agent local.devmon.server "<string>$NODE</string><string>$DIR/server.js</string>"
 # The menu-bar app is started through \`open\` (-W waits while it runs, so launchd keeps it alive):
 # macOS only lets apps started that way post notifications. Stop an older copy first so the new build runs.
 if [ "$BAR" = 1 ]; then
   launchctl bootout "gui/$(id -u)/local.devmon.bar" 2>/dev/null || true
-  pkill -f "DevMonBar.app/Contents/MacOS/DevMonBar" 2>/dev/null || true; sleep 1
+  "$NODE" "$DIR/lib/instance.js" stop-bar "$APP" || true; sleep 1
   write_agent local.devmon.bar "<string>/usr/bin/open</string><string>-W</string><string>-a</string><string>$APP</string><string>--stderr</string><string>$LOGS/local.devmon.bar.log</string><string>--args</string><string>$STATE</string>"
 fi
-if [ -d "$HOME/.claude" ] || [ -d "$HOME/.codex" ] || [ -d "$HOME/.gemini" ] || command -v claude >/dev/null 2>&1; then
-  if [ -t 0 ]; then
-    printf "Connect your coding agents (Claude Code / Codex / Gemini CLI: low-memory guard)? [Y/n] "; read -r ans || ans=n
-    case "$ans" in [nN]*) ;; *) "$NODE" "$DIR/claude/install-hooks.js" all;; esac
-  else
-    echo "To connect your coding agents later: node \"$DIR/claude/install-hooks.js\" all"
-  fi
-fi
+# AI agents: looks, explains, and connects only with a yes (lib/consent.js; the same on Linux)
+"$NODE" "$DIR/lib/consent.js" "$PORT" || true
 # The plain URL would open on the lock screen, so point at what signs the browser in instead, and open it now
 # when someone is at this screen (not over ssh, and not when DEVMON_NO_OPEN is set).
 # `devmon` only when it is this copy; otherwise the path to this copy (npx would fetch whatever npm has)
