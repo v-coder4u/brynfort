@@ -3706,7 +3706,7 @@ function guardWatch(now = Date.now(), hooks = agentHooks()) {
   for (const e of v.refused) addIncident({ at: e.at, category: 'protection', source: 'cli', severity: 'high', confidence: 'high', rule: 'tamper', title: `An AI agent tried to ${e.title}`, evidence: e.evidence, action: 'refused' });
   return v.lost;
 }
-const LOCKED = { ok: false, locked: true, msg: "Brynfort is locked: only its owner can use it. Open it from the menu bar or run devmon in a terminal." };
+const LOCKED = { ok: false, locked: true, msg: "Brynfort is locked: only its owner can use it. Open it from the menu bar or run brynfort in a terminal." };
 // A browser signs in with a one-time code from an opener (devmon, the menu bar) or the pasted token, and gets a session.
 // A right answer always works; past 10 wrong ones a minute, wrong ones are answered 429 (so nobody can lock the owner out).
 function sessionLogin(res, b) {
@@ -3725,7 +3725,7 @@ function sessionLogin(res, b) {
   saveSessions();
   return send(res, 200, { ok: true, session, msg: 'Unlocked.' });
 }
-function revokeSessions() { SESSIONS = new Map(); saveSessions(); return { ok: true, msg: 'Every browser is signed out. Open Brynfort again from the menu bar or with devmon.' }; }
+function revokeSessions() { SESSIONS = new Map(); saveSessions(); return { ok: true, msg: 'Every browser is signed out. Open Brynfort again from the menu bar or with brynfort.' }; }
 function loginCode() {
   const code = crypto.randomBytes(16).toString('hex');
   AUTHS.codes.set(code, Date.now());

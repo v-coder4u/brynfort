@@ -55,7 +55,7 @@ async function linuxInstall() {
   await require(path.join(app, 'lib', 'consent.js')).fromInstaller(require(path.join(app, 'claude', 'install-hooks.js')), PORT);
   console.log('Done. Brynfort starts at login (the menu-bar icon and browser tabs are macOS-only).');
   // the plain URL would open on the lock screen: `devmon` signs the browser in
-  console.log(`To open it, run: ${APP.includes(`${path.sep}_npx${path.sep}`) ? 'npx brynfort' : 'devmon'}`);
+  console.log(`To open it, run: ${APP.includes(`${path.sep}_npx${path.sep}`) ? 'npx brynfort' : 'brynfort'}`);
 }
 function linuxUninstall() {
   try { execFileSync('systemctl', ['--user', 'disable', '--now', 'devmon.service'], { stdio: 'inherit' }); } catch {}

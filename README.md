@@ -311,7 +311,7 @@ Environment variables: `PORT` (overrides `port`), `DEVMON_HOME`, `DEVMON_ROOT`, 
 ## Good to know
 
 - **Only you can use Brynfort.** It listens on your own computer only, and every request must also prove it comes from your account:
-  - **The dashboard:** install opens it for you, and `devmon` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `devmon` instead, or paste the key from `~/.devmon/token`.
+  - **The dashboard:** install opens it for you, and `brynfort` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `brynfort` instead, or paste the key from `~/.devmon/token`.
   - **Agent hooks, CLI and menu bar:** they sign every request, and they ignore an answer that doesn't prove it came from Brynfort. So a program that grabs Brynfort's port while it's off can't fake answers to your agents.
   - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.devmon/token)"`.
   - **If the key leaks:** delete `~/.devmon/token` and restart Brynfort to get a new one.

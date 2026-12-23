@@ -1000,7 +1000,7 @@ function showLocked() {
   d.className = 'lockscreen';
   d.innerHTML = `<div class="lock-box" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
     <h2 id="lockTitle">Brynfort is locked</h2>
-    <p>Only the account that runs Brynfort can open it. Click <b>Open Brynfort</b> in the menu bar, or run <code>devmon</code> in a terminal: this browser then stays signed in.</p>
+    <p>Only the account that runs Brynfort can open it. Click <b>Open Brynfort</b> in the menu bar, or run <code>brynfort</code> in a terminal: this browser then stays signed in.</p>
     <p class="sub">Or paste Brynfort's key, from the file <code>token</code> in its settings folder (usually <code>~/.devmon/token</code>):</p>
     <form class="lock-form"><input id="lockKey" type="password" autocomplete="off" spellcheck="false" placeholder="64-character key" aria-label="Brynfort's key"><button class="primary">Unlock</button></form>
     <div id="lockMsg" class="sub" role="status"></div></div>`;
@@ -2946,7 +2946,7 @@ function askRender() {
   if (typeof Ask === 'undefined') {
     out.className = 'ask-out warn';
     out.innerHTML = `<div class="ask-say">Brynfort was updated, but the running copy is older.</div>
-      <ul class="ask-lines"><li>Restart Brynfort to use Ask Brynfort.<small>If it starts at login, run: <code>brynfort install</code>. Otherwise stop it and run <code>devmon</code> again.</small></li></ul>`;
+      <ul class="ask-lines"><li>Restart Brynfort to use Ask Brynfort.<small>If it starts at login, run: <code>brynfort install</code>. Otherwise stop it and run <code>brynfort</code> again.</small></li></ul>`;
     return;
   }
   // the questions Brynfort can answer, as chips: every one of them gets a real answer
