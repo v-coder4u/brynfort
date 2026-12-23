@@ -49,6 +49,20 @@ const LONG = `(() => {
     return new Response(JSON.stringify(d), { status: r.status, headers: r.headers });
   };
 })()`;
+// with ?hostile: every name, path, command and reason the server sends carries markup that would run or add an
+// attribute if the page ever put it in as HTML. It must show as text: no [data-pwn] element, window.__pwn never set.
+const HOSTILE = `(() => {
+  if (location.search !== '?hostile') return;
+  const P = (k) => 'Evil<img src=x data-pwn="' + k + '" onerror="window.__pwn=(window.__pwn||0)+1"><svg data-pwn="' + k + '" onload="window.__pwn=(window.__pwn||0)+1"></svg>\\' data-pwn=\\'' + k + '" data-pwn="' + k + '';
+  const KEYS = /^(name|label|command|cmd|cwd|dir|title|path|file|shortFile|project|app|framework|text|sub|summary|why|reasons|what|comm|exe|team|say|detail|evidence|browser|profile|ext|url)$/;
+  const taint = (v, k) => typeof v === 'string' ? (KEYS.test(k) ? v + P(k) : v) : Array.isArray(v) ? v.map((x) => taint(x, k)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([kk, x]) => [kk, taint(x, kk)])) : v;
+  const real = window.fetch;
+  window.fetch = async (u, o) => {
+    const r = await real(u, o); if (!String(u.url || u).includes('/api/') || !(r.headers.get('content-type') || '').includes('json')) return r;
+    const d = taint(await r.json(), '');
+    return new Response(JSON.stringify(d), { status: r.status, headers: r.headers });
+  };
+})()`;
 // also in the page: what sticks out of a card or the sidebar, and what runs out of its table row
 const LAYOUT = `(() => {
   const out = [], name = (e) => e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\\s+/)[0] : '') + ' "' + (e.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40) + '"';
@@ -105,7 +119,7 @@ async function main() {
     };
     const size = (width, height) => S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
     const shot = async (name) => { if (OUT) fs.writeFileSync(path.join(OUT, `${name}.png`), Buffer.from((await S('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })).data, 'base64')); };
-    await S('Runtime.enable'); await S('Page.enable'); await S('Page.addScriptToEvaluateOnNewDocument', { source: LONG });
+    await S('Runtime.enable'); await S('Page.enable'); await S('Page.addScriptToEvaluateOnNewDocument', { source: LONG }); await S('Page.addScriptToEvaluateOnNewDocument', { source: HOSTILE });
 
     for (const [device, w, h] of [['desktop', 1440, 1000], ['small-window', 1340, 850], ['laptop', 1180, 800], ['phone', 390, 844]]) {
       await size(w, h);
@@ -199,6 +213,26 @@ async function main() {
     }
     where = 'Settings';
     await ev("void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))"); if (await ev("document.getElementById('modal').classList.contains('on')")) problem("Escape didn't close it");
+
+    // hostile names: every page and every dialog, with markup in everything the server sends
+    await size(1440, 1000); where = 'hostile names, loading';
+    await S('Page.navigate', { url: `${base}/?hostile` }); await until('the page with hostile names', () => ev("document.readyState === 'complete' && typeof last !== 'undefined' && !!last"));
+    if (!await ev("JSON.stringify(last).includes('data-pwn')")) problem('the hostile names never reached the page, so this check proves nothing');
+    const pwned = () => ev("({ ran: window.__pwn || 0, made: document.querySelectorAll('[data-pwn]').length, shown: document.body.innerText.includes('Evil<img'), where: [...new Set([...document.querySelectorAll('[data-pwn]')].map((e) => { const p = []; for (let x = e; x && x !== document.body && p.length < 4; x = x.parentElement) p.unshift(x.id ? '#' + x.id : x.tagName.toLowerCase() + (typeof x.className === 'string' && x.className ? '.' + x.className.split(' ')[0] : '')); return 'field ' + e.getAttribute('data-pwn') + ' in ' + p.join(' > '); }))] })");
+    let seen = false;
+    for (const p of await ev('Object.keys(PAGES)')) {
+      where = `hostile names, ${p}`; await ev(`go(${JSON.stringify(p)})`); await sleep(900);
+      const r = await pwned(); seen ||= r.shown;
+      if (r.ran || r.made) problem(`markup from the server ran ${r.ran} time(s) and made ${r.made} element(s): ${r.where.join('; ')}`);
+    }
+    for (const open of ['openAsk()', 'openSettings()', 'openRoles()', 'openArrange()']) {
+      where = `hostile names, ${open}`; await ev(open); await sleep(600);
+      const r = await pwned(); seen ||= r.shown;
+      if (r.ran || r.made) problem(`markup from the server ran ${r.ran} time(s) and made ${r.made} element(s): ${r.where.join('; ')}`);
+      await ev("void dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))"); await sleep(200);
+    }
+    where = 'hostile names'; if (!seen) problem("no hostile name was shown as text anywhere, so this check proves nothing");
+    await shot('hostile-names');
   } finally {
     try { cdp?.close(); } catch {}
     for (const k of kids.reverse()) if (k.exitCode == null) { const gone = new Promise((r) => k.once('exit', r)); k.kill(); await Promise.race([gone, sleep(4000)]); }
