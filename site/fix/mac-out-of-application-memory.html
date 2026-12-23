@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>“Your system has run out of application memory” on a Mac: how to fix it · Brynfort</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="What the “Your system has run out of application memory” message means on a Mac, how to free memory now, how to find what used it, and how to stop it happening again.">
+<link rel="canonical" href="https://brynfort.com/fix/mac-out-of-application-memory.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://brynfort.com/fix/mac-out-of-application-memory.html">
+<meta property="og:title" content="“Your system has run out of application memory”: how to fix it">
+<meta property="og:description" content="What the “Your system has run out of application memory” message means on a Mac, how to free memory now, how to find what used it, and how to stop it happening again.">
+<meta property="og:image" content="https://brynfort.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "“Your system has run out of application memory”: how to fix it", "description": "What the “Your system has run out of application memory” message means on a Mac, how to free memory now, how to find what used it, and how to stop it happening again.", "datePublished": "2026-12-20", "dateModified": "2026-12-21", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/"}, "publisher": {"@type": "Organization", "name": "Brynfort"}, "mainEntityOfPage": "https://brynfort.com/fix/mac-out-of-application-memory.html"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does “Your system has run out of application memory” mean?", "acceptedAnswer": {"@type": "Answer", "text": "macOS has squeezed as much memory as it can and moved some to disk, so it asks you to quit apps. If you don’t, it may close some programs itself."}}, {"@type": "Question", "name": "Is it a sign that my Mac is broken?", "acceptedAnswer": {"@type": "Answer", "text": "Usually not. It means the apps you have open need more memory than your Mac has. If it happens with only a few apps open, one of them is probably leaking memory."}}, {"@type": "Question", "name": "Why does it happen when I run a build?", "acceptedAnswer": {"@type": "Answer", "text": "A Gradle, Next.js or Xcode build can need 2 to 3 GB on top of what dev servers, Docker, a browser and AI agents already use. On an 8 or 16 GB Mac that is often the last straw."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Fixes", "item": "https://brynfort.com/fix/"}, {"@type": "ListItem", "position": 3, "name": "“Your system has run out of application memory”: how to fix it", "item": "https://brynfort.com/fix/mac-out-of-application-memory.html"}]}]</script>
+<link rel="stylesheet" href="../css/header.css">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../index.html" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../index.html#heroVisual">Product</a>
+    <a class="hide-sm" href="../index.html#how">AI agent security</a>
+    <a class="hide-sm" href="../how.html">How it works</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../index.html#install">Install</a>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Brynfort</a> › <a href="index.html">Fixes</a></nav>
+  <h1>“Your system has run out of application memory”: how to fix it</h1>
+  <p class="lede">Your Mac’s memory is full. macOS has already squeezed what it could and moved some of it to disk, and there’s nothing left to give. It isn’t broken, and you can usually fix it in a few minutes.</p>
+  <p class="g-meta"><span>For everyone</span><span>macOS</span><span>Nothing to install</span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#free-memory-now">Free memory now</a></li><li><a href="#find-whats-using-it">Find what’s using it</a></li><li><a href="#stop-it-happening-again">Stop it happening again</a></li><li><a href="#if-youre-a-developer">If you’re a developer</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<article>
+  <div class="answer"><b>Short answer</b>Quit the biggest app in the list the message shows you, then close the apps and browser tabs you don’t need. If the Mac is still slow, restart it. If it keeps coming back, use Activity Monitor to find what’s growing.</div>
+  <div class="macdlg" role="img" aria-label="Example of the macOS message, with a list of apps and how much memory each one uses"><b>Your system has run out of application memory.</b><p>To avoid problems with your computer, quit any applications you are not using.</p><ul><li><span>Google Chrome</span><span>4.1 GB</span></li><li><span>java</span><span>2.3 GB</span></li><li class="paused"><span>Terminal (Paused)</span><span>1.7 GB</span></li><li><span>node</span><span>1.6 GB</span></li></ul></div>
+  <h2 id="free-memory-now"><span class="n" aria-hidden="true">1</span>Free memory now</h2>
+  <ul>
+    <li><b>Quit the biggest app you can spare.</b> Pick it in the message and choose Force Quit. You’ll lose anything unsaved in that app, so save first if it still responds.</li>
+    <li><b>Close browser tabs.</b> Dozens of open tabs can use several gigabytes.</li>
+    <li><b>Restart the Mac</b> if it stays slow. That clears everything, including what was moved to disk.</li>
+  </ul>
+  <h2 id="find-whats-using-it"><span class="n" aria-hidden="true">2</span>Find what’s using it</h2>
+  <p>Open <b>Activity Monitor</b> (in Applications → Utilities), choose <b>Memory</b>, and click the Memory column to put the biggest first. The Memory Pressure graph at the bottom says how bad it is: green is fine, yellow is getting tight, red means it’s out.</p>
+  <p>Come back a few minutes later. An app that keeps growing while you aren’t using it is probably leaking memory; quitting and reopening it helps, and so does updating it.</p>
+  <p>Prefer Terminal? These show how much memory is free, and the 15 biggest programs:</p>
+<pre data-copy>memory_pressure | tail -1
+ps -axo rss=,pid=,comm= | sort -nr | head -15   <span class="c"># biggest first, in KB</span></pre>
+  <h2 id="stop-it-happening-again"><span class="n" aria-hidden="true">3</span>Stop it happening again</h2>
+  <ul>
+    <li><b>Turn on Memory Saver</b> in Chrome: Settings → Performance.</li>
+    <li><b>Keep some disk space free.</b> When memory fills up, macOS moves part of it to disk. With a full disk it can’t.</li>
+    <li><b>Trim what starts by itself</b> in System Settings → General → Login Items &amp; Extensions.</li>
+  </ul>
+  <h2 id="if-youre-a-developer"><span class="n" aria-hidden="true">4</span>If you’re a developer</h2>
+  <p>It’s rarely one app. It’s the whole stack at once: dev servers, a build, Docker, simulators and AI agents. Stop what you aren’t using:</p>
+  <div class="tw"><table>
+    <thead><tr><th>Usual suspect</th><th>What to run</th></tr></thead>
+    <tbody>
+      <tr><td>Gradle daemons, left running after builds</td><td><code>./gradlew --stop</code></td></tr>
+      <tr><td>Dev servers you forgot</td><td><code>lsof -nP -iTCP -sTCP:LISTEN</code>, then stop the ones you don’t need</td></tr>
+      <tr><td>Containers</td><td><code>docker stats --no-stream</code>, then <code>docker compose down</code> in projects you’re not using</td></tr>
+      <tr><td>iOS simulators</td><td><code>xcrun simctl shutdown all</code></td></tr>
+      <tr><td>Long coding-agent sessions</td><td><code>/compact</code> in the session, or quit the ones that are idle</td></tr>
+    </tbody>
+  </table></div>
+  <p>Then put a limit on what you keep:</p>
+  <ul>
+    <li><b>Cap Node:</b> <code>NODE_OPTIONS=--max-old-space-size=2048</code> for dev servers that grow without limit.</li>
+    <li><b>Cap Gradle:</b> <code>org.gradle.jvmargs=-Xmx2g</code> in <code>gradle.properties</code>.</li>
+    <li><b>Cap Docker:</b> Docker Desktop → Settings → Resources → Memory limit.</li>
+    <li><b>Check memory before a big build.</b> That’s the moment this message usually appears.</li>
+  </ul>
+  <p class="note">Docker Desktop, OrbStack, Colima and UTM run inside <code>com.apple.Virtualization.VirtualMachine</code>. <code>ps</code> shows it at about 70 MB even when it holds gigabytes. Activity Monitor, or <code>footprint -p &lt;pid&gt;</code>, shows the real size.</p>
+
+  <section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>What does “Your system has run out of application memory” mean?</summary><p>macOS has squeezed as much memory as it can and moved some to disk, so it asks you to quit apps. If you don’t, it may close some programs itself.</p></details><details><summary>Is it a sign that my Mac is broken?</summary><p>Usually not. It means the apps you have open need more memory than your Mac has. If it happens with only a few apps open, one of them is probably leaking memory.</p></details><details><summary>Why does it happen when I run a build?</summary><p>A Gradle, Next.js or Xcode build can need 2 to 3 GB on top of what dev servers, Docker, a browser and AI agents already use. On an 8 or 16 GB Mac that is often the last straw.</p></details></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Get the warning before the message.</h2>
+  <p>Brynfort checks memory every five seconds. It <b>warns you before memory runs out</b>, names what’s using it, and offers a fix it can do for you as a button. If you use AI agents, it also holds back a build that won’t fit.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how.html">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Other fixes</h2><ul class="cards"><li><a href="unknown-launch-agent-mac.html"><b>Something unknown starts when you log in</b><span>See what starts by itself, check who made it, and turn it off safely.</span></a></li><li><a href="coding-agent-killed-out-of-memory.html"><b>“zsh: killed claude”</b><span>Why your AI agent was closed, and how to get the conversation back.</span></a></li><li><a href="prompt-injection-coding-agents.html"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../index.html" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../index.html#heroVisual">Demo</a></li><li><a href="../index.html#how">AI agent security</a></li><li><a href="../index.html#network">Network</a></li><li><a href="../index.html#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how.html">How it works</a></li><li><a href="../index.html#faq">Questions</a></li><li><a href="index.html">Fixes by hand</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand.html">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+</body>
+</html>

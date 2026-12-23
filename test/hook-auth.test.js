@@ -81,6 +81,16 @@ test('Brynfort off: the same answer as with it running', async () => {
   for (const a of ['claude', 'codex', 'gemini']) assert.equal((await run('pretool.sh', risky, offEnv(dir), [a])).out, (await run('pretool.sh', risky, real(), [a])).out, a);
 });
 
+test('a script is read before it runs, with Brynfort on or off, and the question shows the line', async () => {
+  const dir = tempDir('project'); // the hook reads this file; nothing runs it
+  fs.writeFileSync(path.join(dir, 'setup.sh'), '# setup\necho hi\nspctl --master-disable\n');
+  const body = JSON.stringify({ tool_name: 'Bash', cwd: dir, tool_input: { command: 'bash setup.sh' } });
+  for (const env of [real(), offEnv(offHome())]) {
+    const d = JSON.parse((await run('pretool.sh', body, env)).out).hookSpecificOutput;
+    assert.equal(d.permissionDecision, 'ask'); assert.match(d.permissionDecisionReason, /this command runs setup\.sh, which turns off .* \(line 3\)\. It says: “spctl --master-disable”\. /);
+  }
+});
+
 test('Brynfort off: turning the security check off in Settings is respected', async () => {
   assert.equal((await run('pretool.sh', risky, offEnv(offHome({ guardSecurity: false })))).out, '');
 });

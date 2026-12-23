@@ -1,0 +1,111 @@
+/* "Built for everyone": three kinds of people, each with what Brynfort does for them and a piece of the real dashboard */
+.who { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.who-in { width: min(72rem, 100% - 3rem); margin: 0 auto; }
+.who h2 { font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; max-width: 17ch; margin: 0; text-wrap: balance; }
+.who-lede { margin: 1rem 0 0; color: var(--fg-2); font-size: 1.15rem; max-width: 40rem; }
+.who-tabs { display: inline-flex; gap: .25rem; margin: 2.2rem 0 2rem; padding: .3rem; border-radius: var(--r-pill, 999px); background: #fff; border: 1px solid var(--border); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.who-tabs button { font: 600 .98rem/1 var(--font-sans); padding: .7rem 1.2rem; border: 0; border-radius: 999px; background: none; color: var(--fg-2); cursor: pointer; white-space: nowrap; }
+.who-tabs button:hover { color: var(--fg); }
+.who-tabs button[aria-selected="true"] { background: var(--rampart); color: #fff; }
+.who-tabs button:focus-visible { outline: 2px solid var(--rampart); outline-offset: 2px; }
+.who-p { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+.who-p[hidden] { display: none; }
+.who-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+.who-list li { padding-left: 1.1rem; border-left: 2px solid var(--border); }
+.who-list h3 { margin: 0 0 .3rem; font-size: 1.15rem; letter-spacing: -.01em; }
+.who-list p { margin: 0; color: var(--fg-2); line-height: 1.55; }
+.who-list code { font: .9em var(--font-mono); background: #fff; border: 1px solid var(--border); padding: .05rem .35rem; border-radius: 5px; color: var(--fg); }
+/* the dashboard pieces reuse the hero's copy of the app's styles (.dw), without its window */
+.dw.who-shot { overflow: visible; background: none; box-shadow: none; border-radius: 0; display: grid; gap: 12px; font-size: 13px; }
+.who-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -18px rgba(15, 23, 42, .25); padding: 14px 16px; }
+.who-shot h5 { font-size: 13px; font-weight: 600; } .who-shot h5 small { font-weight: 400; color: var(--d-soft); font-size: 12px; }
+.who-shot .dw-bars { height: 9px; margin: 10px 0 10px !important; }
+.who-parts { display: grid; gap: 4px; }
+.who-parts li { display: flex; align-items: center; gap: 8px; } .who-parts i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .06); }
+.who-parts b { font: 700 12.5px var(--d-mono); margin-left: auto; }
+.who-shot .dw-prot li { grid-template-columns: 34px minmax(0, 1fr); }
+.who-srv td:first-child span { display: block; font-family: -apple-system, system-ui, sans-serif; font-size: 12.5px; color: var(--d-tx); }
+.who-srv td:first-child small { font: 11px -apple-system, system-ui, sans-serif; color: var(--d-ok); }
+.who-srv td.warn { color: #9A5B07; } .who-srv td:last-child { text-align: right; }
+.who-shot em.bad { background: var(--d-bad-bg) !important; color: var(--d-bad) !important; }
+.who-shot em.flat { background: var(--d-chip) !important; color: var(--d-soft) !important; }
+.who-k { border-left: 3px solid var(--d-bad) !important; } .who-k p { color: #3A3F47; }
+.who-term { background: #15181E; color: #D7DBE2; border-radius: 12px; padding: 12px 16px 14px; font: 12.5px/1.75 var(--d-mono); box-shadow: 0 12px 28px -18px rgba(15, 23, 42, .5); }
+.who-term-h { font: 600 12px -apple-system, system-ui, sans-serif; color: #fff; margin-bottom: 6px !important; padding-bottom: 6px; border-bottom: 1px solid #2A2F38; }
+.who-term-h small { color: #8B93A1; font-weight: 400; margin-left: 6px; }
+.who-term b { color: #8B93A1; } .who-term .dot { color: #6BC48E; }
+.who-held { color: #F2B45A; padding-left: 1.2em; }
+.who-note { margin: 2rem 0 0; color: var(--fg-2); font-size: .85rem; }
+@media (max-width: 880px) { .who-p { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .who-tabs { display: flex; } .who-tabs button { padding: .65rem .9rem; font-size: .9rem; }
+  .who-srv th:nth-child(3), .who-srv td:nth-child(3), .who-srv td:last-child, .who-srv th:last-child { display: none; }
+  .who-term { font-size: 11.5px; }
+}
+
+/* audience cards instead of a small pill: a name and one line that tells you it's you */
+.who-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; margin: 2.2rem 0 2.4rem !important; }
+.who-tabs button { display: grid !important; grid-template-columns: 2.6rem minmax(0, 1fr); column-gap: .85rem; align-items: center; text-align: left; padding: 1rem 1.1rem !important; border-radius: 16px !important; background: #fff !important; color: var(--fg) !important; box-shadow: 0 0 0 1px var(--border); transition: box-shadow .2s, transform .2s; white-space: normal !important; }
+.who-tabs button:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px #CBD5E1, 0 10px 24px -18px rgba(15, 23, 42, .35); }
+.who-tabs button[aria-selected="true"] { background: #fff !important; color: var(--fg) !important; box-shadow: 0 0 0 2px var(--rampart), 0 16px 32px -22px rgba(15, 23, 42, .4); }
+.who-tabs svg { grid-row: span 2; width: 2.6rem; height: 2.6rem; padding: .62rem; box-sizing: border-box; border-radius: 12px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border); fill: none; stroke: var(--fg-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.who-tabs button[aria-selected="true"] svg { background: #E9EEF7; box-shadow: none; stroke: var(--rampart); }
+.who-tabs b { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; } .who-tabs span { font-size: .88rem; font-weight: 400; color: var(--fg-2); line-height: 1.35; }
+/* one height for every panel, so switching doesn't move the page */
+@media (min-width: 881px) { .who-p { min-height: 33rem; align-items: center; } }
+/* from the list to the matching page of the demo */
+.who-go { display: inline-block; margin-top: 1.6rem; font-weight: 600; color: var(--rampart); text-decoration: none; }
+.who-go:hover { text-decoration: underline; }
+.who-p > div:first-child, .who-p > ul + a { } .who-p { grid-template-areas: "list shot" "go shot"; }
+.who-p .who-list { grid-area: list; align-self: end; } .who-p .who-go { grid-area: go; align-self: start; justify-self: start; } .who-p .who-shot { grid-area: shot; }
+@media (max-width: 880px) { .who-p { grid-template-areas: "list" "go" "shot"; } .who-tabs { grid-template-columns: 1fr; } .who-tabs button { padding: .8rem .9rem !important; } }
+.who-p { row-gap: 0 !important; } .who-p .who-go { margin-top: 1.4rem; } .who-note { margin-top: 1.2rem !important; }
+@media (max-width: 880px) { .who-p .who-go { margin: 1.2rem 0 1.6rem; } }
+/* the terminal in the light theme, like the problem section's */
+.who-term { background: #fff !important; color: var(--fg) !important; box-shadow: 0 0 0 1px var(--border), 0 12px 28px -18px rgba(15, 23, 42, .25) !important; }
+.who-term-h { color: var(--fg) !important; border-bottom-color: var(--border) !important; } .who-term-h small { color: var(--fg-2) !important; }
+.who-term b { color: var(--rampart) !important; } .who-term .dot { color: var(--passed, #3E8A63) !important; }
+.who-held { color: #9A5B07 !important; }
+
+/* ---- "Built for everyone", final form ---- */
+/* centred header, like the problem section */
+.who h2 { max-width: none !important; text-align: center; margin-inline: auto !important; }
+.who-lede { text-align: center; margin-inline: auto !important; }
+.who-tabs { max-width: 64rem; margin-inline: auto !important; }
+/* the open card points into its panel */
+.who-tabs button { position: relative; overflow: visible !important; }
+.who-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 50%; bottom: -1.45rem; width: 1.1rem; height: 1.1rem; transform: translateX(-50%) rotate(45deg); background: #fff; box-shadow: -1px -1px 0 0 var(--border); z-index: 2; }
+/* one white panel holds the list and the picture */
+.who-p { background: #fff; border-radius: 24px; box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); padding: clamp(1.5rem, 3.5vw, 2.8rem); gap: clamp(1.5rem, 3.5vw, 3.5rem) !important; }
+@media (min-width: 881px) { .who-p { min-height: 31rem; } }
+/* the list: check marks instead of grey bars */
+.who-list li { border-left: 0 !important; padding-left: 2.3rem !important; position: relative; }
+.who-list li::before { content: ""; position: absolute; left: 0; top: .15rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: #E9EEF7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.5 3 3 6-7' fill='none' stroke='%231F3C6B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 1rem no-repeat; }
+.who-list h3 { font-size: 1.08rem !important; }
+/* the picture sits on a labelled stage */
+.dw.who-shot { background: var(--canvas) !important; border-radius: 18px !important; padding: 14px !important; box-shadow: inset 0 0 0 1px var(--border) !important; align-self: center; }
+.who-stage-h { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 2px !important; font-size: 12px; color: var(--fg-2); }
+.who-stage-h span { font-weight: 600; } .who-stage-h em { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border); background: #fff; }
+.who-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important; }
+/* a quick fade when you switch */
+@media (prefers-reduced-motion: no-preference) { .who-p:not([hidden]) { animation: who-in .28s ease-out; } @keyframes who-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } }
+@media (max-width: 880px) { .who-tabs button[aria-selected="true"]::after { display: none; } .who-p { border-radius: 18px; } }
+/* list and its link stay together; the two columns centre against each other */
+.who-p { grid-template-areas: none !important; align-items: center !important; }
+.who-side { min-width: 0; } .who-side .who-go { margin-top: 1.6rem !important; }
+.who-p .who-list, .who-p .who-go, .who-p .who-shot { grid-area: auto !important; }
+/* no floating pointer; the panel sits close under the cards */
+.who-tabs button[aria-selected="true"]::after { display: none !important; }
+.who-tabs { margin-bottom: 1.2rem !important; }
+/* the disk card in Everyday */
+.who-disk { margin: 2px 0 6px !important; color: var(--d-soft); font-size: 12px; } .who-disk b { font: 700 18px var(--d-mono); color: var(--d-tx); margin-right: 3px; }
+.who-dbar { height: 8px !important; margin: 0 0 8px !important; }
+.who-clear { display: flex; justify-content: space-between; font-size: 12px; color: var(--d-soft); } .who-clear b { color: var(--d-ok); font-weight: 600; }
+/* the guard asking, in amber like the app's "asks you" */
+.who-ask { color: #9A5B07 !important; }
+/* a point and its card light up together */
+.who-shot [data-k] { transition: box-shadow .2s, transform .2s; }
+.who-shot [data-k].hl { box-shadow: 0 0 0 2px var(--rampart), 0 14px 30px -20px rgba(15, 23, 42, .4) !important; transform: translateY(-1px); }
+.who-list li[data-ref] { cursor: default; } .who-list li[data-ref] h3 { transition: color .2s; } .who-list li[data-ref]:hover h3 { color: var(--rampart); }
+@media (prefers-reduced-motion: reduce) { .who-shot [data-k].hl { transform: none; } }
+.who-term p.who-held { padding-left: 2.4em !important; text-indent: -1.2em; }

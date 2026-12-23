@@ -1,0 +1,49 @@
+/* Network: where your internet goes, beside the real Network page */
+.netsec { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-block: 1px solid var(--border); }
+.netsec-in { width: min(76rem, 100% - 3rem); margin: 0 auto; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.netsec h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
+.netsec-lede { margin: 1rem 0 0; color: var(--fg-2); font-size: 1.12rem; line-height: 1.55; }
+.netsec-list { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.2rem; }
+.netsec-list li { padding-left: 1.1rem; border-left: 2px solid var(--border); }
+.netsec-list h3 { margin: 0 0 .25rem; font-size: 1.08rem; letter-spacing: -.01em; }
+.netsec-list p { margin: 0; color: var(--fg-2); line-height: 1.55; }
+.dw.netsec-shot { overflow: visible; background: none; box-shadow: none; border-radius: 0; display: grid; gap: 12px; font-size: 12.5px; }
+.netsec-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -18px rgba(15, 23, 42, .25); padding: 14px 16px; }
+.netsec-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 4px; }
+.netsec-week { list-style: none; margin: 0 !important; padding: 0; display: flex; gap: 6px; align-items: flex-end; height: 86px; }
+.netsec-week li { width: 30px; height: 100%; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; }
+.netsec-week i { align-self: end; width: 100%; border-radius: 4px 4px 2px 2px; background: #BFD3F6; }
+.netsec-week li.now i { background: #5B8DEF; }
+.netsec-week b { font-size: 10px; font-weight: 500; color: var(--d-soft); margin-top: 3px; } .netsec-week span { font: 9.5px var(--d-mono); color: var(--d-soft); white-space: nowrap; }
+.netsec-shot .dw-tbl td { padding-block: 7px; } .netsec-shot .who-note { margin: 2px 0 0; font-size: .82rem; }
+.netsec-shot .dw-who em { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--d-ok-bg); color: var(--d-ok); }
+@media (max-width: 980px) { .netsec-in { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .netsec-top { flex-direction: column; align-items: stretch; } .netsec-week { justify-content: space-between; } .netsec-week li { width: auto; flex: 1; }
+  .netsec-shot .dw-net-t th:nth-child(2), .netsec-shot .dw-net-t td:nth-child(2), .netsec-shot .dw-net-t th:nth-child(3), .netsec-shot .dw-net-t td:nth-child(3) { display: none; } }
+.netsec-week { gap: 8px; } .netsec-week li { width: 38px; }
+@media (max-width: 560px) { .netsec-week { gap: 4px; } .netsec-week li { width: auto; }
+  .netsec-shot .dw-net-t th:nth-child(4), .netsec-shot .dw-net-t td:nth-child(4) { display: table-cell !important; text-align: right; } }
+
+/* ---- Network: same form as "Built for everyone" ---- */
+.netsec-in { display: block !important; }
+.netsec h2, .netsec-lede { text-align: center; margin-inline: auto !important; max-width: 46rem; }
+.netsec-panel { margin-top: 2.6rem; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 3.5vw, 3.5rem); align-items: center; background: #fff; border-radius: 24px; box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); padding: clamp(1.5rem, 3.5vw, 2.8rem); }
+.netsec .who-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.4rem; }
+.netsec .who-list li { border-left: 0 !important; padding-left: 2.3rem !important; position: relative; }
+.netsec .who-list li::before { content: ""; position: absolute; left: 0; top: .15rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: #E9EEF7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.5 3 3 6-7' fill='none' stroke='%231F3C6B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 1rem no-repeat; }
+.netsec .who-list h3 { margin: 0 0 .25rem; font-size: 1.05rem; } .netsec .who-list p { margin: 0; color: var(--fg-2); line-height: 1.55; }
+.netsec .who-go { display: inline-block; margin-top: 1.6rem; font-weight: 600; color: var(--rampart); text-decoration: none; } .netsec .who-go:hover { text-decoration: underline; }
+.dw.netsec-shot { background: var(--canvas) !important; border-radius: 18px !important; padding: 12px !important; box-shadow: inset 0 0 0 1px var(--border) !important; }
+.netsec-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important; }
+.netsec-shot [data-k] { transition: box-shadow .2s, background .2s; }
+.netsec-shot .dw-card.hl { box-shadow: 0 0 0 2px var(--rampart), 0 14px 30px -20px rgba(15, 23, 42, .4) !important; }
+.netsec-shot tr.hl td { background: #E9EEF7; } .netsec-shot tr.hl td:first-child { box-shadow: inset 3px 0 0 var(--rampart); }
+.netsec .who-list li[data-ref]:hover h3 { color: var(--rampart); }
+@media (max-width: 980px) { .netsec-panel { grid-template-columns: minmax(0, 1fr); } }
+/* totals on one line, the week's bars on their own full-width row */
+.netsec-top { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+.netsec-top .dw-nums b { white-space: nowrap; }
+.netsec-week { justify-content: space-between; height: 72px !important; } .netsec-week li { flex: 1; width: auto !important; max-width: 52px; }
+/* the picture never spills out of the panel */
+.netsec-panel > * { min-width: 0; } .dw.netsec-shot { overflow: hidden; }
+@media (max-width: 560px) { .netsec-week span { display: none; } .netsec-week { gap: 3px !important; } .netsec-panel { padding: 1.1rem; border-radius: 18px; } .dw.netsec-shot { padding: 8px !important; } }

@@ -34,6 +34,11 @@ test('groups processes by what they are', () => {
   for (const [cmd, group] of Object.entries(cases)) assert.equal(classify(cmd), group, cmd);
 });
 
+test('a word inside another word is not a framework', () => {
+  for (const c of ['node -e export PATH', '/users/me/code/export-tool/server.js', 'node src/exposed.js', 'node metronome.js']) assert.notEqual(frameworkOf(c, 'Node (other)', '/x'), 'React Native', c);
+  for (const c of ['npx expo start', 'node node_modules/.bin/metro', 'react-native start']) assert.equal(frameworkOf(c, 'Node (other)', '/x'), 'React Native', c);
+});
+
 test('names detected dev servers by framework', () => {
   const cases = [
     ['node /app/node_modules/.bin/vite', 'Vite / bundlers', 'Vite'],

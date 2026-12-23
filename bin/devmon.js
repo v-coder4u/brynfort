@@ -55,7 +55,7 @@ async function linuxInstall() {
   await require(path.join(app, 'lib', 'consent.js')).fromInstaller(require(path.join(app, 'claude', 'install-hooks.js')), PORT);
   console.log('Done. Brynfort starts at login (the menu-bar icon and browser tabs are macOS-only).');
   // the plain URL would open on the lock screen: `devmon` signs the browser in
-  console.log(`To open it, run: ${APP.includes(`${path.sep}_npx${path.sep}`) ? 'npx brynfort' : 'devmon'}`);
+  console.log(`To open it, run: ${APP.includes(`${path.sep}_npx${path.sep}`) ? 'npx brynfort' : 'brynfort'}`);
 }
 function linuxUninstall() {
   try { execFileSync('systemctl', ['--user', 'disable', '--now', 'devmon.service'], { stdio: 'inherit' }); } catch {}
@@ -124,7 +124,8 @@ async function status(json) {
 function localSecurity(command) {
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(STATE, 'config.json'), 'utf8')) || {}; } catch {}
   if (cfg.guardSecurity === false) return null;
-  const r = require(path.join(APP, 'lib', 'security', 'agent.js')).checkAction({ tool: undefined, command, paths: [], home: os.homedir(), port: PORT, stateDir: STATE, cwd: process.cwd() });
+  const HOOK = require(path.join(APP, 'lib', 'security', 'hook.js'));
+  const r = require(path.join(APP, 'lib', 'security', 'agent.js')).checkAction({ tool: undefined, command, paths: [], real: (p) => HOOK.realInHome(p, os.homedir()), read: HOOK.readScript, home: os.homedir(), port: PORT, stateDir: STATE, cwd: process.cwd() });
   return r ? `Brynfort: this command ${r.reason}. Not run. If you meant it, run it yourself without brynfort guard; --force skips only the memory check.` : null;
 }
 

@@ -1,0 +1,44 @@
+/* Diagnose, Repair, Defend: three steps in order, each with proof from the real dashboard */
+.drd { padding: clamp(4rem, 9vw, 7rem) 0; }
+.drd-in { width: min(76rem, 100% - 3rem); margin: 0 auto; }
+.drd h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; color: var(--rampart); }
+.drd-lede { margin: 1rem 0 0; color: var(--fg-2); font-size: 1.15rem; max-width: 40rem; }
+.drd-steps { list-style: none; margin: 2.8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.2rem, 2.5vw, 2rem); counter-reset: none; }
+.drd-steps > li { display: flex; flex-direction: column; gap: .7rem; }
+.drd-steps h3 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 1.45rem; letter-spacing: -.015em; }
+.drd-steps h3 span { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; font: 600 .95rem/1 var(--font-sans); background: var(--rampart); color: #fff; }
+.drd-steps > li > p { margin: 0; color: var(--fg-2); line-height: 1.55; min-height: 4.65em; }
+.dw.drd-shot { overflow: visible; background: none; box-shadow: none; border-radius: 0; margin-top: .4rem; flex: 1; display: flex; font-size: 12.5px; }
+.drd-shot .dw-card { flex: 1; box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -18px rgba(15, 23, 42, .25); padding: 14px 16px; }
+.drd-ep { font-weight: 600; } .drd-ep em { background: var(--d-warn-bg); color: var(--d-warn); margin-right: 4px; }
+.drd-why { margin: 8px 0 0 !important; display: grid; gap: 5px; border-left: 2px solid var(--d-line); padding-left: 10px !important; }
+.drd-why li { color: #3A3F47; } .drd-why b { font-family: var(--d-mono); font-size: 11.5px; font-weight: 600; color: var(--d-tx); margin-left: 4px; }
+.drd-next { margin-top: 10px !important; padding: 7px 10px; border-radius: 8px; background: #EEF3FB; color: #23497F; font-size: 12px; }
+.drd-do li { max-height: none; font-size: 12px; } .drd-shot h4 ~ h4 { margin-top: 12px !important; }
+.drd-shot .dw-ev small { white-space: normal; word-break: break-all; }
+@media (max-width: 980px) { .drd-steps { grid-template-columns: minmax(0, 1fr); max-width: 38rem; } .drd-steps > li > p { min-height: 0; } }
+.drd-do li > span:first-child { flex: 1; } .drd-do .dw-b { flex: none; }
+.dw .drd-next { padding: 7px 10px; }
+
+/* ---- Diagnose, Repair, Defend: final form ---- */
+.drd h2, .drd-lede { text-align: center; margin-inline: auto !important; }
+.drd-steps { margin-top: 3rem !important; }
+/* the three steps are joined: a line runs from each number to the next */
+@media (min-width: 981px) {
+  .drd-steps > li:not(:last-child) h3::after { content: ""; flex: 1; height: 2px; margin: 0 -1.2rem 0 .6rem; background: linear-gradient(90deg, var(--rampart) 0 40%, var(--border) 40%); border-radius: 2px; opacity: .55; }
+  .drd-steps h3 { width: 100%; }
+}
+/* each picture on the same labelled stage as "Built for everyone" */
+.dw.drd-shot { display: grid !important; gap: 10px; background: var(--canvas) !important; border-radius: 18px !important; padding: 12px !important; box-shadow: inset 0 0 0 1px var(--border) !important; align-content: start; }
+.drd-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important; }
+/* the cause, drawn: memory in use over a day, with the tight spell */
+.drd-chart { margin: 4px 0 10px; } .drd-chart p { display: flex; justify-content: space-between; margin: 0 !important; font-size: 11px; color: var(--d-soft); }
+.drd-chart .t { color: #9A5B07; } .drd-chart svg { display: block; width: 100%; height: 64px; margin: 4px 0 2px; }
+.drd-chart .area { fill: rgba(229, 72, 77, .08); } .drd-chart .line { fill: none; stroke: #E5484D; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.drd-chart .lim { stroke: #C98A1B; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; } .drd-chart .spell { fill: rgba(201, 138, 27, .12); }
+.drd-chart .ax span { font-size: 10px; }
+/* from each step to the page of the demo that does it */
+.drd-go { margin-top: .9rem; font-weight: 600; color: var(--rampart); text-decoration: none; align-self: flex-start; } .drd-go:hover { text-decoration: underline; }
+.drd .drd-go { text-decoration: none !important; margin-top: .75rem; } .drd .drd-go:hover { text-decoration: underline !important; }
+@media (min-width: 981px) { .drd-steps > li > p { min-height: 4.7em; } }
+.dw.drd-shot { grid-template-rows: auto 1fr; } .drd-shot > .dw-card { height: auto; align-self: stretch; }

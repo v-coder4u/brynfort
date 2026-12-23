@@ -5,7 +5,7 @@ set -euo pipefail
 [ "${CI:-}" = true ] && [ "$(uname)" = Linux ] || { echo "This changes the machine it runs on. CI on Linux only."; exit 1; }
 [ ! -e "$HOME/.devmon" ] || { echo "$HOME/.devmon already exists: not touching it."; exit 1; }
 
-OLD=0.9.1 NEW=99.0.0 PORT=7777 WEB=4555
+OLD=${OLD:-0.9.2} NEW=99.0.0 PORT=7777 WEB=4555
 W=$(mktemp -d); ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 export DEVMON_HOME="$HOME/.devmon"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"

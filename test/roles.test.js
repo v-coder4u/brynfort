@@ -4,30 +4,30 @@ const assert = require('node:assert');
 const R = require('../lib/roles.js');
 const { loadServer } = require('./helpers.js');
 
-const ORDER = ['overview', 'servers', 'ports', 'network', 'data', 'stacks', 'agents', 'processes', 'disk', 'caches', 'security', 'history', 'learned'];
+const ORDER = ['overview', 'servers', 'network', 'stacks', 'agents', 'processes', 'disk', 'security', 'history'];
 
 test('no role: everything, in the usual order', () => {
   for (const none of [[], null, undefined, 'backend']) {
     const v = R.view(none, ORDER);
     assert.strictEqual(v.all, true); assert.deepStrictEqual(v.main, ORDER); assert.deepStrictEqual(v.more, []);
-    assert.deepStrictEqual(v.tiles, ['servers', 'agents', 'disk', 'caches', 'security', 'processes']);
+    assert.deepStrictEqual(v.tiles, ['servers', 'agents', 'disk', 'processes', 'security', 'history']);
   }
 });
 
 test('one role: its pages first in the usual order, the rest under More', () => {
   const v = R.view(['mobile'], ORDER);
-  assert.deepStrictEqual(v.main, ['overview', 'servers', 'stacks', 'agents', 'processes', 'disk', 'caches']);
-  assert.deepStrictEqual(v.more, ['ports', 'network', 'data', 'security', 'history', 'learned']);
-  assert.deepStrictEqual(v.tiles, ['stacks', 'processes', 'disk', 'caches', 'agents', 'servers']);
+  assert.deepStrictEqual(v.main, ['overview', 'servers', 'stacks', 'agents', 'processes', 'disk']);
+  assert.deepStrictEqual(v.more, ['network', 'security', 'history']);
+  assert.deepStrictEqual(v.tiles, ['stacks', 'processes', 'disk', 'agents', 'servers', 'history']);
   assert.deepStrictEqual(v.stacks, ['mobile', 'java']);
   assert.deepStrictEqual(v.names, ['Mobile']);
 });
 
 test('several roles add up; tiles take turns, six at most', () => {
   const v = R.view(['backend', 'devops'], ORDER);
-  assert.ok(['data', 'ports', 'network', 'stacks', 'security', 'history'].every((p) => v.main.includes(p)));
+  assert.ok(['servers', 'network', 'stacks', 'security', 'history'].every((p) => v.main.includes(p)));
   assert.strictEqual(v.tiles.length, 6);
-  assert.deepStrictEqual(v.tiles.slice(0, 4), ['servers', 'stacks', 'data', 'ports']);
+  assert.deepStrictEqual(v.tiles.slice(0, 4), ['servers', 'stacks', 'agents', 'network']);
   assert.deepStrictEqual(v.stacks, ['java', 'node', 'python', 'docker', 'kube']);
   assert.deepStrictEqual(R.clean(['devops', 'evil', 'devops', 'data']), ['devops', 'data']);
   assert.strictEqual(R.clean('devops'), null);

@@ -31,12 +31,12 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleIdentifier</key><string>local.devmon.bar</string>
-  <key>CFBundleName</key><string>DevMonBar</string>
+  <key>CFBundleName</key><string>Brynfort</string>
   <key>CFBundleExecutable</key><string>DevMonBar</string>
   <key>LSUIElement</key><true/>
 </dict></plist>
 EOF
-# sign the bundle (ad hoc) so macOS lets it post notifications as DevMonBar
+# sign the bundle (ad hoc) so macOS lets it post notifications as Brynfort (the identifier stays local.devmon.bar, so permissions carry over)
 [ "$BAR" = 1 ] && codesign --force --sign - "$APP" >/dev/null 2>&1
 
 write_agent() { # label, program args (xml)
@@ -75,8 +75,8 @@ fi
 "$NODE" "$DIR/lib/consent.js" "$PORT" || true
 # The plain URL would open on the lock screen, so point at what signs the browser in instead, and open it now
 # when someone is at this screen (not over ssh, and not when DEVMON_NO_OPEN is set).
-# `devmon` only when it is this copy; otherwise the path to this copy (npx would fetch whatever npm has)
-if [ "$(command -v devmon 2>/dev/null)" ] && [ "$(cd "$(dirname "$(readlink -f "$(command -v devmon)" 2>/dev/null || command -v devmon)")/.." 2>/dev/null && pwd)" = "$DIR" ]; then OPEN_CMD="devmon"; else OPEN_CMD="node \"$DIR/bin/devmon.js\""; fi
+# `brynfort` only when it is this copy; otherwise the path to this copy (npx would fetch whatever npm has)
+if [ "$(command -v brynfort 2>/dev/null)" ] && [ "$(cd "$(dirname "$(readlink -f "$(command -v brynfort)" 2>/dev/null || command -v brynfort)")/.." 2>/dev/null && pwd)" = "$DIR" ]; then OPEN_CMD="brynfort"; else OPEN_CMD="node \"$DIR/bin/devmon.js\""; fi
 echo "Done. Brynfort starts at login$([ "$BAR" = 1 ] && echo ', with a memory % icon in the menu bar')."
 echo "To open it, $([ "$BAR" = 1 ] && echo 'click Open Brynfort in the menu bar or ')run: $OPEN_CMD"
 if [ -t 1 ] && [ -z "$SSH_CONNECTION" ] && [ -z "$DEVMON_NO_OPEN" ]; then

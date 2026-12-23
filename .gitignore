@@ -24,3 +24,7 @@ node_modules/
 .superpowers/
 sessions.json
 node-path
+# protection on or off: its state, every password check, and the install lock (0.9.2)
+protection-state.json
+protection.jsonl
+install.lock
