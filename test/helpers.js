@@ -8,9 +8,11 @@ function tempDir(name) {
   return fs.mkdtempSync(path.join(os.tmpdir(), `devmon-${name}-`));
 }
 
-function loadServer(name, config) {
+// prepare(dir): set up the state folder before the server first sees it (an older install, say)
+function loadServer(name, config, prepare) {
   const dir = tempDir(name);
   if (config) fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(config));
+  if (prepare) prepare(dir);
   process.env.DEVMON_HOME = dir;
   process.env.PORT = process.env.PORT || '7777'; // fixed, so saving a new port never restarts the test process
   process.env.CLAUDE_SETTINGS = path.join(dir, 'claude-settings.json');
