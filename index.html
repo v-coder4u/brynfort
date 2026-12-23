@@ -2282,14 +2282,14 @@ function renderTiles(d) {
   const servers = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
   const agents = [...d.claude, ...(d.agents || [])], crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length;
   const top = d.groups.find((g) => !/ \+ other apps$/.test(g.name)) || d.groups[0], guard = d.claudeHooks?.guard && d.guardSecurity !== false;
-  const tile = (k, v, sub, cls = '') => `<a class="tile ${cls}" href="#/${k}" title="${esc(String(sub).replace(/<[^>]*>/g, ''))}"><span class="t">${svg(k)}${esc(PAGES[k])}</span><span class="v">${v}</span><span class="s">${sub}</span></a>`;
+  const tile = (k, v, sub, cls = '') => `<a class="tile ${cls}" href="#/${k}" title="${esc(String(sub))}"><span class="t">${svg(k)}${esc(PAGES[k])}</span><span class="v">${esc(String(v))}</span><span class="s">${esc(String(sub))}</span></a>`; // plain text only: names in it are never HTML
   const sum = (l) => l.reduce((a, x) => a + (x.rss || 0), 0);
   const T = {
     servers: () => tile('servers', servers.length ? `${servers.length} running` : 'none running', servers.length ? `${fmt(sum(servers))}${need.servers[1] ? ' · one keeps growing' : ''}` : 'start one from Servers', need.servers[1]),
     agents: () => tile('agents', agents.length ? `${agents.length} session${agents.length > 1 ? 's' : ''}` : 'no sessions', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : `${agents.length ? fmt(sum(agents)) + ' · ' : ''}guard ${guard ? 'on' : 'off'}`, crashes ? 'bad' : ''),
     disk: () => tile('disk', `${fmt(d.disk.avail)} free`, `of ${fmt(d.disk.total)}${cacheTotal() > GB ? ` · ${fmt(cacheTotal())} in caches` : ' · see what uses it'}`, need.disk[1]),
     security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'all clear', SEC_TOTAL == null ? 'scan what starts by itself, programs, secrets' : SEC_TOTAL ? 'open to see what and why' : 'nothing suspicious found', SEC_TOTAL ? 'warn' : ''),
-    processes: () => tile('processes', top ? esc(top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `biggest: ${fmt(top.rss)} · ${d.groups.length} apps` : '', ''),
+    processes: () => tile('processes', top ? (top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `biggest: ${fmt(top.rss)} · ${d.groups.length} apps` : '', ''),
     // tiles a role can ask for (lib/roles.js)
     stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (n.length ? n.map((c) => c.name).join(', ') : v.cards.map((c) => c.name).join(', ')) : 'Docker, Kubernetes, Python, mobile, Go & Rust', n.length ? 'warn' : ''); },
     network: () => tile('network', `${rateFmt(d.net?.down || 0)} down`, `${rateFmt(d.net?.up || 0)} up`),
