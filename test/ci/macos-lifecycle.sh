@@ -22,7 +22,7 @@ free() { for _ in $(seq 60); do [ -z "$(listener)" ] && return 0; sleep 0.25; do
 person() { python3 "$ROOT/test/ci/as-person.py" "$@"; }
 prints() { (cd "$HOME" && find .ssh .aws .gitconfig .zshrc .zprofile .bash_profile -type f 2>/dev/null | sort | xargs shasum -a 256 2>/dev/null || true); }
 
-for v in 0.9.0 0.9.1; do (cd "$W" && npm pack "brynfort@$v" --silent >/dev/null && mkdir "$v" && tar xzf "brynfort-$v.tgz" -C "$v" && mv "$v/package" "$v/brynfort"); done
+for v in 0.9.0 0.9.1 0.9.2; do (cd "$W" && npm pack "brynfort@$v" --silent >/dev/null && mkdir "$v" && tar xzf "brynfort-$v.tgz" -C "$v" && mv "$v/package" "$v/brynfort"); done
 (cd "$ROOT" && npm pack --silent --pack-destination "$W" >/dev/null); mkdir "$W/new"; tar xzf "$W/brynfort-$NEW.tgz" -C "$W/new"; mv "$W/new/package" "$W/new/brynfort"; echo "package under test: $(shasum -a 256 "$W/brynfort-$NEW.tgz")"
 run() { local v=$1; shift; node "$W/$v/brynfort/bin/devmon.js" "$@"; }
 # GitHub doesn't tell us this account's password, so the real prompt is tried in an account made here (part 1), and where
@@ -70,7 +70,7 @@ grep -q pretool.sh "$HOME/.claude/settings.json" && [ "$(version)" = "$NEW" ] ||
 run yes uninstall < /dev/null > "$W/u6.log" 2>&1 || fail "uninstall"; free
 ! ls "$LA"/local.devmon.* >/dev/null 2>&1 || fail "a login item is left"; ! grep -q pretool.sh "$HOME/.claude/settings.json" || fail "the guard is left behind"; [ -s "$STATE/token" ] || fail "your data is gone"; ok "uninstalled; your data stays"
 
-for OLD in 0.9.0 0.9.1; do
+for OLD in 0.9.0 0.9.1 0.9.2; do
   echo "== update from $OLD"; now "$OLD"
   run "$OLD" install < /dev/null > "$W/o-$OLD.log" 2>&1 || fail "$OLD install"; wait_version "$OLD"
   run "$OLD" hooks claude >/dev/null; mkdir -p "$STATE/quarantine"; echo kept > "$STATE/quarantine/x"; KEY=$(cat "$STATE/token")
