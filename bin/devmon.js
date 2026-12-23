@@ -33,7 +33,7 @@ async function linuxInstall() {
   if (!INST.lock(STATE, process.pid)) { console.error('Another Brynfort install is running. Wait for it to finish.'); process.exitCode = 1; return; }
   process.on('exit', () => INST.unlock(STATE, process.pid));
   const app = persistentApp(), lin = require(path.join(app, 'lib', 'linux.js'));
-  fs.mkdirSync(path.join(STATE, 'logs'), { recursive: true });
+  fs.mkdirSync(path.join(STATE, 'logs'), { recursive: true, mode: 0o700 });
   fs.mkdirSync(path.dirname(UNIT), { recursive: true });
   fs.writeFileSync(UNIT, lin.systemdUnit(process.execPath, path.join(app, 'server.js'), STATE));
   const version = require(path.join(app, 'package.json')).version;
@@ -284,7 +284,7 @@ async function main() {
   switch (cmd) {
     case 'start': {
       if (!(await listening())) {
-        fs.mkdirSync(path.join(STATE, 'logs'), { recursive: true });
+        fs.mkdirSync(path.join(STATE, 'logs'), { recursive: true, mode: 0o700 });
         const out = fs.openSync(path.join(STATE, 'logs', 'server.log'), 'a');
         spawn(process.execPath, [path.join(APP, 'server.js')], { detached: true, stdio: ['ignore', out, out] }).unref();
         for (let i = 0; i < 30 && !(await listening()); i++) await new Promise((r) => setTimeout(r, 200));

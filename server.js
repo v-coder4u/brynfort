@@ -2549,7 +2549,7 @@ const mbOrGb = (b) => b >= GB ? gb(b) : Math.round(b / MB) + ' MB';
 
 // ---------- 24 h history on disk ----------
 const DATA_DIR = path.join(STATE_DIR, 'data');
-fs.mkdirSync(DATA_DIR, { recursive: true });
+lockDir(DATA_DIR); // history, crashes and the commands you ran: yours only, also where the state folder itself is open (a git checkout)
 const HIST_FILE = path.join(DATA_DIR, 'history.jsonl');
 const EVENTS_FILE = path.join(DATA_DIR, 'events.jsonl');
 const DAY = 24 * 3600 * 1000;
@@ -2609,7 +2609,7 @@ function safeCosts(list, now) {
       const done = COSTS.step(WATCHES, list, now);
       if (done.filter((r) => COSTS.record(loadCosts(), r, now)).length) {
         CTOP = null;
-        fs.mkdirSync(DATA_DIR, { recursive: true }); const tmp = `${COSTS_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(CSTORE)); fs.renameSync(tmp, COSTS_FILE);
+        lockDir(DATA_DIR); const tmp = `${COSTS_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(CSTORE)); fs.renameSync(tmp, COSTS_FILE);
       }
     }
     if (!CTOP) CTOP = COSTS.top(loadCosts(), 12).map((e) => ({ ...e, where: e.project ? short(e.project) : '' }));
@@ -2634,7 +2634,7 @@ function recordPatterns(s, t = Date.now()) {
   const running = [...(s.services || []), ...(s.detected || [])].filter((x) => x.running && x.rss > 0);
   PAT.record(loadPatterns(), running.map((x) => ({ key: patKey(x), rss: x.rss })), t);
   PCACHE = null;
-  try { fs.mkdirSync(DATA_DIR, { recursive: true }); const tmp = `${PATTERNS_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(PSTORE)); fs.renameSync(tmp, PATTERNS_FILE); } catch {}
+  try { lockDir(DATA_DIR); const tmp = `${PATTERNS_FILE}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(PSTORE)); fs.renameSync(tmp, PATTERNS_FILE); } catch {}
 }
 function patternsView(s, now = Date.now()) {
   const store = loadPatterns(), totalRam = s?.mem?.total || os.totalmem();
