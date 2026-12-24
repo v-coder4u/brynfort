@@ -33,7 +33,7 @@ const SHOTS = [
   ['screenshot', { page: 'overview' }],
   ['ask', { page: 'overview', run: "openAsk('What can I close?'); $('askQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))" }],
   ['network', { page: 'network' }],
-  ['roles', { page: 'overview', run: 'openRoles()' }],
+  ['roles', { page: 'overview', run: 'openRoles(); setTimeout(() => document.activeElement && document.activeElement.blur(), 300)' }],
   ['stacks', { page: 'stacks' }],
   ['java', { page: 'servers', card: 'jvm' }],
   ['week', { page: 'history', card: 'week' }],
@@ -76,7 +76,8 @@ async function main() {
       await sleep(5500); // a second sample, so charts and rates have something to show
       await ev(`go(${JSON.stringify(s.page)})`); await sleep(1200);
       if (s.card) {
-        const ok = await ev(`(() => { const b = document.querySelector('[data-blk=${JSON.stringify(s.card)}]'); const e = b && [...b.querySelectorAll('*')].find((x) => x.getClientRects().length); if (!e) return false; e.scrollIntoView({ block: 'start' }); scrollBy(0, -16); return true; })()`);
+        // only that card under the page's briefing: the cards above it would otherwise show in strips under the header
+        const ok = await ev(`(() => { const want = document.querySelector('[data-blk=${JSON.stringify(s.card)}]'); if (!want || ![...want.querySelectorAll('*')].some((x) => x.getClientRects().length)) return false; for (const b of document.querySelectorAll('[data-blk]')) if (b !== want) b.style.display = 'none'; scrollTo(0, 0); return true; })()`);
         if (!ok) throw new Error(`${name}: the ${s.card} card isn't on the ${s.page} page`);
         await sleep(600);
       }
