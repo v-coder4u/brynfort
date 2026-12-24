@@ -156,10 +156,17 @@ npx brynfort             # run it now
 npx brynfort install     # start at login, and choose which coding agents to connect
 ```
 
+Or install the `brynfort` command for good:
+
+```sh
+npm install -g brynfort
+brynfort install
+```
+
 Or from a clone:
 
 ```sh
-git clone https://github.com/v-coder4u/brynfort.git && cd devmon
+git clone https://github.com/v-coder4u/brynfort.git && cd brynfort
 node bin/devmon.js         # run it now (opens the dashboard, signed in)
 ./install.sh               # start at login, then opens the dashboard
 ```
@@ -174,6 +181,22 @@ If another program is using Brynfort's port, install says so and stops. It never
 Something not working? `npx brynfort doctor` checks everything Brynfort depends on and prints the command that fixes each problem.
 
 To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings, and anything in quarantine, stay in `~/.devmon`.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `brynfort` | Start Brynfort in the background if it isn't running, and open the dashboard |
+| `brynfort run` | Run it in this terminal |
+| `brynfort install` / `uninstall` | Start at login (and the menu-bar icon on macOS), or undo that |
+| `brynfort status [--json]` | Memory, dev servers and agent sessions |
+| `brynfort guard -- <cmd>` | Run a command only if it isn't risky and memory allows (see [Any other tool](#any-other-tool)) |
+| `brynfort hooks [claude\|codex\|gemini\|all]` | Connect a coding agent (`--remove` disconnects it) |
+| `brynfort protection [on\|off]` | Show, or turn on or off, the security check for coding agents |
+| `brynfort security …` | `status`, `scan`, `incidents`, `quarantine`, `skip` and `trust-developer`: the Security page from a terminal. Run it alone for the full list |
+| `brynfort doctor [--json]` | Check the setup and print the fix for each problem |
+
+`devmon` still works as another name for `brynfort`.
 
 ### Turning protection off
 
@@ -222,7 +245,7 @@ The first time an agent runs a command, Brynfort goes by its name (a Next.js bui
 - `npm test` used 200 MB in this project, so it runs even when memory is tight.
 - `npx next build` used 2.1 GB. With 1.8 GB available, it's held back, or Claude asks you first, even though memory looks fine.
 
-The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `data/command-costs.json` on your computer.
+The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.devmon/data/command-costs.json` on your computer.
 
 <img src="docs/learned.png?v=0.7.1" alt="What commands cost, usual sizes and busy hours, on the History page: what commands cost (npx next build needs up to 2.1 GB and won't fit now; pnpm test 380 MB fits now), usual sizes of each server, and when your servers run" width="720">
 
@@ -276,7 +299,7 @@ No. Every action needs an `X-DevMon` header that other sites can't send, and req
 Not yet.
 
 **What happened to DevMon?**
-It is the same tool, renamed Brynfort in 0.9.0. The old `devmon-mac` package points here, the `devmon` command still works, and your settings in `~/.devmon` carry over.
+It is the same tool, renamed Brynfort in 0.9.0. The old `devmon-mac` package points here, the `devmon` command still works, and your settings in `~/.devmon` carry over. Some names you may come across still say devmon (the `~/.devmon` folder, `bin/devmon.js`, the `local.devmon.*` login items, `DEVMON_*` variables), so that existing installs keep working; a later release moves them over without breaking anything.
 
 ## Configuration
 
@@ -292,7 +315,10 @@ Settings live in `~/.devmon/config.json` (move them with `DEVMON_HOME`). You can
 | `services[]` | Servers Brynfort can start: `id`, `name`, `cwd` (absolute or `~/…`), `port`, `capMb`, `kind` (`node` / `java` / `other`), `cmd` (`{cap}` is replaced by `capMb`), optional `env` |
 | `profiles[]` | Named sets of service ids |
 | `guardClaude` | Hold back heavy commands from coding agents when memory is low (default `true`) |
+| `guardSecurity` | Check coding agents' commands and file access for risky actions (default `true`). Turning it off needs `brynfort protection off` and your password, not this file |
 | `notify` | Desktop notifications (default `true`) |
+| `backgroundChecks` | Every hour, look again at what starts by itself and at your key files, and notify about anything new (default `true`) |
+| `weeklyReport` | One notification on Monday morning summing up the week (default `true`) |
 | `port` | Dashboard and API port (default `7777`). Changing it in Settings restarts Brynfort on the new port and updates the agent hooks; the menu-bar icon follows on its own |
 | `checkUpdates` | Daily check for a newer release on GitHub (default `true`) |
 | `autoCleanup` | When memory is critical, stop leftover Playwright browsers and test workers (default `false`) |
@@ -303,6 +329,10 @@ Settings live in `~/.devmon/config.json` (move them with `DEVMON_HOME`). You can
 | `appGroups[]` | Your own "By app" groups, checked before the built-in ones: `{ "pattern": "acme-agent\|acme-sync", "name": "Acme tools" }` (regular expression, case-insensitive) |
 | `extraCaches[]` | Your own caches to offer for clearing: `{ "path": "~/.cache/acme", "label": "Acme cache" }`. A `~/…` path is one shared folder; a plain path like `.acme-cache` is looked for in every project. Paths that could be a home or system folder are refused |
 | `root` | Optional folder to scan for project caches. Without it, Brynfort scans the folders of your dev servers |
+| `secretsRoot` | Where "Scan for secrets" looks for git projects (default: your home folder) |
+| `diskRules[]` | Your disk map rules: `{ "path": "~/work/datasets", "as": "cache" }`, where `as` is `cache` (Delete), `files` (Move to Trash) or `keep` (never a button) |
+| `roles`, `stacks` | What you build and which Stacks cards show. Set them in the dashboard |
+| `scanSkip[]` | Folders and files the quick, Downloads, Applications and full scans leave out (`brynfort security skip add PATH`) |
 
 Environment variables: `PORT` (overrides `port`), `DEVMON_HOME`, `DEVMON_ROOT`, `CLAUDE_SETTINGS` (another Claude settings file, for testing).
 
@@ -316,6 +346,8 @@ Environment variables: `PORT` (overrides `port`), `DEVMON_HOME`, `DEVMON_ROOT`, 
   - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.devmon/token)"`.
   - **If the key leaks:** delete `~/.devmon/token` and restart Brynfort to get a new one.
   - **After updating from 0.6 or earlier:** run `brynfort install` again, so the menu-bar icon is rebuilt with the key.
+
+- **Its files are yours only.** `~/.devmon` and the `data`, `logs` and quarantine folders in it can only be opened by your account, and the settings file and key only read by it. Brynfort fixes the permissions of folders older versions left open when it starts.
 
 - "Purge cached memory" runs `sudo -n purge`, which only works if you've allowed that without a password. Brynfort never asks for your password for this.
 - The disk map measures your home folder with `du`, several folders at once, when you first open it (usually well under a minute; a whole disk can take several minutes). It keeps the last result, also across restarts, and shows it at once while a fresh one runs. On macOS, folders the system protects (Desktop, Documents, Downloads, iCloud Drive, and every app's own data) each need permission, and for app data macOS asks once per app. Rather than set off those prompts, Brynfort leaves them out until you give its Node **Full Disk Access** once: the map shows the steps (System Settings → Privacy & Security → Full Disk Access, add `/usr/local/bin/node` or wherever your Node is, restart Brynfort), and `brynfort doctor` says whether it's granted. "Move to Trash" moves the item into your Trash, where you can drag it back out (Finder's "Put Back" isn't available for it). "Delete" and "Empty Trash" can't be undone, and both ask first. Installed packages are only offered for deletion inside a project (next to its `package.json`, `Podfile` or Python venv), never inside apps, editors or Node version managers.
