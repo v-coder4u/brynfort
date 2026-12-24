@@ -608,7 +608,7 @@
 <nav class="side" id="side" aria-label="Pages">
   <a class="brand" href="#/" aria-label="Brynfort overview"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="logo-gate"><path d="M20 53V36a12 12 0 0 1 24 0v17Z"/></clipPath></defs><path fill="currentColor" fill-rule="evenodd" d="M6 6h12v8h8V6h12v8h8V6h12v28c0 13-11 21.5-26 25C17 55.5 6 47 6 34Z M20 53V36a12 12 0 0 1 24 0v17Z"/><g clip-path="url(#logo-gate)"><path fill="currentColor" d="M24 0h4v40l-2 4.5-2-4.5Z M30 0h4v40l-2 4.5-2-4.5Z M36 0h4v40l-2 4.5-2-4.5Z M20 31h24v4H20Z"/></g></svg><b>Brynfort</b></a>
   <span id="status" class="pill ok">—</span>
-  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="What kind of developer you are: Brynfort leads with those pages">Pick your role</button>
+  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="Every page is shown. Click to put the pages for what you build first (optional)">All pages</button>
   <div class="side-links" id="sideLinks"></div>
   <button type="button" class="setup" id="setupBtn" onclick="openSetup()" hidden><span id="setupTxt">Finish setting up</span><i><b id="setupBar"></b></i></button>
   <div class="side-foot">
@@ -1860,7 +1860,6 @@ function setupSteps(d) {
   const agentOn = !!(d.claudeHooks?.guard || Object.values(d.agentHooks || {}).some((a) => a.guard));
   const linux = d.platform === 'linux';
   return [
-    { id: 'role', done: d.roles != null, title: 'Pick your role', why: 'Your pages come first, and the Overview shows what matters to you.', btn: 'Pick', run: () => openRoles() },
     { id: 'agent', done: agentOn, title: 'Connect your coding agent', why: 'Claude Code, Codex or Gemini CLI then wait before heavy commands when memory is low, and ask before risky ones.', btn: 'Connect', run: () => { closeModal(); go('agents'); } },
     { id: 'bar', done: linux || d.notifyVia === 'menu-bar app', title: 'Install the menu-bar icon', why: 'Memory at a glance, and alerts with a button that fixes the problem.', how: 'Run this in a terminal:', code: 'npx brynfort install', btn: 'Copy command', run: () => copy('npx brynfort install') },
     { id: 'server', done: (d.services || []).length > 0, title: 'Save a dev server with a memory limit', why: 'Brynfort starts it capped, restarts it if it leaks, and warns before it won\'t fit.', btn: 'Open Servers', run: () => { closeModal(); go('servers'); } },
@@ -2267,8 +2266,8 @@ function renderSide(d) {
     box.innerHTML = v.main.map(link).join('') + (v.more.length ? `<button type="button" class="side-more" onclick="toggleMore()" aria-expanded="${open}">${open ? 'Fewer' : `More pages (${v.more.length})`}</button>${open ? v.more.map(link).join('') : ''}` : '');
   }
   const chip = $('roleChip');
-  if (chip) chip.title = v.all ? 'What kind of developer you are: Brynfort leads with those pages' : `${v.names.join(' + ')}: these pages come first. Click to change.`;
-  if (chip) chip.textContent = d && d.roles == null ? 'Pick your role' : v.all ? 'Showing everything' : v.names.join(' + ');
+  if (chip) chip.title = v.all ? 'Every page is shown. Click to put the pages for what you build first (optional)' : `${v.names.join(' + ')}: these pages come first. Click to change.`;
+  if (chip) chip.textContent = v.all ? 'All pages' : v.names.join(' + ');
   pageOrder().forEach((k, i) => {
     if (!box.querySelector(`a[data-p="${k}"]`)) return;
     const a = box.querySelector(`a[data-p="${k}"]`), [n, cls, why] = need[k] || ['', ''], b = a.querySelector('b');
@@ -3120,8 +3119,6 @@ async function tick() {
   if (paused) return;
   try { last = await (await fetch('/api/stats')).json(); render(last); }
   catch { setStatus('bad', 'Server down'); return; }
-  // first open: ask what kind of developer this is (once; "Show everything" counts as an answer)
-  if (last && last.roles === null && window.Roles && !localStorage.getItem('devmon-roles-asked') && !$('modal').classList.contains('on') && !document.body.classList.contains('locked')) openRoles(true);
 }
 if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
 applyTheme(theme());

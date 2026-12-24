@@ -6,69 +6,38 @@
 
 **Keep a Mac or Linux machine with 8–16 GB of memory usable while it runs dev servers and AI coding agents.**
 
-Run a frontend dev server, a backend, a browser full of tabs and two AI coding sessions at once, and the machine starts swapping. Then something gets killed: usually the dev server or the Claude session you were in the middle of. Brynfort watches memory, warns you before it runs out, tells you what to stop, and keeps your coding agent from starting a 3 GB build at the worst moment.
+Run a couple of dev servers, a container or two, a browser full of tabs and two AI coding sessions at once, and the machine starts swapping. Then something gets killed: usually the dev server or the Claude session you were in the middle of. Brynfort watches memory, warns you before it runs out, tells you what to stop, and keeps your coding agent from starting a 3 GB build at the worst moment.
 
 ```sh
 npx brynfort            # try it: opens http://localhost:7777
 ```
 
-![Brynfort's overview on one screen: a gauge at 21% available, "Memory is getting tight." with a "Do this now" list (compact a Claude session, restart a leaking Next.js server, stop a Spring Boot API), then memory, swap, processor and disk cards, a row of page tiles and the last 10 minutes](docs/screenshot.png?v=0.7.1)
+- **Memory:** warns before it runs out, says what to stop, and holds back an agent's 3 GB build at the wrong moment.
+- **AI coding agents:** checks each command Claude Code, Codex or Gemini CLI is about to run, and asks you first (or stops it) when it looks risky. A tripwire, not a sandbox.
+- **Security:** what starts by itself, odd programs, exposed keys, a malware scan of the files you pick, and your system's own protection.
+- **Disk:** a map of what takes the space, and caches you can clear safely.
+
+It runs on your own computer, needs no account, has no dependencies and sends nothing about you anywhere.
+
+![Brynfort's overview on one screen: a gauge at 21% available, "Memory is getting tight." with a "Do this now" list (compact a Claude session, restart a leaking Next.js server, stop a Spring Boot API), then memory, swap, processor and disk cards, a row of page tiles and the last 10 minutes](docs/screenshot.png?v=2026-12-24)
 
 <sub>Screenshot from the demo, with made-up data. Run <code>node docs/demo/demo-server.js</code> to click around it yourself.</sub>
 
 ## What it does
 
+### Memory and dev servers
+
 **Tells you before memory runs out, and what to do about it.**
 A gauge shows how much memory is free and where the current trend leads. Under it, a "Do this now" list names the things that would free the most, each with a button: compact a Claude session that keeps growing, restart a leaking dev server, stop leftover test browsers or idle build daemons, close browser tabs. You get a desktop notification before things get critical, and on a Mac it carries the fix as a button: "Stop shop-web (1.4 GB)", "Restart api" for a server that's leaking, "Stop 3 leftovers", or "Quiet for 1 hour". The same buttons are in the menu-bar icon's menu for 15 minutes. Brynfort only offers your own dev servers and leftover test browsers there, never Claude, apps or databases, and checks again before it stops anything.
-
-**Keeps your coding agent from making it worse.**
-With the optional hooks, Claude Code, Codex and Gemini CLI can't start builds, test suites or dev servers while memory is low. The agent is told why and what to free first. It still runs the command if you tell it to. Claude Code also gets a status line with memory and the chat's size.
 
 **Runs your dev servers with a memory limit.**
 Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a cap (`--max-old-space-size` for Node, `-Xmx` for Java), restarts it if it keeps growing past the cap, and switches between sets of servers with profiles.
 
-**Learns what's normal for you, and warns before trouble.**
-Brynfort keeps 14 days of what each dev server usually uses, when you run it, and which ones you run together (on your Mac, nothing leaves it). From that it flags a server that's unusually big for *it*, suggests memory limits and work profiles (you apply them), and before you start a server or a profile it estimates what it will use: if memory would end up tight, it offers to stop something first, start anyway, or cancel. Claude Code gets the same check before a heavy build.
-
-**Answers questions.**
-Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "What can I close?", "Is it safe to clear Gradle?", "What is on port 3000?", "What is swap?", "Restart shop-web". The list is filled in with your own servers, ports and caches, so every question on it works. Brynfort answers from what it measures, in a sentence or two, with a button for the fix. The answers come from rules on your Mac, not from an AI service: nothing is sent anywhere, and nothing runs until you press the button.
-
-<img src="docs/ask.png?v=0.7.1" alt="Ask Brynfort answering &quot;What can I close?&quot;: five things, biggest win first, each with a button: restart the leaking shop-web, show Chrome tabs, copy /compact, stop leftovers, stop shop-api" width="720">
-
 **Tells a leak from a warm-up.**
 A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn't. Brynfort watches 30 minutes of each server's memory and says which it is ("leaking 29 MB/min for 30 min; reaches its limit in about 25 min"), so builds and start-ups don't raise false alarms. A coding agent's session growing with its conversation is never called a leak.
 
-**Shows your ports and network.**
-The Servers page also lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. **Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
-
-<img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
-
-**Fits how you work.**
-The first time you open it, Brynfort asks what you build: Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) or AI-agent heavy, one or several. Your pages come first in the sidebar, the Overview's tiles follow (a DevOps setup shows Stacks, Docker, Ports, Network, Security and History), and the Stacks page shows the stacks that go with them. Every other page is under "More pages", and "Show everything" puts it all back. Change it any time from the chip under the status.
-
-<img src="docs/roles.png?v=0.8.0" alt="The first-open role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, with Backend and DevOps picked" width="720">
-
-**Knows your stack.**
-The Stacks page has a card for each kind of development Brynfort finds on your computer, and you pick which ones show in Settings ("What do you build with?"):
-
-- **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers about to be killed at their limit; build cache, dangling images and stopped containers to clear with a button. Volumes hold data, so Brynfort only shows the command.
-- **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop): pods killed for running out of memory with the `kubectl` command that raises the limit, crash loops with the command for their last log, pods near or without a limit. Read-only, and only local clusters: Brynfort never looks at a remote one.
-- **Python & ML**: Jupyter kernels that hold gigabytes after you closed the tab (stop the idle ones), pytest-xdist starting a worker per core, big training scripts, pip/uv/Hugging Face caches.
-- **iOS & Android**: booted simulators and what they use, Android emulators and the RAM they were given, Gradle and Kotlin daemons left from builds, simulator runtimes you haven't used in 90 days.
-- **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
-- **Java and Node**: a summary that points to their detail on the Servers page.
-
-<img src="docs/stacks.png?v=0.8.0" alt="The Stacks page: cards for Java, JavaScript &amp; Node, Python &amp; ML (two Jupyter kernels holding 2.9 GB, Stop kernel buttons) and Docker (the VM holds 7.1 GB while containers use 2.2 GB; a container at 92% of its limit; Stop buttons)" width="720">
-
-**Looks inside Java apps.**
-For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
-
-<img src="docs/java.png?v=0.8.0" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
-
-**Sums up your week.**
-The History page opens with the last 7 days next to the 7 before: how long memory was tight and at what time of day, the worst day, crashes, how many commands your agents ran and what the guard held back, and the heaviest commands. On Monday morning one notification gives you the short version (turn it off in Settings). Ask Brynfort "How was my week?" for the same report.
-
-<img src="docs/week.png?v=0.8.0" alt="This week on the History page: better than the week before, tight 2.1 h, worst day Tuesday, mostly 15:00–17:00, 412 agent commands with 6 held back, the hours memory was tight, and the heaviest commands" width="720">
+**Learns what's normal for you, and warns before trouble.**
+Brynfort keeps 14 days of what each dev server usually uses, when you run it, and which ones you run together (on your Mac, nothing leaves it). From that it flags a server that's unusually big for *it*, suggests memory limits and work profiles (you apply them), and before you start a server or a profile it estimates what it will use: if memory would end up tight, it offers to stop something first, start anyway, or cancel. Claude Code gets the same check before a heavy build.
 
 **Explains slowdowns.**
 The Overview lists each time memory got tight in the last 24 hours and why: what started or grew just before it ("shop-api started, +1.4 GB; Claude Code grew +1 GB"), and what would avoid it next time. Crashes and the "memory critical" notification name the likely cause too.
@@ -76,24 +45,15 @@ The Overview lists each time memory got tight in the last 24 hours and why: what
 **Explains crashes.**
 When a dev server or Claude session disappears, Brynfort checks whether the system killed it for memory and saves what was running just before. For a Claude session it gives you the `claude --resume` command to get it back.
 
-**Shows where memory and disk go.**
-Memory per app (browsers, IDEs, Docker, simulators, MCP servers, test workers, …), processes growing fast, open tabs per browser, Postgres and Docker, and caches you can clear, each with a plain explanation of what clearing it costs. Project packages lists `node_modules` across your projects: the ones you haven't touched for 90+ days can go in one click (with the command that brings them back), and "Check for duplicates" shows how much the same package versions take in several projects.
+### AI coding agents
 
-**Maps your disk.**
-Click the Disk card to see your home folder as coloured blocks, sized by the space each folder takes and coloured by what it is: caches, installed packages, developer tools (Xcode, Android emulators and SDKs, simulators), iPhone backups and virtual machines, games, your own files, the Trash. Click a block to see what it is in plain words; open it to go inside.
-
-- **What can go:** caches and a project's installed packages can be deleted; your own files, backups and virtual machines can only be moved to the Trash. A running server's `node_modules` is never deleted, and keys and passwords (`~/.ssh`, `~/.gnupg`, `~/.aws`, Keychains) never get a button.
-- **Any folder or drive:** pick your whole disk, an external drive, or type any folder. Outside your home folder the map only measures (view only), and "Show in Finder" takes you there.
-- **Your own rules:** in Settings → Disk map rules, mark a folder (`~/work/datasets`, or a name like `.terraform`) as a cache, as your files, or as never to be touched.
-- **Linux too:** Flatpak and Snap caches, XDG folders, Steam and the Linux Trash are recognised.
-
-<img src="docs/disk-map.png?v=0.4.1" alt="The Disk page: the home folder as coloured blocks sized by space, with what each kind is and the disk's free space" width="720">
+**Keeps your coding agent from making it worse.**
+With the optional hooks, Claude Code, Codex and Gemini CLI can't start builds, test suites or dev servers while memory is low. The agent is told why and what to free first. It still runs the command if you tell it to. Claude Code also gets a status line with memory and the chat's size.
 
 **Helps stop a tricked coding agent.**
 Instructions hidden in a web page, an issue or a package can talk an agent into something harmful. With the hooks connected, Brynfort checks each shell command (and each file read or edit) before Claude Code, Codex or Gemini CLI runs it. It looks for running code downloaded on the spot, reading SSH keys or cloud logins, sending files to another computer, wiping your home folder or the disk, adding something that starts by itself, turning off Gatekeeper, SIP or the firewall, and changing Brynfort's own settings or the agent's hooks. Claude Code asks you first, with Brynfort's reason. Codex and Gemini CLI can't ask from a hook, so they're stopped and told to leave it to you. Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't affected. It's a tripwire for the obvious moves, not a sandbox, and it can be turned off on the guard card.
 
-**Helps after a bad link.**
-"I clicked a bad link" on the Security page checks what a malicious link usually leaves on a Mac: browser extensions installed by a policy, in developer mode or by a program; sites allowed to send notifications (the fake "your Mac is infected" pop-ups); recent downloads that are scripts or unsigned apps and installers; commands you were talked into pasting (download-and-run, hidden base64, removing macOS's download warning, fake password prompts); a proxy, hand-set DNS or `/etc/hosts` faking a login site; configuration profiles. Then it lists the steps in order, starting with the one that matters most: change your passwords from another device. It reads only, and checks signatures offline. Nothing on a Mac can show a password typed into a fake page.
+### Security
 
 **Scans files for malware, when you ask.**
 "Scan files" on the Security page (or `brynfort security scan`) checks Downloads, your Applications, the places malware usually lands (quick scan), a folder or file you pick, or everything (full scan). It recognises files by their contents, not their names, and looks for:
@@ -131,7 +91,69 @@ The Security card lists everything set to run on its own: launch agents and daem
 
 A separate "Scan for secrets" looks through your own git projects (ones you've committed to) for API keys and tokens in files git tracks (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, private keys), `.env` files git would commit or already tracks, key and credential files other users can read (`~/.ssh`, `~/.aws/credentials`, `.env`…) and keys pasted into your shell history. "Make private" sets the permissions to 600 and "Add to .gitignore" adds the line; a key that's already committed gets a link to replace it with its provider. Keys are only ever shown masked. It isn't an antivirus: macOS's own XProtect still does that.
 
-<img src="docs/security.png?v=0.3.1" alt="The Security card with two high findings, a quarantined item and the list of items that look fine" width="720">
+<img src="docs/security.png?v=2026-12-24" alt="The Security page: system protection (the firewall is off, FileVault, Gatekeeper, SIP and updates are on), Remote Login worth knowing about, and what a bad link left behind: a downloaded script and a browser extension added from outside the store" width="720">
+
+**Helps after a bad link.**
+"I clicked a bad link" on the Security page checks what a malicious link usually leaves on a Mac: browser extensions installed by a policy, in developer mode or by a program; sites allowed to send notifications (the fake "your Mac is infected" pop-ups); recent downloads that are scripts or unsigned apps and installers; commands you were talked into pasting (download-and-run, hidden base64, removing macOS's download warning, fake password prompts); a proxy, hand-set DNS or `/etc/hosts` faking a login site; configuration profiles. Then it lists the steps in order, starting with the one that matters most: change your passwords from another device. It reads only, and checks signatures offline. Nothing on a Mac can show a password typed into a fake page.
+
+### Disk and network
+
+**Shows where memory and disk go.**
+Memory per app (browsers, IDEs, Docker, simulators, MCP servers, test workers, …), processes growing fast, open tabs per browser, Postgres and Docker, and caches you can clear, each with a plain explanation of what clearing it costs. Project packages lists `node_modules` across your projects: the ones you haven't touched for 90+ days can go in one click (with the command that brings them back), and "Check for duplicates" shows how much the same package versions take in several projects.
+
+**Maps your disk.**
+Click the Disk card to see your home folder as coloured blocks, sized by the space each folder takes and coloured by what it is: caches, installed packages, developer tools (Xcode, Android emulators and SDKs, simulators), iPhone backups and virtual machines, games, your own files, the Trash. Click a block to see what it is in plain words; open it to go inside.
+
+- **What can go:** caches and a project's installed packages can be deleted; your own files, backups and virtual machines can only be moved to the Trash. A running server's `node_modules` is never deleted, and keys and passwords (`~/.ssh`, `~/.gnupg`, `~/.aws`, Keychains) never get a button.
+- **Any folder or drive:** pick your whole disk, an external drive, or type any folder. Outside your home folder the map only measures (view only), and "Show in Finder" takes you there.
+- **Your own rules:** in Settings → Disk map rules, mark a folder (`~/work/datasets`, or a name like `.terraform`) as a cache, as your files, or as never to be touched.
+- **Linux too:** Flatpak and Snap caches, XDG folders, Steam and the Linux Trash are recognised.
+
+<img src="docs/disk-map.png?v=2026-12-24" alt="The Disk page: the home folder as coloured blocks sized by space, with what each kind is and the disk's free space" width="720">
+
+**Shows your ports and network.**
+The Servers page also lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. **Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
+
+<img src="docs/network.png?v=2026-12-24" alt="The Network page: download and upload over 10 minutes, and data used by each app today (Chrome, Claude Code, Slack, Docker, Spotify) with the last 7 days" width="720">
+
+### Everyday use
+
+**Answers questions.**
+Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "What can I close?", "Is it safe to clear Gradle?", "What is on port 3000?", "What is swap?", "Restart shop-web". The list is filled in with your own servers, ports and caches, so every question on it works. Brynfort answers from what it measures, in a sentence or two, with a button for the fix. The answers come from rules on your Mac, not from an AI service: nothing is sent anywhere, and nothing runs until you press the button.
+
+<img src="docs/ask.png?v=2026-12-24" alt="Ask Brynfort answering &quot;What can I close?&quot;: five things, biggest win first, each with a button: restart the leaking shop-web, show Chrome tabs, copy /compact, stop leftovers, stop shop-api" width="720">
+
+**Works with whatever you build.**
+Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. Every page shows from the start, with no questions to answer first. If you'd rather have the pages for what you build come first, say so with the chip under the status.
+
+<details>
+<summary>What it knows about each stack</summary>
+
+The Stacks page has a card for each kind of development Brynfort finds on your computer, and you pick which ones show in Settings ("What do you build with?"):
+
+- **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers about to be killed at their limit; build cache, dangling images and stopped containers to clear with a button. Volumes hold data, so Brynfort only shows the command.
+- **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop): pods killed for running out of memory with the `kubectl` command that raises the limit, crash loops with the command for their last log, pods near or without a limit. Read-only, and only local clusters: Brynfort never looks at a remote one.
+- **Python & ML**: Jupyter kernels that hold gigabytes after you closed the tab (stop the idle ones), pytest-xdist starting a worker per core, big training scripts, pip/uv/Hugging Face caches.
+- **iOS & Android**: booted simulators and what they use, Android emulators and the RAM they were given, Gradle and Kotlin daemons left from builds, simulator runtimes you haven't used in 90 days.
+- **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
+- **Java and Node**: a summary that points to their detail on the Servers page.
+
+<img src="docs/stacks.png?v=2026-12-24" alt="The Stacks page: Kubernetes open with a pod killed for running out of memory and a command to raise its limit, then Python &amp; ML, Docker, iOS &amp; Android, Go &amp; Rust, Java and JavaScript &amp; Node, most urgent first" width="720">
+
+**Java apps.** For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
+
+<img src="docs/java.png?v=2026-12-24" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
+
+**Roles (optional).** The chip under the status offers Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) and AI-agent heavy, one or several. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
+
+<img src="docs/roles.png?v=2026-12-24" alt="The role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, nothing picked yet" width="720">
+
+</details>
+
+**Sums up your week.**
+The History page opens with the last 7 days next to the 7 before: how long memory was tight and at what time of day, the worst day, crashes, how many commands your agents ran and what the guard held back, and the heaviest commands. On Monday morning one notification gives you the short version (turn it off in Settings). Ask Brynfort "How was my week?" for the same report.
+
+<img src="docs/week.png?v=2026-12-24" alt="This week on the History page: better than the week before, tight 2.1 h, worst day Tuesday, mostly 15:00–17:00, 412 agent commands with 6 held back, the hours memory was tight, and the heaviest commands" width="720">
 
 **Works the way you do.**
 The dashboard is a few pages in a sidebar: an Overview that fits on one screen (the memory gauge, what to do now, the vitals, and a tile per page saying what needs you there), then Servers & ports, Network, Stacks, Coding agents, Apps & processes, Disk & caches, Security and History, each with a count when something needs a look. A plain white look, or dark mode from the button at the top (or `T`), cards you can reorder and hide on each page ("Arrange" in the sidebar), keyboard shortcuts (1–9 switch pages, `?` lists the rest), and a menu-bar icon on macOS that shows memory in colour.
@@ -156,10 +178,17 @@ npx brynfort             # run it now
 npx brynfort install     # start at login, and choose which coding agents to connect
 ```
 
+Or install the `brynfort` command for good:
+
+```sh
+npm install -g brynfort
+brynfort install
+```
+
 Or from a clone:
 
 ```sh
-git clone https://github.com/v-coder4u/brynfort.git && cd devmon
+git clone https://github.com/v-coder4u/brynfort.git && cd brynfort
 node bin/devmon.js         # run it now (opens the dashboard, signed in)
 ./install.sh               # start at login, then opens the dashboard
 ```
@@ -174,6 +203,22 @@ If another program is using Brynfort's port, install says so and stops. It never
 Something not working? `npx brynfort doctor` checks everything Brynfort depends on and prints the command that fixes each problem.
 
 To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings, and anything in quarantine, stay in `~/.devmon`.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `brynfort` | Start Brynfort in the background if it isn't running, and open the dashboard |
+| `brynfort run` | Run it in this terminal |
+| `brynfort install` / `uninstall` | Start at login (and the menu-bar icon on macOS), or undo that |
+| `brynfort status [--json]` | Memory, dev servers and agent sessions |
+| `brynfort guard -- <cmd>` | Run a command only if it isn't risky and memory allows (see [Any other tool](#any-other-tool)) |
+| `brynfort hooks [claude\|codex\|gemini\|all]` | Connect a coding agent (`--remove` disconnects it) |
+| `brynfort protection [on\|off]` | Show, or turn on or off, the security check for coding agents |
+| `brynfort security …` | `status`, `scan`, `incidents`, `quarantine`, `skip` and `trust-developer`: the Security page from a terminal. Run it alone for the full list |
+| `brynfort doctor [--json]` | Check the setup and print the fix for each problem |
+
+`devmon` still works as another name for `brynfort`.
 
 ### Turning protection off
 
@@ -222,11 +267,11 @@ The first time an agent runs a command, Brynfort goes by its name (a Next.js bui
 - `npm test` used 200 MB in this project, so it runs even when memory is tight.
 - `npx next build` used 2.1 GB. With 1.8 GB available, it's held back, or Claude asks you first, even though memory looks fine.
 
-The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `data/command-costs.json` on your computer.
+The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.devmon/data/command-costs.json` on your computer.
 
-<img src="docs/learned.png?v=0.7.1" alt="What commands cost, usual sizes and busy hours, on the History page: what commands cost (npx next build needs up to 2.1 GB and won't fit now; pnpm test 380 MB fits now), usual sizes of each server, and when your servers run" width="720">
+<img src="docs/learned.png?v=2026-12-24" alt="What commands cost, on the History page: npx next build needs up to 2.1 GB and won't fit now, mvnw verify 1.7 GB won't fit, while playwright, npm run dev, pnpm test and pytest fit" width="720">
 
-![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused, and what crashed](docs/claude-guard.png?v=0.4.1)
+![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused](docs/claude-guard.png?v=2026-12-24)
 
 ### Any other tool
 
@@ -276,7 +321,7 @@ No. Every action needs an `X-DevMon` header that other sites can't send, and req
 Not yet.
 
 **What happened to DevMon?**
-It is the same tool, renamed Brynfort in 0.9.0. The old `devmon-mac` package points here, the `devmon` command still works, and your settings in `~/.devmon` carry over.
+It is the same tool, renamed Brynfort in 0.9.0. The old `devmon-mac` package points here, the `devmon` command still works, and your settings in `~/.devmon` carry over. Some names you may come across still say devmon (the `~/.devmon` folder, `bin/devmon.js`, the `local.devmon.*` login items, `DEVMON_*` variables), so that existing installs keep working; a later release moves them over without breaking anything.
 
 ## Configuration
 
@@ -292,7 +337,10 @@ Settings live in `~/.devmon/config.json` (move them with `DEVMON_HOME`). You can
 | `services[]` | Servers Brynfort can start: `id`, `name`, `cwd` (absolute or `~/…`), `port`, `capMb`, `kind` (`node` / `java` / `other`), `cmd` (`{cap}` is replaced by `capMb`), optional `env` |
 | `profiles[]` | Named sets of service ids |
 | `guardClaude` | Hold back heavy commands from coding agents when memory is low (default `true`) |
+| `guardSecurity` | Check coding agents' commands and file access for risky actions (default `true`). Turning it off needs `brynfort protection off` and your password, not this file |
 | `notify` | Desktop notifications (default `true`) |
+| `backgroundChecks` | Every hour, look again at what starts by itself and at your key files, and notify about anything new (default `true`) |
+| `weeklyReport` | One notification on Monday morning summing up the week (default `true`) |
 | `port` | Dashboard and API port (default `7777`). Changing it in Settings restarts Brynfort on the new port and updates the agent hooks; the menu-bar icon follows on its own |
 | `checkUpdates` | Daily check for a newer release on GitHub (default `true`) |
 | `autoCleanup` | When memory is critical, stop leftover Playwright browsers and test workers (default `false`) |
@@ -303,6 +351,10 @@ Settings live in `~/.devmon/config.json` (move them with `DEVMON_HOME`). You can
 | `appGroups[]` | Your own "By app" groups, checked before the built-in ones: `{ "pattern": "acme-agent\|acme-sync", "name": "Acme tools" }` (regular expression, case-insensitive) |
 | `extraCaches[]` | Your own caches to offer for clearing: `{ "path": "~/.cache/acme", "label": "Acme cache" }`. A `~/…` path is one shared folder; a plain path like `.acme-cache` is looked for in every project. Paths that could be a home or system folder are refused |
 | `root` | Optional folder to scan for project caches. Without it, Brynfort scans the folders of your dev servers |
+| `secretsRoot` | Where "Scan for secrets" looks for git projects (default: your home folder) |
+| `diskRules[]` | Your disk map rules: `{ "path": "~/work/datasets", "as": "cache" }`, where `as` is `cache` (Delete), `files` (Move to Trash) or `keep` (never a button) |
+| `roles`, `stacks` | What you build and which Stacks cards show. Set them in the dashboard |
+| `scanSkip[]` | Folders and files the quick, Downloads, Applications and full scans leave out (`brynfort security skip add PATH`) |
 
 Environment variables: `PORT` (overrides `port`), `DEVMON_HOME`, `DEVMON_ROOT`, `CLAUDE_SETTINGS` (another Claude settings file, for testing).
 
@@ -316,6 +368,8 @@ Environment variables: `PORT` (overrides `port`), `DEVMON_HOME`, `DEVMON_ROOT`, 
   - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.devmon/token)"`.
   - **If the key leaks:** delete `~/.devmon/token` and restart Brynfort to get a new one.
   - **After updating from 0.6 or earlier:** run `brynfort install` again, so the menu-bar icon is rebuilt with the key.
+
+- **Its files are yours only.** `~/.devmon` and the `data`, `logs` and quarantine folders in it can only be opened by your account, and the settings file and key only read by it. Brynfort fixes the permissions of folders older versions left open when it starts.
 
 - "Purge cached memory" runs `sudo -n purge`, which only works if you've allowed that without a password. Brynfort never asks for your password for this.
 - The disk map measures your home folder with `du`, several folders at once, when you first open it (usually well under a minute; a whole disk can take several minutes). It keeps the last result, also across restarts, and shows it at once while a fresh one runs. On macOS, folders the system protects (Desktop, Documents, Downloads, iCloud Drive, and every app's own data) each need permission, and for app data macOS asks once per app. Rather than set off those prompts, Brynfort leaves them out until you give its Node **Full Disk Access** once: the map shows the steps (System Settings → Privacy & Security → Full Disk Access, add `/usr/local/bin/node` or wherever your Node is, restart Brynfort), and `brynfort doctor` says whether it's granted. "Move to Trash" moves the item into your Trash, where you can drag it back out (Finder's "Put Back" isn't available for it). "Delete" and "Empty Trash" can't be undone, and both ask first. Installed packages are only offered for deletion inside a project (next to its `package.json`, `Podfile` or Python venv), never inside apps, editors or Node version managers.
