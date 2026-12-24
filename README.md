@@ -19,7 +19,7 @@ npx brynfort            # try it: opens http://localhost:7777
 
 It runs on your own computer, needs no account, has no dependencies and sends nothing about you anywhere.
 
-![Brynfort's overview on one screen: a gauge at 21% available, "Memory is getting tight." with a "Do this now" list (compact a Claude session, restart a leaking Next.js server, stop a Spring Boot API), then memory, swap, processor and disk cards, a row of page tiles and the last 10 minutes](docs/screenshot.png?v=0.7.1)
+![Brynfort's overview on one screen: a gauge at 21% available, "Memory is getting tight." with a "Do this now" list (compact a Claude session, restart a leaking Next.js server, stop a Spring Boot API), then memory, swap, processor and disk cards, a row of page tiles and the last 10 minutes](docs/screenshot.png?v=2026-12-24)
 
 <sub>Screenshot from the demo, with made-up data. Run <code>node docs/demo/demo-server.js</code> to click around it yourself.</sub>
 
@@ -91,7 +91,7 @@ The Security card lists everything set to run on its own: launch agents and daem
 
 A separate "Scan for secrets" looks through your own git projects (ones you've committed to) for API keys and tokens in files git tracks (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, private keys), `.env` files git would commit or already tracks, key and credential files other users can read (`~/.ssh`, `~/.aws/credentials`, `.env`…) and keys pasted into your shell history. "Make private" sets the permissions to 600 and "Add to .gitignore" adds the line; a key that's already committed gets a link to replace it with its provider. Keys are only ever shown masked. It isn't an antivirus: macOS's own XProtect still does that.
 
-<img src="docs/security.png?v=0.3.1" alt="The Security card with two high findings, a quarantined item and the list of items that look fine" width="720">
+<img src="docs/security.png?v=2026-12-24" alt="The Security page: system protection (the firewall is off, FileVault, Gatekeeper, SIP and updates are on), Remote Login worth knowing about, and what a bad link left behind: a downloaded script and a browser extension added from outside the store" width="720">
 
 **Helps after a bad link.**
 "I clicked a bad link" on the Security page checks what a malicious link usually leaves on a Mac: browser extensions installed by a policy, in developer mode or by a program; sites allowed to send notifications (the fake "your Mac is infected" pop-ups); recent downloads that are scripts or unsigned apps and installers; commands you were talked into pasting (download-and-run, hidden base64, removing macOS's download warning, fake password prompts); a proxy, hand-set DNS or `/etc/hosts` faking a login site; configuration profiles. Then it lists the steps in order, starting with the one that matters most: change your passwords from another device. It reads only, and checks signatures offline. Nothing on a Mac can show a password typed into a fake page.
@@ -109,19 +109,19 @@ Click the Disk card to see your home folder as coloured blocks, sized by the spa
 - **Your own rules:** in Settings → Disk map rules, mark a folder (`~/work/datasets`, or a name like `.terraform`) as a cache, as your files, or as never to be touched.
 - **Linux too:** Flatpak and Snap caches, XDG folders, Steam and the Linux Trash are recognised.
 
-<img src="docs/disk-map.png?v=0.4.1" alt="The Disk page: the home folder as coloured blocks sized by space, with what each kind is and the disk's free space" width="720">
+<img src="docs/disk-map.png?v=2026-12-24" alt="The Disk page: the home folder as coloured blocks sized by space, with what each kind is and the disk's free space" width="720">
 
 **Shows your ports and network.**
 The Servers page also lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. **Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
 
-<img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
+<img src="docs/network.png?v=2026-12-24" alt="The Network page: download and upload over 10 minutes, and data used by each app today (Chrome, Claude Code, Slack, Docker, Spotify) with the last 7 days" width="720">
 
 ### Everyday use
 
 **Answers questions.**
 Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "What can I close?", "Is it safe to clear Gradle?", "What is on port 3000?", "What is swap?", "Restart shop-web". The list is filled in with your own servers, ports and caches, so every question on it works. Brynfort answers from what it measures, in a sentence or two, with a button for the fix. The answers come from rules on your Mac, not from an AI service: nothing is sent anywhere, and nothing runs until you press the button.
 
-<img src="docs/ask.png?v=0.7.1" alt="Ask Brynfort answering &quot;What can I close?&quot;: five things, biggest win first, each with a button: restart the leaking shop-web, show Chrome tabs, copy /compact, stop leftovers, stop shop-api" width="720">
+<img src="docs/ask.png?v=2026-12-24" alt="Ask Brynfort answering &quot;What can I close?&quot;: five things, biggest win first, each with a button: restart the leaking shop-web, show Chrome tabs, copy /compact, stop leftovers, stop shop-api" width="720">
 
 **Works with whatever you build.**
 Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. Every page shows from the start, with no questions to answer first. If you'd rather have the pages for what you build come first, say so with the chip under the status.
@@ -138,22 +138,22 @@ The Stacks page has a card for each kind of development Brynfort finds on your c
 - **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
 - **Java and Node**: a summary that points to their detail on the Servers page.
 
-<img src="docs/stacks.png?v=0.8.0" alt="The Stacks page: cards for Java, JavaScript &amp; Node, Python &amp; ML (two Jupyter kernels holding 2.9 GB, Stop kernel buttons) and Docker (the VM holds 7.1 GB while containers use 2.2 GB; a container at 92% of its limit; Stop buttons)" width="720">
+<img src="docs/stacks.png?v=2026-12-24" alt="The Stacks page: Kubernetes open with a pod killed for running out of memory and a command to raise its limit, then Python &amp; ML, Docker, iOS &amp; Android, Go &amp; Rust, Java and JavaScript &amp; Node, most urgent first" width="720">
 
 **Java apps.** For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
 
-<img src="docs/java.png?v=0.8.0" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
+<img src="docs/java.png?v=2026-12-24" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
 
 **Roles (optional).** The chip under the status offers Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) and AI-agent heavy, one or several. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
 
-<img src="docs/roles.png?v=0.8.0" alt="The role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, nothing picked yet" width="720">
+<img src="docs/roles.png?v=2026-12-24" alt="The role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, nothing picked yet" width="720">
 
 </details>
 
 **Sums up your week.**
 The History page opens with the last 7 days next to the 7 before: how long memory was tight and at what time of day, the worst day, crashes, how many commands your agents ran and what the guard held back, and the heaviest commands. On Monday morning one notification gives you the short version (turn it off in Settings). Ask Brynfort "How was my week?" for the same report.
 
-<img src="docs/week.png?v=0.8.0" alt="This week on the History page: better than the week before, tight 2.1 h, worst day Tuesday, mostly 15:00–17:00, 412 agent commands with 6 held back, the hours memory was tight, and the heaviest commands" width="720">
+<img src="docs/week.png?v=2026-12-24" alt="This week on the History page: better than the week before, tight 2.1 h, worst day Tuesday, mostly 15:00–17:00, 412 agent commands with 6 held back, the hours memory was tight, and the heaviest commands" width="720">
 
 **Works the way you do.**
 The dashboard is a few pages in a sidebar: an Overview that fits on one screen (the memory gauge, what to do now, the vitals, and a tile per page saying what needs you there), then Servers & ports, Network, Stacks, Coding agents, Apps & processes, Disk & caches, Security and History, each with a count when something needs a look. A plain white look, or dark mode from the button at the top (or `T`), cards you can reorder and hide on each page ("Arrange" in the sidebar), keyboard shortcuts (1–9 switch pages, `?` lists the rest), and a menu-bar icon on macOS that shows memory in colour.
@@ -269,9 +269,9 @@ The first time an agent runs a command, Brynfort goes by its name (a Next.js bui
 
 The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.devmon/data/command-costs.json` on your computer.
 
-<img src="docs/learned.png?v=0.7.1" alt="What commands cost, usual sizes and busy hours, on the History page: what commands cost (npx next build needs up to 2.1 GB and won't fit now; pnpm test 380 MB fits now), usual sizes of each server, and when your servers run" width="720">
+<img src="docs/learned.png?v=2026-12-24" alt="What commands cost, on the History page: npx next build needs up to 2.1 GB and won't fit now, mvnw verify 1.7 GB won't fit, while playwright, npm run dev, pnpm test and pytest fit" width="720">
 
-![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused, and what crashed](docs/claude-guard.png?v=0.4.1)
+![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused](docs/claude-guard.png?v=2026-12-24)
 
 ### Any other tool
 
