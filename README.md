@@ -6,7 +6,7 @@
 
 **Keep a Mac or Linux machine with 8–16 GB of memory usable while it runs dev servers and AI coding agents.**
 
-Run a frontend dev server, a backend, a browser full of tabs and two AI coding sessions at once, and the machine starts swapping. Then something gets killed: usually the dev server or the Claude session you were in the middle of. Brynfort watches memory, warns you before it runs out, tells you what to stop, and keeps your coding agent from starting a 3 GB build at the worst moment.
+Run a couple of dev servers, a container or two, a browser full of tabs and two AI coding sessions at once, and the machine starts swapping. Then something gets killed: usually the dev server or the Claude session you were in the middle of. Brynfort watches memory, warns you before it runs out, tells you what to stop, and keeps your coding agent from starting a 3 GB build at the worst moment.
 
 ```sh
 npx brynfort            # try it: opens http://localhost:7777
@@ -43,12 +43,12 @@ The Servers page also lists every port something of yours listens on, with the s
 
 <img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
 
-**Fits how you work.**
-The first time you open it, Brynfort asks what you build: Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) or AI-agent heavy, one or several. Your pages come first in the sidebar, the Overview's tiles follow (a DevOps setup shows Stacks, Docker, Ports, Network, Security and History), and the Stacks page shows the stacks that go with them. Every other page is under "More pages", and "Show everything" puts it all back. Change it any time from the chip under the status.
+**Works with whatever you build.**
+Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. You can tell it what you build the first time you open it, so those pages come first; skip that and every page shows. Change it any time from the chip under the status.
 
-<img src="docs/roles.png?v=0.8.0" alt="The first-open role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, with Backend and DevOps picked" width="720">
+<details>
+<summary>What it knows about each stack</summary>
 
-**Knows your stack.**
 The Stacks page has a card for each kind of development Brynfort finds on your computer, and you pick which ones show in Settings ("What do you build with?"):
 
 - **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers about to be killed at their limit; build cache, dangling images and stopped containers to clear with a button. Volumes hold data, so Brynfort only shows the command.
@@ -60,10 +60,15 @@ The Stacks page has a card for each kind of development Brynfort finds on your c
 
 <img src="docs/stacks.png?v=0.8.0" alt="The Stacks page: cards for Java, JavaScript &amp; Node, Python &amp; ML (two Jupyter kernels holding 2.9 GB, Stop kernel buttons) and Docker (the VM holds 7.1 GB while containers use 2.2 GB; a container at 92% of its limit; Stop buttons)" width="720">
 
-**Looks inside Java apps.**
-For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
+**Java apps.** For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
 
 <img src="docs/java.png?v=0.8.0" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
+
+**Roles.** The first-open picker offers Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) and AI-agent heavy, one or several. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
+
+<img src="docs/roles.png?v=0.8.0" alt="The first-open role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, nothing picked yet" width="720">
+
+</details>
 
 **Sums up your week.**
 The History page opens with the last 7 days next to the 7 before: how long memory was tight and at what time of day, the worst day, crashes, how many commands your agents ran and what the guard held back, and the heaviest commands. On Monday morning one notification gives you the short version (turn it off in Settings). Ask Brynfort "How was my week?" for the same report.
