@@ -44,7 +44,7 @@ The Servers page also lists every port something of yours listens on, with the s
 <img src="docs/network.png?v=0.7.1" alt="The Network page: download and upload now and over 10 minutes, apps on the network with their speeds and connections, and who's using each dev server, with a Stop button on one nobody is connected to" width="720">
 
 **Works with whatever you build.**
-Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. You can tell it what you build the first time you open it, so those pages come first; skip that and every page shows. Change it any time from the chip under the status.
+Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. Every page shows from the start, with no questions to answer first. If you'd rather have the pages for what you build come first, say so with the chip under the status.
 
 <details>
 <summary>What it knows about each stack</summary>
@@ -64,9 +64,9 @@ The Stacks page has a card for each kind of development Brynfort finds on your c
 
 <img src="docs/java.png?v=0.8.0" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
 
-**Roles.** The first-open picker offers Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) and AI-agent heavy, one or several. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
+**Roles (optional).** The chip under the status offers Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) and AI-agent heavy, one or several. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
 
-<img src="docs/roles.png?v=0.8.0" alt="The first-open role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, nothing picked yet" width="720">
+<img src="docs/roles.png?v=0.8.0" alt="The role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, nothing picked yet" width="720">
 
 </details>
 

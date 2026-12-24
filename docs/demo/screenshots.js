@@ -33,7 +33,7 @@ const SHOTS = [
   ['screenshot', { page: 'overview' }],
   ['ask', { page: 'overview', run: "openAsk('What can I close?'); $('askQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))" }],
   ['network', { page: 'network' }],
-  ['roles', { page: 'overview', run: 'openRoles(true)' }],
+  ['roles', { page: 'overview', run: 'openRoles()' }],
   ['stacks', { page: 'stacks' }],
   ['java', { page: 'servers', card: 'jvm' }],
   ['week', { page: 'history', card: 'week' }],
