@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://brynfort.com/</loc><lastmod>2026-12-21</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://brynfort.com/brand.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://brynfort.com/how.html</loc><lastmod>2026-12-21</lastmod></url>
-  <url><loc>https://brynfort.com/fix/</loc><lastmod>2026-12-21</lastmod></url>
-  <url><loc>https://brynfort.com/fix/mac-out-of-application-memory.html</loc><lastmod>2026-12-21</lastmod></url>
-  <url><loc>https://brynfort.com/fix/coding-agent-killed-out-of-memory.html</loc><lastmod>2026-12-21</lastmod></url>
-  <url><loc>https://brynfort.com/fix/prompt-injection-coding-agents.html</loc><lastmod>2026-12-21</lastmod></url>
-  <url><loc>https://brynfort.com/fix/unknown-launch-agent-mac.html</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://brynfort.com/</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://brynfort.com/brand</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://brynfort.com/how</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://brynfort.com/fix/</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://brynfort.com/fix/mac-out-of-application-memory</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://brynfort.com/fix/coding-agent-killed-out-of-memory</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://brynfort.com/fix/prompt-injection-coding-agents</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://brynfort.com/fix/unknown-launch-agent-mac</loc><lastmod>2026-12-26</lastmod></url>
 </urlset>

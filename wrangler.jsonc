@@ -4,7 +4,7 @@
   "name": "brynfort",
   "main": "./worker/index.mjs",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./site",
