@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Port 3000 already in use on a Mac: find it and stop it</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="“EADDRINUSE: address already in use :::3000” on a Mac: find the program holding the port, stop it safely without closing your browser, or use another port.">
+<link rel="canonical" href="https://brynfort.com/fix/port-3000-already-in-use-mac">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://brynfort.com/fix/port-3000-already-in-use-mac">
+<meta property="og:title" content="“Port 3000 is already in use”: find what’s using it, and stop it">
+<meta property="og:description" content="“EADDRINUSE: address already in use :::3000” on a Mac: find the program holding the port, stop it safely without closing your browser, or use another port.">
+<meta property="og:image" content="https://brynfort.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "“Port 3000 is already in use”: find what’s using it, and stop it", "description": "“EADDRINUSE: address already in use :::3000” on a Mac: find the program holding the port, stop it safely without closing your browser, or use another port.", "datePublished": "2026-12-26", "dateModified": "2026-12-26", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/"}, "publisher": {"@type": "Organization", "name": "Brynfort"}, "mainEntityOfPage": "https://brynfort.com/fix/port-3000-already-in-use-mac"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does EADDRINUSE mean?", "acceptedAnswer": {"@type": "Answer", "text": "“Error: address in use”. Your server asked for a port that another program is already listening on. Only one program can normally listen on the same address and port at a time."}}, {"@type": "Question", "name": "How do I kill whatever is on port 3000 on a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Run kill $(lsof -t -iTCP:3000 -sTCP:LISTEN). Keep the -sTCP:LISTEN part: without it, lsof also returns programs connected to the port, such as your browser."}}, {"@type": "Question", "name": "Why is port 5000 or 7000 in use on my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Usually it’s AirPlay Receiver, part of macOS, shown as ControlCenter. Use another port, or turn AirPlay Receiver off in System Settings, General, AirDrop & Continuity."}}, {"@type": "Question", "name": "Is it safe to use kill -9?", "acceptedAnswer": {"@type": "Answer", "text": "Try plain kill first. kill -9 ends the program at once, so it can’t save its work or clean up. Keep it for a program that ignores a normal stop."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Fixes", "item": "https://brynfort.com/fix/"}, {"@type": "ListItem", "position": 3, "name": "“Port 3000 is already in use”: find what’s using it, and stop it", "item": "https://brynfort.com/fix/port-3000-already-in-use-mac"}]}]</script>
+<link rel="stylesheet" href="../css/header.css">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Fixes</a></nav>
+  <h1>“Port 3000 is already in use”: find what’s using it, and stop it</h1>
+  <p class="lede">Your dev server won’t start because another program already has its port. Most often it’s an older copy of the same server, left running in a window you forgot. Here’s how to find it, check what it is and stop only that.</p>
+  <p class="g-meta"><span>If you run dev servers</span><span>macOS</span><span>Nothing to install</span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#find-the-program-on-the-port">Find the program on the port</a></li><li><a href="#check-what-it-is">Check what it is</a></li><li><a href="#stop-it">Stop it, and only it</a></li><li><a href="#if-it-comes-back">If it comes back, or won’t show up</a></li><li><a href="#use-another-port">Or use another port</a></li><li><a href="#questions">Questions</a></li></ol></nav>
+<article>
+  <div class="answer"><b>Short answer</b>Run <code>lsof -nP -iTCP:3000 -sTCP:LISTEN</code> to see what has the port, then <code>kill</code> followed by the number in the PID column. The port is free as soon as that program closes.</div>
+
+  <div class="screen" role="img" aria-label="A terminal where a dev server can't start because port 3000 is taken"><span class="dim">~/code/shop ❯ npm start</span><br><span class="bad">Error: listen EADDRINUSE: address already in use :::3000</span><br>~/code/shop ❯</div>
+  <h2 id="find-the-program-on-the-port"><span class="n" aria-hidden="true">1</span>Find the program on the port</h2>
+  <p>Change 3000 to the port in your error message:</p>
+<pre data-copy>lsof -nP -iTCP:3000 -sTCP:LISTEN</pre>
+  <p>You get one line for each program listening on it:</p>
+<pre>COMMAND   PID  USER   FD   TYPE   NAME
+node    82887  you    12u  IPv6   TCP *:3000 (LISTEN)</pre>
+  <p><b>COMMAND</b> is the program and <b>PID</b> is its number. You need that number for the next steps. (Some columns are left out here.)</p>
+  <h2 id="check-what-it-is"><span class="n" aria-hidden="true">2</span>Check what it is</h2>
+  <p><code>node</code> alone doesn’t say which project it is. Use your PID in place of 82887 to see when it started and the full command:</p>
+<pre data-copy>ps -o pid,ppid,lstart,command -p 82887</pre>
+  <p>And the folder it’s running from, on the <code>cwd</code> line:</p>
+<pre data-copy>lsof -a -p 82887 -d cwd</pre>
+  <ul>
+    <li><b>Your own project, started hours or days ago:</b> a forgotten server. Stop it.</li>
+    <li><b>ControlCenter, on port 5000 or 7000:</b> AirPlay Receiver, part of macOS. Don’t kill it. Use another port, or turn it off in System Settings › General › AirDrop &amp; Continuity.</li>
+    <li><b>Docker:</b> a container has the port. Find it with <code>docker ps --filter publish=3000</code>, then use <code>docker stop</code> with its name.</li>
+    <li><b>Something you don’t recognise:</b> look it up before you stop it. If it starts by itself, <a href="unknown-launch-agent-mac">check what it is</a>.</li>
+  </ul>
+  <h2 id="stop-it"><span class="n" aria-hidden="true">3</span>Stop it, and only it</h2>
+  <p>If you can find its Terminal window, press Control-C there. If not, use the PID:</p>
+<pre data-copy>kill 82887</pre>
+  <p>Give it a few seconds, then run the first command again. If it prints nothing, the port is free. If the program is still there, force it:</p>
+<pre data-copy>kill -9 82887</pre>
+  <p>Once you’re sure what’s on the port, this does it in one line:</p>
+<pre data-copy>kill $(lsof -t -iTCP:3000 -sTCP:LISTEN)</pre>
+  <p><b>Be careful with the shorter version you’ll see online,</b> <code>kill $(lsof -ti tcp:3000)</code>. It also matches programs that are only <em>connected</em> to the port, so it can close your browser if your app is open in a tab. <code>-sTCP:LISTEN</code> limits it to the server.</p>
+  <h2 id="if-it-comes-back"><span class="n" aria-hidden="true">4</span>If it comes back, or won’t show up</h2>
+  <ul>
+    <li><b>A new PID appears each time.</b> Something is restarting it, such as nodemon, pm2 or a service. The <code>ppid</code> column from step 2 is the program that started it; stop that one instead. For Homebrew services, see <code>brew services list</code>.</li>
+    <li><b>You pressed Control-Z.</b> That pauses a server without closing it, so it keeps the port. In the same window, type <code>fg</code>, then press Control-C.</li>
+    <li><b>The command prints nothing, but the error stays.</b> The program may belong to another user or the system. Run the first command again with <code>sudo</code> in front.</li>
+    <li><b>An AI agent started it.</b> Coding agents often start a dev server in the background. Ask the agent to stop the servers it started, or stop them yourself as above.</li>
+  </ul>
+  <h2 id="use-another-port"><span class="n" aria-hidden="true">5</span>Or use another port</h2>
+  <p>If both programs should keep running, start yours somewhere else. For Next.js:</p>
+<pre data-copy>npx next dev -p 3001</pre>
+  <p>For Vite:</p>
+<pre data-copy>npx vite --port 3001</pre>
+  <p>Many other Node servers read the <code>PORT</code> variable:</p>
+<pre data-copy>PORT=3001 npm start</pre>
+  <p>Some tools, including Vite, move to the next free port by themselves. That’s handy, but it’s also how you end up with three copies running, so check the address they print.</p>
+
+  <section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>What does EADDRINUSE mean?</summary><p>“Error: address in use”. Your server asked for a port that another program is already listening on. Only one program can normally listen on the same address and port at a time.</p></details><details><summary>How do I kill whatever is on port 3000 on a Mac?</summary><p>Run kill $(lsof -t -iTCP:3000 -sTCP:LISTEN). Keep the -sTCP:LISTEN part: without it, lsof also returns programs connected to the port, such as your browser.</p></details><details><summary>Why is port 5000 or 7000 in use on my Mac?</summary><p>Usually it’s AirPlay Receiver, part of macOS, shown as ControlCenter. Use another port, or turn AirPlay Receiver off in System Settings, General, AirDrop &amp; Continuity.</p></details><details><summary>Is it safe to use kill -9?</summary><p>Try plain kill first. kill -9 ends the program at once, so it can’t save its work or clean up. Keep it for a program that ignores a normal stop.</p></details></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See every port in one place.</h2>
+  <p>Brynfort lists <b>every port your programs listen on</b>, with the server or app behind it and how long it has been running. Ask it “What is on port 3000?”, and stop the server you forgot with one click. Ports that belong to macOS are marked, so you don’t stop one by mistake.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Other fixes</h2><ul class="cards"><li><a href="mac-out-of-application-memory"><b>“Your system has run out of application memory”</b><span>Free memory now, find what used it, and keep it from coming back.</span></a></li><li><a href="unknown-launch-agent-mac"><b>Something unknown starts when you log in</b><span>See what starts by itself, check who made it, and turn it off safely.</span></a></li><li><a href="coding-agent-killed-out-of-memory"><b>“zsh: killed claude”</b><span>Why your AI agent was closed, and how to get the conversation back.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="./">Fixes by hand</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+</body>
+</html>
