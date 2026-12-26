@@ -1,0 +1,12 @@
+// Cloudflare settings for brynfort.com: publish only the website in site/, never the app itself.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "brynfort",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  }
+}
