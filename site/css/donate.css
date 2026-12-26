@@ -1,0 +1,14 @@
+/* Donate: one quiet card between the questions and the last call to install */
+.donate { padding: 0 0 clamp(4.5rem, 9vw, 7rem); scroll-margin-top: 6rem; }
+.donate-in { width: min(68rem, 100% - 3rem); margin: 0 auto; padding: clamp(1.8rem, 4vw, 3.4rem); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(1.6rem, 4vw, 4rem); align-items: center; border-radius: 28px; background: #E9EEF7; }
+.donate h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3rem); color: var(--rampart); text-wrap: balance; }
+.donate p { margin: 0; color: #4B5664; line-height: 1.55; }
+.donate-text p { margin-top: 1rem; max-width: 34rem; font-size: 1.12rem; }
+.donate-acts { display: grid; justify-items: start; gap: .9rem; font-size: .95rem; }
+.donate-go { display: inline-flex; align-items: center; gap: .6rem; padding: 1rem 1.7rem; border-radius: var(--r-pill); background: var(--rampart); color: #fff; font: 600 1.1rem/1 var(--font-sans); transition: background .2s; }
+.donate-go:hover { background: var(--rampart-hover); text-decoration: none; }
+.donate-go:focus-visible { outline: 3px solid var(--rampart); outline-offset: 3px; border-radius: var(--r-pill); }
+.donate-go svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+.donate-free a { font-weight: 600; text-decoration: underline; }
+@media (max-width: 800px) { .donate-in { grid-template-columns: minmax(0, 1fr); width: calc(100% - 2rem); border-radius: 22px; } }
+@media (max-width: 420px) { .donate-go { width: 100%; justify-content: center; } .donate-acts { justify-items: stretch; } }
