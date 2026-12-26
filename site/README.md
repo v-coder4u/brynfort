@@ -4,8 +4,9 @@ The website: static HTML, CSS and JavaScript, with no build step and nothing loa
 
 ## Preview
 
-    python3 -m http.server 8088
-    open http://localhost:8088/
+    npx wrangler dev
+
+Run it in the main folder, then open the address it prints. Links between pages leave out `.html`, as Cloudflare serves them, so opening the files directly shows single pages but not the links between them.
 
 ## Deploy
 
