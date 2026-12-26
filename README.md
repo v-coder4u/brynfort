@@ -12,6 +12,10 @@ Run a couple of dev servers, a container or two, a browser full of tabs and two 
 npx brynfort            # try it: opens http://localhost:7777
 ```
 
+[![Watch the Brynfort film (4 min 37 s)](https://i.ytimg.com/vi/c4uu73651Xo/maxresdefault.jpg)](https://youtu.be/c4uu73651Xo)
+
+**▶ [Watch the film](https://youtu.be/c4uu73651Xo)** · [brynfort.com](https://brynfort.com)
+
 - **Memory:** warns before it runs out, says what to stop, and holds back an agent's 3 GB build at the wrong moment.
 - **AI coding agents:** checks each command Claude Code, Codex or Gemini CLI is about to run, and asks you first (or stops it) when it looks risky. A tripwire, not a sandbox.
 - **Security:** what starts by itself, odd programs, exposed keys, a malware scan of the files you pick, and your system's own protection.
