@@ -1,7 +1,21 @@
-/* The product video, between the hero and the problems */
-.film { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); scroll-margin-top: 3rem; }
-.film-in { width: min(68rem, 100% - 3rem); margin: 0 auto; }
-.film h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); }
-.film-lede { margin: 1rem 0 0; color: var(--fg-2); font-size: 1.15rem; max-width: 40rem; }
-.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-top: 2.2rem; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--night); box-shadow: 0 24px 60px -32px rgba(15, 23, 42, .35); }
-@media (max-width: 600px) { .film-in { width: calc(100% - 2rem); } .film video { border-radius: var(--r); } }
+/* The product video, between the hero and the problems: a dark room, so the light film stands out from the page */
+.film { padding: clamp(4rem, 8vw, 6.5rem) 0 clamp(4.5rem, 9vw, 7.5rem); color: #E6EBF1; scroll-margin-top: 3rem;
+  background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136, 0) 70%), var(--night); }
+.film-in { width: min(70rem, 100% - 3rem); margin: 0 auto; text-align: center; }
+.film h2 { margin: 0 auto; max-width: 20ch; font-size: clamp(2.3rem, 5vw, 3.6rem); color: #fff; text-wrap: balance; }
+.film-lede { margin: 1rem auto 0; max-width: 36rem; color: #B4C0D0; font-size: clamp(1.05rem, 1.5vw, 1.2rem); text-wrap: balance; }
+
+.film-frame { position: relative; margin-top: clamp(2rem, 4vw, 3.2rem); border-radius: var(--r-lg); overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 40px 90px -30px rgba(0, 0, 0, .7); }
+.film-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+
+/* our own start button; the browser's controls take over once the film runs (js/film.js) */
+.film-play { position: absolute; inset: 0; width: 100%; display: flex; align-items: flex-end; justify-content: flex-start; gap: 1rem; padding: clamp(1rem, 3vw, 2.2rem); border: 0; background: linear-gradient(to top, rgba(15, 24, 35, .5), rgba(15, 24, 35, 0) 45%); color: #fff; font: 600 clamp(1.05rem, 1.8vw, 1.35rem)/1.2 var(--font-sans); text-align: left; cursor: pointer; }
+.film-play[hidden] { display: none; }
+.film-ico { flex: none; display: grid; place-items: center; width: clamp(3.4rem, 6vw, 4.8rem); aspect-ratio: 1; border-radius: 50%; background: var(--rampart); box-shadow: 0 0 0 4px rgba(255, 255, 255, .9), 0 12px 30px -8px rgba(0, 0, 0, .5); transition: transform .25s, background .25s; }
+.film-ico svg { width: 46%; fill: currentColor; }
+.film-label { align-self: flex-end; padding-bottom: .55em; text-shadow: 0 1px 10px rgba(15, 24, 35, .55); }
+.film-label small { display: block; margin-top: .25rem; font-size: .95rem; font-weight: 400; }
+.film-play:hover .film-ico { background: var(--rampart-hover); transform: scale(1.06); }
+.film-play:focus-visible { outline: 3px solid #8FB2EE; outline-offset: -6px; border-radius: var(--r-lg); }
+@media (max-width: 600px) { .film-in { width: calc(100% - 2rem); } .film-frame { border-radius: var(--r); } .film-label small { font-size: .85rem; } }
+@media (prefers-reduced-motion: reduce) { .film-ico { transition: none; } .film-play:hover .film-ico { transform: none; } }

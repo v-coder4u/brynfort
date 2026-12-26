@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="css/agents.css">
 <link rel="stylesheet" href="css/hero-split.css">
 <link rel="stylesheet" href="css/dash.css">
-<link rel="stylesheet" href="css/film.css">
+<link rel="stylesheet" href="css/film.css?v=2">
 <link rel="stylesheet" href="css/who.css">
 <link rel="stylesheet" href="css/drd.css">
 <link rel="stylesheet" href="css/netsec.css">
@@ -188,13 +188,16 @@
   <section class="film" id="video" aria-labelledby="film-h">
     <div class="film-in">
       <h2 id="film-h" class="rv">See Brynfort at work.</h2>
-      <p class="film-lede rv">The product video: what it shows you, what it stops, and what it leaves to you. 4 min 37 s.</p>
-      <video controls playsinline preload="none" width="1920" height="1080" poster="video/poster.webp" aria-label="Brynfort product video">
-        <source src="video/brynfort-film-1080.mp4" type="video/mp4; codecs=&quot;av01.0.08M.10, mp4a.40.2&quot;">
-        <source src="video/brynfort-film-720.mp4" type="video/mp4">
-        <track kind="captions" src="video/brynfort-film.en.vtt" srclang="en" label="English">
-        <a href="video/brynfort-film-720.mp4">Download the product video</a>
-      </video>
+      <p class="film-lede rv">What it shows you, what it stops, and what it leaves to you.</p>
+      <div class="film-frame" id="film">
+        <video controls playsinline preload="none" width="1920" height="1080" poster="video/film-poster.webp" aria-label="Brynfort product video">
+          <source src="video/brynfort-film-1080.mp4" type="video/mp4; codecs=&quot;av01.0.08M.10, mp4a.40.2&quot;">
+          <source src="video/brynfort-film-720.mp4" type="video/mp4">
+          <track kind="captions" src="video/brynfort-film.en.vtt" srclang="en" label="English">
+          <a href="video/brynfort-film-720.mp4">Download the product video</a>
+        </video>
+        <button type="button" class="film-play" hidden><span class="film-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.9-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2Z"/></svg></span><span class="film-label">Watch the video<small>4 min 37 s, with sound</small></span></button>
+      </div>
     </div>
   </section>
 
@@ -674,6 +677,7 @@ kernel: Swap: 2097148kB total, 1180kB free
 <script src="js/home.js"></script>
 <script src="js/problem.js" defer></script>
 <script src="js/motion.js" defer></script>
+<script src="js/film.js" defer></script>
 <script src="js/dash.js" defer></script>
 <script src="js/who.js" defer></script>
 <script src="js/agents.js" defer></script>
