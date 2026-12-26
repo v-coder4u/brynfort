@@ -1,0 +1,7 @@
+/* The product video, between the hero and the problems */
+.film { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); scroll-margin-top: 3rem; }
+.film-in { width: min(68rem, 100% - 3rem); margin: 0 auto; }
+.film h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); }
+.film-lede { margin: 1rem 0 0; color: var(--fg-2); font-size: 1.15rem; max-width: 40rem; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-top: 2.2rem; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--night); box-shadow: 0 24px 60px -32px rgba(15, 23, 42, .35); }
+@media (max-width: 600px) { .film-in { width: calc(100% - 2rem); } .film video { border-radius: var(--r); } }
