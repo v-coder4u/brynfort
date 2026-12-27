@@ -53,7 +53,17 @@
     "hooks",
     "nextjs",
     "spring-boot",
-    "menubar"
+    "menubar",
+    "linux",
+    "security",
+    "ai-agents",
+    "developer-tools",
+    "linux",
+    "security",
+    "ai-agents",
+    "developer-tools",
+    "disk-usage",
+    "ports"
   ],
   "license": "MIT"
 }
