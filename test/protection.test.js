@@ -164,7 +164,7 @@ test('a real program an agent started is refused by a real server, with a valid 
   try {
     for (let i = 0; i < 80; i++) { try { await fetch(`http://127.0.0.1:${p}/favicon.ico`); break; } catch { await new Promise((r) => setTimeout(r, 50)); } }
     const key = fs.readFileSync(path.join(home, 'token'), 'utf8').trim();
-    const ask = `fetch('http://127.0.0.1:${p}/api/settings',{method:'POST',headers:{'X-DevMon':'1','Content-Type':'application/json','X-DevMon-Token':'${key}'},body:'{"weeklyReport":true}'}).then(async(r)=>console.log(r.status,await r.text()))`;
+    const ask = `fetch('http://127.0.0.1:${p}/api/settings',{method:'POST',headers:{'X-DevMon':'1','Content-Type':'application/json','X-DevMon-Token':'${key}'},body:'{"weeklyReport":true}'}).then(async(r)=>console.log(r.status+" "+await r.text()))`;
     const viaAgent = spawnSync(process.execPath, ['-e', `require('child_process').spawnSync(process.execPath,['-e',${JSON.stringify(ask)}],{stdio:'inherit'})`], { argv0: 'claude', encoding: 'utf8' });
     assert.match(viaAgent.stdout, /^403 .*Claude Code sent this/);
     // this test may itself run under an agent (an editor's assistant): only a chain without one counts as yours

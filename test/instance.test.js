@@ -32,7 +32,7 @@ test('anything unsure fails safely, and nothing is stopped', async () => {
   const b = box({ proves: true, stubborn: true }); assert.equal((await I.stopOwn(b.h)).why, 'stubborn'); assert.deepEqual(b.killed, [100], 'asked once, never forced');
 });
 test('a real unrelated program on the port survives the installer\'s own check and stop', async () => {
-  const other = spawn(process.execPath, ['-e', "const s=require('http').createServer((q,r)=>r.end('mine')).listen(0,'127.0.0.1',()=>console.log(s.address().port))"], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const other = spawn(process.execPath, ['-e', "const s=require('http').createServer((q,r)=>r.end('mine')).listen(0,'127.0.0.1',()=>console.log(String(s.address().port)))"], { stdio: ['ignore', 'pipe', 'ignore'] });
   const port = await new Promise((r) => other.stdout.once('data', (d) => r(+d))), home = tempDir('other'); require('../lib/auth.js').ensureKeys(home);
   try {
     for (const cmd of ['check', 'stop']) {
