@@ -790,13 +790,19 @@ async function noticeAction(id, actionId) {
 const HELPED = require('./lib/helped.js');
 const helpedFile = () => path.join(DATA_DIR, 'helped.json');
 let HSTORE = null;
-const loadHelped = () => { if (!HSTORE) { try { HSTORE = HELPED.clean(JSON.parse(fs.readFileSync(helpedFile(), 'utf8'))); } catch { HSTORE = HELPED.empty(Date.now()); } } return HSTORE; };
+function saveHelped() { const tmp = `${helpedFile()}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(HSTORE), { mode: 0o600 }); fs.renameSync(tmp, helpedFile()); }
+function loadHelped() {
+  if (HSTORE) return HSTORE;
+  try { HSTORE = HELPED.clean(JSON.parse(fs.readFileSync(helpedFile(), 'utf8'))); }
+  catch (e) { HSTORE = HELPED.empty(Date.now()); if (e.code === 'ENOENT') try { saveHelped(); } catch {} } // "since" has to survive a restart, also before anything is counted
+  return HSTORE;
+}
 const resetHelped = () => { HSTORE = null; try { fs.rmSync(helpedFile(), { force: true }); } catch {} };
 // a problem here (a full disk) never gets in the way of the action itself
 function helped(kind, what, bytes) {
   try {
     if (!HELPED.add(loadHelped(), Date.now(), kind, what, bytes)) return;
-    const tmp = `${helpedFile()}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(HSTORE), { mode: 0o600 }); fs.renameSync(tmp, helpedFile());
+    saveHelped();
   } catch (e) { console.error('helped:', e.message); }
 }
 // after a stop: what the processes held, for those that have really ended by then (a server gets 8 s to close by itself)

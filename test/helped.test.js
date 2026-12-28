@@ -45,3 +45,8 @@ test('server: a deleted folder counts, one moved to the Trash does not, the guar
   for (let i = 0; i < 3; i++) S.recordBlocked({ t: Date.now(), kind: 'security', reason: 'reads keys', cmd: 'cat ~/.ssh/SECRETNAME', agent: 'Claude' });
   assert.equal(S.loadHelped().total.security, 1); assert.ok(!fs.readFileSync(path.join(S.STATE_DIR, 'data', 'helped.json'), 'utf8').includes('SECRETNAME'));
 });
+
+test('server: the day it started counting is kept, also before anything is counted', () => {
+  S.resetHelped(); const since = S.loadHelped().since, f = path.join(S.STATE_DIR, 'data', 'helped.json');
+  assert.ok(since > 0); assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).since, since);
+});

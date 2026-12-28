@@ -71,7 +71,9 @@
   /* What Brynfort did for you */
   .hp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px 28px;margin:4px 0 14px}.hp div{display:grid;gap:1px;align-content:start}.hp b{font:600 26px var(--mono);letter-spacing:-.03em;color:var(--tx)}.hp span{font-size:13.5px;font-weight:600;color:var(--tx)}.hp small{font-size:12.5px;color:var(--mut)}
   .hp{margin-bottom:0}.hp-list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}.hp-list li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;padding:8px 0;border-bottom:1px solid var(--sep);font-size:13px}.hp-list li:last-child{border-bottom:0}.hp-list .mono{font-size:12px;color:var(--mut)}.hp-list li>span+span{overflow-wrap:anywhere}.hp-list i{font-style:normal;color:var(--mut);margin-right:4px}@media (max-width:640px){.hp{grid-template-columns:1fr 1fr;gap:16px}.hp b{font-size:21px}.hp-list li{grid-template-columns:76px minmax(0,1fr) auto;gap:10px}}.hp-list b{font:600 13px var(--mono);color:var(--tx)}
-  .netline+.netline{margin-top:0}#helpLineSub{font-family:inherit}
+  .netline+.netline{margin-top:0}
+  .hp div.none b{color:var(--mut)}.hp div.none span{color:var(--soft-tx)}.hp.now b{font-size:20px}.hp.now{gap:10px 28px}.hp.now span{font-size:13px;font-weight:500;color:var(--soft-tx)}.page[data-page=overview] #helpCard{padding:12px 16px}.page[data-page=overview] #helpCard h2{margin-bottom:6px}.hp a,#helpCard h2 a{color:var(--acc);text-decoration:none}.hp a:hover,#helpCard h2 a:hover{text-decoration:underline}#helpCard h2 a{font-size:12.5px;font-weight:500}.help-last{font-size:12.5px;font-weight:400;color:var(--mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60ch}.help-last b{color:var(--tx);font-weight:600}
+  @media (max-width:640px){.help-last{flex-basis:100%;order:5;white-space:normal}}
   /* Servers page */
   .sv-port{color:var(--acc);text-decoration:none;font-size:13px;margin-right:10px;white-space:nowrap}
   .sv-mem{text-align:right}.sv-mem b{display:block;font:600 14px var(--mono);color:var(--tx)}.sv-mem small{font-size:12px;color:var(--mut)}.sv-mem .ap-bar{display:block;margin:5px 0 3px}.sv.warn .ap-bar i{background:var(--warn)}.sv.bad .ap-bar i{background:var(--bad)}
@@ -830,10 +832,13 @@
   </div>
 
   </section>
+  <section class="card c12" id="helpCard" hidden>
+    <h2>What Brynfort did for you <span class="sub" id="helpSince"></span><span class="sp"></span><span class="help-last" id="helpLast"></span><a href="#/history" onclick="event.preventDefault();go('helped')">Details</a></h2>
+    <div id="helpNow"></div>
+  </section>
   <section class="card c12 lines">
   <a class="netline" id="netLine" href="#/network" title="What each app downloaded and uploaded, while Brynfort was running. Click for the Network page" hidden>
     <span id="netLineSay"></span><span class="netline-now mono"><span id="netLineDown"></span><span id="netLineUp"></span></span></a>
-  <a class="netline" id="helpLine" href="#/history" onclick="event.preventDefault();go('helped')" title="Only what really happened is counted. Click to see how" hidden><span id="helpLineSay"></span><span class="netline-now" id="helpLineSub"></span></a>
   </section>
   </div>
   <div class="blk" data-blk="tiles">
@@ -1333,7 +1338,7 @@ function render(d) {
   if (PAGE === 'stacks') renderVm(d);
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
   if (PAGE === 'stacks' || (PAGE === 'overview' && roleView().tiles.includes('stacks'))) loadStacks();
-  if (PAGE === 'history' || PAGE === 'overview') renderHelped(d);
+  helpedNews(d.helped); if (PAGE === 'history' || PAGE === 'overview') renderHelped(d);
   if (PAGE === 'history') renderTimeline(d);
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}Brynfort · ${100 - usedPct}% available`;
   $('autoRestart').checked = d.autoRestart; 
@@ -2004,17 +2009,33 @@ function helpedParts(x) {
     x.restarts && [String(x.restarts), x.restarts === 1 ? 'runaway server restarted' : 'runaway servers restarted', 'for growing far past the limit'], x.held + x.security && [String(x.held + x.security), x.held + x.security === 1 ? 'heavy or risky command caught' : 'heavy or risky commands caught', 'stopped, or you were asked']].filter(Boolean);
 }
 const helpedSince = (h) => new Date(h.since).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+// "Claude: a production build" is saved; say what kind of thing it was
+const helpedWhat = (x) => (x.kind === 'held' || x.kind === 'security' ? `${x.kind === 'held' ? 'Heavy' : 'Risky'} command by ${x.what}` : x.what);
+// always the same four, so a zero says what would make it count instead of leaving a gap
+function helpedTiles(h, full) {
+  const older = Date.now() - h.since > 7 * 864e5, caught = (x) => x.held + x.security, n = String, one = (v, a, b) => (v === 1 ? a : b), T = h.total, W = h.week;
+  return `<div class="hp${full ? '' : ' now'}">${[
+    [T.disk, fmt, 'of disk space cleared', W.disk, `in ${times(T.clears, 'clean-up', 'clean-ups')}`, '<a href="#/disk">Clear a cache</a> to start'],
+    [T.mem, fmt, 'of memory given back', W.mem, `from ${times(T.stops, 'stop', 'stops')}`, 'Counts when you stop something here'],
+    [T.restarts, n, one(T.restarts, 'runaway server restarted', 'runaway servers restarted'), W.restarts, 'for growing far past the limit', 'None has needed it'],
+    [caught(T), n, one(caught(T), 'heavy or risky command caught', 'heavy or risky commands caught'), caught(W), 'stopped, or you were asked', 'None so far'],
+  ].map(([v, f, label, w, how, none]) => `<div class="${v ? '' : 'none'}"><b>${v ? esc(f(v)) : '0'}</b><span>${esc(label)}</span>${v && !full ? '' : `<small>${!v ? none : esc(!older ? how : w ? `${f(w)} in the last 7 days` : 'none in the last 7 days')}</small>`}</div>`).join('')}</div>`;
+}
+let HELP_SEEN = null; // the newest thing already told
 function renderHelped(d) {
-  const h = d.helped, parts = h ? helpedParts(h.total) : [];
-  $('helpLine').hidden = !parts.length; $('sec-helped').hidden = !h; if (!h) return;
-  putHtml($('helpLineSay'), parts.length ? `<b>Brynfort so far:</b> ${esc(parts.slice(0, 3).map(([n, l]) => `${n} ${l}`).join(', '))}` : ''); $('helpLineSub').textContent = `since ${helpedSince(h)}`;
+  const h = d.helped; $('helpCard').hidden = $('sec-helped').hidden = !h; if (!h) return;
+  const x = h.recent[0], any = h.recent.length > 0;
+  $('helpSince').textContent = $('helpedSub').textContent = `since ${helpedSince(h)}`;
+  if (PAGE === 'overview') { putHtml($('helpNow'), helpedTiles(h, false)); putHtml($('helpLast'), x ? `Latest: ${esc(helpedWhat(x))}${x.bytes ? `, <b>${esc(fmt(x.bytes))}</b>` : ''}, ${esc(ago(x.t))}` : ''); }
   if (PAGE !== 'history') return;
-  $('helpedSub').textContent = `since ${helpedSince(h)}`; $('helpedCopy').hidden = !parts.length;
-  const older = Date.now() - h.since > 7 * 864e5, wk = { disk: fmt, mem: fmt }; // "this week" only says something once there is more than a week
-  const weekOf = (k) => (k === 'held' ? h.week.held + h.week.security : h.week[k]), keys = ['disk', 'mem', 'restarts', 'held'].filter((k) => h.total[k] || (k === 'held' && h.total.security));
-  putHtml($('helped'), parts.length ? `<div class="hp">${parts.map(([n, l, sub], i) => { const v = weekOf(keys[i]); return `<div title="${esc(sub)}"><b>${esc(n)}</b><span>${esc(l)}</span><small>${esc(!older ? sub : v ? `${(wk[keys[i]] || String)(v)} in the last 7 days` : 'none in the last 7 days')}</small></div>`; }).join('')}</div>`
-    : `<p class="ag-none">Nothing to show yet. Brynfort started keeping count on ${esc(helpedSince(h))}: <a href="#/disk">clear a cache</a>, or press Free memory now, and it shows up here with its real size.</p>`);
-  putHtml($('helpedList'), h.recent.slice(0, 8).map((x) => `<li><span class="mono">${esc(ago(x.t))}</span><span>${x.kind === 'held' ? '<i>Heavy command</i> ' : x.kind === 'security' ? '<i>Risky command</i> ' : ''}${esc(x.what)}</span><b>${x.bytes ? esc(fmt(x.bytes)) : ''}</b></li>`).join(''));
+  $('helpedCopy').hidden = !any; putHtml($('helped'), helpedTiles(h, true));
+  putHtml($('helpedList'), h.recent.slice(0, 8).map((x) => `<li><span class="mono">${esc(ago(x.t))}</span><span>${esc(helpedWhat(x))}</span><b>${x.bytes ? esc(fmt(x.bytes)) : ''}</b></li>`).join(''));
+}
+// memory comes back some seconds after a stop: say how much once it really has (clearing a cache says its size itself)
+function helpedNews(h) {
+  const x = h?.recent[0], t = x?.t || 0; if (!h) return;
+  if (HELP_SEEN != null && t > HELP_SEEN && x.kind === 'mem') toast(`${x.what}: ${fmt(x.bytes)} of memory given back.`);
+  HELP_SEEN = t;
 }
 function copyHelped() {
   const h = last?.helped; if (!h) return;
