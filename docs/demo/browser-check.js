@@ -164,6 +164,13 @@ async function main() {
     where = 'servers, one Java server'; await ev("go('servers')"); await sleep(300); // its heap is in its own row, the Java card has only the others
     const jv = await ev("(() => { const row = document.querySelector('[data-k=\"sv-api\"]'); row.open = true; const t = row.innerText; row.open = false; return { heap: /Java inside it/.test(t) && /Heap/.test(t) && /Thread dump/.test(t), others: [...document.querySelectorAll('#jvms details b:first-child')].map((b) => b.textContent).join(), act: document.getElementById('briefAct').innerText.trim() }; })()");
     if (!jv.heap || /shop-api/.test(jv.others) || !/GradleDaemon/.test(jv.others) || jv.act !== 'Restart it') problem(`shows ${JSON.stringify(jv)}`);
+    where = 'disk, cache cards'; await ev("go('disk')"); await until('the caches', () => ev("!!document.querySelector('#caches .cg')"));
+    const cg = await ev(`(() => { const n = _caches.length, all = () => [...document.querySelectorAll('#caches .cg')], at = () => all().filter((b) => !b.classList.contains('cg-small')).length;
+      const few = at(), small = document.querySelector('.cg-small'); small && small.click(); const every = at(); document.querySelector('.cg-small')?.click();
+      all()[0].click(); const open = document.getElementById('cgOpen').innerText, on = all().filter((b) => b.classList.contains('on')).length; all()[0].click();
+      const side = document.querySelector('.dm-side'), over = side ? [...side.querySelectorAll('*')].some((x) => x.getBoundingClientRect().right > side.getBoundingClientRect().right + 2) : false;
+      return { n, few, every, on, says: /If you clear it/.test(open), shut: !document.getElementById('cgOpen'), over }; })()`);
+    if (cg.every !== cg.n || cg.few > cg.n || cg.on !== 1 || !cg.says || !cg.shut || cg.over) problem(`shows ${JSON.stringify(cg)}`);
     // nothing growing and no Java: those cards go away instead of standing there empty
     where = 'servers, quiet'; await ev("go('servers')"); await sleep(300);
     const cards = await ev("(() => { const d = { ...last, leaks: [], orphans: [], jvms: [], events: [] }; render(d); const on = (i) => !!document.getElementById(i).getClientRects().length; return [on('sec-servers'), on('sec-ports'), on('sec-growing'), on('sec-jvm')].join(); })()");

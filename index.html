@@ -528,23 +528,22 @@
   .cc-gain.go{background:color-mix(in srgb,var(--ok) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 26%,transparent)}
   .cc-say{font-size:18px;font-weight:600;line-height:1.35;color:var(--tx);letter-spacing:-.01em}.cc-gain .sub{font-size:13px;line-height:1.5;margin-top:3px;color:var(--soft-tx)}
   .cc-gain button.primary{height:36px;padding:0 18px;font-size:13.5px}
-  .cc-grp{margin:0 0 26px}.cc-grp>h3{display:flex;align-items:center;gap:8px;margin:0;padding:0 8px 8px;font-size:13px;font-weight:600;color:var(--tx);border-bottom:1px solid var(--line)}
-  .cc-grp>h3 i{width:8px;height:8px;border-radius:50%;background:var(--off-dot)}.cc-grp.ok>h3 i{background:var(--ok)}.cc-grp.warn>h3 i{background:var(--warn)}
-  .cc-grp>h3 span{font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}
-  .cc-row{border-top:1px solid var(--sep)}.cc-grp>h3+.cc-row{border-top:0}
-  .cc-row summary{display:grid;grid-template-columns:minmax(0,1fr) 120px 72px 14px;gap:0 14px;align-items:center;padding:11px 8px;list-style:none;cursor:pointer;border-radius:var(--r-sm)}
-  .cc-row summary::-webkit-details-marker{display:none}.cc-row summary:hover{background:var(--hover)}.cc-row summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-  .cc-row summary::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}.cc-row[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
   .cc-name{font-size:14px;font-weight:600;color:var(--tx);line-height:1.4}.cc-name small{font-size:12.5px;font-weight:400;color:var(--mut);margin-left:8px;overflow-wrap:anywhere}
   .cc-why{display:block;margin-top:1px;line-height:1.45;color:var(--mut)}
-  .cc-bar{height:6px;border-radius:3px;background:var(--inset);overflow:hidden}.cc-bar i{display:block;height:100%;min-width:3px;border-radius:3px;background:var(--off-dot)}.cc-grp.ok .cc-bar i{background:var(--ok)}
   .cc-size{text-align:right;font:600 13px var(--mono);color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .cc-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 28px;align-items:end;margin:0 8px 14px;padding:12px 14px;border-radius:var(--r-sm);background:var(--inset);line-height:1.5;color:var(--soft-tx)}
-  .cc-body p{margin:0 0 6px;max-width:75ch}.cc-body b{color:var(--tx);font-weight:600}.cc-body .cmd{overflow-wrap:anywhere;white-space:normal}
-  .cc-more{margin:0;border-top:1px solid var(--line)}.cc-more>summary{display:flex;align-items:center;gap:8px;padding:12px 8px;font-size:13px;font-weight:600;color:var(--tx);cursor:pointer;list-style:none;border-radius:var(--r-sm)}.cc-more>summary::-webkit-details-marker{display:none}.cc-more>summary:hover{background:var(--hover)}.cc-more>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-  .cc-more>summary>i{width:8px;height:8px;border-radius:50%;background:var(--off-dot)}.cc-more.warn>summary>i{background:var(--warn)}.cc-more>summary span{font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}.cc-more>summary::after{content:"";margin:0 2px 0 auto;width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}.cc-more[open]>summary::after{transform:translateY(2px) rotate(-135deg)}.cc-more[open]{padding-bottom:10px}.cc-more .cc-note{margin:0 8px 6px}
   .cc-foot a{color:var(--acc)}
-  .cc-note{margin:9px 8px 0}.cc-note+.cc-row{border-top:0}.cc-tiny>summary .cc-why{margin:0}.cc-tiny>summary .cc-size{color:var(--mut);font-weight:500}.cc-tiny .cc-row{margin-left:16px}
+  /* the caches as cards: ring = share of all caches, colour = the advice */
+  .cg-bar i,.cg-keys span,.cg,.cg-open{--v:var(--off-dot)}.cg-bar .clear,.cg-keys .clear,.cg.clear,.cg-open.clear{--v:var(--ok)}.cg-bar .busy,.cg-keys .busy,.cg.busy,.cg-open.busy{--v:var(--warn)}.cg-bar .maybe,.cg-keys .maybe,.cg.maybe,.cg-open.maybe{--v:var(--acc)}
+  .cg-bar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--inset)}.cg-bar i{min-width:3px;background:var(--v)}
+  .cg-keys{display:flex;flex-wrap:wrap;gap:4px 20px;margin:8px 0 14px;font-size:13px;color:var(--soft-tx)}.cg-keys i,.cg-say i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--v);margin-right:6px}.cg-keys b{font:600 12.5px var(--mono);color:var(--tx);margin-left:2px}
+  .cg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));grid-auto-flow:dense;gap:10px}
+  .cg{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;height:auto;min-width:0;padding:16px 10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--row);box-shadow:none;text-align:center;white-space:normal;color:var(--tx);cursor:pointer}
+  .cg:hover{border-color:color-mix(in srgb,var(--v) 60%,var(--line))}.cg.on{border-color:var(--v);background:color-mix(in srgb,var(--v) 8%,var(--card))}.cg.clear{background:color-mix(in srgb,var(--v) 7%,var(--card))}
+  .cg-ring{position:relative;display:grid;place-items:center;width:68px;height:68px;margin-bottom:8px}.cg-ring>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:5}.cg-ring>svg circle{stroke:var(--line)}.cg-ring>svg .v{stroke:var(--v);stroke-linecap:round}
+  .cg-ring .mi{width:30px;height:30px;margin:0;display:grid;place-items:center}.cg-ring .mi svg{width:28px;height:28px}.cg-ring>b{font:600 17px var(--mono);color:var(--soft-tx)}
+  .cg-name{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.cg-size{font:600 16px var(--mono);letter-spacing:-.02em;margin:2px 0}.cg-say{font-size:12px;font-weight:400;color:var(--soft-tx)}.cg-where{font-size:12px;font-weight:400;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cg-open{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 28px;align-items:end;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--v) 40%,var(--line));background:var(--inset);font-size:13px;line-height:1.5;color:var(--soft-tx)}.cg-open p{margin:0 0 6px;max-width:80ch}.cg-open b{color:var(--tx);font-weight:600}.cg-open .cmd{white-space:normal;overflow-wrap:anywhere}
+  @media (max-width:560px){.cg{padding:12px 8px 10px}.cg-ring{width:58px;height:58px;margin-bottom:4px}.cg-grid{grid-template-columns:1fr 1fr}.cg-open{grid-template-columns:minmax(0,1fr);justify-items:start}}
   .cc-done{margin:0 0 12px;padding:10px 14px;border-radius:var(--r-sm);line-height:1.5;color:var(--tx);background:color-mix(in srgb,var(--ok) 10%,var(--card))}.cc-done.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
   .fm-h{margin:14px 0 2px;font-size:13px;font-weight:600;color:var(--tx)}.fm-h+.cd-list .cd-row:first-child{border-top:0}.fm-name .mi{margin-right:8px;vertical-align:-3px}.fm-h+.cd-list{margin-bottom:6px}#modal .cd-foot a{color:var(--acc)}
   /* the dialog before clearing */
@@ -553,20 +552,17 @@
   .cd-row input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--acc);flex:none}.cd-row .cc-size{padding-top:1px}.cd-row .cmd{display:block;margin-top:6px;white-space:normal;overflow-wrap:anywhere}
   .cd-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:14px;border-top:1px solid var(--line)}.cd-foot .sub{flex:1 1 240px;line-height:1.45}
   @media (max-width:560px){.cd-foot .sub{flex-basis:100%;margin-bottom:4px}.cd-foot button{flex:1;height:36px}}
-  @media (max-width:820px){.cc-row summary{grid-template-columns:minmax(0,1fr) auto 14px}.cc-bar{display:none}}
-  @media (max-width:560px){.cc-gain button.primary{width:100%}.cc-name small{display:block;margin:0}.cc-body{grid-template-columns:minmax(0,1fr);justify-items:start}}
-  @media (prefers-reduced-motion:reduce){.cc-row summary::after{transition:none}}
+  @media (max-width:560px){.cc-gain button.primary{width:100%}.cc-name small{display:block;margin:0}}
   /* Disk page and dialogs, simpler: one line each, no box in a box */
-  .cc-line{display:grid;grid-template-columns:minmax(150px,300px) minmax(0,1fr);gap:2px 18px;align-items:center}.has-mi.cc-line>.cc-why{padding-left:0;margin:0;font-size:13px}.cc-row summary{grid-template-columns:minmax(0,1fr) 72px 14px;padding:9px 8px}.cc-gain{margin-bottom:16px;padding:12px 16px}.cc-say{font-size:16px}.cc-grp{margin-bottom:12px}.cc-more{margin:0}.cc-body{background:none;padding:0 0 0 26px;font-size:13px}
-  .dm-side{border:0;background:none;padding:0 0 0 6px}.dm-free{gap:0}.dm-free button{background:none;border:0;border-top:1px solid var(--sep);border-radius:0;box-shadow:none;padding:8px 2px}.dm-free button:first-child{border-top:0}.dm-free button:hover b{color:var(--acc)}.dm-free button .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cc-gain{margin-bottom:16px;padding:12px 16px}.cc-say{font-size:16px}
+  .dm-side{border:0;background:none;padding:0 0 0 6px}.dm-free{gap:0}.dm-free button{background:none;border:0;border-top:1px solid var(--sep);border-radius:0;box-shadow:none;padding:8px 2px}.dm-free button:first-child{border-top:0}.dm-free button>.mi:first-child{flex:none;display:inline-block;width:auto;margin:0}.dm-free button>.mi+span{flex:1;min-width:0;display:grid}.dm-side,.dm-free{min-width:0}.dm-free button:hover b{color:var(--acc)}.dm-free button .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #packages .sr-act{display:flex;align-items:center;gap:12px}#packages .pkg-idle{border:0;border-radius:var(--r-sm)}#packages{font-size:13px;color:var(--soft-tx)}#packages .sr-in code{white-space:pre-wrap}
   .lay li{border:0;border-radius:0;background:none;padding:5px 4px}.lay{gap:0}.lay li+li{border-top:1px solid var(--sep)}.lay li.over{box-shadow:inset 0 0 0 1px var(--acc)}.lay .nm{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr);gap:12px;align-items:baseline}.lay .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lay-pg,.set-sv{border-top:1px solid var(--line)}.lay-pg:first-child{border-top:0}.lay-pg>summary,.set-sv>summary,.set-adv>summary{display:flex;align-items:center;gap:10px;padding:10px 2px;cursor:pointer;list-style:none;color:var(--tx);font-size:13.5px}.lay-pg>summary::-webkit-details-marker,.set-sv>summary::-webkit-details-marker,.set-adv>summary::-webkit-details-marker{display:none}
   .lay-pg>summary::before,.set-sv>summary::before,.set-adv>summary::before{content:"";flex:none;border:4px solid transparent;border-left:5px solid var(--mut);border-right:0;transition:transform .15s}:is(.lay-pg,.set-sv,.set-adv)[open]>summary::before{transform:rotate(90deg)}:is(.lay-pg,.set-sv,.set-adv)>summary:focus-visible{outline:2px solid var(--acc);border-radius:6px}.lay-pg>ul{margin:0 0 10px 14px}
   .set-sv>summary b{flex:none;max-width:45%;overflow-wrap:anywhere;font-weight:600}.set-sv>summary .sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.set-sv[open]{padding-bottom:14px}.set-sv .grid,.set-env{margin:0 0 10px 15px}.set-env{display:grid;gap:4px;font-size:12px;color:var(--mut)}.set-sv>button{margin-left:15px}
   .opts,.set-adv{max-width:none}.opt{border:0;border-top:1px solid var(--sep);border-radius:0;background:none;margin:0;padding:9px 2px}.opt-h+.opt{border-top:0}.opt-h{font-weight:600;color:var(--tx);font-size:14px;margin:18px 0 0}.opt b{font-weight:500}.opt .sub{color:var(--mut)}.opt>button{flex:none}.set-adv{margin-top:14px;border-top:1px solid var(--line)}
-  @media (max-width:820px){.cc-row summary{grid-template-columns:minmax(0,1fr) auto 14px}}
-  @media (max-width:640px){.cc-line{grid-template-columns:minmax(0,1fr)}.has-mi.cc-line>.cc-why{padding-left:26px}.cc-body{padding-left:26px}.dm-side{padding:0}#packages .sr-act{flex-direction:column;align-items:flex-end;gap:4px}.lay .nm{grid-template-columns:1fr;gap:0}.lay .nm span{white-space:normal}.lay-pg>ul{margin-left:0}.pkg-idle{flex-wrap:wrap}.set-sv .grid label{grid-column:1/-1!important}}
+  @media (max-width:640px){.dm-side{padding:0}#packages .sr-act{flex-direction:column;align-items:flex-end;gap:4px}.lay .nm{grid-template-columns:1fr;gap:0}.lay .nm span{white-space:normal}.lay-pg>ul{margin-left:0}.pkg-idle{flex-wrap:wrap}.set-sv .grid label{grid-column:1/-1!important}}
   .kind[title]{cursor:help;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
   @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}}
 
@@ -1035,7 +1031,7 @@
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
     <div id="cacheRec"></div>
     <div id="caches">Measuring your caches…</div>
-    <p class="plain cc-foot">This frees disk space, not memory. Slow because memory is full? See <a href="#/overview">what to stop</a>.</p>
+    <p class="plain cc-foot">Click a cache to see what it is and what happens if you clear it. This frees disk space, not memory: for that, see <a href="#/overview">what to stop</a>.</p>
   </section>
   </div>
   <div class="blk" data-blk="diskmap">
@@ -2403,6 +2399,7 @@ const ICON = {
 };
 // small icons for rows: what kind of thing it is. Coding agents show their own mark (BRAND), so you can tell them apart
 const GLYPH = {
+  trash: '<path d="M4 5.500h12M8 5.500V3.500h4v2M5.500 5.500l.7 11h7.600l.7-11M8.500 8.500v5M11.500 8.500v5"/>',
   file: '<path d="M5 2.800h6.500L15 6.300v10.900H5zM11.500 2.800v3.500H15"/>',
   term: '<rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m6 8 2.2 2L6 12M10.5 12.2h3.5"/>',
   code: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4M11.2 4.5l-2.4 11"/>',
@@ -3337,7 +3334,8 @@ function drawDiskMap() {
         <span class="more">${fdaNeeded ? 'Measure them' : 'Details'}</span></summary>
       ${nm.replace(/^\s*<div class="dm-access">/, '<div class="dm-access">')}${nRefused ? `<p class="sub" style="margin:6px 0 0">Couldn't read: ${esc(DMV.refused.join(', '))}. The system or their permissions didn't allow it, so they count as empty here.</p>` : ''}</details>` : '';
   DMFREE = DMROOT || DMV.viewOnly ? [] : dmFreeable();
-  const freeList = DMFREE.length ? `<h3>Biggest you can free</h3><div class="dm-free">${DMFREE.map((f, i) => `<button title="${esc(dmHome(f.n.path))}" onclick="dmPick(${i})"><span><b>${esc(f.n.name)}</b><span class="sub">${esc(DM_KIND[f.n.kind]?.[0] || f.n.kind)}, in ${esc(dmHome(f.n.path).replace(/\/[^/]*$/, '') || '~')}</span></span><span class="v">${fmt(f.n.size)}</span></button>`).join('')}</div>
+  const mark = (n) => { const p = n.path, by = [[/DerivedData|DeviceSupport|CoreSimulator|Xcode/, 'Xcode'], [/\.venv|\/venv|\.conda|site-packages/, 'Python'], [/\.gradle/, 'Gradle'], [/\.m2/, 'Maven'], [/node_modules|\.npm/, 'npm'], [/\.android|\/Android\//, 'Android'], [/[Dd]ocker/, 'Docker']].find(([re]) => re.test(p)); return mini(by && brands()?.of(by[1]), /\.Trash$/.test(p) ? 'trash' : n.kind === 'cache' ? 'box' : 'file'); };
+  const freeList = DMFREE.length ? `<h3>Biggest you can free</h3><div class="dm-free">${DMFREE.map((f, i) => `<button title="${esc(dmHome(f.n.path))}" onclick="dmPick(${i})">${mark(f.n)}<span><b>${esc(f.n.name)}</b><span class="sub">${esc(DM_KIND[f.n.kind]?.[0] || f.n.kind)}, in ${esc(dmHome(f.n.path).replace(/\/[^/]*$/, '') || '~')}</span></span><span class="v">${fmt(f.n.size)}</span></button>`).join('')}</div>
       <p class="sub">Pick one to see what it is and remove it.</p>` : '';
   $('dBody').innerHTML = `<div class="dm-head">${dmPicker()}<span class="sp"></span><span class="sub">${stale ? (DMV.refreshing ? 'Measuring again…' : `From ${ago(DMV.scannedAt)}`) : `Measured ${ago(DMV.scannedAt)}`}</span><button onclick="dmRescan()">Rescan</button></div>
     <div class="dm-top" id="dmTop"></div>${notice}<div class="dm">
@@ -3440,7 +3438,7 @@ addEventListener('keydown', (e) => {
 // caches grouped by what Brynfort advises, best first: [verdict, heading, dot colour, note]
 const ROOMY = 25 * GB; // the server recommends more below this (LOW_DISK in lib/cache-advice.js)
 const CACHE_GROUPS = [['clear', 'OK to clear', 'ok'], ['busy', 'In use right now', 'warn'], ['maybe', 'Only if you need the space', '', (k) => k?.avail >= ROOMY ? `You have ${fmt(k.avail)} free, so there's no need right now.` : ''], ['keep', 'Best left alone', ''], ['none', 'Your own folders', '']];
-const CACHE_OPEN = {}; // which lines are open, by path: the list is drawn again every two minutes
+const CACHE_OPEN = { sel: null, small: false }; // the open card, and whether the small ones show: drawn again every two minutes
 function renderCacheGain() {
   const gain = recTotal(), k = last?.disk, known = k && k.avail > 0;
   const done = cacheDone ? `<div class="cc-done ${cacheDone.ok ? 'ok' : 'warn'}" role="status">${esc(cacheDone.msg)}</div>` : '';
@@ -3448,15 +3446,36 @@ function renderCacheGain() {
   if (!window._caches?.length) return putHtml($('cacheRec'), done);
   putHtml($('cacheRec'), `${done}<div class="cc-gain${gain ? ' go' : ''}"><div>
       <div class="cc-say">${gain ? `You can clear ${fmt(gain)} now` : 'Nothing needs clearing right now'}</div>
-      <div class="sub">${gain ? `${known ? `That takes your free space from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : ''}You confirm before anything is deleted.` : 'The reason is next to each cache.'}</div></div>
+      <div class="sub">${gain ? `${known ? `That takes your free space from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : ''}You confirm before anything is deleted.` : 'Click one to see what it is and why.'}</div></div>
     ${gain ? `<button class="primary" id="recBtn" data-k="rec" onclick="clearRecommended()">Clear ${fmt(gain)}</button>` : ''}</div>`);
 }
-function cacheRow(c, i) {
-  const busy = c.advice?.verdict === 'busy';
-  return `<details class="cc-row" data-cache="${i}"${CACHE_OPEN[c.path] ? ' open' : ''}>
-    <summary><span class="has-mi cc-line"><span class="cc-name">${mini(brands()?.of(c.kind), 'box')}${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="cc-why">${esc(c.advice?.why || c.after)}</span></span><span class="cc-size">${fmt(c.size)}</span></summary>
-    <div class="cc-body"><div>${c.what ? `<p>${esc(c.what)}</p>` : ''}${c.after ? `<p><b>If you clear it:</b> ${esc(c.after)}</p>` : ''}<div class="cmd">${esc(home(c.path))}</div></div>
-      <button class="danger"${busy ? ' disabled title="Close what is using it, then press Rescan"' : ''} onclick="clearCache(_caches[${i}])">Clear</button></div></details>`;
+// One card per cache: its icon in a ring that shows its share of all caches, coloured by the advice. A click opens what it is.
+const CACHE_SAY = { clear: 'OK to clear', busy: 'In use now', maybe: 'If you need space', keep: 'Leave it', none: 'Your folder' };
+const cacheVerdict = (c) => c.advice?.verdict || 'none';
+function cacheRing(share, inner) { // share: 0 to 1; a sliver still shows as a dot
+  return `<span class="cg-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle class="v" cx="32" cy="32" r="28" pathLength="100" stroke-dasharray="${Math.max(1.5, share * 100).toFixed(1)} 100" transform="rotate(-90 32 32)"/></svg>${inner}</span>`;
+}
+function cachePanel(c, i) {
+  const v = cacheVerdict(c), busy = v === 'busy', why = c.advice?.why;
+  return `<div class="cg-open ${v}" id="cgOpen"><div>${why ? `<p><b>${esc(why)}</b>${v === 'maybe' ? ` ${esc(CACHE_GROUPS.find((g) => g[0] === v)[3](last?.disk))}` : ''}</p>` : ''}${c.what ? `<p>${esc(c.what)}</p>` : ''}${c.after ? `<p><b>If you clear it:</b> ${esc(c.after)}</p>` : ''}<div class="cmd">${esc(home(c.path))}</div></div>
+    <button type="button" class="danger" data-k="cg-clear"${busy ? ' disabled title="Close what is using it, then press Rescan"' : ''} onclick="clearCache(_caches[${i}])">Clear ${fmt(c.size)}</button></div>`;
+}
+function pickCache(path) { CACHE_OPEN.sel = CACHE_OPEN.sel === path ? null : path; drawCaches(); $('cgOpen')?.scrollIntoView({ block: 'nearest' }); }
+function drawCaches() {
+  const list = window._caches; if (!list) return;
+  const total = list.reduce((a, c) => a + c.size, 0) || 1, rows = [], keys = [];
+  for (const [v, name, , note] of CACHE_GROUPS) {
+    const g = list.map((c, i) => [c, i]).filter(([c]) => cacheVerdict(c) === v).sort((a, b) => b[0].size - a[0].size); if (!g.length) continue;
+    const sum = g.reduce((a, [c]) => a + c.size, 0), says = note ? note(last?.disk) : '';
+    keys.push({ v, name, sum, says }); rows.push(...g);
+  }
+  const small = rows.filter(([c]) => cacheVerdict(c) === 'keep' && c.size < 100 * MB), fold = small.length > 2 && !CACHE_OPEN.small, shown = fold ? rows.filter((x) => !small.includes(x)) : rows;
+  const card = ([c, i]) => { const v = cacheVerdict(c), on = CACHE_OPEN.sel === c.path;
+    return `<button type="button" class="cg ${v}${on ? ' on' : ''}" data-k="cg-${esc(c.path)}" aria-expanded="${on}" title="${esc(c.advice?.why || c.after || '')}" onclick="pickCache(_caches[${i}].path)">${cacheRing(c.size / total, mini(brands()?.of(c.kind), /playwright|puppeteer|browser/i.test(c.kind) ? 'web' : 'box'))}<span class="cg-name">${esc(c.kind)}</span><span class="cg-size">${fmt(c.size)}</span><span class="cg-say"><i></i>${CACHE_SAY[v]}</span><span class="cg-where">${c.project === '~' ? '' : esc(c.project)}</span></button>${on ? cachePanel(c, i) : ''}`; };
+  putHtml($('caches'), rows.length ? `<div class="cg-bar" role="img" aria-label="${esc(keys.map((k) => `${k.name}: ${fmt(k.sum)}`).join(', '))}">${keys.map((k) => `<i class="${k.v}" style="width:${(100 * k.sum / total).toFixed(2)}%" title="${esc(k.name)}: ${fmt(k.sum)}"></i>`).join('')}</div>
+    <div class="cg-keys">${keys.map((k) => `<span class="${k.v}"${k.says ? ` title="${esc(k.says)}"` : ''}><i></i>${k.name} <b>${fmt(k.sum)}</b></span>`).join('')}</div>
+    <div class="cg-grid">${shown.map(card).join('')}${small.length > 2 ? `<button type="button" class="cg keep cg-small" data-k="cg-small" aria-expanded="${!fold}" onclick="CACHE_OPEN.small = !CACHE_OPEN.small; drawCaches()">${cacheRing(small.reduce((a, [c]) => a + c.size, 0) / total, `<b>${fold ? `+${small.length}` : '−'}</b>`)}<span class="cg-name">${fold ? `${small.length} small caches` : 'Hide the small ones'}</span><span class="cg-size">${fmt(small.reduce((a, [c]) => a + c.size, 0))}</span><span class="cg-say"><i></i>Too small to matter</span></button>` : ''}</div>`
+    : 'No caches found. They appear here as your tools make them.');
 }
 // ---------- Ask Brynfort (⌘K): questions answered from Brynfort's own readings by lib/ask.js; nothing leaves the page ----------
 let ASKSEL = -1, ASKLAST = null;
@@ -3536,23 +3555,15 @@ $('askQ').addEventListener('keydown', (e) => {
 });
 addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('ask').hidden ? openAsk() : closeAsk(); } });
 async function loadCaches(refresh) {
-  if (refresh) { cacheDone = null; $('caches').textContent = 'Measuring your caches…'; }
+  const say = (t) => { $('caches').textContent = t; $('caches')._h = null; }; // putHtml must draw again after this
+  if (refresh) { cacheDone = null; say('Measuring your caches…'); }
   let list;
   try { const r = await fetch('/api/caches' + (refresh ? '?refresh=1' : '')); list = await r.json(); if (!r.ok || !Array.isArray(list)) throw new Error(list.msg || r.status); }
-  catch (e) { if (refresh || !window._caches) $('caches').textContent = `Couldn't measure your caches (${e.message}). Press Rescan to try again.`; return; }
+  catch (e) { if (refresh || !window._caches) say(`Couldn't measure your caches (${e.message}). Press Rescan to try again.`); return; }
   window._caches = list; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   renderCacheGain();
-  $('caches').innerHTML = CACHE_GROUPS.map(([v, name, dot, note]) => {
-    const rows = list.map((c, i) => [c, i]).filter(([c]) => (c.advice?.verdict || 'none') === v).sort((a, b) => b[0].size - a[0].size);
-    const sum = (l) => fmt(l.reduce((a, [c]) => a + c.size, 0)), draw = (l) => l.map(([c, i]) => cacheRow(c, i)).join('');
-    const tiny = v === 'keep' ? rows.filter(([c]) => c.size < 100 * MB) : [], fold = tiny.length > 2, says = note ? note(last?.disk) : '';
-    const wrap = (b) => (v === 'clear' ? `<section class="cc-grp ok"><h3><i></i>${name}</h3>${b}</section>` // the rest waits behind its heading
-      : `<details class="cc-grp cc-more ${dot}" data-grp="${v}"${CACHE_OPEN['grp:' + v] ? ' open' : ''}><summary><i></i>${name}<span>${sum(rows)}</span></summary>${b}</details>`);
-    return rows.length ? wrap(`${says ? `<p class="cc-note">${says}</p>` : ''}${draw(fold ? rows.filter((x) => !tiny.includes(x)) : rows)}${fold
-      ? `<details class="cc-row cc-tiny" data-tiny${CACHE_OPEN[''] ? ' open' : ''}><summary><span class="cc-why">${tiny.length} small caches, too small to make a difference</span><span class="cc-size">${sum(tiny)}</span></summary>${draw(tiny)}</details>` : ''}`) : '';
-  }).join('') || 'No caches found. They appear here as your tools make them.';
+  drawCaches();
 }
-$('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache], key = 'tiny' in e.target.dataset ? '' : e.target.dataset.grp ? 'grp:' + e.target.dataset.grp : c?.path; if (key != null) CACHE_OPEN[key] = e.target.open; }, true);
 // ---------- project packages: node_modules across your projects ----------
 // a value as one shell word: single quotes, so nothing in a folder name ($(…), backticks, quotes) runs when pasted
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -3570,7 +3581,7 @@ async function loadPackages(refresh) {
     const age = p.idleDays == null ? 'last change unknown' : `last changed ${p.idleDays < 1 ? 'today' : `${Number(p.idleDays)} day${p.idleDays === 1 ? '' : 's'} ago`}`;
     return secRow({ key: `pkg-${p.path}`, ic: 'box', lv: '', name: p.label, why: [p.blocked, `${age}, ${p.manager || 'no lockfile'}${p.restoreIn ? ' workspace' : ''}`, p.twoLocks ? `Two lockfiles (${p.locks.join(' and ')}): delete the one you don't use` : ''],
       more: p.restore ? [`<p>To get the packages back, run this in ${p.restoreIn ? 'the workspace' : 'the project'}:</p><code>${esc(restoreText(p))}</code>`] : [],
-      main: `<span class="cc-size">${fmt(p.size)}</span>${p.blocked ? '' : `<button type="button" class="danger" onclick="pkgRemove(${i})">Remove</button>`}`, acts: [] }); };
+      main: `<span class="cc-size">${fmt(p.size)}</span>${p.blocked ? '' : `<button type="button" class="danger" onclick="pkgRemove(${i})">Remove</button>`}`, acts: [] }).replace(tile('box', ''), () => tile('box', '', p.manager ? brands()?.of(p.manager) : null)); }; // the logo is added here: the shared row never shows one, on Security it could vouch for a fake
   const idlePaths = new Set(v.idle.map((p) => p.path)), idle = v.idle, busy = v.projects.filter((p) => !idlePaths.has(p.path));
   const box = $('packages'); box._h = null;
   putHtml(box, `
