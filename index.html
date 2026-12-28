@@ -430,20 +430,28 @@
   .words{margin-top:12px}.words summary{display:inline-block;cursor:pointer;list-style:none;font-size:12.5px;color:var(--mut);border-radius:4px}.words summary::-webkit-details-marker{display:none}.words summary:hover{color:var(--acc)}.words summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}.words dl.key{margin-top:8px}
   dl.key div{min-width:0}dl.key dt{color:var(--tx);font-weight:600;margin-bottom:1px}dl.key dt .tag{font-weight:500}dl.key dd{margin:0;color:var(--mut)}
   /* caches: what clearing gains you, then one line per cache, grouped by advice; a line opens for details and its button */
-  .cc-gain{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center;margin:2px 0 22px;padding:16px 18px;border-radius:var(--r);background:var(--inset)}
-  .cc-say{font-size:17px;font-weight:600;line-height:1.35;text-wrap:balance}.cc-gain .sub{font-size:13px;line-height:1.5;margin-top:3px}
+  #caches{font-size:13px;color:var(--mut)}
+  .cc-gain{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin:0 0 24px;padding:16px 18px;border-radius:var(--r);background:var(--inset)}
+  .cc-gain.go{background:color-mix(in srgb,var(--ok) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 26%,transparent)}
+  .cc-say{font-size:18px;font-weight:600;line-height:1.35;color:var(--tx);letter-spacing:-.01em}.cc-gain .sub{font-size:13px;line-height:1.5;margin-top:3px;color:var(--soft-tx)}
   .cc-gain button.primary{height:36px;padding:0 18px;font-size:13.5px}
-  .cc-disk{grid-column:1/-1}.cc-bar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden}
-  .cc-bar i{display:block;min-width:0}.cc-used{background:var(--muted-fill)}.cc-rec{background:var(--ok);min-width:6px!important}.cc-free{background:color-mix(in srgb,var(--ok) 20%,var(--card))}
-  .cc-key{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px;font-size:12.5px;color:var(--mut)}.cc-key span{display:inline-flex;align-items:center;gap:7px}.cc-key i{width:9px;height:9px;border-radius:2px}
-  .cc-key b{color:var(--tx);font-weight:600;font-variant-numeric:tabular-nums}
-  .cc-grp{margin:0 0 20px}.cc-grp>h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding:0 34px 7px 6px;font-size:13px;font-weight:600;color:var(--tx);border-bottom:1px solid var(--line)}
-  .cc-grp>h3 span{font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
-  .cc-grp .stk-row{grid-template-columns:10px minmax(170px,250px) minmax(0,1fr) 76px 14px}.cc-grp .stk-name small{display:block;font-size:12px;font-weight:400;color:var(--mut);overflow-wrap:anywhere}
-  .cc-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:end;padding:0 34px 16px 30px;font-size:13px;line-height:1.5;color:var(--soft-tx)}
+  .cc-grp{margin:0 0 26px}.cc-grp>h3{display:flex;align-items:center;gap:8px;margin:0;padding:0 8px 8px;font-size:13px;font-weight:600;color:var(--tx);border-bottom:1px solid var(--line)}
+  .cc-grp>h3 i{width:8px;height:8px;border-radius:50%;background:var(--off-dot)}.cc-grp.ok>h3 i{background:var(--ok)}.cc-grp.warn>h3 i{background:var(--warn)}
+  .cc-grp>h3 span{font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}
+  .cc-row{border-top:1px solid var(--sep)}.cc-grp>h3+.cc-row{border-top:0}
+  .cc-row summary{display:grid;grid-template-columns:minmax(0,1fr) 120px 72px 14px;gap:0 14px;align-items:center;padding:11px 8px;list-style:none;cursor:pointer;border-radius:var(--r-sm)}
+  .cc-row summary::-webkit-details-marker{display:none}.cc-row summary:hover{background:var(--hover)}.cc-row summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  .cc-row summary::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}.cc-row[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+  .cc-name{font-size:14px;font-weight:600;color:var(--tx);line-height:1.4}.cc-name small{font-size:12.5px;font-weight:400;color:var(--mut);margin-left:8px;overflow-wrap:anywhere}
+  .cc-why{display:block;margin-top:1px;line-height:1.45;color:var(--mut)}
+  .cc-bar{height:6px;border-radius:3px;background:var(--inset);overflow:hidden}.cc-bar i{display:block;height:100%;min-width:3px;border-radius:3px;background:var(--off-dot)}.cc-grp.ok .cc-bar i{background:var(--ok)}
+  .cc-size{text-align:right;font:600 13px var(--mono);color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cc-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 28px;align-items:end;margin:0 8px 14px;padding:12px 14px;border-radius:var(--r-sm);background:var(--inset);line-height:1.5;color:var(--soft-tx)}
   .cc-body p{margin:0 0 6px;max-width:75ch}.cc-body b{color:var(--tx);font-weight:600}.cc-body .cmd{overflow-wrap:anywhere;white-space:normal}
-  @media (max-width:820px){.cc-grp .stk-row{grid-template-columns:10px minmax(0,1fr) auto 14px}.cc-body{grid-template-columns:1fr;padding:0 4px 14px 24px;justify-items:start}}
-  @media (max-width:560px){.cc-gain{grid-template-columns:1fr}.cc-gain button.primary{width:100%}}
+  .cc-foot a{color:var(--acc)}
+  @media (max-width:820px){.cc-row summary{grid-template-columns:minmax(0,1fr) auto 14px}.cc-bar{display:none}}
+  @media (max-width:560px){.cc-gain button.primary{width:100%}.cc-name small{display:block;margin:0}.cc-body{grid-template-columns:minmax(0,1fr);justify-items:start}}
+  @media (prefers-reduced-motion:reduce){.cc-row summary::after{transition:none}}
   .kind[title]{cursor:help;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
   @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}}
 
@@ -898,8 +906,8 @@
   <section class="card c12" id="sec-caches">
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
     <div id="cacheRec"></div>
-    <div id="caches" class="sub">Measuring your caches…</div>
-    <p class="plain">Clearing caches frees disk space, not memory. If your computer is slow because memory is full, see <a href="#/overview">what to stop</a> instead.</p>
+    <div id="caches">Measuring your caches…</div>
+    <p class="plain cc-foot">Clearing caches frees disk space, not memory. If your computer is slow because memory is full, see <a href="#/overview">what to stop</a> instead.</p>
   </section>
   </div>
   <div class="blk" data-blk="packages">
@@ -1237,7 +1245,7 @@ function render(d) {
   } else if (bigClaude && bigClaude.rss > 1.5 * GB) msg = `A Claude session (${home(bigClaude.cwd)}) is using ${fmt(bigClaude.rss)}. Run /compact, or restart it with claude --continue.`;
   renderRunway(d, lv, fc);
   renderSide(d); renderTiles(d); renderSetup(d);
-  if (window._caches && !recBusy && !$('cacheRec').querySelector('.cc-disk')) renderCacheGain(); // the caches were measured before the first disk reading
+  if (window._caches && !recBusy && !$('cacheRec').querySelector('[data-disk]')) renderCacheGain(); // the caches were measured before the first disk reading
   if (lv === 'bad' && 'Notification' in window && Notification.permission === 'granted' && Date.now() - notified > 300000) { notified = Date.now(); new Notification('Brynfort', { body: msg }); }
 
   // services
@@ -2935,20 +2943,17 @@ addEventListener('keydown', (e) => {
 const CACHE_GROUPS = [['clear', 'OK to clear', 'ok'], ['busy', 'In use right now', 'warn'], ['maybe', 'Only if you need the space', ''], ['keep', 'Best left alone', ''], ['none', 'Your own folders', '']];
 const CACHE_OPEN = {}; // which lines are open, by path: the list is drawn again every two minutes
 function renderCacheGain() {
-  const rec = cacheRec(), gain = recTotal(), k = last?.disk, known = k && k.total > 0 && k.avail > 0;
+  const gain = recTotal(), k = last?.disk, known = k && k.avail > 0;
   if (!window._caches?.length) return void ($('cacheRec').innerHTML = '');
-  const key = (cls, name, v) => `<span><i class="${cls}"></i>${name} <b>${fmt(v)}</b></span>`;
-  $('cacheRec').innerHTML = `<div class="cc-gain"><div>
+  $('cacheRec').innerHTML = `<div class="cc-gain${gain ? ' go' : ''}"${known ? ' data-disk' : ''}><div>
       <div class="cc-say">${gain ? `You can clear ${fmt(gain)} now` : 'Nothing needs clearing right now'}</div>
-      <div class="sub">${gain ? (known ? `Free space would go from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : '') + 'You see the list before anything is deleted.' : 'The reason is next to each cache.'}</div></div>
-    ${gain ? `<button class="primary" id="recBtn"${recBusy ? ' disabled' : ''} onclick="clearRecommended()">${recBusy ? 'Clearing…' : `Clear ${fmt(gain)}`}</button>` : ''}
-    ${known ? `<div class="cc-disk"><div class="cc-bar" aria-hidden="true"><i class="cc-used" style="flex:${Math.max(0, k.total - k.avail - gain)} 1 0"></i>${gain ? `<i class="cc-rec" style="flex:${gain} 1 0"></i>` : ''}<i class="cc-free" style="flex:${k.avail} 1 0"></i></div>
-      <div class="cc-key">${key('cc-used', 'Used', Math.max(0, k.total - k.avail - gain))}${gain ? key('cc-rec', 'OK to clear', gain) : ''}${key('cc-free', 'Free', k.avail)}</div></div>` : ''}</div>`;
+      <div class="sub">${gain ? `${known ? `That takes your free space from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : ''}You see the list before anything is deleted.` : 'The reason is next to each cache.'}</div></div>
+    ${gain ? `<button class="primary" id="recBtn"${recBusy ? ' disabled' : ''} onclick="clearRecommended()">${recBusy ? 'Clearing…' : `Clear ${fmt(gain)}`}</button>` : ''}</div>`;
 }
-function cacheRow(c, i, dot) {
+function cacheRow(c, i, max) {
   const busy = c.advice?.verdict === 'busy';
-  return `<details class="stk ${dot}" data-cache="${i}"${CACHE_OPEN[c.path] ? ' open' : ''}>
-    <summary class="stk-row"><span class="stk-dot"></span><span class="stk-name">${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="stk-say">${esc(c.advice?.why || c.after)}</span><span class="stk-mem"><b>${fmt(c.size)}</b></span></summary>
+  return `<details class="cc-row" data-cache="${i}"${CACHE_OPEN[c.path] ? ' open' : ''}>
+    <summary><span><span class="cc-name">${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="cc-why">${esc(c.advice?.why || c.after)}</span></span><span class="cc-bar" aria-hidden="true"><i style="width:${(100 * c.size / max).toFixed(1)}%"></i></span><span class="cc-size">${fmt(c.size)}</span></summary>
     <div class="cc-body"><div>${c.what ? `<p>${esc(c.what)}</p>` : ''}${c.after ? `<p><b>If you clear it:</b> ${esc(c.after)}</p>` : ''}<div class="cmd">${esc(home(c.path))}</div></div>
       <button class="danger"${busy ? ' disabled title="Close what is using it, then press Rescan"' : ''} onclick="clearCache(_caches[${i}])">Clear ${fmt(c.size)}</button></div></details>`;
 }
@@ -3036,9 +3041,10 @@ async function loadCaches(refresh) {
   catch (e) { if (refresh || !window._caches) $('caches').textContent = `Couldn't measure your caches (${e.message}). Press Rescan to try again.`; return; }
   window._caches = list; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   renderCacheGain();
+  const max = Math.max(...list.map((c) => c.size));
   $('caches').innerHTML = CACHE_GROUPS.map(([v, name, dot]) => {
-    const rows = list.map((c, i) => [c, i]).filter(([c]) => (c.advice?.verdict || 'none') === v);
-    return rows.length ? `<section class="cc-grp"><h3>${name}<span>${fmt(rows.reduce((a, [c]) => a + c.size, 0))}</span></h3>${rows.map(([c, i]) => cacheRow(c, i, dot)).join('')}</section>` : '';
+    const rows = list.map((c, i) => [c, i]).filter(([c]) => (c.advice?.verdict || 'none') === v).sort((a, b) => b[0].size - a[0].size);
+    return rows.length ? `<section class="cc-grp ${dot}"><h3><i></i>${name}<span>${fmt(rows.reduce((a, [c]) => a + c.size, 0))}</span></h3>${rows.map(([c, i]) => cacheRow(c, i, max)).join('')}</section>` : '';
   }).join('') || 'No caches found. They appear here as your tools make them.';
 }
 $('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache]; if (c) CACHE_OPEN[c.path] = e.target.open; }, true);

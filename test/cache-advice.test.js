@@ -121,6 +121,7 @@ test('a dev server\'s cache is in use while that server runs', async () => {
 
 test('the Hugging Face login token is outside the folder that gets cleared', async () => {
   const token = big('.cache/huggingface/token', 1), model = big('.cache/huggingface/hub/models/m.bin', 3); procs = idle;
+  for (const p of ['.cache/huggingface', '.cache/huggingface/token']) assert.equal((await S.removeDiskItem(path.join(HOME, p), 'delete')).ok, false, `disk map: ${p}`);
   const c = (await S.caches(true)).find((x) => x.kind === 'Hugging Face models');
   assert.equal((await S.clearCache(c.path)).ok, true);
   assert.deepEqual([token, model].map((f) => fs.existsSync(f)), [true, false]);
