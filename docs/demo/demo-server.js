@@ -216,7 +216,7 @@ function stats() {
     t: now, host: 'demo-mac', platform: 'darwin', osName: 'macOS', demo: true, version: require('../../package.json').version, port: 7777,
     mem: { total, used, app: 8.9 * GB, wired: 2.4 * GB, compressed: 2.5 * GB, cached: 1.6 * GB, compressedStored: 6.8 * GB, swapTotal: 3 * GB, swapUsed: 1.9 * GB, freePct: 21 },
     cpu: { cores: [62, 48, 71, 35, 29, 22, 18, 12, 40, 33], avg: 37, load: [4.12, 3.6, 3.01] },
-    disk: { total: 494 * GB, used: 391 * GB, avail: 103 * GB },
+    disk: process.env.DEMO_LOW_DISK ? { total: 494 * GB, used: 482 * GB, avail: 12 * GB } : { total: 494 * GB, used: 391 * GB, avail: 103 * GB },
     forecast: { availSlopeMbMin: -164, trendMinutes: 14, minutesLeft: 14 },
     top, claude,
     leaks: [top[2], claude[0]],
@@ -317,8 +317,11 @@ const fixed = {
     { path: `${H}/Library/Caches/ms-playwright-mcp`, kind: 'Playwright MCP profiles', project: '~', size: 240 * MB },
     { path: `${H}/Library/Caches/Google/Chrome`, kind: 'Chrome cache', project: '~', size: 1.02 * GB },
     { path: `${H}/code/shop/android/.gradle`, kind: 'Gradle project cache', project: 'shop/android', size: 32 * MB },
+    { path: `${H}/.m2/repository`, kind: 'Maven repository', project: '~', size: 740 * MB },
+    { path: `${H}/Library/Caches/pip`, kind: 'pip cache', project: '~', size: 38 * MB },
+    { path: `${H}/code/ml-notebook/.ruff_cache`, kind: 'Ruff cache', project: 'ml-notebook', size: 6 * MB },
   ].map((c) => ({ ...require('../../lib/cache-info.js').cacheInfo(c.kind), ...c }))
-    .map((c) => ({ ...c, advice: require('../../lib/cache-advice.js').advise(c, { lowDisk: false, server: c.kind.includes('dev-server') || c.kind.startsWith('Vite') ? 'shop-web' : null, procs: [{ command: '/Applications/Slack.app/Contents/MacOS/Slack' }] }) })),
+    .map((c) => ({ ...c, advice: require('../../lib/cache-advice.js').advise(c, { lowDisk: !!process.env.DEMO_LOW_DISK, server: c.kind.includes('dev-server') || c.kind.startsWith('Vite') ? 'shop-web' : null, procs: [{ command: '/Applications/Slack.app/Contents/MacOS/Slack' }] }) })),
   '/api/sessions': () => {
     const now = Date.now();
     return [

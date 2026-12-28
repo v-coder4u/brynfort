@@ -449,6 +449,14 @@
   .cc-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 28px;align-items:end;margin:0 8px 14px;padding:12px 14px;border-radius:var(--r-sm);background:var(--inset);line-height:1.5;color:var(--soft-tx)}
   .cc-body p{margin:0 0 6px;max-width:75ch}.cc-body b{color:var(--tx);font-weight:600}.cc-body .cmd{overflow-wrap:anywhere;white-space:normal}
   .cc-foot a{color:var(--acc)}
+  .cc-note{margin:9px 8px 0}.cc-note+.cc-row{border-top:0}.cc-tiny>summary .cc-why{margin:0}.cc-tiny>summary .cc-size{color:var(--mut);font-weight:500}.cc-tiny .cc-row{margin-left:16px}
+  .cc-done{margin:0 0 12px;padding:10px 14px;border-radius:var(--r-sm);line-height:1.5;color:var(--tx);background:color-mix(in srgb,var(--ok) 10%,var(--card))}.cc-done.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
+  /* the dialog before clearing */
+  .cd-note{margin:0 0 12px;line-height:1.5;color:var(--soft-tx)}.cd-note b{color:var(--tx)}
+  .cd-row{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--sep);color:var(--mut);font-size:13px}.cd-row>span:nth-last-child(2){flex:1;min-width:0}label.cd-row{cursor:pointer}label.cd-row:hover{background:var(--hover)}
+  .cd-row input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--acc);flex:none}.cd-row .cc-size{padding-top:1px}.cd-row .cmd{display:block;margin-top:6px;white-space:normal;overflow-wrap:anywhere}
+  .cd-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:14px;border-top:1px solid var(--line)}.cd-foot .sub{flex:1 1 240px;line-height:1.45}
+  @media (max-width:560px){.cd-foot .sub{flex-basis:100%;margin-bottom:4px}.cd-foot button{flex:1;height:36px}}
   @media (max-width:820px){.cc-row summary{grid-template-columns:minmax(0,1fr) auto 14px}.cc-bar{display:none}}
   @media (max-width:560px){.cc-gain button.primary{width:100%}.cc-name small{display:block;margin:0}.cc-body{grid-template-columns:minmax(0,1fr);justify-items:start}}
   @media (prefers-reduced-motion:reduce){.cc-row summary::after{transition:none}}
@@ -1131,7 +1139,6 @@ async function startAskGo(how) {
   return startChecked(a.url, { ...a.body, ...(how === 'stop' ? { stopFirst: a.stop } : { force: true }) });
 }
 const setCap = (id, v) => post('/api/service/cap', { id, capMb: +v });
-async function clearCache(c) { if (confirm(`Clear ${c.kind} (${fmt(c.size)})?\n\n${c.advice ? `${c.advice.label}: ${c.advice.why}\n\n` : ''}${c.after || ''}\n\nDeletes: ${c.path}`)) { await post('/api/clear-cache', { path: c.path }); loadCaches(); } }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a terminal.'); }
   catch { prompt('Copy this command:', text); }
@@ -2252,12 +2259,30 @@ const svGrowing = (s) => { const k = s.trend?.kind; return k === 'leak' || k ===
 // the caches Brynfort advises to clear (lib/cache-advice.js decides, on the server)
 const cacheRec = () => (window._caches || []).filter((c) => c.advice?.verdict === 'clear');
 const recTotal = () => cacheRec().reduce((a, c) => a + c.size, 0);
-let recBusy = false;
-async function clearRecommended() {
-  const list = cacheRec(); if (!list.length || recBusy) return;
-  if (!confirm(`Clear these ${list.length === 1 ? 'files' : `${list.length} caches`} (${fmt(recTotal())})?\n\n${list.map((c) => `${c.kind}${c.project === '~' ? '' : ` (${c.project})`}, ${fmt(c.size)}: ${c.after}`).join('\n\n')}\n\nBrynfort checks each one again just before clearing it.`)) return;
-  recBusy = true; renderCacheGain();
-  try { await post('/api/clear-recommended', { paths: list.map((c) => c.path) }); } finally { recBusy = false; loadCaches(); }
+let recBusy = false, cacheDone = null; // cacheDone: what the last clearing did, shown until the next scan you ask for
+// one dialog for both: a single cache, or the recommended ones, where you can leave some out
+const clearRecommended = () => cacheRec().length && !recBusy && askClear(cacheRec().sort((a, b) => b.size - a.size), true);
+const clearCache = (c) => c && !recBusy && askClear([c], false);
+function askClear(list, rec) {
+  window._clear = { list, rec };
+  const many = list.length > 1, row = (c, i) => `<${many ? 'label' : 'div'} class="cd-row">${many ? `<input type="checkbox" checked data-i="${i}" onchange="clearSum()">` : ''}<span><span class="cc-name">${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="cc-why">${esc(c.after)}</span>${many ? '' : `<span class="cmd">${esc(home(c.path))}</span>`}</span><span class="cc-size">${fmt(c.size)}</span></${many ? 'label' : 'div'}>`;
+  $('mTitle').textContent = many ? 'Choose what to clear' : `Clear ${list[0].kind}?`;
+  $('mBody').innerHTML = `${!rec && list[0].advice ? `<p class="cd-note"><b>${esc(list[0].advice.label)}.</b> ${esc(list[0].advice.why)}</p>` : ''}
+    <div class="cd-list">${list.map(row).join('')}</div>
+    <div class="cd-foot"><span class="sub">These folders are deleted, not moved to the Trash.${rec ? ' Brynfort checks each one again first.' : ''}</span><button onclick="closeModal()" id="cdNo">Cancel</button><button class="primary" id="cdGo" onclick="clearPicked()"></button></div>`;
+  clearSum(); $('modal').classList.remove('wide'); $('modal').classList.add('on'); $('cdNo').focus();
+}
+const clearPick = () => { const { list } = window._clear, boxes = [...$('mBody').querySelectorAll('[data-i]')]; return boxes.length ? boxes.filter((b) => b.checked).map((b) => list[b.dataset.i]) : list; };
+function clearSum() { const p = clearPick(); $('cdGo').disabled = !p.length; $('cdGo').textContent = p.length ? `Clear ${fmt(p.reduce((a, c) => a + c.size, 0))}` : 'Nothing chosen'; }
+async function clearPicked() {
+  const p = clearPick(), { rec } = window._clear; if (!p.length || recBusy) return;
+  closeModal(); recBusy = true; cacheDone = null; renderCacheGain();
+  try {
+    const res = await fetch(rec ? '/api/clear-recommended' : '/api/clear-cache', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify(rec ? { paths: p.map((c) => c.path) } : { path: p[0].path }) });
+    cacheDone = await res.json();
+  } catch { cacheDone = { ok: false, msg: 'Brynfort didn\'t answer, so it isn\'t clear what was deleted. Press Rescan to see.' }; }
+  recBusy = false; toast(cacheDone.ok ? 'Done clearing.' : 'Not everything was cleared.', cacheDone.ok);
+  await loadCaches(); setTimeout(tick, 1200);
 }
 const cacheTotal = () => (window._caches || []).reduce((a, c) => a + c.size, 0);
 function pageNeeds(d) {
@@ -2939,16 +2964,19 @@ addEventListener('keydown', (e) => {
   else if (k === '?') toast(`Shortcuts: 1–${Object.keys(PAGES).length} pages · / filter processes · ⌘K ask Brynfort · S settings · T theme · P pause · Esc close`);
 });
 
-// caches grouped by what Brynfort advises, best first: [verdict, heading, dot colour]
-const CACHE_GROUPS = [['clear', 'OK to clear', 'ok'], ['busy', 'In use right now', 'warn'], ['maybe', 'Only if you need the space', ''], ['keep', 'Best left alone', ''], ['none', 'Your own folders', '']];
+// caches grouped by what Brynfort advises, best first: [verdict, heading, dot colour, note]
+const ROOMY = 25 * GB; // the server recommends more below this (LOW_DISK in lib/cache-advice.js)
+const CACHE_GROUPS = [['clear', 'OK to clear', 'ok', (k) => k?.avail > 0 && k.avail < ROOMY ? `Your disk is getting full: ${fmt(k.avail)} left.` : ''], ['busy', 'In use right now', 'warn'], ['maybe', 'Only if you need the space', '', (k) => k?.avail >= ROOMY ? `You have ${fmt(k.avail)} free, so there's no need right now.` : ''], ['keep', 'Best left alone', ''], ['none', 'Your own folders', '']];
 const CACHE_OPEN = {}; // which lines are open, by path: the list is drawn again every two minutes
 function renderCacheGain() {
   const gain = recTotal(), k = last?.disk, known = k && k.avail > 0;
-  if (!window._caches?.length) return void ($('cacheRec').innerHTML = '');
-  $('cacheRec').innerHTML = `<div class="cc-gain${gain ? ' go' : ''}"${known ? ' data-disk' : ''}><div>
+  const done = cacheDone ? `<div class="cc-done ${cacheDone.ok ? 'ok' : 'warn'}" role="status">${esc(cacheDone.msg)}</div>` : '';
+  if (recBusy) return void ($('cacheRec').innerHTML = '<div class="cc-gain"><div class="cc-say" role="status">Clearing…</div></div>');
+  if (!window._caches?.length) return void ($('cacheRec').innerHTML = done);
+  $('cacheRec').innerHTML = `${done}<div class="cc-gain${gain ? ' go' : ''}"${known ? ' data-disk' : ''}><div>
       <div class="cc-say">${gain ? `You can clear ${fmt(gain)} now` : 'Nothing needs clearing right now'}</div>
-      <div class="sub">${gain ? `${known ? `That takes your free space from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : ''}You see the list before anything is deleted.` : 'The reason is next to each cache.'}</div></div>
-    ${gain ? `<button class="primary" id="recBtn"${recBusy ? ' disabled' : ''} onclick="clearRecommended()">${recBusy ? 'Clearing…' : `Clear ${fmt(gain)}`}</button>` : ''}</div>`;
+      <div class="sub">${gain ? `${known ? `That takes your free space from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : ''}You confirm before anything is deleted.` : 'The reason is next to each cache.'}</div></div>
+    ${gain ? `<button class="primary" id="recBtn" onclick="clearRecommended()">Clear ${fmt(gain)}</button>` : ''}</div>`;
 }
 function cacheRow(c, i, max) {
   const busy = c.advice?.verdict === 'busy';
@@ -3018,7 +3046,7 @@ function askRun(a) {
     case 'profile': return void (Promise.resolve(applyProfile(x.id, x.name)).then(later));
     case 'kill': return void (Promise.resolve(kill(x.pid, x.name, false)).then(later));
     case 'free': return void (Promise.resolve(freeMem()).then(() => { toast('Stopping leftovers and freeing memory…'); later(); }));
-    case 'clear': { const c = (window._caches || [])[x.i]; if (c) Promise.resolve(clearCache(c)).then(later); return; }
+    case 'clear': return away(() => { go('caches'); clearCache((window._caches || [])[x.i]); });
   }
 }
 $('askQ').addEventListener('input', () => { ASKSEL = -1; clearTimeout($('askQ')._t); $('ask').classList.add('think'); $('askQ')._t = setTimeout(() => { $('ask').classList.remove('think'); askRender(); }, 140); });
@@ -3035,19 +3063,22 @@ $('askQ').addEventListener('keydown', (e) => {
 });
 addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('ask').hidden ? openAsk() : closeAsk(); } });
 async function loadCaches(refresh) {
-  if (refresh) $('caches').textContent = 'Measuring your caches…';
+  if (refresh) { cacheDone = null; $('caches').textContent = 'Measuring your caches…'; }
   let list;
   try { const r = await fetch('/api/caches' + (refresh ? '?refresh=1' : '')); list = await r.json(); if (!r.ok || !Array.isArray(list)) throw new Error(list.msg || r.status); }
   catch (e) { if (refresh || !window._caches) $('caches').textContent = `Couldn't measure your caches (${e.message}). Press Rescan to try again.`; return; }
   window._caches = list; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   renderCacheGain();
   const max = Math.max(...list.map((c) => c.size));
-  $('caches').innerHTML = CACHE_GROUPS.map(([v, name, dot]) => {
+  $('caches').innerHTML = CACHE_GROUPS.map(([v, name, dot, note]) => {
     const rows = list.map((c, i) => [c, i]).filter(([c]) => (c.advice?.verdict || 'none') === v).sort((a, b) => b[0].size - a[0].size);
-    return rows.length ? `<section class="cc-grp ${dot}"><h3><i></i>${name}<span>${fmt(rows.reduce((a, [c]) => a + c.size, 0))}</span></h3>${rows.map(([c, i]) => cacheRow(c, i, max)).join('')}</section>` : '';
+    const sum = (l) => fmt(l.reduce((a, [c]) => a + c.size, 0)), draw = (l) => l.map(([c, i]) => cacheRow(c, i, max)).join('');
+    const tiny = v === 'keep' ? rows.filter(([c]) => c.size < 100 * MB) : [], fold = tiny.length > 2, says = note ? note(last?.disk) : '';
+    return rows.length ? `<section class="cc-grp ${dot}"><h3><i></i>${name}<span>${sum(rows)}</span></h3>${says ? `<p class="cc-note">${says}</p>` : ''}${draw(fold ? rows.filter((x) => !tiny.includes(x)) : rows)}${fold
+      ? `<details class="cc-row cc-tiny" data-tiny${CACHE_OPEN[''] ? ' open' : ''}><summary><span class="cc-why">${tiny.length} small caches, too small to make a difference</span><span></span><span class="cc-size">${sum(tiny)}</span></summary>${draw(tiny)}</details>` : ''}</section>` : '';
   }).join('') || 'No caches found. They appear here as your tools make them.';
 }
-$('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache]; if (c) CACHE_OPEN[c.path] = e.target.open; }, true);
+$('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache], key = 'tiny' in e.target.dataset ? '' : c?.path; if (key != null) CACHE_OPEN[key] = e.target.open; }, true);
 // ---------- project packages: node_modules across your projects ----------
 // a value as one shell word: single quotes, so nothing in a folder name ($(…), backticks, quotes) runs when pasted
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
