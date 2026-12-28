@@ -127,3 +127,9 @@ test('a card with nothing to report is hidden, and definitions are folded', () =
   for (const id of ['sec-growing', 'sec-jvm']) assert.match(html, new RegExp(`id="${id}" hidden>`), id);
   assert.equal((html.match(/<dl class="key"/g) || []).length, (html.match(/<details class="words"><summary>[^<]+<\/summary><dl class="key"/g) || []).length);
 });
+
+test('history: the day\'s chart sits right above what happened, and only crashes are drawn as crashes', () => {
+  const order = Object.keys(BLOCKS).filter((b) => BLOCKS[b] === 'history');
+  assert.deepEqual(order, ['helped', 'timeline', 'events', 'week', 'suggest', 'costs', 'usual']);
+  assert.match(html, /for \(const e of events \|\| \[\]\) \{ if \(!e\.likely\) continue;/);
+});

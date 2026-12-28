@@ -64,7 +64,7 @@
   .ap-all{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--sep);font-size:13px;color:var(--soft-tx)}
   /* What Brynfort did for you */
   .hp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px 28px;margin:4px 0 14px}.hp div{display:grid;gap:1px;align-content:start}.hp b{font:600 26px var(--mono);letter-spacing:-.03em;color:var(--tx)}.hp span{font-size:13.5px;font-weight:600;color:var(--tx)}.hp small{font-size:12.5px;color:var(--mut)}
-  .hp-week{margin:0 0 8px;font-size:13px;color:var(--soft-tx)}.hp-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.hp-list li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;padding:8px 0;border-bottom:1px solid var(--sep);font-size:13px}.hp-list li:last-child{border-bottom:0}.hp-list .mono{font-size:12px;color:var(--mut)}.hp-list li>span+span{overflow-wrap:anywhere}.hp-list i{font-style:normal;color:var(--mut);margin-right:4px}@media (max-width:640px){.hp{grid-template-columns:1fr 1fr;gap:16px}.hp b{font-size:21px}.hp-list li{grid-template-columns:76px minmax(0,1fr) auto;gap:10px}}.hp-list b{font:600 13px var(--mono);color:var(--tx)}
+  .hp{margin-bottom:0}.hp-more{display:flex;flex-wrap:wrap;gap:0 22px}.hp-more details[open]{flex:1 0 100%}.hp-list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}.hp-list li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;padding:8px 0;border-bottom:1px solid var(--sep);font-size:13px}.hp-list li:last-child{border-bottom:0}.hp-list .mono{font-size:12px;color:var(--mut)}.hp-list li>span+span{overflow-wrap:anywhere}.hp-list i{font-style:normal;color:var(--mut);margin-right:4px}@media (max-width:640px){.hp{grid-template-columns:1fr 1fr;gap:16px}.hp b{font-size:21px}.hp-list li{grid-template-columns:76px minmax(0,1fr) auto;gap:10px}}.hp-list b{font:600 13px var(--mono);color:var(--tx)}
   .netline+.netline{margin-top:0}#helpLineSub{font-family:inherit}
   /* Servers page */
   .sv .ag-main>b{display:inline;margin-right:10px}.sv-port{color:var(--acc);text-decoration:none;font-size:13px;margin-right:10px;white-space:nowrap}.sv.off .ag-main>b{color:var(--soft-tx)}.sv.bad .ag-main>p{color:var(--bad-tx)}.sv.warn .ag-main>p{color:var(--warn)}
@@ -622,7 +622,12 @@
   .hap-all[open] summary .linkish{display:none}.hap-list{display:grid;gap:8px;margin-top:8px}
 
   /* History: the timeline and the busy hours */
-  .tl{display:grid;gap:2px}.tl-item{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.t-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--mut)}.legend b.k-tight{background:color-mix(in srgb,var(--warn) 35%,transparent)}
+  #evKinds button[data-n]:not([data-n=""])::after{content:attr(data-n);margin-left:6px;opacity:.65;font-weight:500}.tl-item>div>b{font-weight:600}.tl-n{margin-left:8px;font-size:12px;color:var(--mut)}.tl-item.crash.bad{background:color-mix(in srgb,var(--bad) 6%,transparent);border-radius:8px}
+  #evKinds button:not(:has(~ button:not([hidden]))){border-radius:0 8px 8px 0}#weekHours{height:96px}
+  .wk{margin:0 0 12px;display:grid;gap:6px}.wk-row{display:grid;grid-template-columns:86px minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:13px}.wk-row b{font-size:12.5px;text-align:right}.wk-bar{position:relative;height:10px;border-radius:5px;background:var(--grid);overflow:hidden}.wk-bar i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--warn) 70%,transparent)}.wk-bar i.bad{background:var(--bad)}.wk-row.prev{color:var(--mut)}.wk-row.prev i{background:var(--off-dot)}
+  @media (min-width:1000px){[data-page=history] .card.folded{grid-column:span 4}}
+  .tl{display:grid;gap:0}.tl-item{display:grid;grid-template-columns:78px 112px minmax(0,1fr);gap:12px;padding:9px 8px;border-bottom:1px solid var(--line);font-size:13px}
   .tl-item:last-child{border-bottom:0}.tl-t{color:var(--mut);font-size:12px;padding-top:2px}.tl-item .sub{margin-top:2px;overflow-wrap:anywhere}.tl-next{margin-top:4px;color:var(--soft-tx);overflow-wrap:anywhere}.tl-next b{font-weight:600}
   .hours{display:flex;align-items:flex-end;gap:3px;height:64px;position:relative;margin:10px 0 22px}.hours i{flex:1;background:color-mix(in srgb,var(--hud) 55%,transparent);border-radius:2px 2px 0 0;min-width:4px}
   .week{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}.week-say{font-size:16px;font-weight:600;margin:2px 0 8px}
@@ -658,7 +663,7 @@
   @media (max-width:820px){.stk-row{grid-template-columns:10px minmax(0,1fr) auto 14px}.stk-say{grid-column:2/4;grid-row:2}.stk-body{padding:0 4px 12px 24px}.stk-it{grid-template-columns:minmax(0,1fr) auto}.stk-it .row{grid-column:1/-1;justify-content:flex-start}.stk-it .row:empty{display:none}}
   @media (prefers-reduced-motion:reduce){.stk-row::after{transition:none}}
   .hours-x{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
-  @media (max-width:640px){.tl-item{grid-template-columns:1fr;gap:2px}}
+  @media (max-width:640px){.tl-item{grid-template-columns:auto 1fr;gap:4px 10px}.tl-item>div{grid-column:1/-1}}
 
   .net-now{display:flex;gap:28px;flex-wrap:wrap;margin:2px 0 10px}.net-now div{display:grid;gap:2px}.net-now span{font-size:12px;color:var(--mut)}
   .net-now b{font:600 22px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -915,42 +920,43 @@
   <section class="card c12" id="sec-helped">
     <h2>What Brynfort did for you <span class="sub" id="helpedSub"></span><span class="sp"></span><button type="button" id="helpedCopy" onclick="copyHelped()">Copy as text</button></h2>
     <div id="helped"></div>
+    <div class="hp-more"><details class="words" id="helpedLog"><summary id="helpedLogSay">Latest actions</summary><ul class="hp-list" id="helpedList"></ul></details>
     <details class="words"><summary>How is this counted?</summary><dl>
       <div><dt>Disk space cleared</dt><dd>The size of the caches, packages and files you deleted with Brynfort, and of the Trash when you emptied it here. Moving something to the Trash doesn't count.</dd></div>
       <div><dt>Memory given back</dt><dd>What programs held when you stopped them with Brynfort, counted only once they had really ended, and added up over time. A restart doesn't count.</dd></div>
       <div><dt>Heavy commands</dt><dd>Heavy commands from coding agents that Brynfort stopped or asked you about because memory was short.</dd></div>
       <div><dt>Risky commands</dt><dd>Commands the security guard stopped or asked you about. Some turn out to be harmless. The same one tried again within 10 minutes counts once.</dd></div>
-    </dl></details>
+    </dl></details></div>
+  </section>
+  </div>
+  <div class="blk" data-blk="timeline">
+  <section class="card c12" id="sec-timeline">
+    <h2><span id="range2Title">Last 24 hours</span> <span class="seg" id="ranges2"><button data-r="10m">10 min</button><button data-r="1h">1 h</button><button data-r="6h">6 h</button><button data-r="24h" class="on">24 h</button></span><span class="sp"></span>
+      <span class="legend" style="text-transform:none;letter-spacing:0"><span><b style="background:#ff5468"></b>Memory in use %</span><span><b style="background:#5b9dff"></b>Processor busy %</span><span><b class="k-tight"></b>Memory tight</span><span><b style="background:#ff5d8f;width:2px"></b>Crash</span></span></h2>
+    <canvas id="chart2" style="height:210px"></canvas><div class="t-axis" id="axis2" aria-hidden="true"></div>
+    <div class="sub" id="pattern2" style="margin-top:8px"></div>
+  </section>
+  </div>
+  <div class="blk" data-blk="events">
+  <section class="card c12" id="sec-events">
+    <h2>What happened <span class="sub">last 24 hours, newest first</span><span class="sp"></span><span class="seg" id="evKinds"><button data-k="" class="on">All</button><button data-k="tight">Memory</button><button data-k="crash">Crashed or ended</button><button data-k="guard">Guard</button><button data-k="note">Notifications</button></span></h2>
+    <div id="timelineList" class="tl"></div>
   </section>
   </div>
   <div class="blk" data-blk="week">
   <section class="card c12" id="sec-week">
     <h2>This week <span class="sub" id="weekSub"></span></h2>
     <div class="week">
-      <div><p class="week-say" id="weekSay"></p><div id="weekLines"></div></div>
+      <div><p class="week-say" id="weekSay"></p><div id="weekCmp"></div><div id="weekLines"></div></div>
       <div><div class="sub">When memory was tight, by hour</div><div class="hours tight" id="weekHours"></div>
 </div>
     </div>
-  </section>
-  </div>
-  <div class="blk" data-blk="events">
-  <section class="card c12" id="sec-events">
-    <h2>What happened <span class="sub">last 24 hours, newest first</span><span class="sp"></span><span class="seg" id="evKinds"><button data-k="" class="on">All</button><button data-k="tight">Memory</button><button data-k="crash">Crashes</button><button data-k="guard">Guard</button><button data-k="note">Notifications</button></span></h2>
-    <div id="timelineList" class="tl"></div>
   </section>
   </div>
   <div class="blk" data-blk="suggest">
   <section class="card c12" id="sec-suggest">
     <h2>Suggestions <span class="sp"></span><span class="sub" id="sugNote"></span></h2>
     <div id="suggest" class="sub">Learning what's normal for your servers…</div>
-  </section>
-  </div>
-  <div class="blk" data-blk="timeline">
-  <section class="card c12" id="sec-timeline">
-    <h2><span id="range2Title">Last 24 hours</span> <span class="seg" id="ranges2"><button data-r="10m">10 min</button><button data-r="1h">1 h</button><button data-r="6h">6 h</button><button data-r="24h" class="on">24 h</button></span><span class="sp"></span>
-      <span class="legend" style="text-transform:none;letter-spacing:0"><span><b style="background:#ff5468"></b>Memory in use %</span><span><b style="background:#5b9dff"></b>Processor busy %</span><span><b style="background:var(--bad);width:2px"></b>Crash</span></span></h2>
-    <canvas id="chart2" style="height:260px"></canvas>
-    <div class="sub" id="pattern2" style="margin-top:8px"></div>
   </section>
   </div>
   <!-- what Brynfort measured: folded until someone wants the numbers -->
@@ -1422,14 +1428,15 @@ function drawApps(d) {
 }
 
 // series: array of arrays of values (0..max); order = draw order indices
-function drawChart(c, rows, colors, order, maxV = 100, labels, times, from, to, events) {
+function drawChart(c, rows, colors, order, maxV = 100, labels, times, from, to, events, bands) {
   const dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
   g.strokeStyle = cssVar('--grid'); g.lineWidth = 1; g.fillStyle = cssVar('--mut'); g.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
   for (let i = 0; i <= 4; i++) { const yy = h - 4 - (h - 8) * i / 4; g.beginPath(); g.moveTo(0, yy); g.lineTo(w, yy); g.stroke(); if (labels && i) g.fillText(labels(maxV * i / 4), 4, i === 4 ? yy + 11 : yy - 3); } // the top label under its line (above it is off the canvas); no 0 label on the line
   const n = Math.max(rows.length - 1, 1);
   const X = (i) => times ? w * (times[i] - from) / (to - from) : w * i / n;
-  for (const e of events || []) { const x = w * (e.t - from) / (to - from); g.strokeStyle = '#ff5d8f'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.setLineDash([]); }
+  for (const b of bands || []) { const a = Math.max(0, w * (b.from - from) / (to - from)), z = Math.min(w, w * (b.to - from) / (to - from)); if (z > a) { g.globalAlpha = .16; g.fillStyle = cssVar('--warn'); g.fillRect(a, 0, Math.max(3, z - a), h); g.globalAlpha = 1; } }
+  for (const e of events || []) { if (!e.likely) continue; /* closed normally: not a crash */ const x = w * (e.t - from) / (to - from); g.strokeStyle = '#ff5d8f'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.setLineDash([]); }
   const glow = +cssVar('--glow') || 0;
   for (const k of order) {
     const pts = []; rows.forEach((r, i) => { if (r[k] != null) pts.push([X(i), h - 4 - (h - 8) * Math.min(r[k], maxV) / maxV]); });
@@ -1816,7 +1823,7 @@ function renderCosts(d) {
   const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const took = (s) => (s < 90 ? `${s} s` : `${Math.round(s / 60)} min`);
   const bad = list.filter((c) => !fitsNow(c)).length;
-  $('costsSub').textContent = list.length ? (bad ? `${bad} wouldn't fit right now` : 'everything here fits right now') : '';
+  $('costsSub').textContent = list.length ? (bad ? `${bad} won't fit now` : 'all fit right now') : '';
   $('costs').innerHTML = list.length ? `<table><thead><tr><th>Command</th><th>Project</th><th class="n" title="The most it used in its last three runs: what the guard plans for">Needs up to</th><th class="n" title="Its middle run">Usually</th><th class="n">Runs</th><th class="n">Takes</th><th>Last run</th><th></th></tr></thead><tbody>${list.map((c) => `<tr>
       <td><code>${esc(c.key)}</code></td><td class="sub">${esc(c.where || '')}</td><td class="n mono">${fmt(c.mb * 2 ** 20)}</td><td class="n mono sub">${fmt(c.typical * 2 ** 20)}</td>
       <td class="n mono">${c.runs}</td><td class="n mono sub">${took(c.secs)}</td><td class="sub">${ago(c.lastT)}</td>
@@ -1963,11 +1970,12 @@ function renderHelped(d) {
   putHtml($('helpLineSay'), parts.length ? `<b>Brynfort so far:</b> ${esc(parts.slice(0, 3).map(([n, l]) => `${n} ${l}`).join(', '))}` : ''); $('helpLineSub').textContent = `since ${helpedSince(h)}`;
   if (PAGE !== 'history') return;
   $('helpedSub').textContent = `since ${helpedSince(h)}`; $('helpedCopy').hidden = !parts.length;
-  const week = helpedParts(h.week).map(([n, l]) => `${n} ${l}`).join(', ');
-  const rec = agCut('helped', h.recent, 5).map((x) => `<li><span class="mono">${esc(ago(x.t))}</span><span>${x.kind === 'held' ? '<i>Heavy command</i> ' : x.kind === 'security' ? '<i>Risky command</i> ' : ''}${esc(x.what)}</span><b>${x.bytes ? esc(fmt(x.bytes)) : ''}</b></li>`).join('');
-  putHtml($('helped'), parts.length ? `<div class="hp">${parts.map(([n, l, sub]) => `<div><b>${esc(n)}</b><span>${esc(l)}</span><small>${esc(sub)}</small></div>`).join('')}</div>
-      <p class="hp-week">${week ? `In the last 7 days: ${esc(week)}.` : 'Nothing new in the last 7 days.'}</p><ul class="hp-list">${rec}</ul>${agMoreBtn('helped', h.recent, 5)}`
+  const older = Date.now() - h.since > 7 * 864e5, wk = { disk: fmt, mem: fmt }; // "this week" only says something once there is more than a week
+  const keys = ['disk', 'mem', 'restarts', 'held', 'security'].filter((k) => h.total[k]);
+  putHtml($('helped'), parts.length ? `<div class="hp">${parts.map(([n, l, sub], i) => { const v = h.week[keys[i]]; return `<div title="${esc(sub)}"><b>${esc(n)}</b><span>${esc(l)}</span><small>${esc(!older ? sub : v ? `${(wk[keys[i]] || String)(v)} in the last 7 days` : 'none in the last 7 days')}</small></div>`; }).join('')}</div>`
     : `<p class="ag-none">Nothing to show yet. Brynfort started keeping count on ${esc(helpedSince(h))}: <a href="#/disk">clear a cache</a>, or press Free memory now, and it shows up here with its real size.</p>`);
+  $('helpedLog').hidden = !h.recent.length; $('helpedLogSay').textContent = h.recent.length === 1 ? 'Latest action' : `Latest ${h.recent.length} actions`;
+  putHtml($('helpedList'), h.recent.map((x) => `<li><span class="mono">${esc(ago(x.t))}</span><span>${x.kind === 'held' ? '<i>Heavy command</i> ' : x.kind === 'security' ? '<i>Risky command</i> ' : ''}${esc(x.what)}</span><b>${x.bytes ? esc(fmt(x.bytes)) : ''}</b></li>`).join(''));
 }
 function copyHelped() {
   const h = last?.helped; if (!h) return;
@@ -2161,13 +2169,14 @@ $('ranges2').addEventListener('click', (e) => {
 });
 async function loadRange2() {
   const d = await (await fetch('/api/range?r=' + range2)).json();
-  drawChart($('chart2'), d.points.map((h) => [h.press ?? h.mem, h.cpu]), ['#ff5468', '#5b9dff'], [1, 0], 100, (v) => `${Math.round(v)}%`, d.points.map((h) => h.t), d.from, d.to, d.events);
+  drawChart($('chart2'), d.points.map((h) => [h.press ?? h.mem, h.cpu]), ['#ff5468', '#5b9dff'], [1, 0], 100, (v) => `${Math.round(v)}%`, d.points.map((h) => h.t), d.from, d.to, d.events, TL_EP);
+  $('axis2').innerHTML = Array.from({ length: 5 }, (_, i) => `<span>${i === 4 ? 'now' : esc(new Date(d.from + (d.to - d.from) * i / 4).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span>`).join('');
   const hot = d.points.filter((p) => (p.press ?? p.mem) >= 90).length;
   $('pattern2').textContent = d.points.length ? (hot ? `Memory was more than 90% in use for about ${Math.max(1, Math.round(hot / 2))} min in this window.` : 'Memory stayed under 90% in use in this window.') : '';
 }
 let TL_KIND = '', TL_EP = [];
 $('evKinds').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; TL_KIND = b.dataset.k; for (const x of $('evKinds').children) x.classList.toggle('on', x === b); if (last) renderTimeline(last); });
-async function loadTimeline() { const v = await (await fetch('/api/explain')).json(); TL_EP = v.episodes || []; if (last) renderTimeline(last); }
+async function loadTimeline() { const v = await (await fetch('/api/explain')).json(); TL_EP = v.episodes || []; if (last) renderTimeline(last); if (PAGE === 'history') loadRange2(); }
 function renderTimeline(d) {
   const day = 24 * 3600e3, hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), when = (t) => `${new Date(t).toDateString() === new Date().toDateString() ? '' : 'yesterday '}${hhmm(t)}`;
   const items = [
@@ -2175,8 +2184,12 @@ function renderTimeline(d) {
     ...(d.events || []).map((e) => ({ t: e.t, k: 'crash', tag: [e.likely ? 'bad' : '', e.likely ? 'Crash' : 'Ended'], text: e.title, sub: [e.reason, e.why?.summary?.replace(/; /g, ', ')].filter(Boolean).join('. Before it: '), next: e.likely ? (e.why?.advice || []).join(' ') : '' })),
     ...(d.blocked || []).map((b) => ({ t: b.t, k: 'guard', tag: [b.kind === 'security' ? 'warn' : '', b.asked ? 'Guard asked' : 'Guard stopped'], text: `${b.agent || 'Agent'}: ${b.kind === 'security' ? b.reason : `${b.what || 'a heavy command'}${b.freePct != null ? ` at ${b.freePct}% free` : ''}`}`, sub: b.cmd, code: true })),
     ...(d.notices || []).map((n) => ({ t: n.t, k: 'note', tag: ['', 'Notification'], text: n.msg, sub: '' })),
-  ].filter((x) => d.t - x.t < day && (!TL_KIND || x.k === TL_KIND)).sort((a, b) => b.t - a.t);
-  const html = items.length ? agCut('tl', items, 6).map((x) => `<div class="tl-item ${x.k}"><span class="tl-t mono">${esc(when(x.t))}</span><div><span class="tag ${x.tag[0]}">${esc(x.tag[1])}</span> ${esc(x.text || '')}${x.sub ? `<div class="sub${x.code ? ' mono' : ''}">${esc(x.sub)}</div>` : ''}${x.next ? `<div class="tl-next"><b>Next time:</b> ${esc(x.next)}</div>` : ''}</div></div>`).join('') + agMoreBtn('tl', items, 6)
+  ].filter((x) => d.t - x.t < day).sort((a, b) => b.t - a.t);
+  for (const b of $('evKinds').children) { const n = items.filter((x) => x.k === b.dataset.k).length; if (!b.dataset.k) continue; b.hidden = !n && TL_KIND !== b.dataset.k; b.dataset.n = n || ''; }
+  // the same thing several times in a row is one line
+  const rows = [];
+  for (const x of items) { if (TL_KIND && x.k !== TL_KIND) continue; const p = rows[rows.length - 1]; if (p && p.k === x.k && p.tag[1] === x.tag[1] && p.text === x.text) { p.n++; p.first = x.t; } else rows.push({ ...x, n: 1 }); }
+  const html = rows.length ? agCut('tl', rows, 6).map((x) => `<div class="tl-item ${x.k} ${x.tag[0]}"><span class="tl-t mono">${esc(when(x.t))}</span><span class="tl-k"><span class="tag ${x.tag[0]}">${esc(x.tag[1])}</span></span><div><b>${esc(x.text || '')}</b>${x.n > 1 ? `<span class="tl-n">${x.n} times since ${esc(when(x.first))}</span>` : ''}${x.sub ? `<div class="sub${x.code ? ' mono' : ''}">${esc(x.sub)}</div>` : ''}${x.next ? `<div class="tl-next"><b>Next time:</b> ${esc(x.next)}</div>` : ''}</div></div>`).join('') + agMoreBtn('tl', rows, 6)
     : `<p class="sub">${TL_KIND ? 'Nothing of this kind' : 'Nothing happened'} in the last 24 hours.</p>`;
   putHtml($('timelineList'), html);
 }
@@ -2230,9 +2243,13 @@ function renderWeek(d) {
   const day = (k) => { const [y, m, dd] = k.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
   $('weekSub').textContent = w.days ? `${day(w.from)} – ${day(w.to)}${w.days < 7 ? ` · ${w.days} day${w.days === 1 ? '' : 's'} so far` : ''}` : '';
   $('weekSay').textContent = w.say;
-  putHtml($('weekLines'), `<ul class="week-lines">${agCut('week', w.lines, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` + agMoreBtn('week', w.lines, 3));
+  const long = (m) => (m < 1 ? 'never' : m < 90 ? `${m} min` : `${(m / 60).toFixed(1).replace(/\.0$/, '')} h`), cmp = w.prevDays > 0 && (w.tightMin || w.prevTightMin), top = Math.max(w.tightMin, w.prevTightMin, 1);
+  const bar = (name, m, bad, cls) => `<div class="wk-row ${cls}"><span>${name}</span><span class="wk-bar"><i style="width:${(100 * m / top).toFixed(1)}%"></i>${bad ? `<i class="bad" style="width:${(100 * Math.min(bad, m) / top).toFixed(1)}%"></i>` : ''}</span><b class="mono">${long(m)}</b></div>`;
+  putHtml($('weekCmp'), cmp ? `<div class="wk"><div class="sub">Time with memory tight${w.criticalMin ? ` (red: critical, ${long(w.criticalMin)})` : ''}</div>${bar('This week', w.tightMin, w.criticalMin, '')}${bar('Week before', w.prevTightMin, 0, 'prev')}</div>` : '');
+  const lines = cmp ? w.lines.slice(1) : w.lines; // the bars say the first line
+  putHtml($('weekLines'), `<ul class="week-lines">${agCut('week', lines, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` + agMoreBtn('week', lines, 3));
   const h = w.byHour || [], max = Math.max(...h, 0);
-  $('weekHours').innerHTML = max ? h.map((m, i) => `<i style="height:${Math.max(2, Math.round(60 * m / max))}px" title="${i}:00 · tight ${m} min this week"></i>`).join('') + '<div class="hours-x"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>'
+  $('weekHours').innerHTML = max ? h.map((m, i) => `<i style="height:${Math.max(2, Math.round(92 * m / max))}px" title="${i}:00 · tight ${m} min this week"></i>`).join('') + '<div class="hours-x"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>'
     : '<div class="sub" style="align-self:center">Memory wasn\'t tight this week.</div>';
 }
 function renderUsual(v) {
@@ -2573,10 +2590,10 @@ const BLOCKS = { // [name, what it holds, page]
   netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
   dbs: ['Databases', 'Postgres and Redis (and containers, when the Docker stack is hidden)', 'stacks'],
   helped: ['What Brynfort did for you', 'Disk space cleared, memory given back, heavy commands caught: only what really happened', 'history'],
-  week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
-  events: ['What happened', 'Slowdowns, crashes, guard stops and notifications', 'history'],
-  suggest: ['Suggestions', 'Limits and profiles learned from how you use your servers', 'history'],
   timeline: ['Memory over time', 'Memory and processor, up to 24 hours', 'history'],
+  events: ['What happened', 'Slowdowns, crashes, guard stops and notifications', 'history'],
+  week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
+  suggest: ['Suggestions', 'Limits and profiles learned from how you use your servers', 'history'],
   costs: ['What commands cost', 'The most memory each command your agents ran really needed', 'history'],
   usual: ['Usual sizes', 'What each server usually uses, and when you run them', 'history'],
 };
