@@ -71,9 +71,16 @@
   /* What Brynfort did for you */
   .hp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px 28px;margin:4px 0 14px}.hp div{display:grid;gap:1px;align-content:start}.hp b{font:600 26px var(--mono);letter-spacing:-.03em;color:var(--tx)}.hp span{font-size:13.5px;font-weight:600;color:var(--tx)}.hp small{font-size:12.5px;color:var(--mut)}
   .hp{margin-bottom:0}.hp-list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}.hp-list li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;padding:8px 0;border-bottom:1px solid var(--sep);font-size:13px}.hp-list li:last-child{border-bottom:0}.hp-list .mono{font-size:12px;color:var(--mut)}.hp-list li>span+span{overflow-wrap:anywhere}.hp-list i{font-style:normal;color:var(--mut);margin-right:4px}@media (max-width:640px){.hp{grid-template-columns:1fr 1fr;gap:16px}.hp b{font-size:21px}.hp-list li{grid-template-columns:76px minmax(0,1fr) auto;gap:10px}}.hp-list b{font:600 13px var(--mono);color:var(--tx)}
-  .netline+.netline{margin-top:0}
-  .hp div.none b{color:var(--mut)}.hp div.none span{color:var(--soft-tx)}.hp.now b{font-size:20px}.hp.now{gap:10px 28px}.hp.now span{font-size:13px;font-weight:500;color:var(--soft-tx)}.page[data-page=overview] #helpCard{padding:12px 16px}.page[data-page=overview] #helpCard h2{margin-bottom:6px}.hp a,#helpCard h2 a{color:var(--acc);text-decoration:none}.hp a:hover,#helpCard h2 a:hover{text-decoration:underline}#helpCard h2 a{font-size:12.5px;font-weight:500}.help-last{font-size:12.5px;font-weight:400;color:var(--mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60ch}.help-last b{color:var(--tx);font-weight:600}
-  @media (max-width:640px){.help-last{flex-basis:100%;order:5;white-space:normal}}
+  .hp div.none b{color:var(--mut)}.hp div.none span{color:var(--soft-tx)}.hp.now b{font-size:20px}.hp.now{gap:10px 28px}.hp.now span{font-size:13px;font-weight:500;color:var(--soft-tx)}.page[data-page=overview] #helpCard{padding:12px 16px}.page[data-page=overview] #helpCard h2{margin-bottom:6px}.hp a,#helpCard h2 a{color:var(--acc);text-decoration:none}.hp a:hover,#helpCard h2 a:hover{text-decoration:underline}#helpCard h2 a{font-size:12.5px;font-weight:500}
+  .page[data-page=overview] .help-last{margin:12px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--mut);overflow-wrap:anywhere}.help-last b{color:var(--tx);font-weight:600}
+  .help-last ul{list-style:none;margin:0;padding:0}.help-last li{padding:3px 0}.help-last li span{color:var(--soft-tx)}.help-last small{font-size:12px;white-space:nowrap}.help-last p{margin:4px 0 0;font-size:12px}
+  @media (max-height:940px),(max-width:999px){.help-last li+li{display:none}} /* the others only where the chart beside it leaves room */
+  /* the chart: a scale, where "tight" begins, and the numbers of the moment under the pointer */
+  .ov-plot{position:relative}.ov-plot canvas{display:block}.ov-tight{position:absolute;left:0;right:0;height:0;border-top:1px dashed color-mix(in srgb,var(--warn) 60%,transparent);pointer-events:none}.ov-tight span{position:absolute;left:32px;top:-15px;line-height:14px;font-size:11px;color:var(--warn)}
+  .ov-at{position:absolute;top:0;bottom:0;width:1px;background:var(--mut);pointer-events:none}.ov-at[hidden]{display:none}.ov-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:11.5px;color:var(--mut)}#pattern:not(:empty){margin-top:6px}
+  .now-key em{font:600 12.5px var(--mono);color:var(--tx);display:inline-block;min-width:4ch}#keyTime:empty{display:none}#keyTime{font-variant-numeric:tabular-nums;color:var(--tx)}
+  @media (min-width:1000px){.page[data-page=overview] #sec-history:not(:has(~#helpCard[hidden])){grid-column:span 8}.page[data-page=overview] #helpCard{grid-column:span 4;display:flex;flex-direction:column}.page[data-page=overview] #helpCard[hidden]{display:none}#helpCard .hp.now{grid-template-columns:1fr 1fr;gap:14px 18px;margin:6px 0 12px}.page[data-page=overview] .tile .t{white-space:nowrap;overflow:hidden;gap:6px}.tile .t svg{flex:none}#helpCard .help-last{margin-top:auto}}
+  .rw-do .item button{min-width:128px}
   /* Servers page */
   .sv-port{color:var(--acc);text-decoration:none;font-size:13px;margin-right:10px;white-space:nowrap}
   .sv-mem{text-align:right}.sv-mem b{display:block;font:600 14px var(--mono);color:var(--tx)}.sv-mem small{font-size:12px;color:var(--mut)}.sv-mem .ap-bar{display:block;margin:5px 0 3px}.sv.warn .ap-bar i{background:var(--warn)}.sv.bad .ap-bar i{background:var(--bad)}
@@ -642,16 +649,10 @@
     .parts.compact{gap:0 14px}.parts.compact div{line-height:18px}.parts.compact span,.parts.compact em{font-size:12px}
     .runway{padding-block:10px}.page[data-page=overview] .card h2{min-height:22px;margin-bottom:2px}
   }
-  /* the network in one line, under the vitals */
-  .netline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 20px;color:var(--soft-tx);text-decoration:none;font-size:13px}
-  .netline[hidden]{display:none}.page[data-page=overview] .netline{padding:8px 16px}
-  .netline b{color:var(--tx);font-weight:600}.netline:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}.netline:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-  .netline-now{display:flex;gap:14px;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
   /* Overview and Apps, simpler: one card for the four readings, one for the two lines, one line per app */
   .page[data-page=overview] .vit{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr))}.vit-p{min-width:0;padding:0 18px;border-left:1px solid var(--sep)}.vit-p:first-child{padding-left:0;border-left:0}.vit-p:last-child{padding-right:0}
   .vit-p h2{flex-wrap:nowrap;gap:6px;white-space:nowrap}.vit-p h2 .sub{min-width:0;overflow:hidden;text-overflow:ellipsis}.vit-p h2 .why{flex:none}
   .vit-p .parts.compact{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 22px}#sec-disk:hover h2,#sec-disk:hover .more{color:var(--acc)}
-  .page[data-page=overview] .lines{padding:4px 16px}.page[data-page=overview] .lines .netline{padding:6px 0}.lines .netline:not([hidden])+.netline{border-top:1px solid var(--sep)}.lines .netline:hover b{color:var(--acc)}.lines:not(:has(a:not([hidden]))){display:none}
   #groups .ap>summary{padding-top:7px;padding-bottom:7px}#groups .ap>summary .ag-main{align-self:center}.ap-what{margin:6px 0;font-size:13px;color:var(--soft-tx)}
   #procs td{padding-top:7px;padding-bottom:7px}
   .runway .rw-do{grid-template-columns:minmax(0,1fr)}
@@ -820,7 +821,7 @@
   <div class="vit-p">
     <h2>Processor <span class="sub">(CPU)</span><button class="why" title="What does this mean?" aria-label="What does this mean?" onclick="event.stopPropagation();openAsk('What is the processor?')">?</button></h2>
     <div class="big" id="cpuBig">—</div>
-    <div class="cores" id="cores"></div>
+    <div class="cores" id="cores" title="One bar per processor core"></div>
     <p class="verdict" id="cpuPlain"></p>
   </div>
 
@@ -832,14 +833,6 @@
   </div>
 
   </section>
-  <section class="card c12" id="helpCard" hidden>
-    <h2>What Brynfort did for you <span class="sub" id="helpSince"></span><span class="sp"></span><span class="help-last" id="helpLast"></span><a href="#/history" onclick="event.preventDefault();go('helped')">Details</a></h2>
-    <div id="helpNow"></div>
-  </section>
-  <section class="card c12 lines">
-  <a class="netline" id="netLine" href="#/network" title="What each app downloaded and uploaded, while Brynfort was running. Click for the Network page" hidden>
-    <span id="netLineSay"></span><span class="netline-now mono"><span id="netLineDown"></span><span id="netLineUp"></span></span></a>
-  </section>
   </div>
   <div class="blk" data-blk="tiles">
   <nav class="tiles" id="tiles" aria-label="Pages at a glance"></nav>
@@ -847,10 +840,16 @@
   <div class="blk" data-blk="history">
   <section class="card c12" id="sec-history">
     <h2><span id="rangeTitle">Last 10 minutes</span> <span class="seg" id="ranges"><button data-r="10m" class="on">10 min</button><button data-r="1h">1 h</button><button data-r="6h">6 h</button><button data-r="24h">24 h</button></span><span class="sp"></span>
-      <span class="legend" style="text-transform:none;letter-spacing:0"><span><b style="background:#ff5468"></b>Memory in use</span><span><b style="background:#5b9dff"></b>Processor</span><span><b style="background:#ff5d8f;width:2px"></b>Crash</span></span></h2>
-    <canvas id="chart" style="height:140px"></canvas>
-    <div class="sub" id="pattern" style="margin-top:8px"></div>
+      <span class="legend now-key" style="text-transform:none;letter-spacing:0"><span id="keyTime"></span><span><b style="background:#ff5468"></b>Memory <em id="keyMem"></em></span><span><b style="background:#5b9dff"></b>Processor <em id="keyCpu"></em></span><span id="keyCrash" hidden><b style="background:#ff5d8f;width:2px"></b>Crash</span></span></h2>
+    <div class="ov-plot" id="ovPlot"><canvas id="chart" style="height:140px"></canvas><div class="ov-tight" id="ovTight"><span>tight</span></div><i class="ov-at" id="ovAt" hidden></i></div>
+    <div class="ov-axis mono" id="ovAxis"></div>
+    <div class="sub" id="pattern"></div>
     <div id="happened" class="happened"></div>
+  </section>
+  <section class="card c12" id="helpCard" hidden>
+    <h2>What Brynfort did for you <span class="sp"></span><a href="#/history" onclick="event.preventDefault();go('helped')">Details</a></h2>
+    <div id="helpNow"></div>
+    <div class="help-last"><ul id="helpLast"></ul><p id="helpSince"></p></div>
   </section>
   </div>
 </div>
@@ -1206,10 +1205,10 @@ async function loadRange() {
 }
 function fitChart() {
   const c = $('chart'); if (PAGE !== 'overview' || !c.offsetParent) return;
-  let h = 140;
+  let h = 160;
   if (innerWidth >= 1000 && innerHeight >= 560) {
     const card = $('sec-history'), below = card.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom;
-    h = Math.round(Math.max(40, Math.min(220, innerHeight - (c.getBoundingClientRect().top + scrollY) - below - 18)));
+    h = Math.round(Math.max(130, Math.min(260, innerHeight - (c.getBoundingClientRect().top + scrollY) - below - 18)));
   }
   if (Math.abs(c.clientHeight - h) > 2) { c.style.height = h + 'px'; return true; }
 }
@@ -1217,7 +1216,11 @@ addEventListener('resize', () => { clearTimeout(fitChart._t); fitChart._t = setT
 function drawRange() {
   const d = window._range; if (!d) return;
   const c = $('chart'); fitChart();
-  drawChart(c, d.points.map((h) => [h.press ?? h.mem, h.cpu]), ['#ff5468', '#5b9dff'], [1, 0], 100, null, d.points.map((h) => h.t), d.from, d.to, d.events);
+  drawChart(c, d.points.map((h) => [h.press ?? h.mem, h.cpu]), ['#ff5468', '#5b9dff'], [1, 0], 100, (v) => `${v}%`, d.points.map((h) => h.t), d.from, d.to, d.events);
+  $('ovTight').style.top = `${4 + ((c.clientHeight - 8) * TH.warnFreePct) / 100}px`; // the line is memory in use, "tight" is set as memory available
+  $('keyCrash').hidden = !(d.events || []).some((e) => e.likely);
+  putHtml($('ovAxis'), [0, .5, 1].map((f) => `<span>${f === 1 ? 'now' : esc(clock2(d.from + (d.to - d.from) * f))}</span>`).join(''));
+  if ($('ovAt').hidden) chartAt(null);
   // simple pattern hint from history: which servers were running when memory was above 90%
   const hot = d.points.filter((p) => p.svc && p.mem >= 90);
   if (range !== '10m' && hot.length) {
@@ -1226,6 +1229,17 @@ function drawRange() {
     $('pattern').textContent = `Memory was above 90% for about ${Math.round(hot.length / 2)} min in this window, mostly while running: ${top[0]}.`;
   } else $('pattern').textContent = '';
 }
+// the numbers beside the colours: now, or the moment under the pointer
+function chartAt(x) {
+  const d = window._range, c = $('chart'); if (!d?.points.length) return;
+  const t = x == null ? null : d.from + ((d.to - d.from) * x) / c.clientWidth;
+  const p = t == null ? d.points.at(-1) : d.points.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
+  const off = t != null && Math.abs(p.t - t) > (d.to - d.from) / 40, say = (v) => (off || v == null ? '–' : `${Math.round(v)}%`); // off: Brynfort wasn't running then
+  $('ovAt').hidden = t == null; if (t != null) $('ovAt').style.left = `${x}px`;
+  $('keyTime').textContent = t == null ? '' : off ? 'not measured' : clock2(p.t); $('keyMem').textContent = say(p.press ?? p.mem); $('keyCpu').textContent = say(p.cpu);
+}
+$('ovPlot').addEventListener('pointermove', (e) => chartAt(Math.max(0, Math.min($('chart').clientWidth, e.clientX - $('chart').getBoundingClientRect().left))));
+$('ovPlot').addEventListener('pointerleave', () => chartAt(null));
 const clearEvents = () => confirm('Clear the crash list?') && post('/api/events/clear').then(tick);
 const applyProfile = (id, name) => confirm(`Switch to "${name}"?`) && startChecked('/api/profile', { id });
 
@@ -1332,7 +1346,7 @@ function render(d) {
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
   renderBrief(d);
   renderCosts(d);
-  renderNetLine(d);
+ 
   if (PAGE === 'history') renderWeek(d);
   if (PAGE === 'servers') { renderJvms(d); renderPorts(d); }
   if (PAGE === 'stacks') renderVm(d);
@@ -1375,7 +1389,7 @@ function render(d) {
 
   $('cpuBig').innerHTML = `${d.cpu.avg}<small>% busy</small>`;
   const nc = d.cpu.cores.length, waiting = d.cpu.load[0];
-  $('cpuPlain').innerHTML = waiting > nc ? `<b>Programs are waiting their turn:</b> about ${Math.round(waiting)} want to run, ${nc} cores can at once.` : `<b>Nothing is waiting.</b> One bar per core (${nc}).`;
+  $('cpuPlain').innerHTML = waiting > nc ? `<b>Programs are waiting their turn:</b> about ${Math.round(waiting)} want to run, ${nc} cores can at once.` : `<b>Nothing is waiting.</b>`;
   $('cores').innerHTML = d.cpu.cores.map((c) => `<i style="height:${Math.max(4, c)}%" title="${c}%"></i>`).join('');
   $('cores').style.gridTemplateColumns = `repeat(${nc},1fr)`;
 
@@ -1886,7 +1900,7 @@ function doList(d, lv) {
   const agent = (c) => c.agent || 'Claude', at = (c) => `session in ${b(home(c.cwd))}`;
   const session = (c, why, mb) => add({ key: `pid:${c.pid}`, mb, rss: c.rss, icon: agent(c), ...(c.agent
     ? { do: `Start a fresh ${esc(agent(c))} ${at(c)}`, why }
-    : { do: `Shrink the Claude ${at(c)}`, why: `${why} Paste <code>/compact</code> into it: Claude shortens the conversation.`, btn: 'Copy /compact', run: () => copy('/compact') }) });
+    : { do: `Shrink the Claude ${at(c)}`, why: `${why} Paste <code>/compact</code> into it to shorten it.`, btn: 'Copy /compact', run: () => copy('/compact') }) });
   const restart = (sv, why, mb) => add({ key: `svc:${sv.id}`, mb, rss: sv.rss, server: true, kind: sv.kind, fw: sv.fw, icon: sv.name || sv.label, do: `Restart ${b(sv.name || sv.label)}`, why, btn: 'Restart', run: () => svc('restart', sv.id, sv.name || sv.label) });
   const stop = (sv, why, mb) => add({ key: `svc:${sv.id}`, mb, rss: sv.rss, server: true, kind: sv.kind, fw: sv.fw, icon: sv.name || sv.label, do: `Stop ${b(sv.name || sv.label)}${why ? '' : " if you aren't using it"}`, why: why || 'You can start it again any time.', btn: 'Stop', danger: true, run: () => svc('stop', sv.id, sv.name || sv.label) });
   for (const l of d.leaks) {
@@ -1931,7 +1945,7 @@ async function loadExplain(force) {
   const day = (t) => (new Date(t).toDateString() === new Date().toDateString() ? '' : 'yesterday ');
   // one line on the Overview (it has to fit one screen); every episode with its causes when opened
   const lastEp = v.episodes[0];
-  $('happened').innerHTML = v.episodes.length ? `<details class="hap-all"><summary><b>What happened</b> <span class="sub">Memory got tight ${v.episodes.length === 1 ? 'once' : `${v.episodes.length} times`} in the last 24 hours. Latest: ${day(lastEp.from)}${hhmm(lastEp.from)}–${hhmm(lastEp.to)}, down to ${Number(lastEp.minFree)}% available${lastEp.causes[0] ? `, ${esc(lastEp.causes[0].text)}` : ''}.</span> <span class="linkish">Details</span></summary><div class="hap-list">${v.episodes.map((e) => `<div class="hap">
+  $('happened').innerHTML = v.episodes.length ? `<details class="hap-all"><summary><b>What happened</b> <span class="sub">Memory got tight ${v.episodes.length === 1 ? 'once' : `${v.episodes.length} times`} in 24 hours, last ${day(lastEp.from)}${hhmm(lastEp.from)}–${hhmm(lastEp.to)}.</span> <span class="linkish">Details</span></summary><div class="hap-list">${v.episodes.map((e) => `<div class="hap">
       <div class="hap-when"><b>${day(e.from)}${hhmm(e.from)}–${hhmm(e.to)}</b><span class="sub">memory got tight, down to ${Number(e.minFree)}% free</span></div>
       ${e.causes.length ? `<ul>${e.causes.map((c) => `<li>${esc(c.text)}</li>`).join('')}</ul>` : `<div class="sub">${esc(e.note || '')}</div>`}
       ${e.advice.length ? `<div class="hap-next"><b>Next time:</b> ${e.advice.map(esc).join(' ')}</div>` : ''}</div>`).join('')}</div></details>`
@@ -2024,9 +2038,9 @@ function helpedTiles(h, full) {
 let HELP_SEEN = null; // the newest thing already told
 function renderHelped(d) {
   const h = d.helped; $('helpCard').hidden = $('sec-helped').hidden = !h; if (!h) return;
-  const x = h.recent[0], any = h.recent.length > 0;
-  $('helpSince').textContent = $('helpedSub').textContent = `since ${helpedSince(h)}`;
-  if (PAGE === 'overview') { putHtml($('helpNow'), helpedTiles(h, false)); putHtml($('helpLast'), x ? `Latest: ${esc(helpedWhat(x))}${x.bytes ? `, <b>${esc(fmt(x.bytes))}</b>` : ''}, ${esc(ago(x.t))}` : ''); }
+  const any = h.recent.length > 0;
+  $('helpSince').textContent = `Counted since ${helpedSince(h)}.`; $('helpedSub').textContent = `since ${helpedSince(h)}`;
+  if (PAGE === 'overview') { putHtml($('helpNow'), helpedTiles(h, false)); putHtml($('helpLast'), h.recent.slice(0, 3).map((x) => `<li><span>${esc(helpedWhat(x))}</span> <small>${x.bytes ? `<b>${esc(fmt(x.bytes))}</b> ` : ''}${esc(ago(x.t))}</small></li>`).join('')); }
   if (PAGE !== 'history') return;
   $('helpedCopy').hidden = !any; putHtml($('helped'), helpedTiles(h, true));
   putHtml($('helpedList'), h.recent.slice(0, 8).map((x) => `<li><span class="mono">${esc(ago(x.t))}</span><span>${esc(helpedWhat(x))}</span><b>${x.bytes ? esc(fmt(x.bytes)) : ''}</b></li>`).join(''));
@@ -2040,13 +2054,6 @@ function helpedNews(h) {
 function copyHelped() {
   const h = last?.helped; if (!h) return;
   copy(`Brynfort on my computer since ${helpedSince(h)}:\n${helpedParts(h.total).map(([n, l]) => `- ${n} ${l}`).join('\n')}\nhttps://brynfort.com`);
-}
-function renderNetLine(d) {
-  const n = d.net, t = n && n.today; $('netLine').hidden = !n; if (!n) return;
-  const total = t ? t.down + t.up : 0, top = t && t.top && t.top.bytes >= 1e6 ? ` · ${esc(t.top.name)} used the most (${useBytes(t.top.bytes)})` : '';
-  const say = total > 0 ? `<b>Network today: ${useBytes(total)}</b>${top}` : '<b>Network</b> · nothing measured yet today';
-  if ($('netLineSay').innerHTML !== say) $('netLineSay').innerHTML = say;
-  $('netLineDown').textContent = `↓ ${rateFmt(n.down)}`; $('netLineUp').textContent = `↑ ${rateFmt(n.up)}`;
 }
 // "Finish setting up": the five things that make Brynfort useful, each with the button that does it.
 // Shown in the sidebar until all are done or the person hides it (localStorage 'devmon-setup-hidden').
@@ -2653,18 +2660,19 @@ function renderTiles(d) {
     processes: () => tile('processes', top ? (top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `uses the most: ${fmt(top.rss)}` : '', ''),
     // tiles a role can ask for (lib/roles.js)
     stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (few((n.length ? n : v.cards).map((c) => c.name))) : 'Docker, Python and more', n.length ? 'warn' : ''); },
-    network: () => tile('network', `${rateFmt(d.net?.down || 0)} down`, `${rateFmt(d.net?.up || 0)} up`),
+    network: () => { const n = d.net?.today, all = n ? n.down + n.up : 0, most = n?.top?.bytes >= 1e6 ? n.top : null; return tile('network', all ? `${useBytes(all)} today` : 'nothing yet', most ? `${most.name}: ${useBytes(most.bytes)}` : 'measured while Brynfort runs'); },
     history: () => { const c = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length; return tile('history', d.week?.days ? (d.week.tightMin ? `${d.week.tightMin >= 90 ? (d.week.tightMin / 60).toFixed(1) + ' h' : d.week.tightMin + ' min'} tight` : 'calm week') : `${TL_EP.length} tight spells`, c && !roleView().tiles.includes('agents') ? `${c} crash${c > 1 ? 'es' : ''} today` : d.week?.days ? 'this week' : 'last 24 hours', c ? 'bad' : ''); },
   };
-  const html = roleView().tiles.filter((k) => T[k]).map((k) => T[k]()).join('');
+  // the chart beside them already tells the history, so its place goes to the network
+  const html = [...new Set(roleView().tiles.map((k) => (k === 'history' ? 'network' : k)))].filter((k) => T[k]).map((k) => T[k]()).join('');
   if ($('tiles').innerHTML !== html) $('tiles').innerHTML = html; // unchanged tiles keep keyboard focus
 }
 
 // ---------- page layout: order, hidden and swapped blocks, remembered per browser ----------
 const BLOCKS = { // [name, what it holds, page]
-  vitals: ['Vitals', 'Memory, swap & compression, CPU, disk, network today', 'overview'],
+  vitals: ['Vitals', 'Memory, swap & compression, CPU and disk', 'overview'],
   tiles: ['Pages at a glance', 'One tile per page, with what needs you there', 'overview'],
-  history: ['History chart', 'Memory, CPU and pressure over time', 'overview'],
+  history: ['Chart and results', 'Memory and processor over time, next to what Brynfort did for you', 'overview'],
   servers: ['Dev servers', 'Start, stop and cap your servers', 'servers'],
   ports: ['Ports in use', 'Every port with the app, project and memory behind it', 'servers'],
 

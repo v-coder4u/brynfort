@@ -150,12 +150,15 @@ async function main() {
       console.log(`${device}: ${pages.length} pages`);
     }
 
-    await size(1440, 1000); where = 'overview, network line';
+    await size(1440, 1000); where = 'overview, network tile';
     await ev("go('overview')"); await sleep(300);
-    const line = await ev("document.getElementById('netLine').innerText.replace(/\\s+/g, ' ')");
-    if (!/Network today: [\d.]+ [MG]B · Chrome used the most .*↓ .*↑/.test(line)) problem(`says "${line}"`);
-    await ev("document.getElementById('netLine').click()"); await sleep(500);
-    if (await ev('PAGE') !== 'network') problem("clicking it doesn't open the Network page");
+    const line = await ev("document.querySelector('#tiles a[href=\"#/network\"]').innerText.replace(/\\s+/g, ' ')");
+    if (!/[\d.]+ [MG]B today Chrome: [\d.]+ [MG]B/.test(line)) problem(`says "${line}"`);
+    where = 'overview, chart';
+    const chart = await ev("(() => { const h = document.getElementById('chart').clientHeight, now = document.getElementById('keyMem').textContent; chartAt(5); const then = document.getElementById('keyTime').textContent; chartAt(null); return { h, now, then, after: document.getElementById('keyTime').textContent }; })()");
+    if (chart.h < 120 || !/^\d+%$/.test(chart.now) || !/\d/.test(chart.then) || chart.after) problem(`reads ${JSON.stringify(chart)}`);
+    await ev("document.querySelector('#tiles a[href=\"#/network\"]').click()"); await sleep(500);
+    if (await ev('PAGE') !== 'network') problem("clicking the tile doesn't open the Network page");
 
     // nothing growing and no Java: those cards go away instead of standing there empty
     where = 'servers, quiet'; await ev("go('servers')"); await sleep(300);
