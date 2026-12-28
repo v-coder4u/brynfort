@@ -429,18 +429,23 @@
   dl.key{margin:14px 0 0;padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--hud) 18%,var(--line));display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 22px;font-size:12.5px;line-height:1.45}
   .words{margin-top:12px}.words summary{display:inline-block;cursor:pointer;list-style:none;font-size:12.5px;color:var(--mut);border-radius:4px}.words summary::-webkit-details-marker{display:none}.words summary:hover{color:var(--acc)}.words summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}.words dl.key{margin-top:8px}
   dl.key div{min-width:0}dl.key dt{color:var(--tx);font-weight:600;margin-bottom:1px}dl.key dt .tag{font-weight:500}dl.key dd{margin:0;color:var(--mut)}
-  /* caches: how much each kind of clearing would free */
-  .mix{margin:2px 0 14px}
-  .mix-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--inset);gap:2px}
-  .mix-bar i{display:block;min-width:3px;transition:flex-grow .7s cubic-bezier(.2,.8,.2,1)}
-  .mix-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 22px;margin-top:10px}
-  .mix-key div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 9px;align-items:baseline}
-  .mix-key b{width:9px;height:9px;border-radius:2px;align-self:center}
-  .mix-key span{font-size:13px;color:var(--tx)}.mix-key em{font:600 12.5px var(--mono);font-style:normal;color:var(--soft-tx);font-variant-numeric:tabular-nums}
-  .mix-key small{grid-column:2/4;font-size:12px;color:var(--mut);line-height:1.4}
+  /* caches: what clearing gains you, then one line per cache, grouped by advice; a line opens for details and its button */
+  .cc-gain{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center;margin:2px 0 22px;padding:16px 18px;border-radius:var(--r);background:var(--inset)}
+  .cc-say{font-size:17px;font-weight:600;line-height:1.35;text-wrap:balance}.cc-gain .sub{font-size:13px;line-height:1.5;margin-top:3px}
+  .cc-gain button.primary{height:36px;padding:0 18px;font-size:13.5px}
+  .cc-disk{grid-column:1/-1}.cc-bar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden}
+  .cc-bar i{display:block;min-width:0}.cc-used{background:var(--muted-fill)}.cc-rec{background:var(--ok);min-width:6px!important}.cc-free{background:color-mix(in srgb,var(--ok) 20%,var(--card))}
+  .cc-key{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px;font-size:12.5px;color:var(--mut)}.cc-key span{display:inline-flex;align-items:center;gap:7px}.cc-key i{width:9px;height:9px;border-radius:2px}
+  .cc-key b{color:var(--tx);font-weight:600;font-variant-numeric:tabular-nums}
+  .cc-grp{margin:0 0 20px}.cc-grp>h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding:0 34px 7px 6px;font-size:13px;font-weight:600;color:var(--tx);border-bottom:1px solid var(--line)}
+  .cc-grp>h3 span{font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
+  .cc-grp .stk-row{grid-template-columns:10px minmax(170px,250px) minmax(0,1fr) 76px 14px}.cc-grp .stk-name small{display:block;font-size:12px;font-weight:400;color:var(--mut);overflow-wrap:anywhere}
+  .cc-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:end;padding:0 34px 16px 30px;font-size:13px;line-height:1.5;color:var(--soft-tx)}
+  .cc-body p{margin:0 0 6px;max-width:75ch}.cc-body b{color:var(--tx);font-weight:600}.cc-body .cmd{overflow-wrap:anywhere;white-space:normal}
+  @media (max-width:820px){.cc-grp .stk-row{grid-template-columns:10px minmax(0,1fr) auto 14px}.cc-body{grid-template-columns:1fr;padding:0 4px 14px 24px;justify-items:start}}
+  @media (max-width:560px){.cc-gain{grid-template-columns:1fr}.cc-gain button.primary{width:100%}}
   .kind[title]{cursor:help;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
-  @media (max-width:560px){#sec-caches thead{display:none}#caches tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;border-bottom:1px solid var(--line)}#caches td{border:0}#caches td:first-child{grid-column:1/-1;padding-bottom:2px!important}#caches td:nth-child(2){padding-top:0}#caches td:nth-child(3),#caches td:nth-child(4){padding-top:0}}
-  @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}.mix-bar i{transition:none}}
+  @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}}
 
   /* Ask Brynfort (⌘K) */
   .ask-btn{display:inline-flex;align-items:center;gap:7px;border-color:color-mix(in srgb,var(--hud) 35%,var(--btn-line));background:color-mix(in srgb,var(--hud) 7%,var(--btn))}
@@ -892,11 +897,9 @@
   <div class="blk" data-blk="caches">
   <section class="card c12" id="sec-caches">
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
-    <p class="plain" style="margin:0 0 12px">This frees <b>disk space, not memory</b>. If your computer is slow because memory is full, see <a href="#/overview">what to stop on the Overview page</a>.</p>
     <div id="cacheRec"></div>
-    <div class="mix" id="cacheMix"></div>
-    <table><thead><tr><th>Cache</th><th>Used by</th><th class="n">Size</th><th></th></tr></thead><tbody id="caches"><tr><td class="sub" colspan="4">Scanning…</td></tr></tbody></table>
-    <p class="plain">The advice comes from fixed rules on your computer: what kind of cache it is, its size, your free disk space and which programs are running. A project's dev-server cache is never cleared while its dev server is running.</p>
+    <div id="caches" class="sub">Measuring your caches…</div>
+    <p class="plain">Clearing caches frees disk space, not memory. If your computer is slow because memory is full, see <a href="#/overview">what to stop</a> instead.</p>
   </section>
   </div>
   <div class="blk" data-blk="packages">
@@ -1121,7 +1124,6 @@ async function startAskGo(how) {
 }
 const setCap = (id, v) => post('/api/service/cap', { id, capMb: +v });
 async function clearCache(c) { if (confirm(`Clear ${c.kind} (${fmt(c.size)})?\n\n${c.advice ? `${c.advice.label}: ${c.advice.why}\n\n` : ''}${c.after || ''}\n\nDeletes: ${c.path}`)) { await post('/api/clear-cache', { path: c.path }); loadCaches(); } }
-const COST = { safe: ['ok', 'Safe'], rebuild: ['', 'Slower next build'], download: ['warn', 'Re-downloads'], custom: ['', 'Your folder'] };
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a terminal.'); }
   catch { prompt('Copy this command:', text); }
@@ -1235,6 +1237,7 @@ function render(d) {
   } else if (bigClaude && bigClaude.rss > 1.5 * GB) msg = `A Claude session (${home(bigClaude.cwd)}) is using ${fmt(bigClaude.rss)}. Run /compact, or restart it with claude --continue.`;
   renderRunway(d, lv, fc);
   renderSide(d); renderTiles(d); renderSetup(d);
+  if (window._caches && !recBusy && !$('cacheRec').querySelector('.cc-disk')) renderCacheGain(); // the caches were measured before the first disk reading
   if (lv === 'bad' && 'Notification' in window && Notification.permission === 'granted' && Date.now() - notified > 300000) { notified = Date.now(); new Notification('Brynfort', { body: msg }); }
 
   // services
@@ -2155,7 +2158,6 @@ addEventListener('hashchange', route);
 addEventListener('popstate', route);
 // ---------- page briefing: what's going on here, in one sentence, a few readouts, and what the page is for ----------
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const cacheBy = (cost) => (window._caches || []).filter((c) => (c.cost || 'custom') === cost).reduce((a, c) => a + c.size, 0);
 const BRIEF = {
   stacks() {
     const v = window._stacks, cards = v?.cards || [], need = cards.filter((c) => c.lv === 'warn' || c.lv === 'bad');
@@ -2242,12 +2244,11 @@ const svGrowing = (s) => { const k = s.trend?.kind; return k === 'leak' || k ===
 // the caches Brynfort advises to clear (lib/cache-advice.js decides, on the server)
 const cacheRec = () => (window._caches || []).filter((c) => c.advice?.verdict === 'clear');
 const recTotal = () => cacheRec().reduce((a, c) => a + c.size, 0);
-const ADVICE_TAG = { clear: 'ok', maybe: 'warn', keep: '', busy: 'warn', none: '' };
 let recBusy = false;
 async function clearRecommended() {
   const list = cacheRec(); if (!list.length || recBusy) return;
   if (!confirm(`Clear these ${list.length === 1 ? 'files' : `${list.length} caches`} (${fmt(recTotal())})?\n\n${list.map((c) => `${c.kind}${c.project === '~' ? '' : ` (${c.project})`}, ${fmt(c.size)}: ${c.after}`).join('\n\n')}\n\nBrynfort checks each one again just before clearing it.`)) return;
-  recBusy = true; const b = $('recBtn'); if (b) { b.disabled = true; b.textContent = 'Clearing…'; }
+  recBusy = true; renderCacheGain();
   try { await post('/api/clear-recommended', { paths: list.map((c) => c.path) }); } finally { recBusy = false; loadCaches(); }
 }
 const cacheTotal = () => (window._caches || []).reduce((a, c) => a + c.size, 0);
@@ -2930,17 +2931,26 @@ addEventListener('keydown', (e) => {
   else if (k === '?') toast(`Shortcuts: 1–${Object.keys(PAGES).length} pages · / filter processes · ⌘K ask Brynfort · S settings · T theme · P pause · Esc close`);
 });
 
-// how much clearing would free, split by what clearing costs you
-const MIX = [
-  ['safe', 'var(--ok)', 'Safe', 'Rebuilt on its own. You hardly notice.'],
-  ['rebuild', 'var(--muted-fill)', 'Slower next build', 'The next build or start redoes the work once.'],
-  ['download', 'var(--warn)', 'Re-downloads', 'The next install fetches it again from the internet.'],
-  ['custom', 'var(--off-dot)', 'Your folders', 'Folders you added in Settings.'],
-];
-function renderCacheMix(list) {
-  const tot = list.reduce((a, c) => a + c.size, 0), parts = MIX.map(([k, c, n, w]) => [cacheBy(k), c, n, w]).filter((x) => x[0] > 0);
-  $('cacheMix').innerHTML = !tot ? '' : `<div class="mix-bar" role="img" aria-label="${esc(parts.map((x) => `${x[2]} ${fmt(x[0])}`).join(', '))}">${parts.map((x) => `<i style="flex:${x[0] / tot} 1 0;background:${x[1]}"></i>`).join('')}</div>
-    <div class="mix-key">${parts.map(([v, c, n, w]) => `<div><b style="background:${c}"></b><span>${n}</span><em>${fmt(v)}</em><small>${w}</small></div>`).join('')}</div>`;
+// caches grouped by what Brynfort advises, best first: [verdict, heading, dot colour]
+const CACHE_GROUPS = [['clear', 'OK to clear', 'ok'], ['busy', 'In use right now', 'warn'], ['maybe', 'Only if you need the space', ''], ['keep', 'Best left alone', ''], ['none', 'Your own folders', '']];
+const CACHE_OPEN = {}; // which lines are open, by path: the list is drawn again every two minutes
+function renderCacheGain() {
+  const rec = cacheRec(), gain = recTotal(), k = last?.disk, known = k && k.total > 0 && k.avail > 0;
+  if (!window._caches?.length) return void ($('cacheRec').innerHTML = '');
+  const key = (cls, name, v) => `<span><i class="${cls}"></i>${name} <b>${fmt(v)}</b></span>`;
+  $('cacheRec').innerHTML = `<div class="cc-gain"><div>
+      <div class="cc-say">${gain ? `You can clear ${fmt(gain)} now` : 'Nothing needs clearing right now'}</div>
+      <div class="sub">${gain ? (known ? `Free space would go from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : '') + 'You see the list before anything is deleted.' : 'The reason is next to each cache.'}</div></div>
+    ${gain ? `<button class="primary" id="recBtn"${recBusy ? ' disabled' : ''} onclick="clearRecommended()">${recBusy ? 'Clearing…' : `Clear ${fmt(gain)}`}</button>` : ''}
+    ${known ? `<div class="cc-disk"><div class="cc-bar" aria-hidden="true"><i class="cc-used" style="flex:${Math.max(0, k.total - k.avail - gain)} 1 0"></i>${gain ? `<i class="cc-rec" style="flex:${gain} 1 0"></i>` : ''}<i class="cc-free" style="flex:${k.avail} 1 0"></i></div>
+      <div class="cc-key">${key('cc-used', 'Used', Math.max(0, k.total - k.avail - gain))}${gain ? key('cc-rec', 'OK to clear', gain) : ''}${key('cc-free', 'Free', k.avail)}</div></div>` : ''}</div>`;
+}
+function cacheRow(c, i, dot) {
+  const busy = c.advice?.verdict === 'busy';
+  return `<details class="stk ${dot}" data-cache="${i}"${CACHE_OPEN[c.path] ? ' open' : ''}>
+    <summary class="stk-row"><span class="stk-dot"></span><span class="stk-name">${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="stk-say">${esc(c.advice?.why || c.after)}</span><span class="stk-mem"><b>${fmt(c.size)}</b></span></summary>
+    <div class="cc-body"><div>${c.what ? `<p>${esc(c.what)}</p>` : ''}${c.after ? `<p><b>If you clear it:</b> ${esc(c.after)}</p>` : ''}<div class="cmd">${esc(home(c.path))}</div></div>
+      <button class="danger"${busy ? ' disabled title="Close what is using it, then press Rescan"' : ''} onclick="clearCache(_caches[${i}])">Clear ${fmt(c.size)}</button></div></details>`;
 }
 // ---------- Ask Brynfort (⌘K): questions answered from Brynfort's own readings by lib/ask.js; nothing leaves the page ----------
 let ASKSEL = -1, ASKLAST = null;
@@ -3020,24 +3030,18 @@ $('askQ').addEventListener('keydown', (e) => {
 });
 addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('ask').hidden ? openAsk() : closeAsk(); } });
 async function loadCaches(refresh) {
-  if (refresh) $('caches').innerHTML = '<tr><td class="sub" colspan="4">Scanning…</td></tr>';
-  const list = await (await fetch('/api/caches' + (refresh ? '?refresh=1' : ''))).json();
+  if (refresh) $('caches').textContent = 'Measuring your caches…';
+  let list;
+  try { const r = await fetch('/api/caches' + (refresh ? '?refresh=1' : '')); list = await r.json(); if (!r.ok || !Array.isArray(list)) throw new Error(list.msg || r.status); }
+  catch (e) { if (refresh || !window._caches) $('caches').textContent = `Couldn't measure your caches (${e.message}). Press Rescan to try again.`; return; }
   window._caches = list; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
-  renderCacheMix(list);
-  const rec = cacheRec();
-  $('cacheRec').innerHTML = rec.length ? `<div class="pkg-idle"><div><b>${fmt(recTotal())}</b> is OK to clear now: ${rec.map((c) => esc(c.kind) + (c.project === '~' ? '' : ` (${esc(c.project)})`)).join(', ')}.
-      <div class="sub">You see the full list before anything is deleted.</div></div><button class="primary" id="recBtn" onclick="clearRecommended()">Clear ${rec.length === 1 ? 'it' : `these ${rec.length}`}</button></div>`
-    : list.length ? '<p class="sub" style="margin:0 0 12px">Nothing here needs clearing right now. The reason is next to each cache.</p>' : '';
-  $('caches').innerHTML = list.length ? list.map((c, i) => { const [cls, label] = COST[c.cost] || COST.custom; return `<tr><td style="padding-top:8px;padding-bottom:8px">
-      <div>${esc(c.kind)} <span class="tag ${cls}">${label}</span></div>
-      ${c.advice ? `<div style="margin-top:4px"><span class="tag ${ADVICE_TAG[c.advice.verdict] || ''}">${esc(c.advice.label)}</span> <span class="sub">${esc(c.advice.why)}</span></div>` : ''}
-      ${c.what ? `<div class="sub" style="margin-top:2px">${esc(c.what)}</div>` : ''}
-      ${c.after ? `<div class="sub"><b style="color:var(--tx);font-weight:500">If you clear it:</b> ${esc(c.after)}</div>` : ''}
-      <div class="cmd" title="${esc(c.path)}">${esc(home(c.path))}</div></td>
-    <td>${c.project === '~' ? '<span class="sub" title="One folder in your home folder, not tied to a project">Shared</span>' : esc(c.project)}</td><td class="n">${fmt(c.size)}</td>
-    <td class="n"><button class="danger" onclick="clearCache(_caches[${i}])">Clear</button></td></tr>`; }).join('')
-    : '<tr><td colspan="4" class="sub">Nothing found</td></tr>';
+  renderCacheGain();
+  $('caches').innerHTML = CACHE_GROUPS.map(([v, name, dot]) => {
+    const rows = list.map((c, i) => [c, i]).filter(([c]) => (c.advice?.verdict || 'none') === v);
+    return rows.length ? `<section class="cc-grp"><h3>${name}<span>${fmt(rows.reduce((a, [c]) => a + c.size, 0))}</span></h3>${rows.map(([c, i]) => cacheRow(c, i, dot)).join('')}</section>` : '';
+  }).join('') || 'No caches found. They appear here as your tools make them.';
 }
+$('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache]; if (c) CACHE_OPEN[c.path] = e.target.open; }, true);
 // ---------- project packages: node_modules across your projects ----------
 // a value as one shell word: single quotes, so nothing in a folder name ($(…), backticks, quotes) runs when pasted
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
