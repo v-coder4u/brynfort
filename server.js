@@ -539,13 +539,24 @@ async function startService(id, opts = {}) {
   return { ok: true, msg: `Starting ${s.name} with a ${s.capMb} MB limit. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
 }
 const recentStops = {}; const recentKills = new Map();
+// asks every process to quit; the reason when not one of them could be asked (one that just ended is no failure)
+function signalAll(pids) {
+  let why = null, sent = 0;
+  for (const pid of pids) {
+    recentKills.set(pid, Date.now());
+    try { process.kill(pid, 'SIGTERM'); sent++; } catch (e) { if (e.code === 'ESRCH') sent++; else why = e.code === 'EPERM' ? 'the system refused it' : e.message; }
+  }
+  return sent ? null : why;
+}
 async function stopService(id, { restart = false } = {}) { // a restart takes its memory again, so it isn't counted as given back
   const d = (snap?.detected || []).find((x) => x.id === id);
   if (d) {
     const mine = new Set((await psList()).filter((p) => p.mine).map((p) => p.pid));
     const pids = d.pids.filter((pid) => mine.has(pid) && !PROTECTED.has(pid));
+    if (!pids.length) return { ok: false, msg: `${d.name} isn't running any more` };
     if (!restart) helpedStop(`Stopped ${d.name}`, pids);
-    for (const pid of pids) { recentKills.set(pid, Date.now()); try { process.kill(pid, 'SIGTERM'); } catch {} }
+    const no = signalAll(pids);
+    if (no) return { ok: false, msg: `Couldn't stop ${d.name}: ${no}` };
     setTimeout(() => { for (const pid of pids) { try { if (alive(pid)) process.kill(pid, 'SIGKILL'); } catch {} } }, 8000);
     portCache.t = 0;
     return { ok: true, msg: `Stopping ${d.name}` };
@@ -4056,7 +4067,7 @@ if (require.main === module) start();
 
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
-  helped, helpedStop, loadHelped, resetHelped, _helpedHooks, _setLastPs: (l) => { LAST_PS = l; },
+  signalAll, helped, helpedStop, loadHelped, resetHelped, _helpedHooks, _setLastPs: (l) => { LAST_PS = l; },
   leftovers,
   notify, noticeAction, NOTICES, guard,
   parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,

@@ -50,3 +50,12 @@ test('server: the day it started counting is kept, also before anything is count
   S.resetHelped(); const since = S.loadHelped().since, f = path.join(S.STATE_DIR, 'data', 'helped.json');
   assert.ok(since > 0); assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).since, since);
 });
+
+test('server: a stop the system refuses says why; one that worked, or a process that just ended, does not', async () => {
+  const p = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']), ended = new Promise((r) => p.once('exit', r)); await new Promise((r) => p.once('spawn', r));
+  assert.equal(S.signalAll([p.pid]), null); await ended;
+  assert.equal(S.signalAll([p.pid]), null); // already gone
+  const real = process.kill, refuse = new Set([111]);
+  process.kill = (pid) => { if (refuse.has(pid)) throw Object.assign(new Error('kill EPERM'), { code: 'EPERM' }); return true; };
+  try { assert.match(S.signalAll([111]), /refused/); assert.equal(S.signalAll([111, 222]), null); } finally { process.kill = real; }
+});

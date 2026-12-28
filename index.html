@@ -1294,7 +1294,7 @@ async function followUpdate() {
   }
 }
 
-const svc = (action, id, name) => action === 'start' ? startChecked('/api/service/start', { id }) : confirm(`${action === 'stop' ? 'Stop' : 'Restart'} ${name}?`) && post('/api/service/' + action, { id });
+const svc = (action, id, name) => action === 'start' ? startChecked('/api/service/start', { id }) : confirm(`${action === 'stop' ? 'Stop' : 'Restart'} ${name}?`) && post('/api/service/' + action, { id }).then((j) => { if (action === 'stop' && j.ok) checkStopped([id]); return j; });
 // several at once: asked once with every name, and it says so if one of them won't stop
 const svWhere = (s) => `${s.name}${s.ports?.length || s.port ? ` on ${(s.ports?.length ? s.ports : [s.port]).map(Number).join(', ')}` : ''}`;
 async function stopMany(list) {
@@ -1304,8 +1304,12 @@ async function stopMany(list) {
     try { const j = await (await fetch('/api/service/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify({ id: s.id }) })).json(); if (!j.ok) failed.push(s.name); } catch { failed.push(s.name); }
   }
   toast(failed.length ? `Couldn't stop ${failed.join(', ')}.` : `Stopping ${list.length === 1 ? list[0].name : `${list.length} servers`}…`, !failed.length); setTimeout(tick, 1200);
-  const ids = new Set(list.map((s) => s.id));
-  setTimeout(async () => { await tick(); const left = allRunning(last).filter((s) => ids.has(s.id)); if (left.length) toast(`Still running: ${left.map(svWhere).join('; ')}.`, false); }, 11000); // forced after 8 s
+  checkStopped(list.map((s) => s.id));
+}
+// forced after 8 s; still there after that: say so
+function checkStopped(list) {
+  const ids = new Set(list);
+  setTimeout(async () => { if (paused) return; await tick(); const left = allRunning(last).filter((s) => ids.has(s.id)); if (left.length) toast(`Still running: ${left.map(svWhere).join('; ')}.`, false); }, 11000);
 }
 const allRunning = (d) => [...(d?.services || []), ...(d?.detected || [])].filter((s) => s.running || s.starting);
 // started by hand and up for a day or more (ps writes days as "7-15:02:03"): easy to forget
