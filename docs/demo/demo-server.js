@@ -42,6 +42,7 @@ function duText(root, leaves) {
   for (const p of kb.keys()) if (p !== root) add(p, Math.round(kb.get(p) * 0.02)); // a few loose files in every folder
   return [...kb].map(([p, v]) => `${v}\t${p}`).join('\n');
 }
+const DISK = process.env.DEMO_LOW_DISK ? { total: 494 * GB, used: 482 * GB, avail: 12 * GB } : { total: 494 * GB, used: 391 * GB, avail: 103 * GB };
 function demoDiskMap(root = H) {
   const text = duText(root, root === H ? DISK_LEAVES : DRIVE_LEAVES);
   const ctx = { home: H, trash: `${H}/.Trash`, safe: [`${H}/.npm/_cacache`, `${H}/.gradle/caches`], projectCaches: ['.next/cache'], running: [`${H}/code/shop/web`, `${H}/code/shop/api`], own: [`${H}/.brynfort`],
@@ -54,11 +55,11 @@ function demoDiskMap(root = H) {
   };
   const tree = decorate(DM.prune(DM.parseDu(text, root), 0.4 * GB));
   if (root !== H) return { tree, disk: { total: 2000 * GB, used: 540 * GB, avail: 1460 * GB }, outside: 540 * GB - tree.size, scannedAt: Date.now() - 2 * MIN, home: H, root, viewOnly: true };
-  const disk = { total: 494 * GB, used: 391 * GB, avail: 103 * GB };
+  const disk = DISK;
   return { tree, disk, outside: disk.used - tree.size, scannedAt: Date.now() - 4 * MIN, home: H, root: H, viewOnly: false };
 }
-const PLACES = [{ id: 'home', name: 'Home folder', path: H, kind: 'home', total: 494 * GB, avail: 103 * GB },
-  { id: 'disk', name: "This Mac's disk", path: '/System/Volumes/Data', kind: 'disk', total: 494 * GB, avail: 103 * GB },
+const PLACES = [{ id: 'home', name: 'Home folder', path: H, kind: 'home', total: DISK.total, avail: DISK.avail },
+  { id: 'disk', name: "This Mac's disk", path: '/System/Volumes/Data', kind: 'disk', total: DISK.total, avail: DISK.avail },
   { id: 'drive:' + DRIVE, name: 'Backup', path: DRIVE, kind: 'drive', total: 2000 * GB, avail: 1460 * GB }];
 // a made-up security scan: one of each level, a few that look fine, and one item already in quarantine
 // the file scanner: a quick scan that found a fake installer script and a fake Chrome in Downloads
@@ -219,7 +220,7 @@ function stats() {
     t: now, host: 'demo-mac', platform: 'darwin', osName: 'macOS', demo: true, version: DEMO_VERSION, update: process.env.DEMO_UPDATE && DEMO_VERSION !== process.env.DEMO_UPDATE ? { version: process.env.DEMO_UPDATE, url: 'https://github.com/v-coder4u/brynfort/releases' } : null, port: 7777,
     mem: { total, used, app: 8.9 * GB, wired: 2.4 * GB, compressed: 2.5 * GB, cached: 1.6 * GB, compressedStored: 6.8 * GB, swapTotal: 3 * GB, swapUsed: 1.9 * GB, freePct: 21 },
     cpu: { cores: [62, 48, 71, 35, 29, 22, 18, 12, 40, 33], avg: 37, load: [4.12, 3.6, 3.01] },
-    disk: process.env.DEMO_LOW_DISK ? { total: 494 * GB, used: 482 * GB, avail: 12 * GB } : { total: 494 * GB, used: 391 * GB, avail: 103 * GB },
+    disk: DISK,
     forecast: { availSlopeMbMin: -164, trendMinutes: 14, minutesLeft: 14 },
     top, claude,
     leaks: [top[2], claude[0]],

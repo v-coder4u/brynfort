@@ -161,7 +161,7 @@
   .tile .v{font-size:19px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tile .s{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tile.warn .v{color:var(--warn)}.tile.bad .v{color:var(--bad)}
-  #sec-diskmap .dm-map{aspect-ratio:auto;height:max(320px,min(62vw,calc(100vh - 420px)))}
+  #sec-diskmap .dm-map{aspect-ratio:auto;height:clamp(320px,min(62vw,calc(100vh - 420px)),520px)}
   /* the memory runway: how much is left, where the trouble starts, and what to do about it */
   .runway{grid-column:span 12;min-width:0;border:1px solid var(--line);border-radius:14px;padding:22px 24px 20px;position:relative;overflow:hidden;
     background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--lv,var(--ok)) calc(12% * var(--glow)),transparent),transparent 60%),var(--card)}
@@ -333,14 +333,13 @@
   .dm-path{font:12px ui-monospace,"SF Mono",Menlo,monospace;color:var(--mut);word-break:break-all;margin-top:4px}
   .dm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
   .dm-note{font-size:12px;color:var(--warn);margin-top:10px}
-  .dm-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:10px}.dm-legend span{display:inline-flex;align-items:center;gap:6px}.dm-legend i{width:10px;height:10px;border-radius:3px;background:var(--k)}
+  .dm-legend[hidden]{display:none}.dm-legend:not([hidden]){display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin-top:10px}.dm-legend span{display:inline-flex;align-items:center;gap:6px}.dm-legend i{width:10px;height:10px;border-radius:3px;background:var(--k)}
   .dm-foot{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:12px;color:var(--mut)}
   .dm-place{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;color:var(--mut)}.dm-place select{max-width:min(420px,100%)}
   .dm-access{border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 7%,transparent);border-radius:10px;padding:10px 14px;margin:8px 0 10px;font-size:13px}
   .dm-access ol{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}.dm-access code{font-size:12px;word-break:break-all}
   .dm-stale{margin:0 0 6px;font-size:12px;color:var(--mut)}
-  #sec-diskmap>h2{display:none} /* the page title already says Disk; the header row below has the picker and Rescan */
-  .dm-head{display:flex;align-items:center;gap:10px;margin:0 0 12px}.dm-head .dm-place{margin:0}
+  .dm-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}.dm-head .dm-place{margin:0}
   .dm-top{display:grid;gap:8px;margin:0 0 12px}
   .dm-sum{font-size:14px}.dm-sum b{font:600 22px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.03em;margin-right:4px}
   .dm-bar{display:flex;height:12px;border-radius:7px;overflow:hidden;background:var(--inset);box-shadow:inset 0 0 0 1px var(--line)}
@@ -508,6 +507,8 @@
   .cc-size{text-align:right;font:600 13px var(--mono);color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
   .cc-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 28px;align-items:end;margin:0 8px 14px;padding:12px 14px;border-radius:var(--r-sm);background:var(--inset);line-height:1.5;color:var(--soft-tx)}
   .cc-body p{margin:0 0 6px;max-width:75ch}.cc-body b{color:var(--tx);font-weight:600}.cc-body .cmd{overflow-wrap:anywhere;white-space:normal}
+  .cc-more{margin:0;border-top:1px solid var(--line)}.cc-more>summary{display:flex;align-items:center;gap:8px;padding:12px 8px;font-size:13px;font-weight:600;color:var(--tx);cursor:pointer;list-style:none;border-radius:var(--r-sm)}.cc-more>summary::-webkit-details-marker{display:none}.cc-more>summary:hover{background:var(--hover)}.cc-more>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  .cc-more>summary>i{width:8px;height:8px;border-radius:50%;background:var(--off-dot)}.cc-more.warn>summary>i{background:var(--warn)}.cc-more>summary span{font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}.cc-more>summary::after{content:"";margin:0 2px 0 auto;width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}.cc-more[open]>summary::after{transform:translateY(2px) rotate(-135deg)}.cc-more[open]{padding-bottom:10px}.cc-more .cc-note{margin:0 8px 6px}
   .cc-foot a{color:var(--acc)}
   .cc-note{margin:9px 8px 0}.cc-note+.cc-row{border-top:0}.cc-tiny>summary .cc-why{margin:0}.cc-tiny>summary .cc-size{color:var(--mut);font-weight:500}.cc-tiny .cc-row{margin-left:16px}
   .cc-done{margin:0 0 12px;padding:10px 14px;border-radius:var(--r-sm);line-height:1.5;color:var(--tx);background:color-mix(in srgb,var(--ok) 10%,var(--card))}.cc-done.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
@@ -953,18 +954,18 @@
   </div>
 </div>
 <div class="page" data-page="disk" hidden>
-  <div class="blk" data-blk="diskmap">
-  <section class="card c12" id="sec-diskmap">
-    <h2><span id="dTitle">Disk</span></h2>
-    <div id="dBody"><div class="dm-wait">Opening the disk map…</div></div>
-  </section>
-  </div>
   <div class="blk" data-blk="caches">
   <section class="card c12" id="sec-caches">
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
     <div id="cacheRec"></div>
     <div id="caches">Measuring your caches…</div>
     <p class="plain cc-foot">Clearing caches frees disk space, not memory. If your computer is slow because memory is full, see <a href="#/overview">what to stop</a> instead.</p>
+  </section>
+  </div>
+  <div class="blk" data-blk="diskmap">
+  <section class="card c12" id="sec-diskmap">
+    <h2><span id="dTitle">What fills your disk</span></h2>
+    <div id="dBody"><div class="dm-wait">Opening the disk map…</div></div>
   </section>
   </div>
   <div class="blk" data-blk="packages">
@@ -1319,7 +1320,7 @@ function render(d) {
   } else if (bigClaude && bigClaude.rss > 1.5 * GB) msg = `A Claude session (${home(bigClaude.cwd)}) is using ${fmt(bigClaude.rss)}. Run /compact, or restart it with claude --continue.`;
   renderRunway(d, lv, fc);
   renderSide(d); renderTiles(d); renderSetup(d); askRoleOnce(d);
-  if (window._caches && !recBusy && !$('cacheRec').querySelector('[data-disk]')) renderCacheGain(); // the caches were measured before the first disk reading
+  if (PAGE === 'disk') { if (window._caches) renderCacheGain(); dmLive(); } // free space moves on
   if (lv === 'bad' && 'Notification' in window && Notification.permission === 'granted' && Date.now() - notified > 300000) { notified = Date.now(); new Notification('Brynfort', { body: msg }); }
 
   // services
@@ -2314,7 +2315,7 @@ const BRIEF = {
     return {
       lv, say: lv !== 'ok' && recTotal() > GB ? `${lv === 'bad' ? 'Your disk is nearly full' : 'Disk space is getting low'}; about ${fmt(recTotal())} of caches is OK to clear.` : lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
       ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches'], [window._caches ? fmt(recTotal()) : '…', 'OK to clear', 'ok']],
-      what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} moves some of it onto the disk (swap), and that needs free space. Click a block to look inside it; what you can clear is under the map.`,
+      what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} moves some of it onto the disk (swap), and that needs free space. What you can clear comes first, then a map of what fills the disk.`,
     };
   },
   security(d) {
@@ -2459,8 +2460,8 @@ const BLOCKS = { // [name, what it holds, page]
 
   crashes: ['What crashed', 'Sessions and servers that ended because memory ran out', 'agents'],
   sessions: ['Recent Claude sessions', 'Resume commands for closed sessions', 'agents'],
-  diskmap: ['Disk map', 'What uses your storage', 'disk'],
   caches: ['Caches you can clear', 'Disk space taken by caches', 'disk'],
+  diskmap: ['Disk map', 'What uses your storage', 'disk'],
   packages: ['Project packages', 'node_modules in your projects: idle ones, and copies you could share', 'disk'],
   security: ['Security', 'System protection, what starts by itself, programs, secrets', 'security'],
   filescan: ['Scan files', 'Check downloads, apps or any folder for malware', 'security'],
@@ -2995,7 +2996,7 @@ async function loadDiskMap() {
 function dmPicker() {
   const places = DMPLACES || [{ id: 'home', name: 'Home folder', path: null, kind: 'home' }];
   const cur = DMROOT || places[0].path;
-  const opt = (p) => `<option value="${esc(p.path || '')}"${p.path === cur || (!DMROOT && p.kind === 'home') ? ' selected' : ''}>${esc(p.name)}${p.total ? ` · ${fmt(p.avail)} free of ${fmt(p.total)}` : ''}</option>`;
+  const opt = (p) => `<option value="${esc(p.path || '')}"${p.path === cur || (!DMROOT && p.kind === 'home') ? ' selected' : ''}>${esc(p.name)}${p.kind === 'drive' && p.total ? ` · ${fmt(p.avail)} free of ${fmt(p.total)}` : ''}</option>`;
   const typed = DMROOT && !places.some((p) => p.path === DMROOT) ? `<option value="${esc(DMROOT)}" selected>${esc(DMROOT)}</option>` : '';
   return `<div class="dm-place"><label for="dmPick">Show</label><select id="dmPick" onchange="this.value==='__other'?dmOther():dmGo(this.value)">${places.map(opt).join('')}${typed}<option value="__other">Other folder…</option></select></div>`;
 }
@@ -3011,13 +3012,20 @@ function dmOther() {
 const dmCurrent = () => DMSTACK[DMSTACK.length - 1] || DMV.tree;
 let DMREST = localStorage['devmon-dm-rest'] === '1'; // show the unmeasured rest of the disk as a block on the map too
 function dmToggleRest() { DMREST = !DMREST; localStorage['devmon-dm-rest'] = DMREST ? '1' : '0'; DMSEL = null; drawDiskMap(); }
+// The map keeps the free space of the moment it was measured. For this computer's own disk the live reading replaces it,
+// so the page never shows two different numbers; the difference comes out of (or goes into) the part that wasn't measured.
+function dmDisk(v, live, kind) {
+  const d = v.disk, own = (kind === 'home' || kind === 'disk') && live?.avail > 0 && live.total === d.total;
+  return own ? { ...live, rest: Math.max(0, (v.outside || 0) - (live.avail - d.avail)) } : { ...d, rest: v.outside || 0 };
+}
+const dmNow = () => dmDisk(DMV, last?.disk, dmPlace().kind);
 const dmRestName = () => (DMV.root !== DMV.home ? "Couldn't be measured" : DMV.notMeasured?.length ? 'macOS, apps, other, and folders not measured' : `${IS_MAC() ? 'macOS' : 'System'}, apps and other`);
 function dmChildren() {
   const kids = dmCurrent().children.filter((c) => c.size > 0);
-  if (DMSTACK.length || !DMV.outside || !DMREST) return kids;
+  const rest = dmNow().rest; if (DMSTACK.length || !rest || !DMREST) return kids;
   // at the top, the rest of the disk sits next to what was measured so the whole disk adds up
   const name = dmRestName();
-  return [...kids, { name, size: DMV.outside, kind: 'system', action: null, children: [], virtual: true }].sort((a, b) => b.size - a.size);
+  return [...kids, { name, size: rest, kind: 'system', action: null, children: [], virtual: true }].sort((a, b) => b.size - a.size);
 }
 // the largest folders you can delete (caches, packages, build output) or empty (the Trash), not nested in one another
 function dmFreeable(limit = 6) {
@@ -3031,10 +3039,23 @@ function dmFreeable(limit = 6) {
 let DMFREE = [];
 function dmPick(i) { const f = DMFREE[i]; if (!f) return; DMSTACK = f.chain.filter((c) => c.children?.length); DMSEL = f.n; drawDiskMap(); } // go where it is, selected
 const dmOpenable = (n) => !n.virtual && !n.files && !n.small && (n.children.length > 0 || (n.kind !== 'system' && n.size >= 256 * 2 ** 20));
+function dmTop() {
+  const d = dmNow();
+  // the whole disk at a glance: what was measured here by kind, the rest, and what's free
+  const byKind = {}; for (const c of DMV.tree.children) if (c.size > 0) byKind[c.kind] = (byKind[c.kind] || 0) + c.size;
+  const segs = Object.entries(byKind).sort((a, b) => b[1] - a[1]), restB = d.rest, total = d.total || 1;
+  const pct = (b) => `${Math.max(0, (100 * b) / total).toFixed(2)}%`;
+  return `<div class="dm-sum"><b>${fmt(d.avail)}</b> free <span class="sub">of ${fmt(d.total)}${DMROOT ? '' : ` · ${fmt(DMV.tree.size)} measured in your home folder`}</span></div>
+      <div class="dm-bar" role="img" aria-label="${esc(`${fmt(d.used)} used, ${fmt(d.avail)} free`)}">${segs.map(([k, b]) => `<i style="width:${pct(b)};--k:var(--k-${k})" title="${esc(DM_KIND[k]?.[0] || k)}: ${fmt(b)}"></i>`).join('')}${restB ? `<i class="rest" style="width:${pct(restB)}" title="${esc(dmRestName())}: ${fmt(restB)}"></i>` : ''}</div>
+      <div class="dm-keys">${segs.map(([k, b]) => `<span style="--k:var(--k-${k})"><i></i>${esc(DM_KIND[k]?.[0] || k)} <b>${fmt(b)}</b></span>`).join('')}
+        ${restB ? `<span class="rest"><i></i>${esc(dmRestName())} <b>${fmt(restB)}</b> <button class="link" data-k="rest" onclick="dmToggleRest()">${DMREST ? 'Hide from the map' : 'Show on the map'}</button></span>` : ''}
+        <span class="free"><i></i>Free <b>${fmt(d.avail)}</b></span></div>`;
+}
+const dmLive = () => { if (DMV && $('dmTop')) putHtml($('dmTop'), dmTop()); }; // with every reading
 function drawDiskMap() {
   if (!DMV) return;
-  const d = DMV.disk, kids = dmChildren(), cur = dmCurrent(), show = DMSEL || (DMSTACK.length ? cur : null), place = dmPlace();
-  $('dTitle').textContent = 'Disk';
+  const d = dmNow(), kids = dmChildren(), cur = dmCurrent(), show = DMSEL || (DMSTACK.length ? cur : null), place = dmPlace();
+  $('dTitle').textContent = 'What fills your disk';
   const crumbs = [[DMROOT ? place.name : 'Home', -1], ...DMSTACK.map((n, i) => [n.name, i])];
   const kinds = [...new Set(kids.map((k) => k.kind))];
   const intro = DMV.viewOnly
@@ -3052,16 +3073,6 @@ function drawDiskMap() {
       : `<ol><li><button onclick="post('/api/disk-map/open-access')">Open Full Disk Access</button></li>
         <li>Click <b>+</b> and add Node: <button onclick="post('/api/disk-map/show-node')">Show Node in Finder</button> and drag it into the list, or press ⌘⇧G and paste <code>${esc(DMACCESS.node)}</code> <button onclick="copy(DMACCESS.node)">Copy</button>${DMACCESS.brew ? '<br><span class="sub">This Node is from Homebrew: after <code>brew upgrade node</code>, add it again.</span>' : ''}</li>
         <li><button class="primary" onclick="dmRestart()">Restart Brynfort</button> so it takes effect</li></ol>`}</div>` : '';
-  // the whole disk at a glance: what was measured here by kind, the rest, and what's free
-  const byKind = {}; for (const c of DMV.tree.children) if (c.size > 0) byKind[c.kind] = (byKind[c.kind] || 0) + c.size;
-  const segs = Object.entries(byKind).sort((a, b) => b[1] - a[1]), restB = DMV.outside || 0, total = d.total || 1;
-  const pct = (b) => `${Math.max(0, (100 * b) / total).toFixed(2)}%`;
-  const bar = `<div class="dm-top">
-      <div class="dm-sum"><b>${fmt(d.avail)}</b> free <span class="sub">of ${fmt(d.total)}${DMROOT ? '' : ` · ${fmt(DMV.tree.size)} measured in your home folder`}</span></div>
-      <div class="dm-bar" role="img" aria-label="${esc(`${fmt(d.used)} used, ${fmt(d.avail)} free`)}">${segs.map(([k, b]) => `<i style="width:${pct(b)};--k:var(--k-${k})" title="${esc(DM_KIND[k]?.[0] || k)}: ${fmt(b)}"></i>`).join('')}${restB ? `<i class="rest" style="width:${pct(restB)}" title="${esc(dmRestName())}: ${fmt(restB)}"></i>` : ''}</div>
-      <div class="dm-keys">${segs.map(([k, b]) => `<span style="--k:var(--k-${k})"><i></i>${esc(DM_KIND[k]?.[0] || k)} <b>${fmt(b)}</b></span>`).join('')}
-        ${restB ? `<span class="rest"><i></i>${esc(dmRestName())} <b>${fmt(restB)}</b> <button class="link" onclick="dmToggleRest()">${DMREST ? 'Hide from the map' : 'Show on the map'}</button></span>` : ''}
-        <span class="free"><i></i>Free <b>${fmt(d.avail)}</b></span></div></div>`;
   // one line for what wasn't measured, with the steps behind it
   const fdaNeeded = !DMROOT && DMV.notMeasured?.length && DMACCESS?.needed, nRefused = !DMROOT ? (DMV.refused || []).length : 0;
   const notice = fdaNeeded || nRefused ? `<details class="dm-notice"${DMNOTICE ? ' open' : ''} ontoggle="DMNOTICE=this.open">
@@ -3072,7 +3083,7 @@ function drawDiskMap() {
   const freeList = DMFREE.length ? `<h3>Biggest you can free</h3><div class="dm-free">${DMFREE.map((f, i) => `<button onclick="dmPick(${i})"><span><b>${esc(f.n.name)}</b><span class="sub">${esc(DM_KIND[f.n.kind]?.[0] || f.n.kind)} · ${esc(dmHome(f.n.path).replace(/\/[^/]*$/, '') || '~')}</span></span><span class="v">${fmt(f.n.size)}</span></button>`).join('')}</div>
       <p class="sub">${fmt(DMFREE.reduce((a, f) => a + f.n.size, 0))} in these ${DMFREE.length}. Pick one to see what it is and remove it.</p>` : '';
   $('dBody').innerHTML = `<div class="dm-head">${dmPicker()}<span class="sp"></span><span class="sub">${stale ? (DMV.refreshing ? 'Measuring again…' : `From ${ago(DMV.scannedAt)}`) : `Measured ${ago(DMV.scannedAt)}`}</span><button onclick="dmRescan()">Rescan</button></div>
-    ${bar}${notice}<div class="dm">
+    <div class="dm-top" id="dmTop"></div>${notice}<div class="dm">
     <div>
       <nav class="dm-crumbs" aria-label="Folder">${crumbs.map(([name, i], j) => j === crumbs.length - 1 ? `<b>${esc(name)}</b>` : `<button onclick="dmUp(${i})">${esc(name)}</button>›`).join('')}${DMV.viewOnly ? '<span class="dm-vo">View only</span>' : ''}</nav>
       <div class="dm-map" id="dmMap"></div>
@@ -3081,6 +3092,7 @@ function drawDiskMap() {
     <aside class="dm-side" id="dmSide">${show ? dmSide(show) : freeList ? `${freeList}<details class="explain"><summary>How this map works</summary>${intro}</details>` : `<h3>${esc(DMROOT ? place.name : 'Your disk')}</h3><div class="dm-size">${fmt(DMROOT ? DMV.tree.size : d.used)}</div><div class="sub">${DMROOT ? `measured here · ${fmt(d.avail)} free on its disk` : `used of ${fmt(d.total)} · ${fmt(d.avail)} free`}</div>${intro}`}</aside>
   </div>
   `;
+  dmLive();
   const map = $('dmMap'), W = map.clientWidth, H = map.clientHeight;
   const rects = Treemap.squarify(kids.map((k) => k.size), { x: 0, y: 0, w: W, h: H });
   map.innerHTML = kids.map((n, i) => { const r = rects[i]; if (r.w < 2 || r.h < 2) return '';
@@ -3170,17 +3182,17 @@ addEventListener('keydown', (e) => {
 
 // caches grouped by what Brynfort advises, best first: [verdict, heading, dot colour, note]
 const ROOMY = 25 * GB; // the server recommends more below this (LOW_DISK in lib/cache-advice.js)
-const CACHE_GROUPS = [['clear', 'OK to clear', 'ok', (k) => k?.avail > 0 && k.avail < ROOMY ? `Your disk is getting full: ${fmt(k.avail)} left.` : ''], ['busy', 'In use right now', 'warn'], ['maybe', 'Only if you need the space', '', (k) => k?.avail >= ROOMY ? `You have ${fmt(k.avail)} free, so there's no need right now.` : ''], ['keep', 'Best left alone', ''], ['none', 'Your own folders', '']];
+const CACHE_GROUPS = [['clear', 'OK to clear', 'ok'], ['busy', 'In use right now', 'warn'], ['maybe', 'Only if you need the space', '', (k) => k?.avail >= ROOMY ? `You have ${fmt(k.avail)} free, so there's no need right now.` : ''], ['keep', 'Best left alone', ''], ['none', 'Your own folders', '']];
 const CACHE_OPEN = {}; // which lines are open, by path: the list is drawn again every two minutes
 function renderCacheGain() {
   const gain = recTotal(), k = last?.disk, known = k && k.avail > 0;
   const done = cacheDone ? `<div class="cc-done ${cacheDone.ok ? 'ok' : 'warn'}" role="status">${esc(cacheDone.msg)}</div>` : '';
-  if (recBusy) return void ($('cacheRec').innerHTML = '<div class="cc-gain"><div class="cc-say" role="status">Clearing…</div></div>');
-  if (!window._caches?.length) return void ($('cacheRec').innerHTML = done);
-  $('cacheRec').innerHTML = `${done}<div class="cc-gain${gain ? ' go' : ''}"${known ? ' data-disk' : ''}><div>
+  if (recBusy) return putHtml($('cacheRec'), '<div class="cc-gain"><div class="cc-say" role="status">Clearing…</div></div>');
+  if (!window._caches?.length) return putHtml($('cacheRec'), done);
+  putHtml($('cacheRec'), `${done}<div class="cc-gain${gain ? ' go' : ''}"><div>
       <div class="cc-say">${gain ? `You can clear ${fmt(gain)} now` : 'Nothing needs clearing right now'}</div>
       <div class="sub">${gain ? `${known ? `That takes your free space from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : ''}You confirm before anything is deleted.` : 'The reason is next to each cache.'}</div></div>
-    ${gain ? `<button class="primary" id="recBtn" onclick="clearRecommended()">Clear ${fmt(gain)}</button>` : ''}</div>`;
+    ${gain ? `<button class="primary" id="recBtn" data-k="rec" onclick="clearRecommended()">Clear ${fmt(gain)}</button>` : ''}</div>`);
 }
 function cacheRow(c, i, max) {
   const busy = c.advice?.verdict === 'busy';
@@ -3278,11 +3290,13 @@ async function loadCaches(refresh) {
     const rows = list.map((c, i) => [c, i]).filter(([c]) => (c.advice?.verdict || 'none') === v).sort((a, b) => b[0].size - a[0].size);
     const sum = (l) => fmt(l.reduce((a, [c]) => a + c.size, 0)), draw = (l) => l.map(([c, i]) => cacheRow(c, i, max)).join('');
     const tiny = v === 'keep' ? rows.filter(([c]) => c.size < 100 * MB) : [], fold = tiny.length > 2, says = note ? note(last?.disk) : '';
-    return rows.length ? `<section class="cc-grp ${dot}"><h3><i></i>${name}<span>${sum(rows)}</span></h3>${says ? `<p class="cc-note">${says}</p>` : ''}${draw(fold ? rows.filter((x) => !tiny.includes(x)) : rows)}${fold
-      ? `<details class="cc-row cc-tiny" data-tiny${CACHE_OPEN[''] ? ' open' : ''}><summary><span class="cc-why">${tiny.length} small caches, too small to make a difference</span><span></span><span class="cc-size">${sum(tiny)}</span></summary>${draw(tiny)}</details>` : ''}</section>` : '';
+    const wrap = (b) => (v === 'clear' ? `<section class="cc-grp ok"><h3><i></i>${name}<span>${sum(rows)}</span></h3>${b}</section>` // the rest waits behind its heading
+      : `<details class="cc-grp cc-more ${dot}" data-grp="${v}"${CACHE_OPEN['grp:' + v] ? ' open' : ''}><summary><i></i>${name}<span>${sum(rows)}</span></summary>${b}</details>`);
+    return rows.length ? wrap(`${says ? `<p class="cc-note">${says}</p>` : ''}${draw(fold ? rows.filter((x) => !tiny.includes(x)) : rows)}${fold
+      ? `<details class="cc-row cc-tiny" data-tiny${CACHE_OPEN[''] ? ' open' : ''}><summary><span class="cc-why">${tiny.length} small caches, too small to make a difference</span><span></span><span class="cc-size">${sum(tiny)}</span></summary>${draw(tiny)}</details>` : ''}`) : '';
   }).join('') || 'No caches found. They appear here as your tools make them.';
 }
-$('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache], key = 'tiny' in e.target.dataset ? '' : c?.path; if (key != null) CACHE_OPEN[key] = e.target.open; }, true);
+$('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache], key = 'tiny' in e.target.dataset ? '' : e.target.dataset.grp ? 'grp:' + e.target.dataset.grp : c?.path; if (key != null) CACHE_OPEN[key] = e.target.open; }, true);
 // ---------- project packages: node_modules across your projects ----------
 // a value as one shell word: single quotes, so nothing in a folder name ($(…), backticks, quotes) runs when pasted
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -3292,7 +3306,7 @@ async function loadPackages(refresh) {
   try { const r = await fetch('/api/packages' + (refresh ? '?refresh=1' : '')); v = await r.json(); if (!r.ok || !Array.isArray(v.projects)) throw new Error(v.msg || r.status); }
   catch (e) { window._pkg = { projects: [], idle: [], failed: true }; $('packages').innerHTML = `Couldn't look for projects: ${esc(e.message)}. <button onclick="loadPackages(true)">Try again</button>`; return; }
   window._pkg = v;
-  const nm = v.notMeasured?.length ? `<div class="sub" style="margin-top:8px">Not looked in: ${v.notMeasured.map((n) => `~/${esc(n)}`).join(', ')} (Brynfort needs Full Disk Access for these; see the top of this page).</div>` : '';
+  const nm = v.notMeasured?.length ? `<div class="sub" style="margin-top:8px">Not looked in: ${v.notMeasured.map((n) => `~/${esc(n)}`).join(', ')} (Brynfort needs Full Disk Access for these; see the disk map above).</div>` : '';
   $('pkgSum').textContent = v.projects.length ? `${fmt(v.total)} in ${v.projects.length} project${v.projects.length === 1 ? '' : 's'}` : '';
   if (!v.projects.length) { $('packages').innerHTML = `No projects with node_modules found in your home folder.${nm}`; return; }
   // by path: idle and projects come from JSON as separate copies
