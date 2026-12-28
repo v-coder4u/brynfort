@@ -31,3 +31,9 @@ test('the closed row says the same in a few words, short enough for a laptop', (
   assert.strictEqual(short(srv({ rss: 1500 * MB, trend: { kind: 'leak', slope: 9, span: 9, toCapMin: 0 } })), 'Likely a leak, over its limit');
   assert.strictEqual(short(srv({ running: false })), 'Not running'); assert.ok(said.every((x) => x.length < 40));
 });
+
+test('started by hand and up for a day or more is pointed out; a fresh, saved or stopped one is not', () => {
+  const old = new Function(`${/^const oldServers = .*$/m.exec(page)[0]}\n return oldServers;`)();
+  const d = { services: [{ id: 'web', running: true, etime: '9-01:00:00' }], detected: [{ id: 'a', running: true, etime: '7-15:02:03' }, { id: 'b', running: true, etime: '23:59:59' }, { id: 'c', running: false, etime: '3-00:00:00' }, { id: 'd', running: true }] };
+  assert.deepStrictEqual(old(d).map((s) => s.id), ['a']); assert.deepStrictEqual(old({}), []);
+});

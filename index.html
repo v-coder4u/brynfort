@@ -100,6 +100,7 @@
   @media (max-width:640px){.sr>summary{grid-template-columns:30px minmax(0,1fr) auto 10px;gap:2px 12px}.sr>summary>:first-child,.sr-act,.sr>summary::after{grid-row:1/3}.sr>summary::after{grid-column:4}.sr>summary>b{grid-column:2}.sr-act{grid-column:3;grid-row:1/3}.sr-why{grid-column:2;grid-row:2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.sr[open] .sr-why{display:none}.sr-in{margin:0 0 14px 42px}}
   /* Servers & Network: one line each, on the shared .sr row */
   #profileRow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}#profileRow[hidden],#autoRow[hidden]{display:none}#profiles{display:flex;flex-wrap:wrap;gap:6px}#profileJob:empty{display:none}
+  .sv-same{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sv-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-top:8px;padding-top:10px;border-top:1px solid var(--sep)}.sv-foot .words{margin:0}.sv-foot .words[open]{flex:1 0 100%}.sv-foot .sw{font-size:12.5px;font-weight:500;color:var(--soft-tx)}
   .sv-mem b small{font:500 12px var(--mono);letter-spacing:0;white-space:nowrap}@media (min-width:1000px){.sv .sv-dl{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}}.sv-java{margin:16px 0 0;font-size:13px;font-weight:600;color:var(--tx)}.sv .sr-in .jvm{padding:4px 0 0;border:0}
   .page[data-page=servers] .card>h2{margin-bottom:6px}.pt td:first-child{padding-left:0}.pt td:last-child{padding-right:0}.pt .pt-up{font-family:inherit}
@@ -1294,6 +1295,21 @@ async function followUpdate() {
 }
 
 const svc = (action, id, name) => action === 'start' ? startChecked('/api/service/start', { id }) : confirm(`${action === 'stop' ? 'Stop' : 'Restart'} ${name}?`) && post('/api/service/' + action, { id });
+// several at once: asked once with every name, and it says so if one of them won't stop
+const svWhere = (s) => `${s.name}${s.ports?.length || s.port ? ` on ${(s.ports?.length ? s.ports : [s.port]).map(Number).join(', ')}` : ''}`;
+async function stopMany(list) {
+  if (!list.length || !confirm(`Stop ${list.length === 1 ? 'this server' : `these ${list.length} servers`}?\n\n${list.map((s) => `• ${svWhere(s)}`).join('\n')}\n\nNo files are deleted. You can start them again any time.`)) return;
+  const failed = [];
+  for (const s of list) {
+    try { const j = await (await fetch('/api/service/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify({ id: s.id }) })).json(); if (!j.ok) failed.push(s.name); } catch { failed.push(s.name); }
+  }
+  toast(failed.length ? `Couldn't stop ${failed.join(', ')}.` : `Stopping ${list.length === 1 ? list[0].name : `${list.length} servers`}…`, !failed.length); setTimeout(tick, 1200);
+  const ids = new Set(list.map((s) => s.id));
+  setTimeout(async () => { await tick(); const left = allRunning(last).filter((s) => ids.has(s.id)); if (left.length) toast(`Still running: ${left.map(svWhere).join('; ')}.`, false); }, 11000); // forced after 8 s
+}
+const allRunning = (d) => [...(d?.services || []), ...(d?.detected || [])].filter((s) => s.running || s.starting);
+// started by hand and up for a day or more (ps writes days as "7-15:02:03"): easy to forget
+const oldServers = (d) => (d.detected || []).filter((s) => s.running && /^\d+-/.test(s.etime || ''));
 // starting asks first when memory would end up tight (step 3): stop what it names and start, start anyway, or cancel
 let startBusy = false;
 async function startChecked(url, body) {
@@ -1359,8 +1375,8 @@ function render(d) {
   $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
   $('profileRow').hidden = $('autoRow').hidden = !d.services.length;
-  $('profiles').innerHTML = d.profiles.map((p) => { const none = !p.services.length, on = !none && [...p.services].sort().join(',') === runningIds;
-    return `<button class="${on ? 'primary' : ''}" aria-pressed="${on}"${none && !runningIds ? ' disabled' : ''} title="${esc(none ? 'Stops the servers you saved. Ones you started yourself keep running.' : p.services.join(', '))}" onclick="applyProfile('${p.id}','${nq(p.name)}')">${esc(p.name)}</button>`; }).join(' ');
+  putHtml($('profiles'), d.profiles.map((p) => { const none = !p.services.length, on = !none && [...p.services].sort().join(',') === runningIds, any = allRunning(d).length;
+    return `<button data-k="pf-${esc(p.id)}" class="${on ? 'primary' : ''}" aria-pressed="${on}"${none && !any ? ' disabled' : ''} title="${esc(none ? (any ? 'Stops every server listed here, also the ones you started yourself. Asks first.' : 'Nothing is running') : p.services.join(', '))}" onclick="${none ? 'stopMany(allRunning(last))' : `applyProfile('${p.id}','${nq(p.name)}')`}">${esc(p.name)}</button>`; }).join(' '));
   $('profileJob').textContent = d.profileJob ? (d.profileJob.running ? `⏳ ${d.profileJob.name}: ${d.profileJob.step}…` : d.profileJob.step === 'Done' ? '' : d.profileJob.step) : '';
   window._events = d.events;
   drawCrashes(d.events);
@@ -1486,7 +1502,7 @@ function drawServers(d) {
     const ports = s.ports || (on && s.port ? [s.port] : []), pct = saved && s.capMb ? Math.min(100, 100 * s.rss / (s.capMb * MB)) : null, call = `${q(s.id)},${q(s.name)}`;
     const act = (k, cls, title, label, run, off) => `<button type="button" class="${cls}" data-k="${k}-${esc(s.id)}" title="${title}" ${off ? 'disabled' : ''} onclick="${run}">${label}</button>`, fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const stop = act('stop', 'danger', "Asks it to quit; forced after 8 s if it doesn't", 'Stop', `svc('stop',${call})`);
-    return `<details class="sr sv ${lv}" data-k="sv-${esc(s.id)}"><summary>${tile('code', '', brands()?.ofServer(s.name, s.kind, s.fw))}<span class="sv-id"><b>${esc(s.name)}</b><span>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}${same[s.name] > 1 ? `<small>${esc(home(s.cwd))}${s.id.startsWith('auto-') ? `, process ${esc(s.id.slice(5))}` : ''}</small>` : ''}</span></span><span class="sr-why" title="${esc(say)}">${esc(brief)}</span>
+    return `<details class="sr sv ${lv}" data-k="sv-${esc(s.id)}"><summary>${tile('code', '', brands()?.ofServer(s.name, s.kind, s.fw))}<span class="sv-id"><b>${esc(s.name)}</b><span>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}${same[s.name] > 1 ? `<small class="sv-same" title="${esc(home(s.cwd))}">${esc(near(s.cwd))}${s.id.startsWith('auto-') ? `, process ${esc(s.id.slice(5))}` : ''}</small>` : ''}</span></span><span class="sr-why" title="${esc(say)}">${esc(brief)}</span>
       <span class="sv-mem"${on && pct != null ? ` title="${fmt(s.rss)} of its ${fmt(s.capMb * MB)} limit"` : ''}>${on ? `<b>${fmt(s.rss)}${pct == null ? '' : `<small> of ${fmt(s.capMb * MB)}</small>`}</b>${pct == null ? '' : `<span class="ap-bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span>`}` : ''}</span>
       <span class="sr-act">${!saved ? act('save', '', 'Lets Brynfort start it next time, with a memory limit', 'Save', `post('/api/service/adopt',{id:${q(s.id)}})`) + (on ? stop : '') : on ? act('re', '', 'Stop it, then start it again with its limit', 'Restart', `svc('restart',${call})`) + stop : act('go', 'primary', 'Starts it with its memory limit', 'Start', `svc('start',${call})`, !s.exists)}</span></summary>
       <div class="sr-in"><p>${esc(say)}</p><dl class="sv-dl">${fact('Folder', esc(home(s.cwd)))}${on ? (pct == null ? fact('Memory', `${fmt(s.rss)}, no limit`) : '') + fact('Processor', `${s.cpu.toFixed(0)}% of one core`) : ''}${fact('Started by', saved ? (s.managed ? 'Brynfort' : on ? 'you, outside Brynfort' : '—') : 'you, for example in a terminal')}
@@ -2481,13 +2497,13 @@ const BRIEF = {
   },
   servers(d) {
     const run = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
-    const left = (d.orphans || []).length, leak = run.find((s) => s.trend?.kind === 'leak'), up = run.find(svGrowing), mine = leak && d.services.some((s) => s.id === leak.id), qs = (x) => esc(JSON.stringify(String(x))), warm = run.some((s) => s.trend?.kind === 'settled');
+    const left = (d.orphans || []).length, leak = run.find((s) => s.trend?.kind === 'leak'), up = run.find(svGrowing), mine = leak && d.services.some((s) => s.id === leak.id), qs = (x) => esc(JSON.stringify(String(x))), old = leak || need.servers[1] || left ? [] : oldServers(d), warm = run.some((s) => s.trend?.kind === 'settled');
     return {
-      lv: leak ? 'bad' : need.servers[1] ? 'warn' : left ? 'warn' : run.length ? 'ok' : '',
-      say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? `${up ? up.name : 'A server'} keeps growing. Brynfort is watching whether it levels off.` : left ? 'Leftover test browsers are holding memory.' : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
+      lv: leak ? 'bad' : need.servers[1] || left || old.length ? 'warn' : run.length ? 'ok' : '',
+      say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? `${up ? up.name : 'A server'} keeps growing. Brynfort is watching whether it levels off.` : left ? 'Leftover test browsers are holding memory.' : old.length ? `${old.length === 1 ? `${old[0].name} has` : `${old.length} servers have`} been running for more than a day.` : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
       ro: [],
-      what: leak ? `${esc(serverSay(leak)[0].replace(', most likely a memory leak', ''))} ${mine ? 'Restarting it gives the memory back.' : 'Stop it and start it again to get the memory back.'}` : 'Click a server for its folder, memory limit and log. "Port 3000 is already in use"? See <b>Ports in use</b>.',
-      act: leak ? `<button type="button" class="${mine ? 'primary' : 'danger'}" data-k="leak" onclick="svc('${mine ? 'restart' : 'stop'}',${qs(leak.id)},${qs(leak.name)})">${mine ? 'Restart it' : 'Stop it'}</button>` : '',
+      what: leak ? `${esc(serverSay(leak)[0].replace(', most likely a memory leak', ''))} ${mine ? 'Restarting it gives the memory back.' : 'Stop it and start it again to get the memory back.'}` : old.length ? `You started ${old.length === 1 ? 'it' : 'them'} outside Brynfort, on port ${[...new Set(old.flatMap((s) => s.ports || []))].map(Number).join(', ')}. If you no longer need ${old.length === 1 ? 'it' : 'them'}, stop ${old.length === 1 ? 'it' : 'them'} here.` : 'Click a server for its folder, memory limit and log. "Port 3000 is already in use"? See <b>Ports in use</b>.',
+      act: leak ? `<button type="button" class="${mine ? 'primary' : 'danger'}" data-k="leak" onclick="svc('${mine ? 'restart' : 'stop'}',${qs(leak.id)},${qs(leak.name)})">${mine ? 'Restart it' : 'Stop it'}</button>` : old.length ? `<button type="button" class="danger" data-k="old" onclick="stopMany(oldServers(last))">${old.length === 1 ? 'Stop it' : `Stop these ${old.length}`}</button>` : '',
     };
   },
   agents(d) {
