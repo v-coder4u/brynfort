@@ -274,6 +274,7 @@ const FRAMEWORKS = [
   [/(^|\/)bun\b/m, 'Bun'], [/(^|\/)deno\b/m, 'Deno'], [/dotnet (watch|run)|aspnetcore|\.web\.dll/, 'ASP.NET'], [/flutter/, 'Flutter'], [/vapor/, 'Vapor'],
 ];
 const GROUP_LABEL = { 'Java / Spring': 'Java', 'Node (other)': 'Node', 'Vite / bundlers': 'Node', 'Bun / Deno': 'Bun' };
+const frameworkIn = (cmd) => (FRAMEWORKS.find(([re]) => re.test(String(cmd || '').toLowerCase())) || [])[1] || null;
 function frameworkOf(commands, group, project) {
   const c = commands.toLowerCase();
   for (const [re, name] of FRAMEWORKS) if (re.test(c)) return name;
@@ -312,7 +313,7 @@ async function detectServers(list, pm, known) {
     const fw = frameworkOf(tree.map((t) => t.command).join('\n'), listener.group, project);
     return {
       id: 'auto-' + root.pid, name: `${projectName(project)} (${fw})`, label: projectName(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
-      cwd: cwdMap[root.pid] || project, project, cmd: root.command, kind: kindOf(listener.group), detected: true,
+      cwd: cwdMap[root.pid] || project, project, cmd: root.command, kind: kindOf(listener.group), fw, etime: root.etime, detected: true,
       exists: true, running: true, starting: false, managed: false, capMb: null,
       rss: tree.reduce((a, t) => a + t.rss, 0), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
     };
@@ -398,7 +399,7 @@ function listening(list, pm, services, detected) {
       if (!(port > 0)) continue;
       out.push({ port, pid: +pid, name: p.name, group: p.group, rss: sv ? sv.rss : p.rss, mine: p.mine, etime: p.etime,
         sys: /^\/(System|usr\/(libexec|sbin|bin))\//.test(p.command), self: +pid === process.pid, // macOS's own, and Brynfort: never offered for stopping
-        server: sv ? { id: sv.id, name: sv.name, saved: !sv.detected } : null, dir: sv ? sv.project || sv.cwd : cwdMap[pid] || null });
+        server: sv ? { id: sv.id, name: sv.name, saved: !sv.detected, fw: sv.fw || null } : null, dir: sv ? sv.project || sv.cwd : cwdMap[pid] || null });
     }
   }
   return out.sort((a, b) => a.port - b.port).slice(0, 200);
@@ -460,7 +461,7 @@ function serviceStatus(list, pm) {
     let growth = null;
     for (const pid of pids) { const h = PROC_HIST.get(pid); const g = h && slopeMbPerMin(h.samples); if (g != null) growth = (growth || 0) + g; }
     return {
-      id: s.id, name: s.name, label: s.id, port: s.port, capMb: s.capMb, cwd: s.cwd,
+      id: s.id, name: s.name, label: s.id, port: s.port, capMb: s.capMb, cwd: s.cwd, kind: s.kind, fw: frameworkIn(s.cmd), etime: tree.length ? tree[0].etime : null,
       exists: fs.existsSync(svcDir(s)),
       running: listeners.length > 0, starting: !listeners.length && tree.length > 0,
       managed: !!(spawned[s.id] && alive(spawned[s.id])),
@@ -580,32 +581,43 @@ async function restartService(id) {
   return { ok: false, msg: `Port ${s.port} is still busy; try again` };
 }
 
-// ---------- virtual machines: real memory ----------
+// ---------- real memory of virtual machines and dev servers ----------
 // Apple's Virtualization framework (Docker Desktop, OrbStack, Colima, UTM) runs a guest whose memory `ps` doesn't
 // count: the VM process shows ~70 MB while it holds gigabytes. macOS's `footprint` gives the number Activity Monitor
-// shows, so for those processes (only) Brynfort asks it, at most every 30 s per process.
+// shows. The same goes for a dev server nobody has used for a while: macOS squeezes its memory, and `ps` then says 2 MB
+// for a server that holds 60. So for those processes (only) Brynfort asks it, in one go, at most every 30 s.
 const VM_FOOT = new Map(); // pid → { t, bytes }
 const isVmProcess = (c) => /com\.apple\.Virtualization\.VirtualMachine/.test(c);
 function parseFootprint(text) {
   const m = String(text || '').match(/phys_footprint:\s*([\d.]+)\s*(B|KB|MB|GB)\b/) || String(text || '').match(/Footprint:\s*([\d.]+)\s*(B|KB|MB|GB)\b/);
   return m ? Math.round(+m[1] * { B: 1, KB: 1024, MB: MB, GB: GB }[m[2]]) : null;
 }
-async function vmFootprints(list, now = Date.now()) {
+// what `footprint -p … -p …` says about each process: pid → bytes
+function parseFootprints(text) {
+  const out = new Map();
+  for (const part of String(text || '').split(/^(?=.* \[\d+\]: \d+-bit)/m)) { const m = /^.* \[(\d+)\]: \d+-bit/.exec(part), b = m && parseFootprint(part); if (b) out.set(+m[1], b); }
+  return out;
+}
+// the processes `ps` says too little about: virtual machines, and dev servers with what they started
+function footprintPids(list, pm) {
+  const byPid = new Map(list.map((p) => [p.pid, p])), mine = (p) => p && p.mine && p.pid !== process.pid;
+  const dev = Object.entries(pm || {}).filter(([, l]) => l.some((x) => +x >= 1024)).map(([pid]) => byPid.get(+pid)).filter((p) => mine(p) && !NOT_DEV.has(p.group));
+  return [...new Set([...list.filter((p) => isVmProcess(p.command)), ...treeOf(dev.map((p) => p.pid), list)].filter(mine).map((p) => p.pid))].slice(0, 80);
+}
+async function realMemory(list, pm, now = Date.now()) {
   if (IS_LINUX) return;
-  for (const p of list) {
-    if (!p.mine || !isVmProcess(p.command)) continue;
-    let f = VM_FOOT.get(p.pid);
-    if (!f || now - f.t > 30000) { const r = await run('/usr/bin/footprint', ['-p', String(p.pid)], 5000); const b = parseFootprint(r.out); f = { t: now, bytes: b }; VM_FOOT.set(p.pid, f); }
-    if (f.bytes && f.bytes > p.rss) { p.rss = f.bytes; p.footprint = true; }
-  }
-  for (const pid of VM_FOOT.keys()) if (!list.some((p) => p.pid === pid)) VM_FOOT.delete(pid);
+  const pids = footprintPids(list, pm), ask = pids.filter((pid) => !(now - VM_FOOT.get(pid)?.t <= 30000));
+  if (ask.length) { const got = parseFootprints((await run('/usr/bin/footprint', ask.flatMap((pid) => ['-p', String(pid)]), 5000)).out); for (const pid of ask) VM_FOOT.set(pid, { t: now, bytes: got.get(pid) || null }); }
+  const want = new Set(pids);
+  for (const p of list) { const f = want.has(p.pid) && VM_FOOT.get(p.pid); if (f && f.bytes > p.rss) p.rss = f.bytes; }
+  for (const pid of VM_FOOT.keys()) if (!want.has(pid)) VM_FOOT.delete(pid);
 }
 
 // ---------- sampler (runs even with no page open) ----------
 let snap = null, prevSnap = null;
 async function sample() {
   const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
-  try { await vmFootprints(list); } catch {} // a VM's real memory, not ps's (above)
+  try { await realMemory(list, pm); } catch {} // what VMs and dev servers really hold, not ps's number (above)
   LAST_PS = list;
   absorbOffline();
   const c = cpu();
@@ -4005,7 +4017,7 @@ if (require.main === module) start();
 module.exports = {
   leftovers,
   notify, noticeAction, NOTICES, guard,
-  parseFootprint, isVmProcess,
+  parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
   jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,

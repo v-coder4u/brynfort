@@ -1267,7 +1267,8 @@ function render(d) {
   $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
   $('profileRow').style.display = d.services.length ? 'flex' : 'none';
-  $('profiles').innerHTML = d.profiles.map((p) => `<button class="${[...p.services].sort().join(',') === runningIds ? 'primary' : ''}" title="${esc(p.services.join(', ') || 'nothing')}" onclick="applyProfile('${p.id}','${nq(p.name)}')">${esc(p.name)}</button>`).join(' ');
+  $('profiles').innerHTML = d.profiles.map((p) => { const none = !p.services.length, on = !none && [...p.services].sort().join(',') === runningIds;
+    return `<button class="${on ? 'primary' : ''}" aria-pressed="${on}"${none && !runningIds ? ' disabled' : ''} title="${esc(none ? 'Stops the servers you saved. Ones you started yourself keep running.' : p.services.join(', '))}" onclick="applyProfile('${p.id}','${nq(p.name)}')">${esc(p.name)}</button>`; }).join(' ');
   $('profileJob').textContent = d.profileJob ? (d.profileJob.running ? `⏳ ${d.profileJob.name}: ${d.profileJob.step}…` : d.profileJob.step === 'Done' ? '' : d.profileJob.step) : '';
   window._events = d.events;
   drawCrashes(d.events);
@@ -1373,13 +1374,14 @@ function serverSay(s) {
   if (t?.kind === 'leak') return [`Growing for ${t.span} min (${rate}), most likely a memory leak.${cap}${past}`, 'bad'];
   if (t?.kind === 'rising') return [`Growing (${rate}). Brynfort is watching whether it levels off.${past}`, 'warn'];
   if (over) return ['Over its limit, but not growing.', 'warn'];
-  return [{ settled: 'Grew while starting, then levelled off. Normal.', bursty: 'Goes up and down with its work. Normal.', flat: 'Steady.' }[t?.kind] || 'Running. Too early to say how its memory behaves.', 'ok'];
+  return [{ settled: 'Grew while starting, then levelled off. Normal.', bursty: 'Goes up and down with its work. Normal.', flat: 'Steady.' }[t?.kind] || `Running${s.etime ? ` for ${upFor(s.etime)}` : ''}. Still learning how its memory behaves.`, 'ok'];
 }
 function drawServers(d) {
   const el = $('services'); if (el.contains(document.activeElement) && document.activeElement.matches('input') && document.activeElement.value !== document.activeElement.defaultValue) return; // someone is typing a limit
   const q = (x) => esc(JSON.stringify(String(x)));
+  const same = {}; for (const s of [...d.services, ...(d.detected || [])]) same[s.name] = (same[s.name] || 0) + 1; // the same name twice: the folder and process tell them apart
   const row = (s, saved) => { const [say, lv] = serverSay(s), on = s.running || s.starting, ports = s.ports || (on && s.port ? [s.port] : []), pct = saved && s.capMb ? Math.min(100, 100 * s.rss / (s.capMb * MB)) : null, call = `${q(s.id)},${q(s.name)}`;
-    return `<div class="ag-row sv ${lv}">${tile('code', '', brands()?.ofServer(s.name, s.kind))}<div class="ag-main"><b>${esc(s.name)}</b>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}<p>${esc(say)}</p>
+    return `<div class="ag-row sv ${lv}">${tile('code', '', brands()?.ofServer(s.name, s.kind, s.fw))}<div class="ag-main"><b>${esc(s.name)}</b>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}${same[s.name] > 1 ? `<small>${esc(home(s.cwd))}${s.id.startsWith('auto-') ? `, process ${esc(s.id.slice(5))}` : ''}</small>` : ''}<p>${esc(say)}</p>
       <details data-k="sv-${esc(s.id)}"><summary>Details</summary><dl class="sv-dl"><div><dt>Folder</dt><dd>${esc(home(s.cwd))}</dd></div>${on ? `<div><dt>Processor</dt><dd>${s.cpu.toFixed(0)}% of one core</dd></div>` : ''}<div><dt>Started by</dt><dd>${saved ? (s.managed ? 'Brynfort' : on ? 'you, outside Brynfort' : '—') : 'you, for example in a terminal'}</dd></div>
         ${saved ? `<div><dt><label for="cap-${esc(s.id)}">Memory limit</label></dt><dd><input id="cap-${esc(s.id)}" data-k="cap-${esc(s.id)}" type="number" min="256" max="8192" step="256" value="${Number(s.capMb)}" onchange="this.defaultValue=this.value;setCap(${q(s.id)},this.value)"> MB <span class="sub">used from its next start</span></dd></div>` : `<div><dt>Command</dt><dd class="cmd">${esc(s.cmd || '')}</dd></div>`}</dl></details></div>
       <div class="sv-mem">${on ? `<b>${fmt(s.rss)}</b>${pct == null ? '<small>no limit</small>' : `<span class="ap-bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span><small>of ${fmt(s.capMb * MB)}</small>`}` : ''}</div>
@@ -1784,7 +1786,7 @@ function renderRunway(d, lv, fc) {
   // three fit beside the gauge on a laptop screen; the rest are one click away in Ask Brynfort
   const more = todo.length - 3;
   const plain = (h) => String(h).replace(/<[^>]*>/g, '');
-  $('rwDo').innerHTML = todo.length ? `<h3>${lv === 'ok' ? 'Worth a look' : 'Do this now'}${more > 0 ? ` <button class="linkish" onclick="openAsk('What can I close?')">and ${more} more</button>` : ''}</h3>` + todo.slice(0, 3).map((t, i) => `<div class="item" title="${esc(plain(t.why))}">${mini(t.server ? brands()?.ofServer(t.icon, t.kind) : brands()?.of(t.icon), t.server ? 'code' : t.key === 'browser' ? 'web' : 'box')}<div>${t.do}<span class="sub">${t.why}</span></div><span class="rw-mb mono" title="Memory it uses now">${fmt(t.rss)}</span>${t.btn ? `<button class="${t.danger ? 'danger' : ''}" onclick="_todo[${i}].run()">${t.btn}</button>` : ''}</div>`).join('') : '';
+  $('rwDo').innerHTML = todo.length ? `<h3>${lv === 'ok' ? 'Worth a look' : 'Do this now'}${more > 0 ? ` <button class="linkish" onclick="openAsk('What can I close?')">and ${more} more</button>` : ''}</h3>` + todo.slice(0, 3).map((t, i) => `<div class="item" title="${esc(plain(t.why))}">${mini(t.server ? brands()?.ofServer(t.icon, t.kind, t.fw) : brands()?.of(t.icon), t.server ? 'code' : t.key === 'browser' ? 'web' : 'box')}<div>${t.do}<span class="sub">${t.why}</span></div><span class="rw-mb mono" title="Memory it uses now">${fmt(t.rss)}</span>${t.btn ? `<button class="${t.danger ? 'danger' : ''}" onclick="_todo[${i}].run()">${t.btn}</button>` : ''}</div>`).join('') : '';
   window._todo = todo;
 }
 // what agents' commands really needed (snap.costs), and which wouldn't fit right now
@@ -1814,8 +1816,8 @@ function doList(d, lv) {
   const session = (c, why, mb) => add({ key: `pid:${c.pid}`, mb, rss: c.rss, icon: agent(c), ...(c.agent
     ? { do: `Start a fresh ${esc(agent(c))} ${at(c)}`, why }
     : { do: `Shrink the Claude ${at(c)}`, why: `${why} Paste <code>/compact</code> into it: Claude shortens the conversation.`, btn: 'Copy /compact', run: () => copy('/compact') }) });
-  const restart = (sv, why, mb) => add({ key: `svc:${sv.id}`, mb, rss: sv.rss, server: true, kind: sv.kind, icon: sv.name || sv.label, do: `Restart ${b(sv.name || sv.label)}`, why, btn: 'Restart', run: () => svc('restart', sv.id, sv.name || sv.label) });
-  const stop = (sv, why, mb) => add({ key: `svc:${sv.id}`, mb, rss: sv.rss, server: true, kind: sv.kind, icon: sv.name || sv.label, do: `Stop ${b(sv.name || sv.label)}${why ? '' : " if you aren't using it"}`, why: why || 'You can start it again any time.', btn: 'Stop', danger: true, run: () => svc('stop', sv.id, sv.name || sv.label) });
+  const restart = (sv, why, mb) => add({ key: `svc:${sv.id}`, mb, rss: sv.rss, server: true, kind: sv.kind, fw: sv.fw, icon: sv.name || sv.label, do: `Restart ${b(sv.name || sv.label)}`, why, btn: 'Restart', run: () => svc('restart', sv.id, sv.name || sv.label) });
+  const stop = (sv, why, mb) => add({ key: `svc:${sv.id}`, mb, rss: sv.rss, server: true, kind: sv.kind, fw: sv.fw, icon: sv.name || sv.label, do: `Stop ${b(sv.name || sv.label)}${why ? '' : " if you aren't using it"}`, why: why || 'You can start it again any time.', btn: 'Stop', danger: true, run: () => svc('stop', sv.id, sv.name || sv.label) });
   for (const l of d.leaks) {
     const sess = sessions.find((c) => c.pid === l.pid), sv = svcs.find((s) => (s.pids || []).includes(l.pid) || s.pid === l.pid);
     if (sess) session({ ...sess, rss: l.rss }, `It keeps growing (${rate(l)}).`, l.rss);
@@ -1909,7 +1911,7 @@ function renderPorts(d) {
     const stop = p.server ? `<button class="danger" onclick="svc('stop', ${JSON.stringify(p.server.id).replace(/"/g, '&quot;')}, ${JSON.stringify(p.server.name).replace(/"/g, '&quot;')})">Stop</button>`
       // never macOS's own, Brynfort itself, a database, Docker, or an agent session (stopping that ends the session)
       : p.mine && !p.sys && !p.self && !/Postgres|Redis|Docker|Other databases|Claude Code|Other AI agents/.test(p.group) ? `<button class="danger" onclick="kill(${Number(p.pid)}, _ports[${i}].name)">Stop</button>` : '';
-    const mark = p.server ? brands()?.ofServer(p.server.name, null) || brands()?.of(p.group) : p.self ? null : brands()?.of(known) || brands()?.ofProcess(p.name, known ? null : p.group);
+    const mark = p.server ? brands()?.ofServer(p.server.name, null, p.server.fw) || brands()?.of(p.group) : p.self ? null : brands()?.of(known) || brands()?.ofProcess(p.name, known ? null : p.group);
     return `<tr><td class="mono pt-n"><b>${Number(p.port)}</b></td><td class="has-mi">${mini(mark, p.self ? 'shield' : p.server ? 'code' : 'plug')}${what}${p.dir && !p.server ? `<div class="sub">${esc(home(p.dir))}</div>` : ''}</td><td class="n sub pt-up">${p.etime ? `for ${esc(upFor(p.etime))}` : ''}</td>
       <td class="n pt-act">${NOT_WEB.has(p.port) ? '' : `<button onclick="window.open('http://localhost:${Number(p.port)}', '_blank', 'noopener')">Open</button> `}${stop}</td></tr>`;
   }).join('') : '<tr><td colspan="4" class="sub">Nothing of yours is listening on a port.</td></tr>';
@@ -2389,7 +2391,7 @@ function freePlan(d) {
   if (n) out.push({ key: 'orphans', on: true, name: `${n} leftover test or browser process${n > 1 ? 'es' : ''}`, icon: null, rss: d.orphans.reduce((a, p) => a + p.rss, 0), why: `What started ${n > 1 ? 'them' : 'it'} has ended (${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''}).`, url: '/api/free-memory', body: { pids: d.orphans.map((p) => p.pid) } });
   const g = d.groups.find((x) => x.name === 'Build daemons'), busy = g && g.cpu >= 5;
   if (g && g.rss > 100 * MB) out.push({ key: 'daemons', on: !busy, name: 'Gradle and Kotlin build helpers', icon: 'Gradle', rss: g.rss, why: busy ? 'Busy right now, so a build is probably running. Stopping them would break it.' : 'Waiting for the next build, which starts them again, a little slower.', url: '/api/kill-group', body: { group: g.name } });
-  const mine = [...d.services.map((s) => [s, true]), ...(d.detected || []).map((s) => [s, false])].filter(([s]) => s.running).map(([s, saved]) => ({ key: `svc:${s.id}`, on: false, server: true, name: s.name, kind: s.kind, rss: s.rss, why: saved ? 'Dev server. You can start it again from Servers & ports.' : 'Dev server you started yourself, so you would start it again yourself.', url: '/api/service/stop', body: { id: s.id } }));
+  const mine = [...d.services.map((s) => [s, true]), ...(d.detected || []).map((s) => [s, false])].filter(([s]) => s.running).map(([s, saved]) => ({ key: `svc:${s.id}`, on: false, server: true, name: s.name, kind: s.kind, fw: s.fw, rss: s.rss, why: (s.port ? `Port ${s.port}. ` : '') + (saved ? 'Dev server. You can start it again from Servers & ports.' : 'Dev server you started yourself, so you would start it again yourself.'), url: '/api/service/stop', body: { id: s.id } }));
   for (const c of [...d.claude, ...(d.agents || [])]) if (c.idleMin >= 20) mine.push({ key: `pid:${c.pid}`, on: false, pid: c.pid, name: `${c.agent || 'Claude'} session in ${home(c.cwd)}`, icon: c.agent || 'Claude', rss: c.rss, why: `Nothing has happened in it for ${c.idleMin} min.${c.agent ? '' : ' You can go back to it later from Coding agents.'}`, url: '/api/kill', body: { pid: c.pid } });
   return [...out.sort((a, b) => b.on - a.on), ...mine.sort((a, b) => b.rss - a.rss)];
 }
@@ -2398,7 +2400,7 @@ let FREE = null; // the list on screen
 function askFree() {
   if (!last) return;
   const list = freePlan(last), safe = list.filter((x) => x.on), rest = list.filter((x) => !x.on); FREE = { list };
-  const row = (x) => `<label class="cd-row"><input type="checkbox"${x.on ? ' checked' : ''} data-f="${esc(x.key)}" onchange="freeSum()"><span><span class="cc-name fm-name">${mini(x.server ? brands()?.ofServer(x.name, x.kind) : x.icon ? brands()?.of(x.icon) : null, x.server ? 'code' : 'gear')}${esc(x.name)}</span><span class="cc-why">${esc(x.why)}</span></span><span class="cc-size">${fmt(x.rss)}</span></label>`;
+  const row = (x) => `<label class="cd-row"><input type="checkbox"${x.on ? ' checked' : ''} data-f="${esc(x.key)}" onchange="freeSum()"><span><span class="cc-name fm-name">${mini(x.server ? brands()?.ofServer(x.name, x.kind, x.fw) : x.icon ? brands()?.of(x.icon) : null, x.server ? 'code' : 'gear')}${esc(x.name)}</span><span class="cc-why">${esc(x.why)}</span></span><span class="cc-size">${fmt(x.rss)}</span></label>`;
   const group = (title, l) => (l.length ? `<h3 class="fm-h">${title}</h3><div class="cd-list">${l.map(row).join('')}</div>` : '');
   upDialog('Free memory', `<p class="cd-note"><b>${fmt(availBytes(last))}</b> of ${fmt(last.mem.total)} is available now. ${safe.length ? 'Nothing stops until you press the button.' : rest.length ? 'Nothing is left over, so what remains is your own work. Tick only what you aren\'t using.' : 'There is nothing here to stop: no leftovers, dev servers or idle agent sessions.'}</p>
     ${group('Safe to stop', safe)}${group('Only if you aren\'t using it', rest)}

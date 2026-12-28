@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const from = page.indexOf('function serverSay('), src = page.slice(from, page.indexOf('\nfunction drawServers(', from));
-const MB = 1048576, say = new Function('MB', `${src}; return serverSay;`)(MB);
+const MB = 1048576, say = new Function('MB', 'upFor', `${src}; return serverSay;`)(MB, (e) => e);
 const srv = (o) => ({ exists: true, running: true, rss: 500 * MB, capMb: 1024, trend: { kind: 'flat' }, ...o });
 
 test('a calm server is called steady', () => assert.deepStrictEqual(say(srv()), ['Steady.', 'ok']));
@@ -21,5 +21,5 @@ test('stopped, starting, a missing folder and no history yet', () => {
   assert.strictEqual(say(srv({ running: false }))[0], 'Not running.');
   assert.strictEqual(say(srv({ running: false, starting: true }))[0], 'Starting…');
   assert.strictEqual(say(srv({ running: false, exists: false }))[1], 'warn');
-  assert.match(say(srv({ trend: null }))[0], /Too early to say/);
+  assert.match(say(srv({ trend: null, etime: '7 d' }))[0], /^Running for 7 d\. Still learning/);
 });
