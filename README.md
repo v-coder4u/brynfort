@@ -95,7 +95,7 @@ The Security card lists everything set to run on its own: launch agents and daem
 
 A separate "Scan for secrets" looks through your own git projects (ones you've committed to) for API keys and tokens in files git tracks (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, private keys), `.env` files git would commit or already tracks, key and credential files other users can read (`~/.ssh`, `~/.aws/credentials`, `.env`…) and keys pasted into your shell history. "Make private" sets the permissions to 600 and "Add to .gitignore" adds the line; a key that's already committed gets a link to replace it with its provider. Keys are only ever shown masked. It isn't an antivirus: macOS's own XProtect still does that.
 
-<img src="docs/security.png?v=2026-12-24" alt="The Security page: system protection (the firewall is off, FileVault, Gatekeeper, SIP and updates are on), Remote Login worth knowing about, and what a bad link left behind: a downloaded script and a browser extension added from outside the store" width="720">
+<img src="docs/security.png?v=2026-12-28" alt="The Security page: what Brynfort found, the serious things first (a program running from a temporary folder, a startup item that downloads code), each with a plain reason and buttons to act or trust it" width="720">
 
 **Helps after a bad link.**
 "I clicked a bad link" on the Security page checks what a malicious link usually leaves on a Mac: browser extensions installed by a policy, in developer mode or by a program; sites allowed to send notifications (the fake "your Mac is infected" pop-ups); recent downloads that are scripts or unsigned apps and installers; commands you were talked into pasting (download-and-run, hidden base64, removing macOS's download warning, fake password prompts); a proxy, hand-set DNS or `/etc/hosts` faking a login site; configuration profiles. Then it lists the steps in order, starting with the one that matters most: change your passwords from another device. It reads only, and checks signatures offline. Nothing on a Mac can show a password typed into a fake page.
@@ -153,7 +153,7 @@ The Stacks page has a card for each kind of development Brynfort finds on your c
 
 **Roles (optional).** The first time you open the dashboard it asks what you use the computer for: home and everyday (everyday use, a family computer, gaming), work and study, creative work (photo and design, video and music), software (Frontend, Backend, Full stack, Mobile, Systems), data and AI, or IT and security. Pick one or several, or skip it; change it any time under the logo. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
 
-<img src="docs/roles.png?v=2026-12-28" alt="The role picker: kinds of use on the left, such as Home &amp; everyday, Creative work and Software developer, and the roles in the chosen one on the right" width="720">
+<img src="docs/roles.png?v=2026-12-28b" alt="The role picker: kinds of use on the left, such as Home &amp; everyday, Creative work and Software developer, and the roles in the chosen one on the right" width="720">
 
 </details>
 
@@ -280,7 +280,7 @@ The **What commands cost** card on the History page lists every command Brynfort
 
 <img src="docs/learned.png?v=2026-12-24" alt="What commands cost, on the History page: npx next build needs up to 2.1 GB and won't fit now, mvnw verify 1.7 GB won't fit, while playwright, npm run dev, pnpm test and pytest fit" width="720">
 
-![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused](docs/claude-guard.png?v=2026-12-28)
+![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused](docs/claude-guard.png?v=2026-12-28b)
 
 ### Any other tool
 
