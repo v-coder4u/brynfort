@@ -322,7 +322,7 @@ async function detectServers(list, pm, known) {
 // ---------- network (lib/network.js) ----------
 // Totals every sample (cheap); per app from nettop, which watches all the time (watchApps)
 const NET = require('./lib/network.js');
-const NET_HIST = []; let NET_LAST = null, LAST_PS = [];
+const NET_HIST = []; const NET_SEEN = new Map(); let NET_LAST = 0, LAST_PS = [];
 async function netTotals() {
   try {
     if (IS_LINUX) return NET.parseProcNetDev(fs.readFileSync('/proc/net/dev', 'utf8'));
@@ -331,9 +331,9 @@ async function netTotals() {
 }
 function netSample(cur, now) {
   if (!cur) return null;
-  const r = NET_LAST && NET.rate(NET_LAST.v, cur, (now - NET_LAST.t) / 1000);
-  if (NET_LAST) usageNote((st) => USE.addTotal(st, now, cur.down - NET_LAST.v.down, cur.up - NET_LAST.v.up));
-  NET_LAST = { t: now, v: cur };
+  const m = NET.moved(NET_SEEN, cur.by), secs = (now - NET_LAST) / 1000, r = NET_LAST && secs > 0 ? { down: m.down / secs, up: m.up / secs, local: m.local / secs } : null;
+  if (NET_LAST) usageNote((st) => USE.addTotal(st, now, m.down, m.up));
+  NET_LAST = now;
   if (r) { NET_HIST.push({ t: now, down: Math.round(r.down), up: Math.round(r.up), local: Math.round(r.local) }); while (NET_HIST.length > 120) NET_HIST.shift(); }
   const last = NET_HIST[NET_HIST.length - 1];
   return { down: last ? last.down : 0, up: last ? last.up : 0, local: last ? last.local : 0, hist: NET_HIST.slice(-120), today: USE.brief(loadUsage(), now) };
@@ -385,7 +385,7 @@ async function networkView() {
   const servers = [...(snap?.services || []), ...(snap?.detected || [])].filter((x) => x.running);
   const vis = NET.visitors(conns, servers.flatMap((x) => x.ports || (x.port ? [x.port] : [])));
   return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length, usage,
-    servers: servers.map((x) => ({ id: x.id, name: x.name, ports: x.ports || [x.port], visitors: (x.ports || [x.port]).reduce((a, p) => a + (vis[p] || 0), 0), rss: x.rss })) };
+    servers: servers.map((x) => ({ id: x.id, name: x.name, cwd: x.cwd, ports: x.ports || [x.port], visitors: (x.ports || [x.port]).reduce((a, p) => a + (vis[p] || 0), 0), rss: x.rss })) };
 }
 // every listening port with what holds it: the server it belongs to (whole tree's memory) or the process alone
 function listening(list, pm, services, detected) {

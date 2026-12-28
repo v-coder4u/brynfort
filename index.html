@@ -659,10 +659,11 @@
   .net-now{display:flex;gap:28px;flex-wrap:wrap;margin:2px 0 10px}.net-now div{display:grid;gap:2px}.net-now span{font-size:12px;color:var(--mut)}
   .net-now b{font:600 22px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
   .use{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px 32px;align-items:start}
-  .use-days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:4px}
+  .use-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:4px}
   .use-days div{display:grid;gap:4px;justify-items:center;font-size:11px;color:var(--mut)}
   .use-days i{display:flex;align-items:flex-end;width:100%;height:96px}.use-days i::before{content:"";width:100%;height:var(--h);min-height:2px;border-radius:4px 4px 0 0;background:#5b9dff;opacity:.45}
   .use-days .on i::before{opacity:1}.use-days .none i::before{background:var(--mut);opacity:.25}
+  .use-days .mono{white-space:nowrap;letter-spacing:-.06em;font-size:10.5px}.net-real{font-size:12px;margin-left:4px}@media (max-width:640px){.net-real{display:none}}
   .use-bar{display:block;height:4px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg,#5b9dff var(--w),transparent 0)}
   @media(max-width:900px){.use{grid-template-columns:1fr}}
 
@@ -872,6 +873,7 @@
       <div class="net-now"><div><span>Total</span><b id="useTotal">—</b></div><div><span>Downloaded</span><b id="useDown">—</b></div><div><span>Uploaded</span><b id="useUp">—</b></div></div>
       <table><thead><tr><th>App</th><th class="n">Downloaded</th><th class="n">Uploaded</th><th class="n">Total</th></tr></thead><tbody id="useApps"><tr><td colspan="4" class="sub">Measuring…</td></tr></tbody></table>
     </div><div><div class="use-days" id="useDays"></div>
+      <p class="plain" id="useEst" hidden>An older version counted some of these days far too high. They now show what your apps used, added up.</p>
       <p class="plain">Everything sent over Wi-Fi and Ethernet while Brynfort is running, including to other devices on your network. App names and byte counts stay on this computer.</p></div></div>
   </section>
   </div>
@@ -2050,7 +2052,7 @@ async function stackFix(stack, fix, ask) {
 let NETBUSY = false; window._net = null;
 async function loadNetwork() {
   if (NETBUSY) return; NETBUSY = true;
-  try { window._net = await (await fetch('/api/network')).json(); renderNetApps(window._net); } catch {} finally { NETBUSY = false; }
+  try { window._net = await (await fetch('/api/network')).json(); renderNetApps(window._net); if (last) renderBrief(last); } catch {} finally { NETBUSY = false; }
 }
 // data used per app and day (v.usage, lib/net-usage.js); refreshed with the rest of the page, so today's numbers move live
 let USE_R = 'today';
@@ -2061,13 +2063,17 @@ $('useRange').addEventListener('click', (e) => {
   for (const x of $('useRange').children) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }
   if (window._net) renderUsage(window._net);
 });
+// macOS's own programs, by what they do; their real name stays next to it
+const MAC_NET = { nsurlsessiond: 'macOS background downloads', mDNSResponder: 'Website and device lookup (DNS)', 'com.apple.geod': 'Maps and location', geod: 'Maps and location', syspolicyd: 'App safety checks', shazamd: 'Music recognition', trustd: 'Certificate checks', apsd: 'Push notifications', cloudd: 'iCloud', bird: 'iCloud Drive', softwareupdated: 'macOS updates', rapportd: 'Nearby Apple devices', identityservicesd: 'iMessage and FaceTime', appstoreagent: 'App Store', timed: 'Clock' };
+const netName = (n) => { const own = Object.hasOwn(MAC_NET, n), g = own ? 'gear' : n === 'Brynfort' ? 'shield' : appGlyph(n); return `${mini(own ? null : brands()?.of(n), g)}<b>${esc(own ? MAC_NET[n] : n)}</b>${own ? ` <span class="sub net-real">${esc(n)}</span>` : ''}`; };
 function renderUsage(v) {
   const u = v.usage; if (!u) { $('useSince').textContent = ''; $('useApps').innerHTML = '<tr><td colspan="4" class="sub">Restart Brynfort to start measuring.</td></tr>'; return; }
   const r = u[USE_R], tot = r.down + r.up, days = u.days, at = (k) => new Date(k + 'T12:00:00');
   $('useTotal').textContent = useBytes(tot); $('useDown').textContent = useBytes(r.down); $('useUp').textContent = useBytes(r.up);
   // the first days: say what the numbers cover instead of letting a short week look like a quiet one
   $('useSince').textContent = u.from > at(days[0].day).getTime() ? `measuring since ${new Date(u.from).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
-  const row = (name, x, note) => `<tr><td${note ? ` class="sub" title="${esc(note)}"` : ''}>${note ? esc(name) : `${mini(brands()?.of(name))}<b>${esc(name)}</b>`}<span class="use-bar" style="--w:${tot ? (100 * (x.down + x.up) / tot).toFixed(1) : 0}%"></span></td>
+  const top = Math.max(1, r.other.down + r.other.up, ...r.apps.map((a) => a.down + a.up)); // the bars compare with the biggest
+  const row = (name, x, note) => `<tr><td${note ? ` class="sub" title="${esc(note)}"` : ''}>${note ? esc(name) : netName(name)}${x.down + x.up >= top / 100 ? `<span class="use-bar" style="--w:${(100 * (x.down + x.up) / top).toFixed(1)}%"></span>` : ''}</td>
       <td class="n mono">${useBytes(x.down)}</td><td class="n mono">${useBytes(x.up)}</td><td class="n mono"><b>${useBytes(x.down + x.up)}</b></td></tr>`;
   const other = r.other.down + r.other.up;
   const html = r.apps.slice(0, 12).map((a) => row(a.name, a)).join('')
@@ -2076,22 +2082,24 @@ function renderUsage(v) {
   const out = html || `<tr><td colspan="4" class="sub">${USE_R === 'yesterday' && !days[5].known ? 'Brynfort was not measuring yesterday.' : 'Nothing measured yet. The first numbers take about a minute.'}</td></tr>`;
   if ($('useApps').innerHTML !== out) $('useApps').innerHTML = out;
   const max = Math.max(1, ...days.map((d) => d.down + d.up)), on = (i) => USE_R === 'week' || i === (USE_R === 'today' ? 6 : 5);
-  $('useDays').innerHTML = days.map((d, i) => `<div class="${on(i) ? 'on' : ''}${d.known ? '' : ' none'}" title="${esc(at(d.day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))}: ${d.known ? `${useBytes(d.down)} down, ${useBytes(d.up)} up` : 'not measured'}"><i style="--h:${(100 * (d.down + d.up) / max).toFixed(1)}%"></i><span>${i === 6 ? 'Today' : esc(at(d.day).toLocaleDateString([], { weekday: 'short' }))}</span><span class="mono">${d.known ? bytesDec(d.down + d.up) : '–'}</span></div>`).join('');
+  $('useDays').innerHTML = days.map((d, i) => `<div class="${on(i) ? 'on' : ''}${d.known ? '' : ' none'}" title="${esc(at(d.day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))}: ${d.known ? `${useBytes(d.down)} down, ${useBytes(d.up)} up${d.est ? ' (added up from the apps)' : ''}` : 'not measured'}"><i style="--h:${(100 * (d.down + d.up) / max).toFixed(1)}%"></i><span>${i === 6 ? 'Today' : esc(at(d.day).toLocaleDateString([], { weekday: 'short' }))}</span><span class="mono">${d.known ? (d.down + d.up >= 1e10 ? `${Math.round((d.down + d.up) / 1e9)} GB` : bytesDec(d.down + d.up)) : '–'}</span></div>`).join('');
+  $('useEst').hidden = !days.some((d) => d.est);
 }
 function renderNetApps(v) {
   renderUsage(v);
   const apps = v.apps || [], measured = apps.some((a) => a.measured);
   $('netAppsSub').textContent = `${v.conns} open connection${v.conns === 1 ? '' : 's'}${!v.perApp ? ' · traffic per app needs macOS' : !measured ? ' · speeds in about 10 seconds' : ''}`;
-  const html = apps.length ? apps.slice(0, 15).map((a) => `<tr><td>${mini(brands()?.of(a.name))}<b>${esc(a.name)}</b></td>
+  const html = apps.length ? apps.slice(0, 15).map((a) => `<tr><td>${netName(a.name)}</td>
       <td class="n mono">${a.measured ? rateFmt(a.down) : '<span class="sub">…</span>'}</td><td class="n mono">${a.measured ? rateFmt(a.up) : '<span class="sub">…</span>'}</td>
       <td class="n mono sub" title="${bytesDec(a.totalIn)} in · ${bytesDec(a.totalOut)} out">${bytesDec(a.totalIn + a.totalOut)}</td><td class="n mono">${a.conns || ''}</td>
       <td class="sub" title="${esc(a.hosts.join('\n'))}">${a.internet ? `${a.internet} internet address${a.internet === 1 ? '' : 'es'}` : ''}${a.lan ? `${a.internet ? ' · ' : ''}${a.lan} on your network` : ''}${a.local && !a.internet && !a.lan ? 'only this computer' : ''}</td></tr>`).join('')
     : '<tr><td colspan="6" class="sub">No app is using the network.</td></tr>';
   if ($('netApps').innerHTML !== html) $('netApps').innerHTML = html;
   const sv = v.servers || [];
-  $('visitors').innerHTML = sv.length ? sv.map((x) => `<div class="sug"><div><b>${esc(x.name)}</b> <span class="sub">:${x.ports.map(Number).join(', :')}</span>
+  const twice = (n) => sv.filter((x) => x.name === n).length > 1;
+  $('visitors').innerHTML = sv.length ? `<div class="sug-list">${sv.map((x) => `<div class="sug"><div><b>${esc(x.name)}</b> <span class="sub">:${x.ports.map(Number).join(', :')}${twice(x.name) && x.cwd ? `, ${esc(home(x.cwd))}${x.id.startsWith('auto-') ? `, process ${esc(x.id.slice(5))}` : ''}` : ''}</span>
       <div class="sub">${x.visitors ? `${x.visitors} open connection${x.visitors === 1 ? '' : 's'}: in use` : `No one is connected${x.rss ? `. Stopping it frees ${fmt(x.rss)}.` : '.'}`}</div></div>
-      ${x.visitors ? '<span class="tag ok">in use</span>' : `<button class="danger" onclick="svc('stop', ${JSON.stringify(x.id).replace(/"/g, '&quot;')}, ${JSON.stringify(x.name).replace(/"/g, '&quot;')})">Stop</button>`}</div>`).join('')
+      ${x.visitors ? '<span class="tag ok">in use</span>' : `<button class="danger" onclick="svc('stop', ${JSON.stringify(x.id).replace(/"/g, '&quot;')}, ${JSON.stringify(x.name).replace(/"/g, '&quot;')})">Stop</button>`}</div>`).join('')}</div>`
     : 'No dev servers are running.';
 }
 // ---------- Docker & databases: the VM behind containers ----------
