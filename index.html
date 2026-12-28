@@ -33,16 +33,18 @@
   .ag-act{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px}.ag-run .ag-act{min-width:190px}#claude>.ag-row:first-child,#events>.ag-row:first-child{padding-top:2px}
   .ag-dot{flex:none;align-self:flex-start;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--off-dot)}.ag-run.ok .ag-dot{background:var(--ok)}.ag-run.warn .ag-dot{background:var(--warn)}.ag-crash.bad .ag-dot{background:var(--bad)}.ag-crash.bad .ag-name{color:var(--bad-tx)}
   .ag-run.warn .ag-main p{color:var(--warn)}
-  .ag-mem{flex:0 0 130px;display:grid;gap:6px;text-align:right}.ag-mem b{font:600 14px var(--mono);color:var(--tx)}.ag-bar{height:6px;border-radius:3px;background:var(--inset);overflow:hidden}.ag-bar i{display:block;height:100%;border-radius:3px;background:var(--acc)}.ag-run.warn .ag-bar i{background:var(--warn)}
+  .ag-mem{flex:0 0 230px;display:flex;align-items:center;gap:14px;color:var(--acc)}.ag-run.warn .ag-mem{color:var(--warn)}.ag-run.idle .ag-mem{color:var(--mut)}.ag-mem b{flex:0 0 76px;text-align:right;font:600 14px var(--mono);color:var(--tx);white-space:nowrap}
+  .ag-line{flex:1 1 0;min-width:0;height:32px;display:block;border-bottom:1px solid var(--line);overflow:visible}.ag-line polygon{fill:currentColor;opacity:.13}.ag-line polyline{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;vector-effect:non-scaling-stroke}
   .ag-two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 44px}
   .ag-two h3{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--mut)}.ag-two .ag-row+h3{margin-top:20px}.ag-two .ag-row{padding:11px 0}
   .ag-on{font-size:13px;font-weight:600;color:var(--ok)}
   .ag-log{align-items:flex-start}.ag-log code{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;padding:0;color:var(--tx)}
   .ag-how{margin-top:10px;font-size:13px;color:var(--soft-tx)}.ag-how summary{cursor:pointer;color:var(--acc);font-weight:500;padding:4px 0}.ag-how p{margin:10px 0 8px}.ag-cmds{display:flex;flex-wrap:wrap;gap:8px}
   .ag-more{margin-top:6px}.ag-none{margin:8px 0;font-size:13px;color:var(--mut)}.ag-lead{margin:-4px 0 6px;font-size:13px;color:var(--soft-tx)}
+  #sessions h3{margin:18px 0 0;font-size:13px;font-weight:600;color:var(--mut)}#sessions h3:first-child{margin-top:14px}.ag-sess{padding:11px 0}.ag-sess .tag{margin-right:8px}#sessFind{width:240px;font-weight:400;font-size:13px}#sessFind[hidden]{display:none}
   .ag-sess .ag-main>b,.ag-sess p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag-path{overflow-wrap:anywhere}
   @media (max-width:1080px){.ag-two{grid-template-columns:minmax(0,1fr)}}
-  @media (max-width:640px){.ag-run .ag-act{min-width:0}.ag-run,.ag-crash,.ag-sess{flex-wrap:wrap}.ag-run .ag-main,.ag-crash .ag-main{flex-basis:calc(100% - 28px)}.ag-sess .ag-main{flex-basis:100%}.ag-run .ag-mem{flex:1 1 90px;margin-left:28px;text-align:left}.ag-crash .ag-act{margin-left:28px}.ag-sess .ag-main>b,.ag-sess p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+  @media (max-width:640px){.ag-run .ag-act{min-width:0}.ag-run,.ag-crash,.ag-sess{flex-wrap:wrap}.ag-run .ag-main,.ag-crash .ag-main{flex-basis:calc(100% - 28px)}.ag-sess .ag-main{flex-basis:100%}.ag-run .ag-mem{flex:1 1 100%;margin-left:28px}.ag-run .ag-act{flex:1;margin-left:28px;justify-content:flex-start}#sec-sessions h2{flex-wrap:wrap}#sessFind{width:100%}.ag-crash .ag-act{margin-left:28px}.ag-sess .ag-main>b,.ag-sess p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
   .up-news{color:var(--acc);font-size:13px;text-decoration:none;border-radius:4px}.up-news:hover{text-decoration:underline}.up-news:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
   .up-cmd{display:block;margin:12px 0;padding:10px 12px;border-radius:var(--r-sm);background:var(--inset);font:12.5px/1.5 var(--mono);overflow-wrap:anywhere;user-select:all}
   .pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}.pill.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
@@ -449,6 +451,7 @@
   .brief.warn{--b-lv:var(--warn)}.brief.bad{--b-lv:var(--bad)}.brief.ok{--b-lv:var(--ok)}
   .brief-say{font-size:19px;font-weight:600;letter-spacing:-.01em;color:var(--tx);min-height:1.3em;line-height:1.3}
   .brief-what{grid-column:1;margin:0;font-size:13px;line-height:1.5;color:var(--mut);max-width:78ch}
+  .brief-act{grid-column:1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.brief-act[hidden]{display:none}@media (max-width:980px){.brief-act{order:4}}
   .brief-what b{color:var(--soft-tx);font-weight:600}
   .brief-ro{grid-column:2;grid-row:1/3;display:flex;gap:6px}
   .brief-ro div{min-width:92px;padding:8px 12px;border-left:1px solid color-mix(in srgb,var(--hud) 18%,var(--line))}
@@ -685,6 +688,7 @@
   <div class="brief-say" id="briefSay"></div>
   <div class="brief-ro" id="briefRo"></div>
   <p class="brief-what" id="briefWhat"></p>
+  <div class="brief-act" id="briefAct" hidden></div>
 </section>
 <div class="page" data-page="overview">
   <section class="runway" id="runway">
@@ -830,7 +834,7 @@
   </div>
   <div class="blk" data-blk="sessions">
   <section class="card c12" id="sec-sessions">
-    <h2>Recent Claude sessions</h2>
+    <h2>Recent Claude sessions <span class="sp"></span><input type="search" id="sessFind" placeholder="Search by words or folder" aria-label="Search recent sessions" oninput="SESS_Q = this.value; drawSessions()" hidden></h2>
     <p class="ag-lead">Closed or crashed? Copy its command and paste it in a terminal to carry on with the whole conversation.</p>
     <div id="sessions"><p class="sub">Loading…</p></div>
   </section>
@@ -1209,8 +1213,11 @@ async function startAskGo(how) {
 }
 const setCap = (id, v) => post('/api/service/cap', { id, capMb: +v });
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a terminal.'); }
-  catch { prompt('Copy this command:', text); }
+  if (!text) return;
+  const b = document.activeElement?.closest?.('button');
+  try { await navigator.clipboard.writeText(text); } catch { prompt('Copy this:', text); return; }
+  toast(/^\/\w+$/.test(text) ? `Copied. Paste ${text} into that session.` : 'Copied. Paste it in a terminal.');
+  if (b && !b.dataset.was) { b.dataset.was = b.textContent; b.style.minWidth = `${b.offsetWidth}px`; b.textContent = 'Copied'; setTimeout(() => { b.textContent = b.dataset.was; b.style.minWidth = ''; delete b.dataset.was; }, 1600); }
 }
 
 let TH = { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5 };
@@ -1321,7 +1328,7 @@ function render(d) {
 
   // claude
   const sessions = [...d.claude, ...(d.agents || [])];
-  drawAgents(d, sessions);
+  drawAgents(d, sessions); if (window._sess) drawSessions();
 
   // leaks + orphans: the card is there only when something is
   $('sec-growing').hidden = !d.leaks.length && !d.orphans.length;
@@ -2255,13 +2262,17 @@ const BRIEF = {
   },
   agents(d) {
     const all = [...d.claude, ...(d.agents || [])], mem = all.reduce((a, x) => a + (x.rss || 0), 0);
-    const crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length, big = all.filter((x) => x.rss > 2 * GB).length;
-    const guard = d.claudeHooks?.guard && d.guardSecurity !== false;
+    const crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length, bigs = all.filter((x) => agentSay(x).lv === 'warn').sort((a, b) => b.rss - a.rss), big = bigs[0];
+    const guard = d.claudeHooks?.guard && d.guardSecurity !== false, lost = lostSession(d), where = (c) => `<b>${esc(home(c.cwd) || 'an unknown folder')}</b>`;
+    const how = big && agentSay(big).cmd;
     return {
-      lv: crashes ? 'bad' : big ? 'warn' : all.length ? 'ok' : '',
-      say: crashes ? `${crashes === 1 ? 'A session' : `${crashes} sessions`} ended today because memory ran out.` : big ? 'A session has grown big. Type /compact in it to shrink it.' : all.length ? 'Your coding agents have room to work.' : 'No coding agent sessions running.',
-      ro: [[all.length, all.length === 1 ? 'session' : 'sessions'], [fmt(mem), 'their memory', big ? 'warn' : ''], [crashes, 'crashes today', crashes ? 'bad' : ''], [guard ? 'on' : 'off', 'guard', guard ? 'ok' : 'warn']],
-      what: 'A coding agent keeps its whole conversation, and every tool it runs, in memory. The <b>guard</b> asks before an agent does something risky, like running downloaded code or touching your keys.',
+      lv: lost ? 'bad' : big ? 'warn' : all.length ? 'ok' : '',
+      say: lost ? 'A session was cut off because memory ran out.' : big ? `${bigs.length === 1 ? 'One session is' : `${bigs.length} sessions are`} getting heavy.` : all.length ? 'Your coding agents have room to work.' : 'No coding agent sessions running.',
+      ro: [[all.length, all.length === 1 ? 'session' : 'sessions'], [fmt(mem), `of ${fmt(d.mem.total)}`, big ? 'warn' : ''], [crashes, 'crashes today', crashes ? 'bad' : ''], [guard ? 'on' : 'off', 'guard', guard ? 'ok' : 'warn']],
+      what: lost ? `It was working in ${where(lost)}, ${ago(lost.t)}. The conversation is saved, so you can carry on where it stopped.`
+        : big ? `The biggest is in ${where(big)} with ${fmt(big.rss)}. ${how ? `Type <b>${how}</b> in it: the agent sums up the conversation and lets go of the rest.` : 'A fresh conversation starts small again.'}`
+        : 'A coding agent keeps its whole conversation, and every tool it runs, in memory. The <b>guard</b> asks before an agent does something risky, like running downloaded code or touching your keys.',
+      act: lost ? `<button type="button" class="primary" data-k="lost" onclick="copy(lostSession(last)?.resume)">Copy resume command</button><button type="button" data-k="why" onclick="showEvent(last.events.indexOf(lostSession(last)))">What happened</button>` : how ? `<button type="button" class="primary" data-k="shrink" onclick="copy('${how}')">Copy ${how}</button>` : '',
     };
   },
   disk(d) {
@@ -2303,6 +2314,7 @@ function renderBrief(d) {
   const ro = b.ro.map(([v, l, c]) => `<div><b class="${c || ''}">${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('');
   if ($('briefRo').innerHTML !== ro) $('briefRo').innerHTML = ro;
   if ($('briefWhat').innerHTML !== b.what) $('briefWhat').innerHTML = b.what;
+  $('briefAct').hidden = !b.act; putHtml($('briefAct'), b.act || '');
 }
 // what each page needs from you right now: [count or text, level]
 const svGrowing = (s) => { const k = s.trend?.kind; return k === 'leak' || k === 'rising' || ((!k || k === 'new') && (s.growth || 0) > 15); };
@@ -2592,15 +2604,24 @@ function agentSay(c) {
   if (c.idleMin >= 30) return { lv: 'idle', say: `Idle for ${minsFor(c.idleMin)} and still holding this memory. ${c.agent ? "Stop it if you're done with it." : 'You can stop it and resume it later.'}` };
   return { lv: 'ok', say: c.idleMin >= 1 ? `Last active ${minsFor(c.idleMin)} ago` : 'Working now' };
 }
+// the last half hour of a session's memory, from zero, so a steep line really is steep growth
+function memLine(l) {
+  if (!l || l.length < 4) return '<span class="ag-line" title="Its memory line starts after two minutes"></span>';
+  const top = Math.max(...l.map((x) => x[1])) * 1.1 || 1, far = l[0][0] || 1, pts = l.map(([m, v]) => `${(100 - 100 * m / far).toFixed(1)},${(30 - 30 * v / top).toFixed(1)}`).join(' ');
+  const say = `The last ${Math.round(far)} min: from ${fmt(l[0][1] * MB)} to ${fmt(l.at(-1)[1] * MB)}`;
+  return `<svg class="ag-line" viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="${say}"><title>${say}</title><polygon points="0,30 ${pts} 100,30"/><polyline points="${pts}"/></svg>`;
+}
+// the newest session today that memory cut off and nobody has gone back to (its file hasn't changed since)
+const sessOf = (e) => (e.resume && (window._sess || []).find((s) => s.id && e.resume.includes(s.id))) || null;
+const lostSession = (d) => (window._sess ? d?.events || [] : []).find((e) => { if (!e.likely || !e.resume || d.t - e.t > 24 * 3600e3) return false; const s = sessOf(e); return !s || s.mtime < e.t + 60e3; }) || null;
 function drawAgents(d, list) {
   list.sort((a, b) => b.rss - a.rss);
-  const max = list[0]?.rss || 1;
-  $('claudeTot').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}, ${fmt(list.reduce((s, c) => s + c.rss, 0))}` : '';
+  $('claudeTot').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}, ${fmt(list.reduce((s, c) => s + c.rss, 0))} of ${fmt(d.mem.total)}` : '';
   putHtml($('claude'), list.length ? list.map((c) => {
     const s = agentSay(c), who = c.agent || 'Claude Code', up = upFor(c.etime);
     return `<div class="ag-row ag-run ${s.lv}"><i class="ag-dot" aria-hidden="true"></i>
       <div class="ag-main"><button type="button" class="ag-name" data-k="s${c.pid}" title="Its memory over time (process ${c.pid})" onclick="showHist(${c.pid})">${esc(home(c.cwd) || 'Unknown folder')}</button><small>${esc(who)}${up ? `, open for ${esc(up)}` : ''}</small><p>${esc(s.say)}</p></div>
-      <div class="ag-mem"><b>${fmt(c.rss)}</b><span class="ag-bar"><i style="width:${Math.max(3, Math.round(100 * c.rss / max))}%"></i></span></div>
+      <div class="ag-mem">${memLine(c.line)}<b>${fmt(c.rss)}</b></div>
       <div class="ag-act">${s.cmd ? `<button type="button" data-k="c${c.pid}" onclick="copy('${s.cmd}')">Copy ${s.cmd}</button>` : ''}<button type="button" class="danger" data-k="x${c.pid}" onclick="kill(${c.pid},'${nq(who)} session in ${nq(home(c.cwd))}',false)">Stop</button></div></div>`;
   }).join('') : '<p class="ag-none">No coding agents running. Claude Code, Codex, Gemini CLI and others show up here when you start one.</p>');
 }
@@ -2647,11 +2668,31 @@ function drawCrashes(list) {
     ${e.resume ? `<div class="ag-act"><button type="button" data-k="er${e.t}" onclick="copy(_events[${i}].resume)">Copy resume command</button></div>` : ''}</div>`).join('') + agMoreBtn('crash', list, 4));
 }
 const cap1 = (t) => (/^macOS\b/.test(t) ? String(t) : String(t).charAt(0).toUpperCase() + String(t).slice(1));
+const dayOf = (t) => { const a = new Date(); a.setHours(0, 0, 0, 0); return t >= a ? 'Today' : t >= a - 864e5 ? 'Yesterday' : t >= a - 6 * 864e5 ? 'Earlier this week' : 'Older'; };
+// the conversations that look open: for each running Claude Code, the newest one in its folder that changed since it started
+function openSessions(list) {
+  const out = new Set();
+  for (const c of last?.claude || []) {
+    const m = String(c.etime || '').match(/^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/), from = m ? Date.now() - (((+m[1] || 0) * 24 + (+m[2] || 0)) * 60 + +m[3]) * 60e3 : 0;
+    const s = list.find((x) => x.cwd === c.cwd && !out.has(x) && x.mtime >= from); if (s) out.add(s);
+  }
+  return out;
+}
+let SESS_Q = '';
 function drawSessions() {
-  const list = window._sess || [];
-  putHtml($('sessions'), list.length ? agCut('sess', list, 6).map((s, i) => `<div class="ag-row ag-sess"><div class="ag-main"><b title="${esc(s.first)}">${esc(s.first || 'No message yet')}</b>${s.last && s.last !== s.first ? `<p title="${esc(s.last)}">Last: ${esc(s.last)}</p>` : ''}<small><span class="ag-path">${esc(home(s.cwd))}</span>, ${ago(s.mtime)}, ${fmt(s.size)}</small></div>
-    <div class="ag-act"><button type="button" data-k="r${i}" onclick="copy(_sess[${i}].cmd)">Copy resume command</button></div></div>`).join('') + agMoreBtn('sess', list, 6)
-    : '<p class="ag-none">No saved Claude Code conversations found on this computer.</p>');
+  const all = window._sess || [], words = SESS_Q.toLowerCase().split(/\s+/).filter(Boolean), open = openSessions(all);
+  const hit = words.length ? all.filter((s) => { const t = `${s.first || ''} ${s.last || ''} ${home(s.cwd)}`.toLowerCase(); return words.every((w) => t.includes(w)); }) : all;
+  $('sessFind').hidden = all.length < 6;
+  let day = '';
+  const row = (s) => {
+    const crash = (last?.events || []).find((e) => e.likely && sessOf(e) === s && s.mtime < e.t + 60e3), d = dayOf(s.mtime), head = d === day ? '' : `<h3>${day = d}</h3>`;
+    const tag = open.has(s) ? '<span class="tag ok" title="A Claude Code session is running in this folder, and this is its newest conversation">open now</span>' : crash ? `<span class="tag bad" title="${esc(crash.reason || '')}">cut off</span>` : '';
+    return `${head}<div class="ag-row ag-sess"><div class="ag-main"><b title="${esc(s.first)}">${esc(cap1(s.first || 'No message yet'))}</b>${s.last && s.last !== s.first ? `<p title="${esc(s.last)}">Last: ${esc(s.last)}</p>` : ''}<small>${tag}<span class="ag-path">${esc(home(s.cwd))}</span>, ${ago(s.mtime)}, ${fmt(s.size)}</small></div>
+    <div class="ag-act"><button type="button"${crash ? ' class="primary"' : ''} data-k="r${esc(s.id)}" onclick="copy(_sess[${all.indexOf(s)}].cmd)">Copy resume command</button></div></div>`;
+  };
+  putHtml($('sessions'), !all.length ? '<p class="ag-none">No saved Claude Code conversations found on this computer.</p>'
+    : !hit.length ? `<p class="ag-none">No recent conversation mentions "${esc(SESS_Q)}".</p>`
+    : (words.length ? hit : agCut('sess', hit, 5)).map(row).join('') + (words.length ? '' : agMoreBtn('sess', hit, 5)));
 }
 function connectAgent(agent, name, file) {
   if (!confirm(`Add Brynfort's hooks to ${file}? A backup is saved next to it.`)) return;

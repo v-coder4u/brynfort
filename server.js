@@ -637,6 +637,7 @@ async function sample() {
       growth: h ? slopeMbPerMin(h.samples) : null,
       trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now }) : null,
       idleMin: Math.round((now - (LAST_ACTIVE.get(p.pid) ?? now)) / 60000),
+      ...(p.group === 'Claude Code' || p.group === 'Other AI agents' ? { line: TREND.line(LONG_HIST.get(p.pid), now) } : {}),
       ...(p.group === 'Other AI agents' ? { agent: agentName(p.command) } : {}),
     };
   };

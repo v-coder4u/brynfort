@@ -185,10 +185,11 @@ function stats() {
     claude: demoTrend(now, 1720, (a) => 1720 - 22 * a + Math.sin(a * 2.2) * 120 + wob(a)),
     docs: demoTrend(now, 290, (a) => (a > 25 ? 120 + 34 * (30 - a) : 290) + wob(a)), // levelled off
   };
+  const demoLine = (f) => Array.from({ length: 30 }, (_, i) => [29 - i, Math.round(f(29 - i))]);
   const p = (pid, name, group, rssMb, cpu, extra = {}) => ({ pid, ppid: 1, name, group, rss: rssMb * MB, cpu, etime: '01:12:40', mine: true, command: name, growth: null, idleMin: 0, ...extra });
   const claude = [
-    p(41210, 'claude', 'Claude Code', 1720, 4.1, { cwd: `${H}/code/shop`, growth: 22, trend: T.claude, idleMin: 0, etime: '02:41:07', command: 'claude' }),
-    p(39877, 'claude', 'Claude Code', 640, 0.3, { cwd: `${H}/code/shop/api`, idleMin: 37, etime: '05:02:55', command: 'claude' }),
+    p(41210, 'claude', 'Claude Code', 1720, 4.1, { cwd: `${H}/code/shop`, growth: 22, trend: T.claude, line: demoLine((a) => 1720 - 22 * a + wob(a)), idleMin: 0, etime: '02:41:07', command: 'claude' }),
+    p(39877, 'claude', 'Claude Code', 640, 0.3, { cwd: `${H}/code/shop/api`, line: demoLine((a) => 640 + wob(a) / 4), idleMin: 37, etime: '05:02:55', command: 'claude' }),
   ];
   const top = [
     p(52001, 'java', 'Java / Spring', 1480, 12.5, { command: 'java -Xmx1024m -XX:+UseSerialGC -cp target/classes com.shop.ApiApplication', ports: ['8080'], xmx: '1024m', growth: 6, trend: T.api }),
@@ -238,7 +239,7 @@ function stats() {
     roles: DEMO_ROLES, notices: [], quietUntil: 0, notifyVia: 'menu-bar app',
     claudeHooks: { statusLine: true, guard: true, prompt: true },
     agentHooks: { claude: { name: 'Claude Code', present: true, guard: true, files: true, prompt: true, statusLine: true }, codex: { name: 'Codex', present: true, guard: true, files: true, prompt: true }, gemini: { name: 'Gemini CLI', present: true, guard: false, prompt: false } },
-    agents: [p(60211, 'codex', 'Other AI agents', 310, 1.2, { cwd: `${H}/code/shop/web`, idleMin: 3, etime: '00:41:12', command: 'codex', agent: 'Codex' })],
+    agents: [p(60211, 'codex', 'Other AI agents', 310, 1.2, { cwd: `${H}/code/shop/web`, line: demoLine((a) => 310 - 90 * Math.max(0, (a - 12) / 18) + wob(a) / 2), idleMin: 3, etime: '00:41:12', command: 'codex', agent: 'Codex' })],
     hookCalls: { pretool: 214, prompt: 37, lastPretool: now - 40000, lastPrompt: now - 95000 },
     // traffic (server.js netSample): bytes per second now and the last 10 minutes
     net: (() => { const hist = Array.from({ length: 120 }, (_, i) => ({ t: now - (119 - i) * 5000, down: Math.round(180e3 + 150e3 * Math.sin(i / 7) ** 2 + (i > 96 && i < 108 ? 4.2e6 : 0)), up: Math.round(40e3 + 30e3 * Math.cos(i / 9) ** 2 + (i > 100 && i < 104 ? 900e3 : 0)), local: Math.round(60e3 + 20e3 * Math.sin(i / 3) ** 2) }));
@@ -327,11 +328,15 @@ const fixed = {
   '/api/sessions': () => {
     const now = Date.now();
     return [
-      ['4f1c2a9e-7b3d-4e8a-9c51-2d7e0b6f3a18', 12, 'code/shop/web', 'add a product filter sidebar with price range and brand checkboxes', 'make the filters persist in the URL'],
-      ['a83d0c55-1e2f-4b6a-8d7c-93e1f0a2b4c6', 55, 'code/shop/api', 'add pagination to GET /products and write tests for it', 'why is the order service test flaky?'],
-      ['0b9e7d21-6c4a-4f3b-a2e8-71d5c9f0e3b7', 180, 'code/shop', 'upgrade Next.js to 15 across web and admin', 'fix the image config warning after the upgrade'],
+      ['4f1c2a9e-7b3d-4e8a-9c51-2d7e0b6f3a18', 48, 'code/shop/web', 'add a product filter sidebar with price range and brand checkboxes', 'make the filters persist in the URL'],
+      ['a83d0c55-1e2f-4b6a-8d7c-93e1f0a2b4c6', 37, 'code/shop/api', 'add pagination to GET /products and write tests for it', 'why is the order service test flaky?'],
+      ['0b9e7d21-6c4a-4f3b-a2e8-71d5c9f0e3b7', 0, 'code/shop', 'upgrade Next.js to 15 across web and admin', 'fix the image config warning after the upgrade'],
       ['d4e6f8a0-2b3c-4d5e-9f1a-6b7c8d9e0f12', 1440, 'code/docs-site', 'write a getting-started page for the API', null],
-    ].map(([id, m, cwd, first, last]) => ({ id, mtime: now - m * MIN, size: (4 + m / 40) * MB, cwd: `${H}/${cwd}`, first, last, cmd: `cd '${H}/${cwd}' && claude --resume ${id}` }));
+      ['e5f7a9b1-3c4d-4e6f-8a2b-7c8d9e0f1a23', 1560, 'code/shop/admin', 'the orders table is slow with 5,000 rows, find out why', 'add virtual scrolling and keep the sort order'],
+      ['f6a8b0c2-4d5e-4f70-9b3c-8d9e0f1a2b34', 3100, 'code/shop/api', 'move the email sending into a queue', 'retry failed emails three times'],
+      ['a7b9c1d3-5e6f-4081-8c4d-9e0f1a2b3c45', 5900, 'code/scripts', 'write a script that renames my photos by date', 'skip files that already have a date'],
+      ['b8c0d2e4-6f70-4192-9d5e-0f1a2b3c4d56', 8700, 'code/shop/web', 'fix the login page on small screens', null],
+    ].sort((x, y) => x[1] - y[1]).map(([id, m, cwd, first, last]) => ({ id, mtime: now - m * MIN, size: (4 + m / 40) * MB, cwd: `${H}/${cwd}`, first, last, cmd: `cd '${H}/${cwd}' && claude --resume ${id}` }));
   },
   '/api/network': () => ({ perApp: true, conns: 64,
     usage: (() => { // made-up days, through the same code as the real page; today's numbers move

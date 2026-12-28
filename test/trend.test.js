@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { trend, record } = require('../lib/trend.js');
+const { trend, record, line } = require('../lib/trend.js');
 
 const MB = 2 ** 20, MIN = 60000, NOW = 1_800_000_000_000;
 // a reading every 30 s for `mins` minutes, ending now; f(minute) → MB
@@ -79,4 +79,12 @@ test('the server lists a process as growing for a leak, not for one that levelle
   assert.equal(isGrowing({ growth: 20, trend: { kind: 'new' } }), true); // too new to judge: the 10-min slope decides, as before
   assert.equal(isGrowing({ growth: 20, trend: null }), true);
   assert.equal(isGrowing({ growth: 4, trend: { kind: 'rising', slope: 3 } }), false);
+});
+
+test('the small line: at most 30 points, oldest first, ending at the newest reading', () => {
+  assert.strictEqual(line(null, NOW), null); assert.strictEqual(line(series(1, () => 100), NOW), null); // three readings: too short
+  const l = line(series(30, (m) => 100 + m), NOW);
+  assert.ok(l.length <= 30 && l.length > 20); assert.deepStrictEqual(l[0], [30, 100]); assert.deepStrictEqual(l.at(-1), [0, 130]);
+  assert.ok(l.every((p, i) => !i || p[0] < l[i - 1][0]));
+  assert.deepStrictEqual(line(series(2, () => 50), NOW).map((p) => p[0]), [2, 1.5, 1, 0.5, 0]);
 });
