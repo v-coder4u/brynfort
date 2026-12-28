@@ -169,6 +169,13 @@ async function main() {
       if (await ev('PAGE') !== page || top < -5 || top > 900) problem(`"${name}" doesn't show its card (${Math.round(top)}px from the top)`);
     }
 
+    // a drawing error leaves the first text standing: every kind of finding has to be there, one line each, and open
+    where = 'Security lists';
+    await ev("go('security')"); await until('the findings', () => ev("['security', 'secrets', 'fileScan'].every((i) => document.querySelectorAll(`#${i} .sr`).length > 2)"));
+    if (await ev("innerWidth > 1000 && [...document.querySelectorAll('.sr > summary')].some((e) => e.getClientRects().length && e.offsetHeight > 72)")) problem('a finding takes more than its line');
+    await ev("document.querySelectorAll('.sr, .sc-fold').forEach((d) => { d.open = true; })"); await sleep(300);
+    for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
+
     where = 'Stacks list';
     await ev("go('stacks')"); await until('the stacks', () => ev("document.querySelectorAll('#stackCards .stk').length > 3 && document.querySelectorAll('#dbs .stk').length === 2"));
     for (const part of ['.stk-dot', '.stk-name', '.stk-say']) if (await ev(`new Set([...document.querySelectorAll('.stk-row > ${part}')].map((e) => Math.round(e.getBoundingClientRect().left))).size`) !== 1) problem(`${part} isn't in one column`);

@@ -78,6 +78,12 @@
   #security{font-size:13px;color:var(--soft-tx)}.sc-h{display:flex;align-items:center;gap:8px;margin:22px 0 2px;font-size:14px;font-weight:600;color:var(--tx)}.sc-h:first-child{margin-top:0}.sc-h span{font-size:12px;padding:0 7px;border-radius:999px;line-height:20px;background:var(--chip);color:var(--chip-tx)}.sc-h.bad span{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad-tx)}.sc-h.warn span{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
   .sc .ag-main>b{display:inline;margin-right:10px}.sc.high .ag-dot,.sc.critical .ag-dot{background:var(--bad)}.sc.medium .ag-dot{background:var(--warn)}.sc .sc-how{color:var(--mut)}
   #security .sc details{margin:3px 0 0;font-size:13px}#security .sc details summary{display:inline-block;margin:0;padding:0;cursor:pointer;color:var(--acc);font-weight:500;list-style:none}#security .sc details summary::-webkit-details-marker{display:none}#security .sc details summary:hover{text-decoration:underline}.sc details p{margin:8px 0 4px;overflow-wrap:anywhere}.sc details code{display:block;margin:6px 0 8px;padding:8px 10px;border-radius:var(--r-sm);background:var(--inset);color:var(--tx);font-size:12px;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
+  .sr{border-top:1px solid var(--sep)}h3+.sr,.sr:first-child{border-top:0}.sr>summary{display:grid;grid-template-columns:30px minmax(120px,240px) minmax(0,1fr) auto 10px;gap:14px;align-items:center;padding:9px 0;cursor:pointer;list-style:none}.sr>summary::-webkit-details-marker{display:none}.sr>summary::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:-4px;transition:transform .15s}.sr[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+  .sr>summary>:first-child{width:30px;height:30px}.sr>summary>b{font-size:13.5px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}.sr-why{font-size:13px;color:var(--soft-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sr[open] .sr-why{visibility:hidden}.sr>summary:hover>b{color:var(--acc)}.sr>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+  .sr-in{margin:0 24px 14px 44px;font-size:13px;line-height:1.5;color:var(--soft-tx)}.sr-in p{margin:0 0 6px;overflow-wrap:anywhere}.sr-in ul{margin:0 0 8px;padding-left:17px}.sr-kind{color:var(--mut)}.sr-in code{display:block;margin:6px 0 8px;padding:8px 10px;border-radius:var(--r-sm);background:var(--inset);color:var(--tx);font-size:12px;overflow-wrap:anywhere}.sr-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sr-lead{margin:0;font-size:13px;line-height:1.5;color:var(--soft-tx)}
+  .sc-folds{display:flex;flex-wrap:wrap;gap:0 28px;margin:10px 0 0;padding-top:4px}.sc-folds .sc-fold{border:0}.sc-folds .sc-fold[open]{flex:1 0 100%}.sc-folds .sc-fold>summary{font-size:13px;font-weight:500;padding:9px 0;color:var(--mut)}.sc-folds .sc-fold>summary:hover{color:var(--acc)}.sc-folds .sc-fold[open]>summary{color:var(--tx);font-weight:600}
+  #sec-secrets,#sec-files{font-size:13px}#secrets,#fileScan{color:var(--soft-tx);font-size:13px}.sc-folds:last-child{margin-bottom:0}.sc-folds:last-child .sc-fold:last-child{border-bottom:0}
+  @media (max-width:640px){.sr>summary{grid-template-columns:30px minmax(0,1fr) auto 10px;gap:2px 12px}.sr>summary>:first-child,.sr-act,.sr>summary::after{grid-row:1/3}.sr>summary::after{grid-column:4}.sr>summary>b{grid-column:2}.sr-act{grid-column:3;grid-row:1/3}.sr-why{grid-column:2;grid-row:2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.sr[open] .sr-why{display:none}.sr-in{margin:0 0 14px 42px}}
   .sc-none{margin:4px 0 0;font-size:14px;color:var(--tx)}.sc-folds{margin:18px 0 22px;border-top:1px solid var(--line)}.sc-fold{border-bottom:1px solid var(--sep)}.sc-fold>summary{cursor:pointer;padding:11px 0;font-weight:600;color:var(--tx);font-size:13.5px}.sc-fold>p{margin:0 0 12px;line-height:1.5}
   .sc-ok{display:grid;grid-template-columns:minmax(140px,260px) minmax(0,1fr);gap:4px 20px;padding:7px 0;border-top:1px solid var(--sep)}.sc-ok b{font-weight:500;color:var(--tx);overflow-wrap:anywhere}
   @media (max-width:640px){.ap-in{margin-left:0}.ap summary .ag-main small{display:block;margin-top:1px}.ap>summary{grid-template-columns:34px minmax(0,1fr) 84px;gap:8px 14px}.ap-bar{grid-column:1/-1;grid-row:2}.ap-p{flex-wrap:wrap}.ap-p small{flex-basis:100%;order:5}.ap-p .ag-name{flex:1 1 40%}.ap-p .tag{order:6}.sc{flex-wrap:wrap}.sc .ag-main{flex-basis:calc(100% - 60px)}.sc .ag-act{margin-left:54px;flex-wrap:wrap}.sc-ok{grid-template-columns:1fr}}
@@ -306,13 +312,13 @@
   .fs-bar{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
   .fs-prog{height:4px;border-radius:2px;background:var(--inset);overflow:hidden;margin:8px 0 4px}.fs-prog i{display:block;height:100%;width:30%;background:var(--acc);animation:fsSlide 1.4s ease-in-out infinite}
   @keyframes fsSlide{0%{margin-left:-30%}100%{margin-left:100%}}@media (prefers-reduced-motion:reduce){.fs-prog i{animation:none;width:100%;opacity:.5}}
-  #fileScan details{margin-top:12px}#fileScan summary{cursor:pointer;color:var(--soft-tx)}
+  #fileScan summary{cursor:pointer;color:var(--soft-tx)}
   .sec-item b{color:var(--tx);font-weight:600;word-break:break-word}.sec-item .sub{word-break:break-all}
   .sec-cmd{font:12px ui-monospace,"SF Mono",Menlo,monospace;color:var(--soft-tx);word-break:break-all;margin-top:2px}
   .sec-why{margin:4px 0 0;padding-left:16px;font-size:13px;color:var(--soft-tx)}
   .sec-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
   .sec-fix{grid-column:2/4;font:12px ui-monospace,"SF Mono",Menlo,monospace;background:var(--inset);padding:6px 8px;border-radius:6px;word-break:break-all;color:var(--soft-tx)}
-  #security details{margin-top:12px}#security summary{cursor:pointer;color:var(--soft-tx)}
+  #security summary{cursor:pointer;color:var(--soft-tx)}
   .sec-fine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-top:6px;font-size:13px}
   @media (max-width:700px){.sec-item{grid-template-columns:1fr}.sec-acts{justify-content:flex-start}.sec-fix{grid-column:auto}}
   /* disk map: one colour per kind of storage. Deliberately not green/amber/red, which mean status. */
@@ -1009,13 +1015,17 @@
   <div class="blk" data-blk="security">
   <section class="card c12" id="sec-security" data-fold="security">
     <h2>What Brynfort found <span class="sp"></span><span class="sub" id="secSum" style="text-transform:none;letter-spacing:0"></span><button onclick="badLink()">I clicked a bad link</button><button onclick="secScan()">Scan</button></h2>
-    <div id="security" class="sub">Checks everything set to start on its own (launch agents, scheduled jobs, shell startup files), every program running right now, and what a bad link usually leaves (browser extensions, notification permissions, downloads, commands you were talked into running, proxy, DNS and profiles), and flags what looks like something an attacker left behind. Nothing changes until you choose to, and nothing is ever deleted: "Disable" moves a startup item to a quarantine you can restore from. Click Scan.</div>
+    <div id="security" class="sub">Checks what starts on its own, what's running, and what a bad link usually leaves behind. Nothing changes until you choose to, and nothing is ever deleted. Click Scan.</div>
+  </section>
+  <section class="card c12" id="sec-secrets" data-fold="secrets">
+    <h2>Keys and passwords in files <span class="sp"></span><span class="sub" id="kSum"></span><button id="kScan" onclick="secretsScan()">Scan</button></h2>
+    <div id="secrets"></div>
   </section>
   </div>
   <div class="blk" data-blk="filescan">
   <section class="card c12" id="sec-files" data-fold="filescan">
     <h2>Scan files <span class="sp"></span><span class="sub" id="fsSum" style="text-transform:none;letter-spacing:0"></span></h2>
-    <div class="fs-bar"><button class="primary" onclick="fileScan('quick')" title="Downloads, Desktop, startup folders and temporary folders: where malware usually lands">Quick scan</button><button onclick="fileScan('downloads')">Downloads</button><button onclick="fileScan('apps')">Applications</button><button onclick="fileScan('full')" title="Your home folder and the apps and startup folders outside it. Can take a while.">Full scan</button><button onclick="fileScan('path')">A folder or file…</button></div>
+    <div class="fs-bar"><button class="primary" onclick="fileScan('quick')" title="Downloads, Desktop, startup folders and temporary folders: where malware usually lands">Quick scan</button><select id="fsMore" aria-label="Scan something else" onchange="const k = this.value; this.value = ''; if (k) fileScan(k)"><option value="">Scan something else…</option><option value="downloads">Downloads</option><option value="apps">Applications</option><option value="path">A folder or file…</option><option value="full">Everything (takes a while)</option></select></div>
     <div id="fileScan" class="sub">Looks inside files for known malware, fake installers and apps, password-stealing scripts and booby-trapped archives. Nothing is run, changed or deleted until you choose to; Quarantine moves a file somewhere it can't run, and Restore puts it back.</div>
   </section>
   </div>
@@ -1507,21 +1517,29 @@ const SEC_WHAT = {
   'cron-script': 'A script the system runs hourly, daily, weekly or monthly.',
 };
 const secKind = (k) => `<span class="kind" title="${esc(SEC_WHAT[k] || '')}">${esc(SEC_KIND[k] || k)}</span>`;
+// every finding on this page is the same row: what, why and the main button on one line; the rest opens under it
+// o: { key, ic, lv, name, kind (HTML), why: [text], how, main (HTML button), more: [HTML], acts: [HTML buttons] }
+const secUp = (r) => r[0].toUpperCase() + r.slice(1), secDot = (r) => (/[.!?]$/.test(r) ? r : r + '.');
+const secRow = (o) => { const why = o.why.filter(Boolean).map((r) => esc(secDot(secUp(String(r)))));
+  return `<details class="sr ${esc(o.lv || '')}" data-k="s-${esc(o.key)}"><summary>${tile(o.ic, o.lv)}<b>${esc(o.name)}</b><span class="sr-why">${why.join(' ')}</span><span class="sr-act">${o.main || ''}</span></summary>
+    <div class="sr-in">${o.kind ? `<p class="sr-kind">${o.kind}</p>` : ''}${why.length > 1 ? `<ul>${why.map((w) => `<li>${w}</li>`).join('')}</ul>` : `<p>${why[0] || ''}</p>`}${o.how ? `<p>${esc(o.how)}</p>` : ''}${(o.more || []).join('')}<div class="sr-btns">${(o.acts || []).filter(Boolean).join('')}</div></div></details>`; };
+const secFold = (k, title, body) => `<details class="sc-fold" data-k="${k}"><summary>${title}</summary>${body}</details>`;
+const SHOW_HOW = `<button type="button" onclick="const d = this.closest('.sr'); d.open = !d.open">Show how</button>`;
 async function secScan() {
   $('security').innerHTML = 'Scanning…';
   await post('/api/security/scan');
   await loadSecurity();
 }
 async function secretsScan() {
-  unfold('sec-security');
-  post('/api/security/secrets-scan').then(loadSecurity);
-  const b = document.querySelector('#security .sec-h button'); if (b) { b.disabled = true; b.textContent = 'Scanning…'; }
+  unfold('sec-secrets'); $('kScan').disabled = true; $('kScan').textContent = 'Scanning…';
+  post('/api/security/secrets-scan').then(loadSecurity).finally(() => { $('kScan').disabled = false; });
 }
 let SEC_HIGH = 0, SEC_TOTAL = null; // findings to look at after the last scan (null: not scanned yet)
 async function loadSecurity() {
   const v = await (await fetch('/api/security')).json();
   window._secView = v; // before any early return: "I clicked a bad link" reads it
-  if (v.idle && !v.quarantine.length && (!v.secrets || v.secrets.idle)) { if (!$('security').querySelector('.sec-h')) $('security').insertAdjacentHTML('beforeend', '<h3 class="sec-h">Secrets <button style="margin-left:8px" onclick="secretsScan()">Scan for secrets</button></h3>'); return; }
+  drawSecrets(v.secrets || { idle: true, items: [] });
+  if (v.idle && !v.quarantine.length) return;
   const open = v.items.filter((i) => i.level && !i.trusted), fine = v.items.filter((i) => !i.level || i.trusted);
   const P = v.programs || { idle: true, items: [], fine: 0 };
   const progOpen = P.items.filter((i) => !i.trusted), progFine = P.fine + P.items.filter((i) => i.trusted).length;
@@ -1529,77 +1547,64 @@ async function loadSecurity() {
   const A = v.afterLink || { idle: true, items: [], toLookAt: 0 };
   const total = open.length + progOpen.length + (Y.toLookAt || 0) + (A.toLookAt || 0);
   // one list, most urgent first: every kind of finding becomes the same row. The technical part waits under Details.
-  const found = [], notes = [], finder = `Show in ${IS_MAC() ? 'Finder' : 'Files'}`, up1 = (r) => r[0].toUpperCase() + r.slice(1), dot = (r) => (/[.!?]$/.test(r) ? r : r + '.');
-  const reveal = (id) => `<button type="button" onclick="post('/api/security/reveal',{id:'${nq(id)}'})">${finder}</button>`;
-  const item = (o) => `<div class="ag-row sc ${o.lv}">${tile(o.ic, o.lv)}<div class="ag-main"><b>${esc(o.name)}</b><small>${o.kind}</small><p>${o.why.map((r) => esc(dot(up1(r)))).join(' ')}</p>${o.how ? `<p class="sc-how">${esc(o.how)}</p>` : ''}
-      ${o.more?.length ? `<details data-k="d-${esc(o.key)}"><summary>Details</summary>${o.more.join('')}</details>` : ''}</div><div class="ag-act">${o.acts.filter(Boolean).join('')}</div></div>`;
+  const found = [], notes = [], reveal = secReveal;
   const add = (o) => (o.lv === 'note' ? notes : found).push(o);
   for (const c of Y.items.filter((x) => x.state !== 'on')) add({ ic: 'shield', key: `sys-${c.id}`, lv: c.state === 'off' ? (/^(sip|gatekeeper)$/.test(c.id) ? 'high' : 'medium') : 'note', name: `${c.name}${c.state === 'off' ? ' is off' : c.state === 'info' ? ' is on' : ''}`, kind: 'System protection',
-    why: [c.state === 'unknown' ? `Brynfort couldn't check this. ${c.why || ''}`.trim() : c.state === 'off' ? `When on, it ${c.why}` : c.why.replace(/^is on: /, '')], how: c.how, acts: [c.url && c.state !== 'unknown' ? `<button type="button" class="${c.state === 'off' ? 'primary' : ''}" data-sys="${esc(c.id)}">Open Settings</button>` : ''] });
-  $('secSum').textContent = v.idle ? '' : total ? `${total} to look at` : 'nothing suspicious';
+    why: [c.state === 'unknown' ? `Brynfort couldn't check this. ${c.why || ''}`.trim() : c.state === 'off' ? `When on, it ${c.why}` : c.why.replace(/^is on: /, '')], how: c.how, main: c.url && c.state !== 'unknown' ? `<button type="button" class="${c.state === 'off' ? 'primary' : ''}" data-sys="${esc(c.id)}">Open Settings</button>` : '' });
+  $('secSum').textContent = v.idle || total ? '' : 'nothing suspicious';
   for (const i of progOpen) { const some = (i.myPids || []).length, cmd = `sudo kill ${(i.otherPids || i.pids).map(Number).join(' ')}`;
     add({ ic: 'run', key: i.id, lv: i.level, name: i.label, kind: `Running now${i.mine ? '' : some ? ', some copies as another user' : ', as another user or the system'}`, why: i.reasons,
       how: i.mine ? '' : `${some ? 'Some copies run' : 'It runs'} as another user, so Brynfort won't stop ${some ? 'those' : 'it'}. You can do it yourself with one command.`,
-      more: [`<code>${esc(i.shortExe)}</code>`, `<p>Process ${i.pids.map(Number).join(', ')}</p>`, i.mine ? '' : `<code>${esc(cmd)}</code>`, reveal(i.id), i.mine ? '' : ` <button type="button" onclick="copy('${cmd}')">Copy command</button>`],
-      acts: [i.mine ? '' : `<button type="button" onclick="const d = this.closest('.sc').querySelector('details'); d.open = !d.open">Show how</button>`, some || i.mine ? `<button type="button" class="danger" onclick="secAct('quit','${i.id}')">Quit${i.mine ? '' : ' yours'}</button>` : '', `<button type="button" onclick="secAct('trust','${i.id}')">Trust</button>`] }); }
-  const K = v.secrets || { idle: true, items: [] };
-  const kOpen = K.items.filter((i) => !i.trusted);
-  const SECRET_KIND = { committed: 'in a file git tracks', 'env-tracked': '.env file git tracks', 'env-unignored': '.env file git would commit', readable: 'others can read it', history: 'shell history' };
-  const keyList = (i) => i.keys ? `<div class="sec-cmd">${i.keys.slice(0, 4).map((k) => `${esc(k.name)} ${esc(k.masked)} · line ${Number(k.line)}${k.rotate ? ` · <a href="${esc(k.rotate)}" target="_blank" rel="noopener">replace it</a>` : ''}`).join('<br>')}${i.keys.length > 4 ? `<br>and ${i.keys.length - 4} more` : ''}</div>` : '';
-  // one row per file: a .env file git tracks and others can read is one problem with two parts, not two problems
-  const byFile = new Map(); for (const i of kOpen) (byFile.get(i.file) || byFile.set(i.file, []).get(i.file)).push(i);
-  const groups = [...byFile.values()].map((list) => ({ list, level: list.some((i) => i.level === 'high') ? 'high' : 'medium', first: list[0],
-    readable: list.find((i) => i.type === 'readable'), env: list.find((i) => /^env-/.test(i.type)) }));
-  const secretRow = (g) => { const i = g.first, ids = g.list.map((x) => x.id).join(',');
-    return `<div class="sec-item">
-      <span class="sec-lv ${g.level}">${g.level}</span>
-      <div><b>${esc(i.label)}</b> <span class="sub">· ${esc(g.list.map((x) => SECRET_KIND[x.type] || x.type).join(' · '))} · ${esc(i.shortFile)}</span>
-        ${g.list.map(keyList).join('')}
-        <ul class="sec-why">${g.list.flatMap((x) => x.reasons).map((r) => `<li>${esc(r[0].toUpperCase() + r.slice(1))}</li>`).join('')}</ul></div>
-      <div class="sec-acts">
-        <button onclick="post('/api/security/reveal',{id:'${i.id}'})">Show in ${IS_MAC() ? 'Finder' : 'Files'}</button>
-        ${g.readable ? `<button class="primary" onclick="secAct('fix','${g.readable.id}')">Make private</button>` : ''}
-        ${g.env ? `<button class="primary" onclick="secAct('ignore','${g.env.id}')">Add to .gitignore</button>` : ''}
-        <button onclick="secTrustAll('${ids}','${nq(i.label)}')">Trust</button>
-      </div>
-    </div>`; };
-  const fixIds = groups.filter((g) => g.readable).map((g) => g.readable.id), ignIds = groups.filter((g) => g.env).map((g) => g.env.id);
-  const bulk = fixIds.length + ignIds.length > 1 ? `<div class="sec-bulk">
-      ${fixIds.length > 1 ? `<button class="primary" onclick="secBulk('fix-all','${fixIds.join(',')}')">Make all private (${fixIds.length})</button>` : ''}
-      ${ignIds.length > 1 ? `<button class="primary" onclick="secBulk('ignore-all','${ignIds.join(',')}')">Add all to .gitignore (${ignIds.length})</button>` : ''}
-      <span class="sub">${groups.length} file${groups.length > 1 ? 's' : ''}</span></div>` : '';
-  const untrack = (K.untrack || []).length ? `<div class="sec-untrack"><div><b>Stop git tracking these .env files</b> <span class="sub">Your files stay where they are; this only removes them from what git commits, not from its history.</span></div>
-      ${K.untrack.map((u) => `<div class="sec-fix">${esc(u.repo)} · ${Number(u.files)} file${u.files > 1 ? 's' : ''}<br>${esc(u.command)} <button onclick="copy(${esc(JSON.stringify(u.command))})">Copy</button></div>`).join('')}
-      <div class="sub">If they hold real keys and the project was ever pushed, replace those keys too: they're still in its history.</div></div>` : '';
-  const secretsHtml = `<h3 class="sec-h">Secrets <button style="margin-left:8px" onclick="secretsScan()">${K.idle ? 'Scan for secrets' : 'Scan again'}</button></h3>
-    ${K.idle ? '<div>Looks for keys and tokens in files git tracks, .env files git would commit, key files other users can read, and keys in your shell history. Reads more than the other checks, so it has its own button.</div>'
-      : `${kOpen.length ? `${bulk}<div class="sec-list">${groups.map(secretRow).join('')}</div>${untrack}` : '<div>Nothing exposed.</div>'}
-    <div class="sub" style="margin-top:6px">Checked ${Number(K.repos)} git project${K.repos === 1 ? '' : 's'} in ${esc(K.root || '~')} (${Number(K.files).toLocaleString()} files) ${ago(K.scannedAt)}${K.skipped ? `; skipped ${Number(K.skipped)} you haven't committed to` : ''}. Keys are shown masked and never leave your ${IS_MAC() ? 'Mac' : 'computer'}. ${esc(K.note || '')}</div>`}`;
+      more: [`<code>${esc(i.shortExe)}</code>`, `<p>Process ${i.pids.map(Number).join(', ')}</p>`, i.mine ? '' : `<code>${esc(cmd)}</code>`],
+      main: some || i.mine ? `<button type="button" class="danger" onclick="secAct('quit','${i.id}')">Quit${i.mine ? '' : ' yours'}</button>` : SHOW_HOW,
+      acts: [i.mine ? '' : `<button type="button" onclick="copy('${cmd}')">Copy command</button>`, reveal(i.id), `<button type="button" onclick="secAct('trust','${i.id}')">Trust</button>`] }); }
   const where = (i) => i.kind === 'cron' ? 'your crontab' : esc(i.shortFile || i.file) + (i.line && i.kind !== 'shell' ? `, line ${i.line}` : '');
   for (const i of open) add({ ic: 'power', key: i.id, lv: i.level, name: i.label, kind: `Starts by itself: ${secKind(i.kind)}`, why: i.reasons, how: i.fix ? `${(i.fixWhy || "Needs admin rights, so Brynfort won't touch it.").replace(/\s*To [^.]*in Terminal:$/, '')} You can do it yourself with one command.` : i.fixWhy || '',
-    more: [`<p>${where(i)}</p>`, i.command ? `<code>${esc(i.command.length > 220 ? i.command.slice(0, 220) + '…' : i.command)}</code>` : '', i.fix ? `<p>To stop it, paste this in a terminal:</p><code>${esc(i.fix)}</code>` : '', i.kind !== 'cron' && !i.noFile ? reveal(i.id) : '', i.fix ? ` <button type="button" data-copy="${esc(i.fix)}" onclick="copy(this.dataset.copy)">Copy command</button>` : ''],
-    acts: [i.fix ? `<button type="button" onclick="const d = this.closest('.sc').querySelector('details'); d.open = !d.open">Show how</button>` : '', i.canQuarantine ? `<button type="button" class="danger" title="Moves it to quarantine, where it can't run. Restore puts it back" onclick="secAct('quarantine','${i.id}')">Disable</button>` : '', `<button type="button" onclick="secAct('trust','${i.id}')">Trust</button>`] });
+    more: [`<p>${where(i)}</p>`, i.command ? `<code>${esc(i.command.length > 220 ? i.command.slice(0, 220) + '…' : i.command)}</code>` : '', i.fix ? `<p>To stop it, paste this in a terminal:</p><code>${esc(i.fix)}</code>` : ''],
+    main: i.canQuarantine ? `<button type="button" class="danger" title="Moves it to quarantine, where it can't run. Restore puts it back" onclick="secAct('quarantine','${i.id}')">Disable</button>` : i.fix ? SHOW_HOW : '',
+    acts: [i.fix ? `<button type="button" data-copy="${esc(i.fix)}" onclick="copy(this.dataset.copy)">Copy command</button>` : '', i.kind !== 'cron' && !i.noFile ? reveal(i.id) : '', `<button type="button" onclick="secAct('trust','${i.id}')">Trust</button>`] });
   const who = (i) => i.own ? 'Brynfort itself' : i.trusted ? 'you trusted it' : i.signature?.name ? `signed by ${esc(i.signature.name)}` : i.signature?.adhoc ? 'Homebrew' : '';
   const aTrusted = A.items.filter((i) => i.trusted), linkGlyph = (g) => (/ext/.test(g) ? 'web' : /notif/.test(g) ? 'bell' : /down/.test(g) ? 'down' : /net|dns|prox/.test(g) ? 'plug' : /profile/.test(g) ? 'lock' : 'term');
-  for (const i of A.items.filter((x) => !x.trusted)) add({ ic: linkGlyph(i.group), key: i.id, lv: i.level === 'info' ? 'note' : i.level, name: i.label, kind: esc(A.groups?.[i.group] || i.group), why: i.why, how: i.how, more: i.file ? [reveal(i.id)] : [],
-    acts: [i.trash ? `<button type="button" class="danger" onclick="secAct('trash','${nq(i.id)}')">Move to Trash</button>` : '', i.settings ? `<button type="button" data-sys="${esc(i.settings)}">Open Settings</button>` : '', i.level !== 'info' ? `<button type="button" onclick="secAct('trust','${nq(i.id)}')">Trust</button>` : ''] });
+  for (const i of A.items.filter((x) => !x.trusted)) add({ ic: linkGlyph(i.group), key: i.id, lv: i.level === 'info' ? 'note' : i.level, name: i.label, kind: esc(A.groups?.[i.group] || i.group), why: i.why, how: i.how,
+    main: i.trash ? `<button type="button" class="danger" onclick="secAct('trash','${nq(i.id)}')">Move to Trash</button>` : i.settings ? `<button type="button" data-sys="${esc(i.settings)}">Open Settings</button>` : '',
+    acts: [i.trash && i.settings ? `<button type="button" data-sys="${esc(i.settings)}">Open Settings</button>` : '', i.file ? reveal(i.id) : '', i.level !== 'info' ? `<button type="button" onclick="secAct('trust','${nq(i.id)}')">Trust</button>` : ''] });
   const rank = { critical: 0, high: 1, medium: 2, low: 3 }; found.sort((a, b) => (rank[a.lv] ?? 2) - (rank[b.lv] ?? 2));
   const high = found.filter((o) => rank[o.lv] <= 1), rest = found.filter((o) => !(rank[o.lv] <= 1)), okSys = Y.items.filter((c) => c.state === 'on');
   SEC_HIGH = high.length; SEC_TOTAL = v.idle ? null : total; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   const errs = [Y.error, A.error].filter(Boolean).map((e) => `<div class="dm-note" style="margin:0 0 8px">${esc(e)}</div>`).join('');
-  const fold = (k, title, body) => `<details class="sc-fold" data-k="${k}"><summary>${title}</summary>${body}</details>`;
+  const fold = secFold;
   const okRow = (name, say) => `<div class="sc-ok"><b>${name}</b><span>${say}</span></div>`;
   const el = $('security'); el._h = null;
-  putHtml(el, `${errs}${high.length ? `<h3 class="sc-h bad">Serious <span>${high.length}</span></h3>${high.map(item).join('')}` : ''}
-    ${rest.length ? `<h3 class="sc-h warn">Worth checking <span>${rest.length}</span></h3>${rest.map(item).join('')}` : ''}
+  putHtml(el, `${errs}${high.length ? `<h3 class="sc-h bad">Serious <span>${high.length}</span></h3>${high.map(secRow).join('')}` : ''}
+    ${rest.length ? `<h3 class="sc-h warn">Worth checking <span>${rest.length}</span></h3>${rest.map(secRow).join('')}` : ''}
     ${!v.idle && !found.length ? `<p class="sc-none">Nothing suspicious found${A.failed ? ' in the parts that could be checked' : ''}. That isn't proof: a password typed into a fake page leaves nothing to find.</p>` : ''}
-    ${v.quarantine.length ? `<h3 class="sc-h">In quarantine <span>${v.quarantine.length}</span></h3>${v.quarantine.map((q) => `<div class="ag-row">${tile('lock')}<div class="ag-main"><b>${esc(q.label)}</b><p>Moved from ${esc(q.from)} ${ago(q.at)}. It can't run from here.</p></div><div class="ag-act"><button type="button" onclick="secAct('restore','${nq(q.qid)}')">Restore</button></div></div>`).join('')}` : ''}
-    <div class="sc-folds">${notes.length ? fold('notes', `Good to know (${notes.length})`, notes.map(item).join('')) : ''}
+    <div class="sc-folds">${v.quarantine.length ? fold('quar', `In quarantine (${v.quarantine.length})`, v.quarantine.map((q) => `<div class="ag-row">${tile('lock')}<div class="ag-main"><b>${esc(q.label)}</b><p>Moved from ${esc(q.from)} ${ago(q.at)}. It can't run from here.</p></div><div class="ag-act"><button type="button" onclick="secAct('restore','${nq(q.qid)}')">Restore</button></div></div>`).join('')) : ''}
+    ${notes.length ? fold('notes', `Good to know (${notes.length})`, notes.map(secRow).join('')) : ''}
     ${okSys.length || fine.length || !P.idle ? fold('fine', `What looks fine (${okSys.length + fine.length + (P.idle ? 0 : progFine)})`, `${okSys.map((c) => okRow(esc(c.name), `On. It ${esc(c.why)}`)).join('')}
       ${fine.map((i) => okRow(esc(i.label), `${secKind(i.kind)}${who(i) ? `, ${who(i)}` : ''}`)).join('')}
       ${P.idle ? '' : `<p>${progFine} running program${progFine === 1 ? '' : 's'} look${progFine === 1 ? 's' : ''} fine. ${esc(P.note || '')}</p>`}${aTrusted.length ? `<p>${aTrusted.length} more you trusted.</p>` : ''}`) : ''}
-    ${v.idle ? '' : fold('not', "What isn't checked", `<p>${A.notChecked?.length ? `${A.notChecked.map((x) => esc(up1(x))).join('; ')}. ` : ''}Login items in System Settings, General, Login Items aren't checked yet. Files themselves are checked in "Scan files" below; macOS's own malware check (XProtect) runs too.</p>`)}</div>
-    ${secretsHtml}`);
+    ${v.idle ? '' : fold('not', "What isn't checked", `<p>${A.notChecked?.length ? `${A.notChecked.map((x) => esc(secUp(x))).join('; ')}. ` : ''}Login items in System Settings, General, Login Items aren't checked yet. Files themselves are checked in "Scan files" below; macOS's own malware check (XProtect) runs too.</p>`)}</div>`);
+}
+
+const secReveal = (id) => `<button type="button" onclick="post('/api/security/reveal',{id:'${nq(id)}'})">Show in ${IS_MAC() ? 'Finder' : 'Files'}</button>`;
+// keys and tokens left in files: one row per file (a .env file git tracks and others can read is one problem, not two)
+function drawSecrets(K) {
+  const open = K.items.filter((i) => !i.trusted), KIND = { committed: 'In a file git tracks', 'env-tracked': 'A .env file git tracks', 'env-unignored': 'A .env file git would commit', readable: 'Others can read it', history: 'In your shell history' };
+  const keys = (i) => (i.keys ? `<div class="sec-cmd">${i.keys.slice(0, 4).map((k) => `${esc(k.name)} ${esc(k.masked)} · line ${Number(k.line)}${k.rotate ? ` · <a href="${esc(k.rotate)}" target="_blank" rel="noopener">replace it</a>` : ''}`).join('<br>')}${i.keys.length > 4 ? `<br>and ${i.keys.length - 4} more` : ''}</div>` : '');
+  const byFile = new Map(); for (const i of open) (byFile.get(i.file) || byFile.set(i.file, []).get(i.file)).push(i);
+  const files = [...byFile.values()].map((list) => ({ list, first: list[0], lv: list.some((i) => i.level === 'high') ? 'high' : 'medium', readable: list.find((i) => i.type === 'readable'), env: list.find((i) => /^env-/.test(i.type)) }));
+  const row = (g) => { const i = g.first, fix = g.readable ? `<button type="button" onclick="secAct('fix','${g.readable.id}')">Make private</button>` : '', ign = g.env ? `<button type="button" onclick="secAct('ignore','${g.env.id}')">Add to .gitignore</button>` : '';
+    return secRow({ key: i.id, ic: 'lock', lv: g.lv, name: i.label, kind: esc(g.list.map((x) => KIND[x.type] || x.type).join(', ')), why: g.list.flatMap((x) => x.reasons), more: [...g.list.map(keys), `<code>${esc(i.shortFile)}</code>`],
+      main: fix || ign, acts: [fix ? ign : '', secReveal(i.id), `<button type="button" onclick="secTrustAll('${g.list.map((x) => x.id).join(',')}','${nq(i.label)}')">Trust</button>`] }); };
+  const fixIds = files.filter((g) => g.readable).map((g) => g.readable.id), ignIds = files.filter((g) => g.env).map((g) => g.env.id);
+  const bulk = fixIds.length > 1 || ignIds.length > 1 ? `<div class="sec-bulk">${fixIds.length > 1 ? `<button class="primary" onclick="secBulk('fix-all','${fixIds.join(',')}')">Make all private (${fixIds.length})</button>` : ''}${ignIds.length > 1 ? `<button onclick="secBulk('ignore-all','${ignIds.join(',')}')">Add all to .gitignore (${ignIds.length})</button>` : ''}</div>` : '';
+  const untrack = (K.untrack || []).length ? secFold('untrack', `Stop git tracking .env files (${K.untrack.length})`, `<p>Your files stay where they are; this only removes them from what git commits, not from its history. If they hold real keys and the project was ever pushed, replace those keys too.</p>
+      ${K.untrack.map((u) => `<div class="sec-fix">${esc(u.repo)} · ${Number(u.files)} file${u.files > 1 ? 's' : ''}<br>${esc(u.command)} <button onclick="copy(${esc(JSON.stringify(u.command))})">Copy</button></div>`).join('')}`) : '';
+  if ($('kScan').textContent !== 'Scanning…' || !$('kScan').disabled) $('kScan').textContent = K.idle ? 'Scan' : 'Scan again';
+  $('kSum').textContent = K.idle ? '' : files.length ? `${files.length} file${files.length > 1 ? 's' : ''} to look at` : 'nothing exposed';
+  const el = $('secrets'); el._h = null;
+  putHtml(el, K.idle ? '<p class="sr-lead">Looks for keys in files git tracks, .env files git would commit, key files others can read, and your shell history. Keys are shown masked and never leave this computer.</p>'
+    : `${bulk}${files.map(row).join('')}${files.length ? '' : '<p class="sc-none">No exposed keys found.</p>'}<div class="sc-folds">${untrack}${secFold('kchecked', 'What was checked', `<p>${Number(K.repos)} git project${K.repos === 1 ? '' : 's'} in ${esc(K.root || '~')} (${Number(K.files).toLocaleString()} files) ${ago(K.scannedAt)}${K.skipped ? `; skipped ${Number(K.skipped)} you haven't committed to` : ''}. Keys are shown masked and never leave your ${IS_MAC() ? 'Mac' : 'computer'}. ${esc(K.note || '')}</p>`)}</div>`);
 }
 
 // ---------- security: scanning files ----------
@@ -1647,24 +1652,17 @@ async function fsTrustDev(id, name, remove) {
 function drawFileScan(v, inc) {
   const j = v.job, e = v.engine, short = (p) => String(p || '').replace(/^\/(Users|home)\/[^/]+/, '~');
   const running = j?.status === 'running';
-  document.querySelectorAll('.fs-bar button').forEach((b) => { b.disabled = running; });
+  document.querySelectorAll('.fs-bar button,.fs-bar select').forEach((b) => { b.disabled = running; });
   const openInc = new Map((inc.items || []).filter((i) => i.status === 'open').map((i) => [i.id, i]));
   const found = (j?.found || []).filter((f) => !f.incident || openInc.has(f.incident));
   $('fsSum').textContent = running ? 'scanning…' : j ? (found.length ? `${found.length} to look at` : 'nothing found') : '';
-  const row = (f) => `<div class="sec-item">
-      <span class="sec-lv ${esc(f.severity)}">${esc(f.severity)}</span>
-      <div><b>${esc(f.title || f.rule)}</b> <span class="sub">· ${esc(f.rule)}${f.confidence ? ` · ${esc(f.confidence)} confidence` : ''}</span>
-        <div class="sec-cmd">${esc(short(f.path))}${f.member ? ` ▸ ${esc(f.member)}` : ''}</div>
-        <ul class="sec-why">${(f.evidence || []).slice(0, 4).map((x) => `<li>${esc(x)}</li>`).join('')}${f.signature && !/Unsigned|Signature|Impersonates/.test(f.rule) ? `<li>Signed by: ${esc(f.signature)}</li>` : ''}${f.changed ? '<li>The file changed while it was read: scan again before acting on it.</li>' : ''}</ul>
-        ${f.falsePositives ? `<div class="sub">Can be harmless: ${esc(f.falsePositives)}</div>` : ''}</div>
-      <div class="sec-acts">
-        ${f.incident && f.sha256 && !f.changed ? `<button class="danger" onclick="fsAct('quarantine','${nq(f.incident)}','${nq(short(f.path).split('/').pop())}')">Quarantine</button>` : ''}
-        ${f.incident && !f.sha256 && /^\/(Users|home)\//.test(f.path) ? `<button class="danger" onclick="fsAct('trash','${nq(f.incident)}','${nq(short(f.path).split('/').pop())}')">Move to Trash</button>` : ''}
-        ${f.incident && f.sha256 ? `<button onclick="fsAct('false-positive','${nq(f.incident)}')">Not a problem</button>` : ''}
-        ${f.incident && f.team ? `<button title="Trust every app this developer signed, while the signature is intact" onclick="fsTrustDev('${nq(f.incident)}','${nq(String(f.signature || f.team).replace(/\s*\([A-Z0-9]{10}\)$/, ''))}')">Trust this developer</button>` : ''}
-        ${f.incident ? `<button onclick="fsAct('reviewed','${nq(f.incident)}')">Reviewed</button>` : ''}
-      </div>
-    </div>`;
+  const row = (f, n) => { const name = short(f.path).split('/').pop(), id = f.incident && nq(f.incident);
+    return secRow({ key: `f-${f.incident || n}`, ic: 'file', lv: f.severity, name, kind: `${esc(f.title || f.rule)}${f.confidence ? `, ${esc(f.confidence)} confidence` : ''} (rule ${esc(f.rule)})`,
+      why: [f.title || f.rule, ...(f.evidence || []).slice(0, 4), f.signature && !/Unsigned|Signature|Impersonates/.test(f.rule) ? `Signed by: ${f.signature}` : '', f.changed ? 'The file changed while it was read: scan again before acting on it' : ''],
+      how: f.falsePositives ? `Can be harmless: ${f.falsePositives}` : '', more: [`<code>${esc(short(f.path))}${f.member ? ` ▸ ${esc(f.member)}` : ''}</code>`],
+      main: id && f.sha256 && !f.changed ? `<button type="button" class="danger" onclick="fsAct('quarantine','${id}','${nq(name)}')">Quarantine</button>` : id && !f.sha256 && /^\/(Users|home)\//.test(f.path) ? `<button type="button" class="danger" onclick="fsAct('trash','${id}','${nq(name)}')">Move to Trash</button>` : '',
+      acts: [id && f.sha256 ? `<button type="button" onclick="fsAct('false-positive','${id}')">Not a problem</button>` : '', id ? `<button type="button" onclick="fsAct('reviewed','${id}')">Reviewed</button>` : '',
+        id && f.team ? `<button type="button" title="Trust every app this developer signed, while the signature is intact" onclick="fsTrustDev('${id}','${nq(String(f.signature || f.team).replace(/\s*\([A-Z0-9]{10}\)$/, ''))}')">Trust this developer</button>` : ''] }); };
   const head = running
     ? `<div>Scanning ${esc(j.roots.join(', '))}: ${j.scanned} checked of ${j.files} seen${j.cached ? ` (${j.cached} unchanged since last time)` : ''}.</div><div class="fs-prog"><i></i></div>
        <div class="sec-cmd">${esc(j.current || '')}</div><p><button onclick="post('/api/security/scan-files/cancel').then(loadFileScan)">Cancel</button></p>`
@@ -1675,20 +1673,21 @@ function drawFileScan(v, inc) {
     j.errorCount ? `${j.errorCount} couldn't be read (for example ${esc(short(j.errors[0].path))}: ${esc(j.errors[0].error)}).` : '',
   ].filter(Boolean).map((x) => `<div class="sub" style="margin-top:6px">${x}</div>`).join('') : '';
   const hist = (inc.items || []).slice(0, 30);
-  $('fileScan').innerHTML = `${head}
-    ${found.length ? `<div class="sec-list">${found.map(row).join('')}</div>` : j && !running ? '<div style="margin-top:8px">Nothing suspicious found in what was checked.</div>' : ''}
+  const fsEl = $('fileScan'); fsEl._h = null;
+  putHtml(fsEl, `${head}
+    ${found.length ? found.map(row).join('') : j && !running ? '<div style="margin-top:8px">Nothing suspicious found in what was checked.</div>' : ''}
     ${j?.foundMore ? `<div class="sub" style="margin-top:6px">And ${j.foundMore} more, not listed here; they are all in the incident history.</div>` : ''}
-    ${notes}
+    ${notes}<div class="sc-folds">
     ${(() => { const x = v.exclusions || { skip: [], devs: [], files: 0 }, n = x.skip.length + x.devs.length + x.files;
-      return `<details${n ? '' : ' class="sub"'}><summary>Skipped and trusted (${n})</summary><div class="sec-fine">
+      return `<details class="sc-fold" data-k="fskip"><summary>Skipped and trusted (${n})</summary><div class="sec-fine">
         ${x.skip.map((p) => `<div>${esc(p)} <span class="sub">· skipped by quick, Downloads, Applications and full scans</span></div><div><button onclick="fsSkip('${nq(p)}', true)">Check again</button></div>`).join('')}
         ${x.devs.map((d) => `<div>${esc(d.name)} <span class="sub">· trusted developer (${esc(d.team)})</span></div><div><button onclick="fsTrustDev('${nq(d.team)}','${nq(d.name)}', true)">Stop trusting</button></div>`).join('')}
         ${x.files ? `<div>${x.files} file${x.files === 1 ? '' : 's'} you marked "Not a problem" <span class="sub">· each only for the rule that flagged it, until the file changes</span></div><div></div>` : ''}
         <div><button onclick="fsSkip()">Skip a folder…</button></div><div></div>
       </div></details>`; })()}
-    ${hist.length ? `<details><summary>Incident history (${inc.total}${inc.open ? `, ${inc.open} open` : ''})</summary><div class="sec-fine">${hist.map((i) => `<div><span class="sec-lv ${esc(i.severity)}">${esc(i.severity)}</span> ${esc(i.title || i.rule || i.category)} <span class="sub">· ${esc(short(i.path) || i.source || '')} · ${ago(i.at)}</span></div><div class="sub">${esc(i.status)}</div>`).join('')}</div>
+    ${hist.length ? `<details class="sc-fold" data-k="fhist"><summary>Incident history (${inc.total}${inc.open ? `, ${inc.open} open` : ''})</summary><div class="sec-fine">${hist.map((i) => `<div><span class="sec-lv ${esc(i.severity)}">${esc(i.severity)}</span> ${esc(i.title || i.rule || i.category)} <span class="sub">· ${esc(short(i.path) || i.source || '')} · ${ago(i.at)}</span></div><div class="sub">${esc(i.status)}</div>`).join('')}</div>
       ${inc.chain && !inc.chain.ok ? `<div class="dm-note">The incident log was changed outside Brynfort (line ${inc.chain.brokenAt}). Something may be covering its tracks.</div>` : ''}</details>` : ''}
-    <div class="sub" style="margin-top:10px">Rules ${esc(e.version)}: ${e.rules} rules, ${e.hashes} known-bad file${e.hashes === 1 ? '' : 's'}, bundled with Brynfort (no internet). It checks files when you ask: it doesn't watch new files as they arrive, and no scanner catches every new piece of malware.</div>`;
+    ${secFold('fhow', 'How it checks', `<p>Rules ${esc(e.version)}: ${e.rules} rules, ${e.hashes} known-bad file${e.hashes === 1 ? '' : 's'}, bundled with Brynfort (no internet). It checks files when you ask: it doesn't watch new files as they arrive, and no scanner catches every new piece of malware.</p>`)}</div>`);
 }
 // the "all" buttons: one confirmation, then the server checks each file again before changing it
 document.addEventListener('click', (e) => { const b = e.target.closest('button[data-sys]'); if (b) post('/api/security/open-settings', { id: b.dataset.sys }); });
@@ -2316,6 +2315,7 @@ const ICON = {
 };
 // small icons for rows: what kind of thing it is. Coding agents show their own mark (BRAND), so you can tell them apart
 const GLYPH = {
+  file: '<path d="M5 2.800h6.500L15 6.300v10.900H5zM11.500 2.800v3.500H15"/>',
   term: '<rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m6 8 2.2 2L6 12M10.5 12.2h3.5"/>',
   code: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4M11.2 4.5l-2.4 11"/>',
   chat: '<path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 16 14H9l-3.6 3V14H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5z"/>',
@@ -2433,8 +2433,8 @@ const BRIEF = {
     return {
       lv: SEC_TOTAL == null ? '' : SEC_HIGH ? 'bad' : SEC_TOTAL ? 'warn' : 'ok',
       say: SEC_TOTAL == null ? `Not checked yet. Click Scan to check this ${IS_MAC() ? 'Mac' : 'computer'}.` : SEC_HIGH ? `${SEC_HIGH} serious ${SEC_HIGH === 1 ? 'thing' : 'things'} to look at first.` : SEC_TOTAL ? `Nothing serious. ${plural(SEC_TOTAL, 'thing')} worth checking.` : 'Nothing suspicious found.',
-      ro: [[SEC_TOTAL == null ? '—' : SEC_TOTAL, 'to look at', SEC_TOTAL ? 'warn' : SEC_TOTAL === 0 ? 'ok' : ''], [scanned ? v.items.length : '—', 'starts by itself'], [v?.quarantine?.length || 0, 'in quarantine'], [scanned ? ago(v.scannedAt) : 'never', 'last checked']],
-      what: 'Malware usually sets itself to start again after a restart, so Brynfort checks what starts on its own, what\'s running, and what a bad link leaves behind. <b>Nothing changes until you choose</b>, and nothing is ever deleted.',
+      ro: [],
+      what: `${scanned ? `Checked ${ago(v.scannedAt)}. ` : ''}<b>Nothing changes until you choose</b>, and nothing is ever deleted.`,
     };
   },
   processes(d) {
