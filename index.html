@@ -544,6 +544,17 @@
   @media (max-width:820px){.cc-row summary{grid-template-columns:minmax(0,1fr) auto 14px}.cc-bar{display:none}}
   @media (max-width:560px){.cc-gain button.primary{width:100%}.cc-name small{display:block;margin:0}.cc-body{grid-template-columns:minmax(0,1fr);justify-items:start}}
   @media (prefers-reduced-motion:reduce){.cc-row summary::after{transition:none}}
+  /* Disk page and dialogs, simpler: one line each, no box in a box */
+  .cc-line{display:grid;grid-template-columns:minmax(150px,300px) minmax(0,1fr);gap:2px 18px;align-items:center}.has-mi.cc-line>.cc-why{padding-left:0;margin:0;font-size:13px}.cc-row summary{grid-template-columns:minmax(0,1fr) 72px 14px;padding:9px 8px}.cc-gain{margin-bottom:16px;padding:12px 16px}.cc-say{font-size:16px}.cc-grp{margin-bottom:12px}.cc-more{margin:0}.cc-body{background:none;padding:0 0 0 26px;font-size:13px}
+  .dm-side{border:0;background:none;padding:0 0 0 6px}.dm-free{gap:0}.dm-free button{background:none;border:0;border-top:1px solid var(--sep);border-radius:0;box-shadow:none;padding:8px 2px}.dm-free button:first-child{border-top:0}.dm-free button:hover b{color:var(--acc)}.dm-free button .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #packages .sr-act{display:flex;align-items:center;gap:12px}#packages .pkg-idle{border:0;border-radius:var(--r-sm)}#packages{font-size:13px;color:var(--soft-tx)}#packages .sr-in code{white-space:pre-wrap}
+  .lay li{border:0;border-radius:0;background:none;padding:5px 4px}.lay{gap:0}.lay li+li{border-top:1px solid var(--sep)}.lay li.over{box-shadow:inset 0 0 0 1px var(--acc)}.lay .nm{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr);gap:12px;align-items:baseline}.lay .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lay-pg,.set-sv{border-top:1px solid var(--line)}.lay-pg:first-child{border-top:0}.lay-pg>summary,.set-sv>summary,.set-adv>summary{display:flex;align-items:center;gap:10px;padding:10px 2px;cursor:pointer;list-style:none;color:var(--tx);font-size:13.5px}.lay-pg>summary::-webkit-details-marker,.set-sv>summary::-webkit-details-marker,.set-adv>summary::-webkit-details-marker{display:none}
+  .lay-pg>summary::before,.set-sv>summary::before,.set-adv>summary::before{content:"";flex:none;border:4px solid transparent;border-left:5px solid var(--mut);border-right:0;transition:transform .15s}:is(.lay-pg,.set-sv,.set-adv)[open]>summary::before{transform:rotate(90deg)}:is(.lay-pg,.set-sv,.set-adv)>summary:focus-visible{outline:2px solid var(--acc);border-radius:6px}.lay-pg>ul{margin:0 0 10px 14px}
+  .set-sv>summary b{flex:none;max-width:45%;overflow-wrap:anywhere;font-weight:600}.set-sv>summary .sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.set-sv[open]{padding-bottom:14px}.set-sv .grid,.set-env{margin:0 0 10px 15px}.set-env{display:grid;gap:4px;font-size:12px;color:var(--mut)}.set-sv>button{margin-left:15px}
+  .opts,.set-adv{max-width:none}.opt{border:0;border-top:1px solid var(--sep);border-radius:0;background:none;margin:0;padding:9px 2px}.opt-h+.opt{border-top:0}.opt-h{font-weight:600;color:var(--tx);font-size:14px;margin:18px 0 0}.opt b{font-weight:500}.opt .sub{color:var(--mut)}.opt>button{flex:none}.set-adv{margin-top:14px;border-top:1px solid var(--line)}
+  @media (max-width:820px){.cc-row summary{grid-template-columns:minmax(0,1fr) auto 14px}}
+  @media (max-width:640px){.cc-line{grid-template-columns:minmax(0,1fr)}.has-mi.cc-line>.cc-why{padding-left:26px}.cc-body{padding-left:26px}.dm-side{padding:0}#packages .sr-act{flex-direction:column;align-items:flex-end;gap:4px}.lay .nm{grid-template-columns:1fr;gap:0}.lay .nm span{white-space:normal}.lay-pg>ul{margin-left:0}.pkg-idle{flex-wrap:wrap}.set-sv .grid label{grid-column:1/-1!important}}
   .kind[title]{cursor:help;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
   @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}}
 
@@ -1016,7 +1027,7 @@
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
     <div id="cacheRec"></div>
     <div id="caches">Measuring your caches…</div>
-    <p class="plain cc-foot">Clearing caches frees disk space, not memory. If your computer is slow because memory is full, see <a href="#/overview">what to stop</a> instead.</p>
+    <p class="plain cc-foot">This frees disk space, not memory. Slow because memory is full? See <a href="#/overview">what to stop</a>.</p>
   </section>
   </div>
   <div class="blk" data-blk="diskmap">
@@ -2451,8 +2462,8 @@ const BRIEF = {
     const k = d.disk, lv = k.avail < 10 * GB ? 'bad' : k.avail < 25 * GB ? 'warn' : 'ok';
     return {
       lv, say: lv !== 'ok' && recTotal() > GB ? `${lv === 'bad' ? 'Your disk is nearly full' : 'Disk space is getting low'}; about ${fmt(recTotal())} of caches is OK to clear.` : lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
-      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches'], [window._caches ? fmt(recTotal()) : '…', 'OK to clear', 'ok']],
-      what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} moves some of it onto the disk (swap), and that needs free space. What you can clear comes first, then a map of what fills the disk.`,
+      ro: [],
+      what: `<b>${fmt(k.avail)} free</b> of ${fmt(k.total)}. When memory runs short, ${esc(d.osName || 'the system')} moves some of it here too${d.mem.swapUsed > 0 ? ` (${fmt(d.mem.swapUsed)} now)` : ''}, so keep some space free.`,
     };
   },
   security(d) {
@@ -2701,21 +2712,23 @@ function applyLayout(l = layout()) {
   }
 }
 function saveLayout(l) { localStorage['devmon-layout2'] = JSON.stringify(l); applyLayout(l); drawArrange(); }
-function openArrange() { modalPid = null; $('mTitle').textContent = 'Arrange the pages'; $('modal').classList.remove('wide'); $('modal').classList.add('on'); drawArrange(); }
+const LAY_OPEN = new Set(); // the pages open in Arrange: it is drawn again after every move
+function openArrange() { modalPid = null; LAY_OPEN.clear(); LAY_OPEN.add(PAGE); $('mTitle').textContent = 'Arrange the pages'; $('modal').classList.remove('wide'); $('modal').classList.add('on'); drawArrange(); }
 function drawArrange() {
   if (!$('modal').classList.contains('on') || $('mTitle').textContent !== 'Arrange the pages') return;
   const l = layout(), onPage = (pg) => l.order.filter((b) => BLOCKS[b][2] === pg);
-  $('mBody').innerHTML = `<p class="sub" style="margin:0 0 12px">Each page's cards, in order. Drag a row, or use the arrows. Changes apply right away and are saved in this browser.</p>
-    <div class="lay">${Object.keys(PAGES).map((pg) => { const list = onPage(pg), n = list.length;
-    return `<h3>${esc(PAGES[pg])}</h3><ul class="lay">${pg === 'overview' ? `<li class="pinned"><span class="grip" style="visibility:hidden">⠿</span><span class="nm"><b>Memory gauge</b><span>Always first: free memory and what to do now</span></span><span class="pin">Pinned</span></li>` : ''}
+  $('mBody').innerHTML = `<p class="sub" style="margin:0 0 8px">Pick a page, then drag its parts or use the arrows. Saved in this browser right away.</p>
+    <div class="lay">${Object.keys(PAGES).map((pg) => { const list = onPage(pg), n = list.length, hid = list.filter((b) => l.hidden.includes(b)).length;
+    return `<details class="lay-pg" data-pg="${pg}"${LAY_OPEN.has(pg) ? ' open' : ''}><summary><b>${esc(PAGES[pg])}</b><span class="sub">${n} part${n === 1 ? '' : 's'}${hid ? `, ${hid} hidden` : ''}</span></summary><ul class="lay">${pg === 'overview' ? `<li class="pinned"><span class="grip" style="visibility:hidden">⠿</span><span class="nm"><b>Memory gauge</b><span>Free memory and what to do now</span></span><span class="pin">Always first</span></li>` : ''}
     ${list.map((b, i) => { const off = l.hidden.includes(b);
       return `<li draggable="true" data-b="${b}" class="${off ? 'off' : ''}"><span class="grip" title="Drag to move" aria-hidden="true">⠿</span>
         <span class="nm"><b>${esc(BLOCKS[b][0])}</b><span>${esc(BLOCKS[b][1])}</span></span>
         ${isPair(b) ? `<button onclick="layMove('${b}','swap')" title="Swap the two cards left and right">Swap sides</button>` : ''}
         <button class="ic" onclick="layMove('${b}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(BLOCKS[b][0])} up">↑</button>
         <button class="ic" onclick="layMove('${b}',1)" ${i === n - 1 ? 'disabled' : ''} aria-label="Move ${esc(BLOCKS[b][0])} down">↓</button>
-        <label class="sw" title="Show or hide this part of the page"><input type="checkbox" ${off ? '' : 'checked'} onchange="layMove('${b}','toggle')"> Show</label></li>`; }).join('')}</ul>`; }).join('')}</div>
+        <label class="sw" title="Show or hide this part of the page"><input type="checkbox" ${off ? '' : 'checked'} onchange="layMove('${b}','toggle')"> Show</label></li>`; }).join('')}</ul></details>`; }).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:14px;align-items:center"><button onclick="localStorage.removeItem('devmon-layout2');localStorage.removeItem('devmon-layout');applyLayout();drawArrange()">Reset to default</button><span class="sp"></span><button class="primary" onclick="closeModal()">Done</button></div>`;
+  for (const x of $('mBody').querySelectorAll('.lay-pg')) x.addEventListener('toggle', () => LAY_OPEN[x.open ? 'add' : 'delete'](x.dataset.pg));
   let from = null;
   for (const li of $('mBody').querySelectorAll('li[draggable]')) {
     li.addEventListener('dragstart', (e) => { from = li.dataset.b; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', from); });
@@ -2942,7 +2955,7 @@ function setTab(t) {
 const field = (k, v, type = 'text', extra = '') => `<input type="${type}" data-k="${k}" value="${esc(v ?? '')}" ${extra}>`;
 async function openSettings(tab) {
   SET = await (await fetch('/api/config')).json();
-  SET.postgres.password = ''; SET.port = SET.savedPort; modalPid = null; ENV_OPEN.clear();
+  SET.postgres.password = ''; SET.port = SET.savedPort; modalPid = null; ENV_OPEN.clear(); SET_ADV = false;
   $('mTitle').textContent = 'Settings'; $('modal').classList.add('on', 'wide'); SETTAB = typeof tab === 'string' ? tab : 'general';
   drawSettings();
 }
@@ -2956,15 +2969,16 @@ function drawSettings() {
   $('mBody').innerHTML = `<div class="set">
     <nav class="set-nav" aria-label="Settings sections">${tabs.map(([t, name, n]) => `<button type="button" data-tab="${t}" class="${SETTAB === t ? 'on' : ''}"${SETTAB === t ? ' aria-current="true"' : ''} onclick="setTab('${t}')"><span>${name}</span>${n !== '' ? `<b>${n}</b>` : ''}</button>`).join('')}</nav>
     <div class="set-main"><section class="set-pane" data-tab="general"${SETTAB === 'general' ? '' : ' hidden'}>
-    <h3>General</h3>
     <div class="opts">
       <div class="opt-h">You</div>
       <div class="opt"><span><b>What you use it for</b><span class="sub">${S.roles == null ? 'Not picked yet.' : S.roles.length ? esc(S.roles.map((id) => Roles.ROLES.find((r) => r.id === id)?.name).filter(Boolean).join(' + ')) + ': those pages come first.' : 'Everything shows, in the usual order.'}</span></span><button type="button" onclick="openRoles()">Change</button></div>
       <div class="opt"><span><b>Setup checklist</b><span class="sub">The five steps that make Brynfort useful.</span></span><button type="button" onclick="localStorage.removeItem('devmon-setup-hidden'); openSetup()">Show</button></div>
       <div class="opt-h">Alerts</div>
-      ${opt('notify', 'Notifications', 'A desktop notification before memory runs out or when something crashes, with a button that fixes it.')}
-      ${opt('backgroundChecks', 'Check for new risks every hour', 'Tells you when something new is set to start by itself, or when other accounts can suddenly read one of your key files. Only what\'s new, once.')}
-      ${opt('weeklyReport', 'Weekly report', 'Monday morning: how long memory was tight, crashes, what the guard held back. The full report is on History.')}
+      ${opt('notify', 'Notifications', 'Before memory runs out, or when something crashes, with a button that fixes it.')}
+      <div class="opt"><span><b>Try a notification</b><span class="sub">Sent via ${esc(last?.notifyVia || '…')}${last?.notifyVia === 'osascript'
+        ? '. Clicking one opens Script Editor (a macOS limitation). With the menu-bar icon (<code>brynfort install</code>) or <code>brew install terminal-notifier</code> it opens Brynfort instead.' : '; clicking one opens this dashboard.'}</span></span><button type="button" onclick="post('/api/test-notification')">Send a test</button></div>
+      ${opt('backgroundChecks', 'Check for new risks every hour', 'Tells you once when something new starts by itself, or others can suddenly read one of your key files.')}
+      ${opt('weeklyReport', 'Weekly report', 'A summary on Monday morning. The full report is on History.')}
       <div class="opt-h">Coding agents</div>
       ${opt('guardClaude', 'Hold back heavy commands when memory is low', 'Builds, test runs and dev servers wait until they fit. Tell the agent "run it anyway" to override.')}
       ${opt('guardSecurity', 'Ask before risky actions', 'Running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections. Turning this off asks for your password: run npx brynfort protection off in your own terminal.')}
@@ -2972,14 +2986,12 @@ function drawSettings() {
       ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers Brynfort started, when they are well over their limit and still growing.')}
       ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}
       <div class="opt-h">Privacy</div>
-      ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub whether a newer release exists and shows an Update button. Nothing about you or your computer is sent, and nothing installs until you click.')}
+      ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub for a newer release. Nothing about you or your computer is sent, and nothing installs until you click.')}
     </div>
-    <p class="sub" style="margin:-4px 0 10px">Notifications are sent via <b style="color:var(--tx)">${esc(last?.notifyVia || '…')}</b>${last?.notifyVia === 'osascript'
-      ? '. Clicking one opens Script Editor (a macOS limitation). Install the menu-bar icon (<code>brynfort install</code>) or <code>brew install terminal-notifier</code>, and clicking opens Brynfort instead.' : '; clicking one opens this dashboard.'}
-      <button style="margin-left:6px" onclick="post('/api/test-notification')">Send a test</button></p>
+    <details class="set-adv" id="setAdv"${SET_ADV ? ' open' : ''} ontoggle="SET_ADV = this.open"><summary>Port and project folders</summary>
     <div class="grid"><label>Port (Brynfort restarts, hooks follow)${field('port', S.port, 'number', 'min="1024" max="65535"')}</label>
       <label style="grid-column:span 2">Projects folder for the cache scan (optional)${field('root', S.root, 'text', 'placeholder="the folders of your dev servers"')}</label>
-      <label style="grid-column:span 2">Projects folder for the secrets scan (optional)${field('secretsRoot', S.secretsRoot, 'text', 'placeholder="your home folder (git projects up to 4 folders deep)"')}</label></div>
+      <label style="grid-column:span 2">Projects folder for the secrets scan (optional)${field('secretsRoot', S.secretsRoot, 'text', 'placeholder="your home folder (git projects up to 4 folders deep)"')}</label></div></details>
 
     ${pane('memory')}
     <h3>When memory counts as low</h3>
@@ -2993,15 +3005,14 @@ function drawSettings() {
 
     ${pane('servers')}
     <h3>Dev servers Brynfort can start</h3>
-    <table><thead><tr><th>Name</th><th>Folder</th><th>Command</th><th>Port</th><th>Limit MB</th><th>Kind</th><th></th></tr></thead><tbody>
-    ${S.services.map((v, i) => `<tr><td>${field(`services.${i}.name`, v.name)}</td><td>${field(`services.${i}.cwd`, v.cwd, 'text', 'placeholder="~/code/app"')}</td>
-      <td>${field(`services.${i}.cmd`, v.cmd, 'text', 'placeholder="npm run dev"')}</td>
-      <td>${field(`services.${i}.port`, v.port, 'number')}</td><td>${field(`services.${i}.capMb`, v.capMb, 'number', 'step="256"')}</td>
-      <td><select data-k="services.${i}.kind">${kinds.map((k) => `<option ${v.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
-      <td><div class="row"><button onclick="toggleEnv(${i})" title="Environment variables">Env${Object.keys(v.env || {}).length ? ` (${Object.keys(v.env).length})` : ''}</button><button class="danger" onclick="setDel('services',${i})">Remove</button></div></td></tr>
-      ${ENV_OPEN.has(i) ? `<tr><td colspan="7"><textarea data-env="${i}" rows="${Math.max(2, Object.keys(v.env || {}).length + 1)}" spellcheck="false" placeholder="KEY=value, one per line (e.g. SPRING_PROFILES_ACTIVE=local)">${esc(Object.entries(v.env || {}).map(([k, x]) => `${k}=${x}`).join('\n'))}</textarea></td></tr>` : ''}`).join('') || '<tr><td colspan="7" class="sub">None yet. Start a server as usual and click Save next to it, or add one here.</td></tr>'}
-    </tbody></table>
-    <button style="margin-top:6px" onclick="setAdd('services',{name:'',cwd:'',cmd:'npm run dev',port:3000,capMb:2048,kind:'node',env:{}})">Add server</button>
+    ${S.services.map((v, i) => `<details class="set-sv" data-sv="${i}"${ENV_OPEN.has(i) ? ' open' : ''}><summary><b>${esc(v.name || 'New server')}</b><span class="sub">${esc([v.cmd, v.cwd && `in ${v.cwd}`].filter(Boolean).join(' '))}</span><span class="mono">${v.port ? `:${esc(v.port)}` : ''}</span></summary>
+      <div class="grid"><label>Name${field(`services.${i}.name`, v.name)}</label><label style="grid-column:span 2">Folder${field(`services.${i}.cwd`, v.cwd, 'text', 'placeholder="~/code/app"')}</label>
+        <label style="grid-column:span 2">Command${field(`services.${i}.cmd`, v.cmd, 'text', 'placeholder="npm run dev"')}</label></div>
+      <div class="grid"><label>Port${field(`services.${i}.port`, v.port, 'number')}</label><label>Memory limit (MB)${field(`services.${i}.capMb`, v.capMb, 'number', 'step="256"')}</label>
+        <label>Kind<select data-k="services.${i}.kind">${kinds.map((k) => `<option ${v.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label></div>
+      <label class="set-env">Environment variables<textarea data-env="${i}" rows="${Math.max(2, Object.keys(v.env || {}).length + 1)}" spellcheck="false" placeholder="KEY=value, one per line (e.g. SPRING_PROFILES_ACTIVE=local)">${esc(Object.entries(v.env || {}).map(([k, x]) => `${k}=${x}`).join('\n'))}</textarea></label>
+      <button class="danger" onclick="setDel('services',${i})">Remove server</button></details>`).join('') || '<p class="sub">None yet. Start a server as usual and click Save next to it, or add one here.</p>'}
+    <button style="margin-top:6px" onclick="ENV_OPEN.add(SET.services.length); setAdd('services',{name:'',cwd:'',cmd:'npm run dev',port:3000,capMb:2048,kind:'node',env:{}})">Add server</button>
     <div class="sub" style="margin-top:4px">In the command, <code>{cap}</code> is replaced by the limit (e.g. <code>-Xmx{cap}m</code>). Node servers get the limit automatically.</div>
 
     <h3>Profiles</h3>
@@ -3020,7 +3031,7 @@ function drawSettings() {
 
     ${pane('groups')}
     <h3>Your own app groups</h3>
-    <p class="sub" style="margin:0 0 6px">Processes whose command matches go in this group under "By app", before the built-in groups. Handy for in-house tools.</p>
+    <p class="sub" style="margin:0 0 6px">Programs whose command matches are shown together under Your apps. Handy for in-house tools.</p>
     <table><thead><tr><th>Command matches (regular expression)</th><th>Group name</th><th></th></tr></thead><tbody>
     ${S.appGroups.map((g, i) => `<tr><td>${field(`appGroups.${i}.pattern`, g.pattern, 'text', 'placeholder="acme-agent|acme-sync"')}</td><td>${field(`appGroups.${i}.name`, g.name, 'text', 'placeholder="Acme tools"')}</td>
       <td><button class="danger" onclick="setDel('appGroups',${i})">Remove</button></td></tr>`).join('') || '<tr><td colspan="3" class="sub">None yet.</td></tr>'}
@@ -3069,6 +3080,7 @@ function drawSettings() {
     o[keys[0]] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : +el.value) : el.value;
     if (el.dataset.k === 'postgres.off') drawSettings();
   }));
+  $('mBody').querySelectorAll('[data-sv]').forEach((el) => el.addEventListener('toggle', () => ENV_OPEN[el.open ? 'add' : 'delete'](+el.dataset.sv)));
   $('mBody').querySelectorAll('[data-env]').forEach((el) => el.addEventListener('input', () => {
     const env = {};
     for (const line of el.value.split('\n')) { const i = line.indexOf('='); if (i > 0) env[line.slice(0, i).trim()] = line.slice(i + 1); }
@@ -3079,8 +3091,8 @@ function drawSettings() {
     p.services = el.checked ? [...new Set([...p.services, id])] : p.services.filter((x) => x !== id);
   }));
 }
-const ENV_OPEN = new Set();
-const toggleEnv = (i) => { ENV_OPEN.has(i) ? ENV_OPEN.delete(i) : ENV_OPEN.add(i); drawSettings(); };
+const ENV_OPEN = new Set(); // the servers whose fields are open
+let SET_ADV = false;
 const setAdd = (k, v) => { (SET[k] ||= []).push(v); drawSettings(); };
 const setDel = (k, i) => { SET[k].splice(i, 1); if (k === 'services') ENV_OPEN.clear(); drawSettings(); };
 // which Settings section a save error is about (the server's messages name the setting)
@@ -3094,7 +3106,7 @@ async function saveSettings() {
   const { file, version, savedPort, stackList, ...body } = SET;
   const r = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify(body) });
   const j = await r.json(); toast(j.msg, j.ok);
-  if (!j.ok) { const t = settingsTabFor(j.msg || ''); if (t) setTab(t); return; } // show the section the problem is in
+  if (!j.ok) { const t = settingsTabFor(j.msg || ''); if (t) setTab(t); if (t === 'general') $('setAdv').open = true; if (t === 'servers') document.querySelectorAll('[data-sv]').forEach((x) => { x.open = true; }); return; } // show the section the problem is in
   if (j.restartUrl) { setTimeout(() => (location.href = j.restartUrl), 2500); return; }
   closeModal(); tick(); loadCaches(); if (PAGE === 'stacks') loadStacks(true);
 }
@@ -3240,7 +3252,7 @@ function dmTop() {
   const byKind = {}; for (const c of DMV.tree.children) if (c.size > 0) byKind[c.kind] = (byKind[c.kind] || 0) + c.size;
   const segs = Object.entries(byKind).sort((a, b) => b[1] - a[1]), restB = d.rest, total = d.total || 1;
   const pct = (b) => `${Math.max(0, (100 * b) / total).toFixed(2)}%`;
-  return `<div class="dm-sum"><b>${fmt(d.avail)}</b> free <span class="sub">of ${fmt(d.total)}${DMROOT ? '' : ` · ${fmt(DMV.tree.size)} measured in your home folder`}</span></div>
+  return `${DMROOT ? `<div class="dm-sum"><b>${fmt(d.avail)}</b> free <span class="sub">of ${fmt(d.total)}</span></div>` : '' /* the headline says it for this computer's own disk */}
       <div class="dm-bar" role="img" aria-label="${esc(`${fmt(d.used)} used, ${fmt(d.avail)} free`)}">${segs.map(([k, b]) => `<i style="width:${pct(b)};--k:var(--k-${k})" title="${esc(DM_KIND[k]?.[0] || k)}: ${fmt(b)}"></i>`).join('')}${restB ? `<i class="rest" style="width:${pct(restB)}" title="${esc(dmRestName())}: ${fmt(restB)}"></i>` : ''}</div>
       <div class="dm-keys">${segs.map(([k, b]) => `<span style="--k:var(--k-${k})"><i></i>${esc(DM_KIND[k]?.[0] || k)} <b>${fmt(b)}</b></span>`).join('')}
         ${restB ? `<span class="rest"><i></i>${esc(dmRestName())} <b>${fmt(restB)}</b> <button class="link" data-k="rest" onclick="dmToggleRest()">${DMREST ? 'Hide from the map' : 'Show on the map'}</button></span>` : ''}
@@ -3251,7 +3263,7 @@ function drawDiskMap() {
   if (!DMV) return;
   const d = dmNow(), kids = dmChildren(), cur = dmCurrent(), show = DMSEL || (DMSTACK.length ? cur : null), place = dmPlace();
   $('dTitle').textContent = 'What fills your disk';
-  const crumbs = [[DMROOT ? place.name : 'Home', -1], ...DMSTACK.map((n, i) => [n.name, i])];
+  const crumbs = [[DMROOT ? place.name : `Home, ${fmt(DMV.tree.size)}`, -1], ...DMSTACK.map((n, i) => [n.name, i])];
   const kinds = [...new Set(kids.map((k) => k.kind))];
   const intro = DMV.viewOnly
     ? `<p>Brynfort only measures here, outside your home folder: system files, other people's files and drives need Finder (or the app that made them). Click a block to see what it is; "Show in ${IS_MAC() ? 'Finder' : 'Files'}" takes you there.</p>`
@@ -3275,8 +3287,8 @@ function drawDiskMap() {
         <span class="more">${fdaNeeded ? 'Measure them' : 'Details'}</span></summary>
       ${nm.replace(/^\s*<div class="dm-access">/, '<div class="dm-access">')}${nRefused ? `<p class="sub" style="margin:6px 0 0">Couldn't read: ${esc(DMV.refused.join(', '))}. The system or their permissions didn't allow it, so they count as empty here.</p>` : ''}</details>` : '';
   DMFREE = DMROOT || DMV.viewOnly ? [] : dmFreeable();
-  const freeList = DMFREE.length ? `<h3>Biggest you can free</h3><div class="dm-free">${DMFREE.map((f, i) => `<button onclick="dmPick(${i})"><span><b>${esc(f.n.name)}</b><span class="sub">${esc(DM_KIND[f.n.kind]?.[0] || f.n.kind)} · ${esc(dmHome(f.n.path).replace(/\/[^/]*$/, '') || '~')}</span></span><span class="v">${fmt(f.n.size)}</span></button>`).join('')}</div>
-      <p class="sub">${fmt(DMFREE.reduce((a, f) => a + f.n.size, 0))} in these ${DMFREE.length}. Pick one to see what it is and remove it.</p>` : '';
+  const freeList = DMFREE.length ? `<h3>Biggest you can free</h3><div class="dm-free">${DMFREE.map((f, i) => `<button title="${esc(dmHome(f.n.path))}" onclick="dmPick(${i})"><span><b>${esc(f.n.name)}</b><span class="sub">${esc(DM_KIND[f.n.kind]?.[0] || f.n.kind)}, in ${esc(dmHome(f.n.path).replace(/\/[^/]*$/, '') || '~')}</span></span><span class="v">${fmt(f.n.size)}</span></button>`).join('')}</div>
+      <p class="sub">Pick one to see what it is and remove it.</p>` : '';
   $('dBody').innerHTML = `<div class="dm-head">${dmPicker()}<span class="sp"></span><span class="sub">${stale ? (DMV.refreshing ? 'Measuring again…' : `From ${ago(DMV.scannedAt)}`) : `Measured ${ago(DMV.scannedAt)}`}</span><button onclick="dmRescan()">Rescan</button></div>
     <div class="dm-top" id="dmTop"></div>${notice}<div class="dm">
     <div>
@@ -3389,12 +3401,12 @@ function renderCacheGain() {
       <div class="sub">${gain ? `${known ? `That takes your free space from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : ''}You confirm before anything is deleted.` : 'The reason is next to each cache.'}</div></div>
     ${gain ? `<button class="primary" id="recBtn" data-k="rec" onclick="clearRecommended()">Clear ${fmt(gain)}</button>` : ''}</div>`);
 }
-function cacheRow(c, i, max) {
+function cacheRow(c, i) {
   const busy = c.advice?.verdict === 'busy';
   return `<details class="cc-row" data-cache="${i}"${CACHE_OPEN[c.path] ? ' open' : ''}>
-    <summary><span class="has-mi"><span class="cc-name">${mini(brands()?.of(c.kind), 'box')}${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="cc-why">${esc(c.advice?.why || c.after)}</span></span><span class="cc-bar" aria-hidden="true"><i style="width:${(100 * c.size / max).toFixed(1)}%"></i></span><span class="cc-size">${fmt(c.size)}</span></summary>
+    <summary><span class="has-mi cc-line"><span class="cc-name">${mini(brands()?.of(c.kind), 'box')}${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="cc-why">${esc(c.advice?.why || c.after)}</span></span><span class="cc-size">${fmt(c.size)}</span></summary>
     <div class="cc-body"><div>${c.what ? `<p>${esc(c.what)}</p>` : ''}${c.after ? `<p><b>If you clear it:</b> ${esc(c.after)}</p>` : ''}<div class="cmd">${esc(home(c.path))}</div></div>
-      <button class="danger"${busy ? ' disabled title="Close what is using it, then press Rescan"' : ''} onclick="clearCache(_caches[${i}])">Clear ${fmt(c.size)}</button></div></details>`;
+      <button class="danger"${busy ? ' disabled title="Close what is using it, then press Rescan"' : ''} onclick="clearCache(_caches[${i}])">Clear</button></div></details>`;
 }
 // ---------- Ask Brynfort (⌘K): questions answered from Brynfort's own readings by lib/ask.js; nothing leaves the page ----------
 let ASKSEL = -1, ASKLAST = null;
@@ -3480,15 +3492,14 @@ async function loadCaches(refresh) {
   catch (e) { if (refresh || !window._caches) $('caches').textContent = `Couldn't measure your caches (${e.message}). Press Rescan to try again.`; return; }
   window._caches = list; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   renderCacheGain();
-  const max = Math.max(...list.map((c) => c.size));
   $('caches').innerHTML = CACHE_GROUPS.map(([v, name, dot, note]) => {
     const rows = list.map((c, i) => [c, i]).filter(([c]) => (c.advice?.verdict || 'none') === v).sort((a, b) => b[0].size - a[0].size);
-    const sum = (l) => fmt(l.reduce((a, [c]) => a + c.size, 0)), draw = (l) => l.map(([c, i]) => cacheRow(c, i, max)).join('');
+    const sum = (l) => fmt(l.reduce((a, [c]) => a + c.size, 0)), draw = (l) => l.map(([c, i]) => cacheRow(c, i)).join('');
     const tiny = v === 'keep' ? rows.filter(([c]) => c.size < 100 * MB) : [], fold = tiny.length > 2, says = note ? note(last?.disk) : '';
-    const wrap = (b) => (v === 'clear' ? `<section class="cc-grp ok"><h3><i></i>${name}<span>${sum(rows)}</span></h3>${b}</section>` // the rest waits behind its heading
+    const wrap = (b) => (v === 'clear' ? `<section class="cc-grp ok"><h3><i></i>${name}</h3>${b}</section>` // the rest waits behind its heading
       : `<details class="cc-grp cc-more ${dot}" data-grp="${v}"${CACHE_OPEN['grp:' + v] ? ' open' : ''}><summary><i></i>${name}<span>${sum(rows)}</span></summary>${b}</details>`);
     return rows.length ? wrap(`${says ? `<p class="cc-note">${says}</p>` : ''}${draw(fold ? rows.filter((x) => !tiny.includes(x)) : rows)}${fold
-      ? `<details class="cc-row cc-tiny" data-tiny${CACHE_OPEN[''] ? ' open' : ''}><summary><span class="cc-why">${tiny.length} small caches, too small to make a difference</span><span></span><span class="cc-size">${sum(tiny)}</span></summary>${draw(tiny)}</details>` : ''}`) : '';
+      ? `<details class="cc-row cc-tiny" data-tiny${CACHE_OPEN[''] ? ' open' : ''}><summary><span class="cc-why">${tiny.length} small caches, too small to make a difference</span><span class="cc-size">${sum(tiny)}</span></summary>${draw(tiny)}</details>` : ''}`) : '';
   }).join('') || 'No caches found. They appear here as your tools make them.';
 }
 $('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache], key = 'tiny' in e.target.dataset ? '' : e.target.dataset.grp ? 'grp:' + e.target.dataset.grp : c?.path; if (key != null) CACHE_OPEN[key] = e.target.open; }, true);
@@ -3505,21 +3516,20 @@ async function loadPackages(refresh) {
   $('pkgSum').textContent = v.projects.length ? `${fmt(v.total)} in ${v.projects.length} project${v.projects.length === 1 ? '' : 's'}` : '';
   if (!v.projects.length) { $('packages').innerHTML = `No projects with node_modules found in your home folder.${nm}`; return; }
   // by path: idle and projects come from JSON as separate copies
-  const row = (p) => { const i = v.projects.findIndex((x) => x.path === p.path); return `<tr><td><div>${esc(p.label)}${p.twoLocks ? ` <span class="tag warn" title="${esc(p.locks.join(' and '))}: delete the one you don't use">Two lockfiles</span>` : ''}</div>
-      <div class="sub">${p.manager ? esc(p.manager) : 'no lockfile'}${p.restoreIn ? ' (workspace)' : ''} · ${p.idleDays == null ? 'last change unknown' : `last changed ${p.idleDays < 1 ? 'today' : `${Number(p.idleDays)} day${p.idleDays === 1 ? '' : 's'} ago`}`}${p.blocked ? ` · ${esc(p.blocked)}` : ''}</div></td>
-    <td class="n">${fmt(p.size)}</td>
-    <td class="n">${p.blocked ? '' : `<button class="danger" onclick="pkgRemove(${i})">Remove</button>`}</td></tr>`; };
+  const row = (p) => { const i = v.projects.findIndex((x) => x.path === p.path);
+    const age = p.idleDays == null ? 'last change unknown' : `last changed ${p.idleDays < 1 ? 'today' : `${Number(p.idleDays)} day${p.idleDays === 1 ? '' : 's'} ago`}`;
+    return secRow({ key: `pkg-${p.path}`, ic: 'box', lv: '', name: p.label, why: [p.blocked, `${age}, ${p.manager || 'no lockfile'}${p.restoreIn ? ' workspace' : ''}`, p.twoLocks ? `Two lockfiles (${p.locks.join(' and ')}): delete the one you don't use` : ''],
+      more: p.restore ? [`<p>To get the packages back, run this in ${p.restoreIn ? 'the workspace' : 'the project'}:</p><code>${esc(restoreText(p))}</code>`] : [],
+      main: `<span class="cc-size">${fmt(p.size)}</span>${p.blocked ? '' : `<button type="button" class="danger" onclick="pkgRemove(${i})">Remove</button>`}`, acts: [] }); };
   const idlePaths = new Set(v.idle.map((p) => p.path)), idle = v.idle, busy = v.projects.filter((p) => !idlePaths.has(p.path));
-  $('packages').innerHTML = `
-    ${idle.length ? `<div class="pkg-idle"><div><b>${fmt(v.idleSize)}</b> in ${idle.length} project${idle.length === 1 ? '' : 's'} you haven't changed for ${Number(v.idleDays)}+ days.
-      <div class="sub">Removing node_modules keeps the project; its lockfile usually gets the same packages back when you next need them. Brynfort only knows about running servers: stop watchers and test runners in these projects first.</div></div>
-      <button class="primary" id="pkgAll" onclick="pkgRemoveIdle()">Remove all ${idle.length}</button></div>` : ''}
-    <table><thead><tr><th>Project</th><th class="n">node_modules</th><th></th></tr></thead><tbody>
-      ${idle.length ? `<tr class="pkg-h"><td colspan="3">Idle ${Number(v.idleDays)}+ days</td></tr>${idle.map(row).join('')}` : ''}
-      ${busy.length ? `<tr class="pkg-h"><td colspan="3">In use</td></tr>${busy.map(row).join('')}` : ''}
-    </tbody></table>
-    <div class="pkg-dup" id="pkgDup"><span>The same package versions are often stored in several projects. pnpm keeps one copy and links it into each.</span>
-      <button onclick="pkgDuplicates()">Check for duplicates</button></div>${nm}`;
+  const box = $('packages'); box._h = null;
+  putHtml(box, `
+    ${idle.length ? `<div class="pkg-idle"><div><b>${fmt(v.idleSize)}</b> in ${idle.length} project${idle.length === 1 ? '' : 's'} you haven't changed for ${Number(v.idleDays)}+ days
+      <div class="sub">Your code stays, and the lockfile usually brings the same packages back. Stop watchers and test runners in these projects first: Brynfort only sees running servers.</div></div>
+      <button class="primary" id="pkgAll" onclick="pkgRemoveIdle()">Remove all ${idle.length}</button></div>${idle.map(row).join('')}` : ''}
+    ${busy.length ? `${idle.length ? '<h3 class="sc-h">In use</h3>' : ''}${busy.map(row).join('')}` : ''}
+    <div class="pkg-dup" id="pkgDup"><span>Some packages may be stored several times.</span>
+      <button onclick="pkgDuplicates()">Check for duplicates</button></div>${nm}`);
 }
 const restoreText = (p) => `${p.restoreIn ? `cd ${shq(p.restoreIn)} && ` : ''}${p.restore}${p.hint ? `\n${p.hint}` : ''}`;
 async function pkgRemove(i) {
