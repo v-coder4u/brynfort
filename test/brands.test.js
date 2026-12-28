@@ -6,6 +6,10 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 test('marks: plain SVG paths and colours only', () => {
   for (const [id, m] of Object.entries(B.MARKS)) { assert.match(m[0], /^(#[0-9a-f]{6})?$/, id); assert.match(m[1], /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/, id); }
 });
+test('logos in several colours: known products, plain paths, a colour for every part', () => {
+  assert.equal(B.COLOURS.googlechrome.length, 5);
+  for (const [id, parts] of Object.entries(B.COLOURS)) { assert.ok(B.MARKS[id], id); for (const [c, d] of parts) { assert.match(c, /^#[0-9a-f]{6}$/); assert.match(d, /^M[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/); } }
+});
 test('names: products get their mark, look-alikes get none', () => {
   const want = { 'Claude Code': 'claudecode', 'Gemini CLI': 'googlegemini', 'Google Chrome Helper (Renderer)': 'googlechrome', 'Chrome cache': 'googlechrome', 'Next.js build cache': 'nextdotjs', 'next-server (v15.1.0)': 'nextdotjs',
     'Java / Spring': 'openjdk', 'Spring Boot': 'spring', 'Node (other)': 'nodedotjs', 'Go & Rust': 'go', '.NET': 'dotnet', Postgres: 'postgresql', 'redis-server': 'redis', 'python3.12': 'python', 'npm download cache': 'npm', 'pnpm store': 'pnpm' };

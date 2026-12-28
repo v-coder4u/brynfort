@@ -2223,7 +2223,7 @@ const GLYPH = {
 };
 // a product shows its own mark (lib/brands.js, /brands.js); without that file (an older server) or a known product, the drawn icon
 const brands = () => (typeof Brands === 'undefined' ? null : Brands);
-const markSvg = (id) => { const m = brands().MARKS[id]; return `<svg viewBox="0 0 24 24"${m[0] ? ` style="color:${m[0]}"` : ''}><path d="${m[1]}"/></svg>`; };
+const markSvg = (id) => { const m = brands().MARKS[id], c = brands().COLOURS?.[id]; if (c) return `<svg viewBox="0 0 24 24">${c.map(([f, d]) => `<path style="fill:${f}" d="${d}"/>`).join('')}</svg>`; return `<svg viewBox="0 0 24 24"${m[0] ? ` style="color:${m[0]}"` : ''}><path d="${m[1]}"/></svg>`; };
 const tile = (k, cls = '', id = null) => `<span class="ic ${id ? 'brand ' : ''}${cls}" aria-hidden="true">${id ? markSvg(id) : `<svg viewBox="0 0 20 20">${GLYPH[k] || GLYPH.screen}</svg>`}</span>`;
 // the small version, in front of a name in a table
 const mini = (id, k = 'screen') => `<span class="mi${id ? ' brand' : ''}" aria-hidden="true">${id ? markSvg(id) : `<svg viewBox="0 0 20 20">${GLYPH[k]}</svg>`}</span>`;
