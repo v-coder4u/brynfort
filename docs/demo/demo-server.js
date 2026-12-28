@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = +process.env.PORT || 7790;
+let DEMO_VERSION = require('../../package.json').version, DEMO_RUN = null; // DEMO_UPDATE=0.11.0 shows the Update button and plays an update (DEMO_UPDATE_FAIL=1: one that fails)
+let DEMO_ROLES = process.env.DEMO_FIRST ? null : []; // the one choice the demo remembers, until it stops
 const PAGE = path.join(__dirname, '..', '..', 'index.html');
 const GB = 2 ** 30, MB = 2 ** 20, MIN = 60000;
 const H = '/Users/dev';
@@ -42,7 +44,7 @@ function duText(root, leaves) {
 }
 function demoDiskMap(root = H) {
   const text = duText(root, root === H ? DISK_LEAVES : DRIVE_LEAVES);
-  const ctx = { home: H, trash: `${H}/.Trash`, safe: [`${H}/.npm/_cacache`, `${H}/.gradle/caches`], projectCaches: ['.next/cache'], running: [`${H}/code/shop/web`, `${H}/code/shop/api`], own: [`${H}/.devmon`],
+  const ctx = { home: H, trash: `${H}/.Trash`, safe: [`${H}/.npm/_cacache`, `${H}/.gradle/caches`], projectCaches: ['.next/cache'], running: [`${H}/code/shop/web`, `${H}/code/shop/api`], own: [`${H}/.brynfort`],
     exists: (p) => p.startsWith(`${H}/code/`) && /\/(package\.json|pyvenv\.cfg)$/.test(p), // the made-up projects' marker files
     platform: 'darwin', userRules: [{ path: `${H}/work/datasets`, as: 'cache', label: 'Training data' }, { path: `${H}/Documents/taxes`, as: 'keep', label: '' }] };
   const kctx = root === H ? ctx : { ...ctx, home: root, userRules: [] };
@@ -106,7 +108,7 @@ function demoSecurity() {
       it({ id: 'f2'.repeat(20), kind: 'loaded', label: 'us.zoom.updater.login.check (part of zoom.us.app)', file: '/Applications/zoom.us.app/Contents/Library/LaunchAgents/us.zoom.updater.login.check.plist', command: '/Applications/zoom.us.app/Contents/Frameworks/ZoomUpdater.app/Contents/MacOS/ZoomUpdater', canQuarantine: false,
         signature: { signed: true, name: 'Zoom Video Communications, Inc.' }, fixWhy: 'It belongs to zoom.us.app: turn it off in System Settings → General → Login Items, or remove the app.' }),
       it({ id: 'c9'.repeat(20), kind: 'cron', label: '0 9 * * 1 /opt/homebrew/bin/brew update', file: 'crontab', line: 1, command: '/opt/homebrew/bin/brew update' }),
-      it({ id: 'd0'.repeat(20), kind: 'launchagent', label: 'local.devmon.server', file: `${A}/local.devmon.server.plist`, command: `/opt/homebrew/bin/node ${H}/.devmon/app/server.js`, own: true }),
+      it({ id: 'd0'.repeat(20), kind: 'launchagent', label: 'local.devmon.server', file: `${A}/local.devmon.server.plist`, command: `/opt/homebrew/bin/node ${H}/.brynfort/app/server.js`, own: true }),
     ],
     afterLink: { scannedAt: Date.now(), toLookAt: 3, failed: 0, notChecked: ['Safari and Firefox extensions', 'profiles installed for the whole Mac (listing them needs an administrator)'],
       groups: { extensions: 'Browser extensions', notifications: 'Notifications', downloads: 'Recent downloads', history: 'Commands you ran', network: 'Network settings', profiles: 'Configuration profiles' },
@@ -183,10 +185,11 @@ function stats() {
     claude: demoTrend(now, 1720, (a) => 1720 - 22 * a + Math.sin(a * 2.2) * 120 + wob(a)),
     docs: demoTrend(now, 290, (a) => (a > 25 ? 120 + 34 * (30 - a) : 290) + wob(a)), // levelled off
   };
+  const demoLine = (f) => Array.from({ length: 30 }, (_, i) => [29 - i, Math.round(f(29 - i))]);
   const p = (pid, name, group, rssMb, cpu, extra = {}) => ({ pid, ppid: 1, name, group, rss: rssMb * MB, cpu, etime: '01:12:40', mine: true, command: name, growth: null, idleMin: 0, ...extra });
   const claude = [
-    p(41210, 'claude', 'Claude Code', 1720, 4.1, { cwd: `${H}/code/shop`, growth: 22, trend: T.claude, idleMin: 0, etime: '02:41:07', command: 'claude' }),
-    p(39877, 'claude', 'Claude Code', 640, 0.3, { cwd: `${H}/code/shop/api`, idleMin: 37, etime: '05:02:55', command: 'claude' }),
+    p(41210, 'claude', 'Claude Code', 1720, 4.1, { cwd: `${H}/code/shop`, growth: 22, trend: T.claude, line: demoLine((a) => 1720 - 22 * a + wob(a)), idleMin: 0, etime: '02:41:07', command: 'claude' }),
+    p(39877, 'claude', 'Claude Code', 640, 0.3, { cwd: `${H}/code/shop/api`, line: demoLine((a) => 640 + wob(a) / 4), idleMin: 37, etime: '05:02:55', command: 'claude' }),
   ];
   const top = [
     p(52001, 'java', 'Java / Spring', 1480, 12.5, { command: 'java -Xmx1024m -XX:+UseSerialGC -cp target/classes com.shop.ApiApplication', ports: ['8080'], xmx: '1024m', growth: 6, trend: T.api }),
@@ -213,10 +216,10 @@ function stats() {
     .map(([name, rss, cpu, count]) => ({ name, rss: rss * MB, cpu, count })).sort((a, b) => b.rss - a.rss);
   const used = total * 0.86;
   return {
-    t: now, host: 'demo-mac', platform: 'darwin', osName: 'macOS', demo: true, version: require('../../package.json').version, port: 7777,
+    t: now, host: 'demo-mac', platform: 'darwin', osName: 'macOS', demo: true, version: DEMO_VERSION, update: process.env.DEMO_UPDATE && DEMO_VERSION !== process.env.DEMO_UPDATE ? { version: process.env.DEMO_UPDATE, url: 'https://github.com/v-coder4u/brynfort/releases' } : null, port: 7777,
     mem: { total, used, app: 8.9 * GB, wired: 2.4 * GB, compressed: 2.5 * GB, cached: 1.6 * GB, compressedStored: 6.8 * GB, swapTotal: 3 * GB, swapUsed: 1.9 * GB, freePct: 21 },
     cpu: { cores: [62, 48, 71, 35, 29, 22, 18, 12, 40, 33], avg: 37, load: [4.12, 3.6, 3.01] },
-    disk: { total: 494 * GB, used: 391 * GB, avail: 103 * GB },
+    disk: process.env.DEMO_LOW_DISK ? { total: 494 * GB, used: 482 * GB, avail: 12 * GB } : { total: 494 * GB, used: 391 * GB, avail: 103 * GB },
     forecast: { availSlopeMbMin: -164, trendMinutes: 14, minutesLeft: 14 },
     top, claude,
     leaks: [top[2], claude[0]],
@@ -233,10 +236,10 @@ function stats() {
         top: [{ name: 'claude', group: 'Claude Code', rss: 2.1 * GB }, { name: 'java', group: 'Java / Spring', rss: 1.6 * GB }, { name: 'next-server (v15.1.0)', group: 'Next.js', rss: 1.4 * GB }] },
       { t: now - 3 * 60 * MIN, kind: 'restart', title: 'Restarted shop-web (Next.js)', likely: false, reason: 'it was at 2.9 GB (limit 2048 MB) and growing 38 MB/min' },
     ],
-    roles: [], notices: [], quietUntil: 0, notifyVia: 'menu-bar app',
+    roles: DEMO_ROLES, notices: [], quietUntil: 0, notifyVia: 'menu-bar app',
     claudeHooks: { statusLine: true, guard: true, prompt: true },
     agentHooks: { claude: { name: 'Claude Code', present: true, guard: true, files: true, prompt: true, statusLine: true }, codex: { name: 'Codex', present: true, guard: true, files: true, prompt: true }, gemini: { name: 'Gemini CLI', present: true, guard: false, prompt: false } },
-    agents: [p(60211, 'codex', 'Other AI agents', 310, 1.2, { cwd: `${H}/code/shop/web`, idleMin: 3, etime: '00:41:12', command: 'codex', agent: 'Codex' })],
+    agents: [p(60211, 'codex', 'Other AI agents', 310, 1.2, { cwd: `${H}/code/shop/web`, line: demoLine((a) => 310 - 90 * Math.max(0, (a - 12) / 18) + wob(a) / 2), idleMin: 3, etime: '00:41:12', command: 'codex', agent: 'Codex' })],
     hookCalls: { pretool: 214, prompt: 37, lastPretool: now - 40000, lastPrompt: now - 95000 },
     // traffic (server.js netSample): bytes per second now and the last 10 minutes
     net: (() => { const hist = Array.from({ length: 120 }, (_, i) => ({ t: now - (119 - i) * 5000, down: Math.round(180e3 + 150e3 * Math.sin(i / 7) ** 2 + (i > 96 && i < 108 ? 4.2e6 : 0)), up: Math.round(40e3 + 30e3 * Math.cos(i / 9) ** 2 + (i > 100 && i < 104 ? 900e3 : 0)), local: Math.round(60e3 + 20e3 * Math.sin(i / 3) ** 2) }));
@@ -248,7 +251,7 @@ function stats() {
       { port: 4321, pid: 57001, name: 'node', group: 'Node (other)', rss: 220 * MB, mine: true, etime: '00:51:40', server: { id: 'auto-57001', name: 'docs-site (Node)', saved: false }, dir: `${H}/code/docs-site` },
       { port: 5432, pid: 812, name: 'postgres', group: 'Postgres', rss: 96 * MB, mine: true, etime: '3-04:10:00', server: null, dir: null },
       { port: 6379, pid: 1904, name: 'com.docker.backend', group: 'Docker / VMs', rss: 140 * MB, mine: true, etime: '3-04:09:12', server: null, dir: null },
-      { port: 7790, pid: 30111, name: 'node', group: 'Node (other)', rss: 48 * MB, mine: true, etime: '00:05:02', server: null, dir: `${H}/code/devmon` },
+      { port: 7790, pid: 30111, name: 'node', group: 'Node (other)', rss: 48 * MB, mine: true, etime: '00:05:02', server: null, dir: `${H}/code/brynfort` },
       { port: 8025, pid: 1904, name: 'com.docker.backend', group: 'Docker / VMs', rss: 140 * MB, mine: true, etime: '3-04:09:12', server: null, dir: null },
       { port: 8080, pid: 41210, name: 'java', group: 'Java', rss: 1480 * MB, mine: true, etime: '02:15:33', server: { id: 'api', name: 'shop-api (Spring Boot)', saved: true }, dir: `${H}/code/shop/api` },
       { port: 9229, pid: 41877, name: 'node', group: 'Node (other)', rss: 1310 * MB, mine: true, etime: '02:14:09', server: { id: 'web', name: 'shop-web (Next.js)', saved: true }, dir: `${H}/code/shop/web` },
@@ -317,15 +320,23 @@ const fixed = {
     { path: `${H}/Library/Caches/ms-playwright-mcp`, kind: 'Playwright MCP profiles', project: '~', size: 240 * MB },
     { path: `${H}/Library/Caches/Google/Chrome`, kind: 'Chrome cache', project: '~', size: 1.02 * GB },
     { path: `${H}/code/shop/android/.gradle`, kind: 'Gradle project cache', project: 'shop/android', size: 32 * MB },
-  ].map((c) => ({ ...require('../../lib/cache-info.js').cacheInfo(c.kind), ...c })),
+    { path: `${H}/.m2/repository`, kind: 'Maven repository', project: '~', size: 740 * MB },
+    { path: `${H}/Library/Caches/pip`, kind: 'pip cache', project: '~', size: 38 * MB },
+    { path: `${H}/code/ml-notebook/.ruff_cache`, kind: 'Ruff cache', project: 'ml-notebook', size: 6 * MB },
+  ].map((c) => ({ ...require('../../lib/cache-info.js').cacheInfo(c.kind), ...c }))
+    .map((c) => ({ ...c, advice: require('../../lib/cache-advice.js').advise(c, { lowDisk: !!process.env.DEMO_LOW_DISK, server: c.kind.includes('dev-server') || c.kind.startsWith('Vite') ? 'shop-web' : null, procs: [{ command: '/Applications/Slack.app/Contents/MacOS/Slack' }] }) })),
   '/api/sessions': () => {
     const now = Date.now();
     return [
-      ['4f1c2a9e-7b3d-4e8a-9c51-2d7e0b6f3a18', 12, 'code/shop/web', 'add a product filter sidebar with price range and brand checkboxes', 'make the filters persist in the URL'],
-      ['a83d0c55-1e2f-4b6a-8d7c-93e1f0a2b4c6', 55, 'code/shop/api', 'add pagination to GET /products and write tests for it', 'why is the order service test flaky?'],
-      ['0b9e7d21-6c4a-4f3b-a2e8-71d5c9f0e3b7', 180, 'code/shop', 'upgrade Next.js to 15 across web and admin', 'fix the image config warning after the upgrade'],
+      ['4f1c2a9e-7b3d-4e8a-9c51-2d7e0b6f3a18', 48, 'code/shop/web', 'add a product filter sidebar with price range and brand checkboxes', 'make the filters persist in the URL'],
+      ['a83d0c55-1e2f-4b6a-8d7c-93e1f0a2b4c6', 37, 'code/shop/api', 'add pagination to GET /products and write tests for it', 'why is the order service test flaky?'],
+      ['0b9e7d21-6c4a-4f3b-a2e8-71d5c9f0e3b7', 0, 'code/shop', 'upgrade Next.js to 15 across web and admin', 'fix the image config warning after the upgrade'],
       ['d4e6f8a0-2b3c-4d5e-9f1a-6b7c8d9e0f12', 1440, 'code/docs-site', 'write a getting-started page for the API', null],
-    ].map(([id, m, cwd, first, last]) => ({ id, mtime: now - m * MIN, size: (4 + m / 40) * MB, cwd: `${H}/${cwd}`, first, last, cmd: `cd '${H}/${cwd}' && claude --resume ${id}` }));
+      ['e5f7a9b1-3c4d-4e6f-8a2b-7c8d9e0f1a23', 1560, 'code/shop/admin', 'the orders table is slow with 5,000 rows, find out why', 'add virtual scrolling and keep the sort order'],
+      ['f6a8b0c2-4d5e-4f70-9b3c-8d9e0f1a2b34', 3100, 'code/shop/api', 'move the email sending into a queue', 'retry failed emails three times'],
+      ['a7b9c1d3-5e6f-4081-8c4d-9e0f1a2b3c45', 5900, 'code/scripts', 'write a script that renames my photos by date', 'skip files that already have a date'],
+      ['b8c0d2e4-6f70-4192-9d5e-0f1a2b3c4d56', 8700, 'code/shop/web', 'fix the login page on small screens', null],
+    ].sort((x, y) => x[1] - y[1]).map(([id, m, cwd, first, last]) => ({ id, mtime: now - m * MIN, size: (4 + m / 40) * MB, cwd: `${H}/${cwd}`, first, last, cmd: `cd '${H}/${cwd}' && claude --resume ${id}` }));
   },
   '/api/network': () => ({ perApp: true, conns: 64,
     usage: (() => { // made-up days, through the same code as the real page; today's numbers move
@@ -360,7 +371,7 @@ const fixed = {
     { id: 4, title: 'Next.js Docs: Caching', url: 'https://nextjs.org/docs/app/building-your-application/caching', w: 1, local: false, dup: false },
   ] }),
   '/api/events': () => stats().events,
-  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.devmon/config.json', version: '0.9.1', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, checkUpdates: true, backgroundChecks: true, backgroundLast: { t: Date.now() - 41 * 60e3, found: 3, fresh: 0 }, weeklyReport: true, roles: [], stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
+  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.brynfort/config.json', version: '0.9.1', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, checkUpdates: true, backgroundChecks: true, backgroundLast: { t: Date.now() - 41 * 60e3, found: 3, fresh: 0 }, weeklyReport: true, roles: [], stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
     thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5, alertMinutes: 10 }, appGroups: [{ pattern: 'acme-agent', name: 'Acme tools' }], securityTrust: [], secretsRoot: '', diskRules: [{ path: '~/work/datasets', as: 'cache', label: 'Training data' }, { path: '~/Documents/taxes', as: 'keep', label: '' }], extraCaches: [{ path: '~/.cache/acme', label: 'Acme build cache' }], guardCommands: [{ pattern: '\\bmake release\\b', label: 'a release build', gb: 2 }], root: '',
     services: stats().services.map(({ id, name, port, capMb, cwd }) => ({ id, name, port, capMb, cwd, kind: id === 'api' ? 'java' : 'node', cmd: id === 'api' ? './mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx{cap}m"' : 'npm run dev', env: id === 'api' ? { SPRING_PROFILES_ACTIVE: 'local' } : {} })),
     profiles: stats().profiles, postgres: { user: '', db: 'shop', port: '', psql: '', hasPassword: false } }),
@@ -383,12 +394,25 @@ http.createServer((req, res) => {
     if (b.tool === 'threads') return send(200, { ok: true, msg: '87 threads.', threads: { total: 87, deadlock: false, states: { RUNNABLE: 14, WAITING: 31, TIMED_WAITING: 42 }, groups: [{ name: 'http-nio-N-exec-N', n: 40 }, { name: 'HikariPool-N housekeeper', n: 1 }, { name: 'lettuce-nioEventLoop-N-N', n: 8 }, { name: 'GC Thread#N', n: 8 }, { name: 'C2 CompilerThreadN', n: 3 }] }, text: '(demo) "main" #1 prio=5\n   java.lang.Thread.State: WAITING\n' });
     if (b.tool === 'histogram') return send(200, { ok: true, msg: 'Class histogram taken (it ran a full garbage collection first).', classes: [{ instances: 210400, bytes: 96 * MB, cls: 'byte[]' }, { instances: 640000, bytes: 15 * MB, cls: 'java.lang.String' }, { instances: 88000, bytes: 7 * MB, cls: 'java.util.HashMap$Node' }, { instances: 24310, bytes: 3 * MB, cls: 'java.lang.Class' }], text: '(demo)' });
     send(200, { ok: true, msg: 'Demo mode: nothing was changed.' }); }); return; }
+  if (url.pathname === '/api/update') {
+    const v = process.env.DEMO_UPDATE; if (!v) return send(200, { ok: false, msg: 'You already have the newest version.', command: '' });
+    if (req.method !== 'POST') return send(200, { version: DEMO_VERSION, run: DEMO_RUN, log: '~/.brynfort/logs/update.log' });
+    DEMO_RUN = { state: 'running', step: 'get', version: v };
+    setTimeout(() => { DEMO_RUN = process.env.DEMO_UPDATE_FAIL ? { state: 'failed', version: v, changed: false, why: "The download didn't get through. Check your internet connection and try again." } : { state: 'running', step: 'restart', version: v }; }, 3000);
+    if (!process.env.DEMO_UPDATE_FAIL) setTimeout(() => { DEMO_VERSION = v; }, 6000);
+    return send(200, { ok: true, version: v, msg: 'Updating…' });
+  }
+  if (req.method === 'POST' && url.pathname === '/api/config') { let raw = ''; req.on('data', (c) => { raw += c; }); req.on('end', () => {
+    let roles = null; try { roles = require('../../lib/roles.js').clean(JSON.parse(raw).roles); } catch {}
+    if (roles) DEMO_ROLES = roles;
+    send(200, { ok: true, msg: roles ? 'Saved for this demo.' : 'Demo mode: nothing was changed.' }); }); return; }
   if (req.method === 'POST') return send(200, { ok: true, msg: 'Demo mode: nothing was changed.' });
   if (url.pathname === '/') return send(200, fs.readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8');
   if (url.pathname === '/api/stats') return send(200, stats());
   if (url.pathname === '/treemap.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/ask.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/roles.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
+  if (url.pathname === '/brands.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'brands.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/api/disk-map/places') return send(200, PLACES);
   if (url.pathname === '/api/security') return send(200, { ...demoSecurity(), files: demoFileScan(), incidents: (({ open, total, chain }) => ({ open, total, chainOk: chain.ok }))(demoIncidents()) });
   if (url.pathname === '/api/security/scan-files') return send(200, demoFileScan());

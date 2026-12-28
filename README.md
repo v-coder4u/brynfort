@@ -95,12 +95,15 @@ The Security card lists everything set to run on its own: launch agents and daem
 
 A separate "Scan for secrets" looks through your own git projects (ones you've committed to) for API keys and tokens in files git tracks (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, private keys), `.env` files git would commit or already tracks, key and credential files other users can read (`~/.ssh`, `~/.aws/credentials`, `.env`…) and keys pasted into your shell history. "Make private" sets the permissions to 600 and "Add to .gitignore" adds the line; a key that's already committed gets a link to replace it with its provider. Keys are only ever shown masked. It isn't an antivirus: macOS's own XProtect still does that.
 
-<img src="docs/security.png?v=2026-12-24" alt="The Security page: system protection (the firewall is off, FileVault, Gatekeeper, SIP and updates are on), Remote Login worth knowing about, and what a bad link left behind: a downloaded script and a browser extension added from outside the store" width="720">
+<img src="docs/security.png?v=2026-12-28" alt="The Security page: what Brynfort found, the serious things first (a program running from a temporary folder, a startup item that downloads code), each with a plain reason and buttons to act or trust it" width="720">
 
 **Helps after a bad link.**
 "I clicked a bad link" on the Security page checks what a malicious link usually leaves on a Mac: browser extensions installed by a policy, in developer mode or by a program; sites allowed to send notifications (the fake "your Mac is infected" pop-ups); recent downloads that are scripts or unsigned apps and installers; commands you were talked into pasting (download-and-run, hidden base64, removing macOS's download warning, fake password prompts); a proxy, hand-set DNS or `/etc/hosts` faking a login site; configuration profiles. Then it lists the steps in order, starting with the one that matters most: change your passwords from another device. It reads only, and checks signatures offline. Nothing on a Mac can show a password typed into a fake page.
 
 ### Disk and network
+
+**Says which caches are worth clearing.**
+Each cache on the Disk page gets advice with its reason: OK to clear, only if you need the space, keep, or in use. It goes by the kind of cache, its size, your free disk space and which programs are running. For example, Maven's folder is a "keep", because libraries you built yourself can't be downloaded again. "Clear these" shows the list first, checks each cache again just before clearing it, and tells you how much free space you had before and after. When Brynfort can't be sure, it doesn't recommend clearing. This frees disk space, not memory.
 
 **Shows where memory and disk go.**
 Memory per app (browsers, IDEs, Docker, simulators, MCP servers, test workers, …), processes growing fast, open tabs per browser, Postgres and Docker, and caches you can clear, each with a plain explanation of what clearing it costs. Project packages lists `node_modules` across your projects: the ones you haven't touched for 90+ days can go in one click (with the command that brings them back), and "Check for duplicates" shows how much the same package versions take in several projects.
@@ -118,7 +121,7 @@ Click the Disk card to see your home folder as coloured blocks, sized by the spa
 **Shows your ports and network.**
 The Servers page also lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. **Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
 
-<img src="docs/network.png?v=2026-12-24" alt="The Network page: download and upload over 10 minutes, and data used by each app today (Chrome, Claude Code, Slack, Docker, Spotify) with the last 7 days" width="720">
+<img src="docs/network.png?v=2026-12-28" alt="The Network page: download and upload over 10 minutes, and data used by each app today (Chrome, Claude Code, Slack, Docker, Spotify) with the last 7 days" width="720">
 
 ### Everyday use
 
@@ -128,7 +131,7 @@ Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "Wha
 <img src="docs/ask.png?v=2026-12-24" alt="Ask Brynfort answering &quot;What can I close?&quot;: five things, biggest win first, each with a button: restart the leaking shop-web, show Chrome tabs, copy /compact, stop leftovers, stop shop-api" width="720">
 
 **Works with whatever you build.**
-Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. Every page shows from the start, with no questions to answer first. If you'd rather have the pages for what you build come first, say so with the chip under the status.
+Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. Every page shows from the start. If you'd rather have the pages for what you build come first, say so when it asks on the first open, or any time under the logo.
 
 <details>
 <summary>What it knows about each stack</summary>
@@ -142,15 +145,15 @@ The Stacks page has a card for each kind of development Brynfort finds on your c
 - **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
 - **Java and Node**: a summary that points to their detail on the Servers page.
 
-<img src="docs/stacks.png?v=2026-12-24" alt="The Stacks page: Kubernetes open with a pod killed for running out of memory and a command to raise its limit, then Python &amp; ML, Docker, iOS &amp; Android, Go &amp; Rust, Java and JavaScript &amp; Node, most urgent first" width="720">
+<img src="docs/stacks.png?v=2026-12-28" alt="The Stacks page: Kubernetes open with a pod killed for running out of memory and a command to raise its limit, then Python &amp; ML, Docker, iOS &amp; Android, Go &amp; Rust, Java and JavaScript &amp; Node, most urgent first" width="720">
 
 **Java apps.** For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
 
 <img src="docs/java.png?v=2026-12-24" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
 
-**Roles (optional).** The chip under the status offers Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) and AI-agent heavy, one or several. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
+**Roles (optional).** The first time you open the dashboard it asks what you use the computer for: home and everyday (everyday use, a family computer, gaming), work and study, creative work (photo and design, video and music), software (Frontend, Backend, Full stack, Mobile, Systems), data and AI, or IT and security. Pick one or several, or skip it; change it any time under the logo. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
 
-<img src="docs/roles.png?v=2026-12-24" alt="The role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, nothing picked yet" width="720">
+<img src="docs/roles.png?v=2026-12-28b" alt="The role picker: kinds of use on the left, such as Home &amp; everyday, Creative work and Software developer, and the roles in the chosen one on the right" width="720">
 
 </details>
 
@@ -169,7 +172,7 @@ The dashboard is a few pages in a sidebar: an Overview that fits on one screen (
 - **Commands the guard holds back:** npm/pnpm/yarn/bun builds and dev servers, Maven, Gradle, sbt, Cargo, Go, .NET, Swift, Xcode, Flutter, Bazel, pytest, Jest/Vitest, RSpec, PHPUnit, mix, `tsc`, Docker builds, plus any you add.
 - **Agent sessions listed:** Claude Code, Codex, Gemini CLI, Aider, opencode and other terminal agents.
 - **Project caches:** Next.js, Vite, Turborepo, Parcel, Angular, Nuxt, SvelteKit, Rust `target`, Gradle, Elixir `_build`, Swift `.build`, Flutter/Dart, Laravel, Rails, mypy, Ruff. A cache is never cleared while its project's server is running.
-- **Shared caches:** npm, Yarn, pnpm, Bun, Deno, pip, uv, Hugging Face, Go, Gradle, Maven, Cargo, NuGet, Composer, CocoaPods, pub, Xcode DerivedData, Homebrew and browser caches, plus any folders you add.
+- **Shared caches:** npm, npx, Playwright browsers, Yarn, pnpm, Bun, Deno, pip, uv, Hugging Face, Go, Gradle, Maven, Cargo, NuGet, Composer, CocoaPods, pub, Xcode DerivedData, Homebrew and browser caches, plus any folders you add.
 
 </details>
 
@@ -193,7 +196,7 @@ Or from a clone:
 
 ```sh
 git clone https://github.com/v-coder4u/brynfort.git && cd brynfort
-node bin/devmon.js         # run it now (opens the dashboard, signed in)
+node bin/brynfort.js       # run it now (opens the dashboard, signed in)
 ./install.sh               # start at login, then opens the dashboard
 ```
 
@@ -204,9 +207,11 @@ If another program is using Brynfort's port, install says so and stops. It never
 - **macOS:** the menu-bar icon is built during install and needs `swiftc` (`xcode-select --install`).
 - **Linux:** install sets up a systemd user service. Running it again after an update restarts Brynfort on the new version; dev servers it started keep running. Notifications use `notify-send`. Crash explanations read the kernel log (`journalctl -k`), which may need your user in the `systemd-journal` or `adm` group. The menu-bar icon, the browser tabs panel and "purge cached memory" are macOS-only.
 
+**Updating:** when a newer version is out, an Update button appears at the top of the dashboard. One click installs that version and restarts Brynfort; your dev servers, settings and history stay. If it can't do it by itself (npm's folder needs an administrator, or your git clone has changes of its own), it changes nothing and shows the command to run. By hand: `npx brynfort@latest install`.
+
 Something not working? `npx brynfort doctor` checks everything Brynfort depends on and prints the command that fixes each problem.
 
-To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings, and anything in quarantine, stay in `~/.devmon`.
+To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings, and anything in quarantine, stay in `~/.brynfort`.
 
 ### Commands
 
@@ -226,7 +231,7 @@ To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the l
 
 ### Turning protection off
 
-Uninstalling, disconnecting an agent (`brynfort hooks claude --remove`) and `brynfort protection off` are for you, not for an AI agent. They need your own terminal and the password you log in to the computer with. The system checks the password; Brynfort doesn't see it. They refuse anything an AI agent started. Each try is written to `~/.devmon/protection.jsonl`, and if the guard disappears some other way, Brynfort tells you.
+Uninstalling, disconnecting an agent (`brynfort hooks claude --remove`) and `brynfort protection off` are for you, not for an AI agent. They need your own terminal and the password you log in to the computer with. The system checks the password; Brynfort doesn't see it. They refuse anything an AI agent started. Each try is written to `~/.brynfort/protection.jsonl`, and if the guard disappears some other way, Brynfort tells you.
 
 If that doesn't work for you (an account without a password, say), do it by hand. `npx brynfort uninstall --manual` prints these steps:
 
@@ -262,7 +267,7 @@ You can also connect and disconnect them from the dashboard.
 - **Codex** only runs new hooks after you trust them: open Codex and run `/hooks` once.
 - **It reads scripts before they run.** `bash setup.sh`, `npm run setup`, `npm install` (your project's own install scripts) and `make install` are judged by what's in them, including scripts they call, and the question shows you the line. It doesn't look into the packages npm downloads, or into compiled programs, and well-disguised code can still get past it: it's a safety net, not a sandbox.
 - When Brynfort isn't running, the hooks check the security rules by themselves, so a wipe or a downloaded script still needs your OK. Only the low-memory check stops, and Claude Code tells you so once an hour. What they catch meanwhile is added to the incident log when Brynfort is back.
-- To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `DEVMON_FORCE=1`.
+- To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `BRYNFORT_FORCE=1`.
 
 ### It learns what each command costs
 
@@ -271,11 +276,11 @@ The first time an agent runs a command, Brynfort goes by its name (a Next.js bui
 - `npm test` used 200 MB in this project, so it runs even when memory is tight.
 - `npx next build` used 2.1 GB. With 1.8 GB available, it's held back, or Claude asks you first, even though memory looks fine.
 
-The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.devmon/data/command-costs.json` on your computer.
+The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.brynfort/data/command-costs.json` on your computer.
 
 <img src="docs/learned.png?v=2026-12-24" alt="What commands cost, on the History page: npx next build needs up to 2.1 GB and won't fit now, mvnw verify 1.7 GB won't fit, while playwright, npm run dev, pnpm test and pytest fit" width="720">
 
-![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused](docs/claude-guard.png?v=2026-12-24)
+![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused](docs/claude-guard.png?v=2026-12-28b)
 
 ### Any other tool
 
@@ -313,7 +318,7 @@ A trend only counts once free memory is already getting low, so a short spike wh
 40–60 MB for the server (the number Activity Monitor shows), with a dashboard open, measured after hours of running. It takes a reading every 5 seconds and uses around 2% of one CPU core. The macOS menu-bar icon adds about 12 MB.
 
 **Does it send anything anywhere?**
-Nothing about you. It only listens on `127.0.0.1`. Its one internet request is a once-a-day check for a newer release on GitHub, which sends nothing about you or your machine. Turn it off in Settings.
+Nothing about you. It only listens on `127.0.0.1`. Its one internet request is a once-a-day check for a newer release on GitHub, which sends nothing about you or your machine. Turn it off in Settings. When you click Update, it downloads that version from npm (or from GitHub, if you run a git clone).
 
 **Will it stop something I care about?**
 Only when you click Stop, or confirm a bulk action. The one exception is the optional auto-cleanup, which stops leftover Playwright browsers and test workers whose parent has already exited, and never touches your dev servers or agent sessions.
@@ -325,13 +330,12 @@ No. Every action needs an `X-DevMon` header that other sites can't send, and req
 Not yet.
 
 **What happened to DevMon?**
-It is the same tool, renamed Brynfort in 0.9.0. The old `devmon-mac` package points here, the `devmon` command still works, and your settings in `~/.devmon` carry over. Some names you may come across still say devmon (the `~/.devmon` folder, `bin/devmon.js`, the `local.devmon.*` login items, `DEVMON_*` variables), so that existing installs keep working; a later release moves them over without breaking anything.
-
+It is the same tool, renamed Brynfort in 0.9.0. The old `devmon-mac` package points here and the `devmon` command still works. New installs keep their settings in `~/.brynfort`. If you installed before 0.11, yours stay in `~/.devmon` and nothing is moved: read `~/.devmon` wherever this page says `~/.brynfort`. A few inner names still say devmon (the login items `local.devmon.*`, the `DEVMON_*` variables, the `X-DevMon` header) so that existing setups keep working.
 ## Configuration
 
 Everything is editable in the dashboard under **Settings**: servers (with their environment variables), profiles, thresholds, guarded commands, app groups, caches, the port and the Postgres login. Invalid values are rejected with a message.
 
-Settings live in `~/.devmon/config.json` (move them with `DEVMON_HOME`). You can edit the file directly and restart Brynfort; see [`config.example.json`](config.example.json).
+Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You can edit the file directly and restart Brynfort; see [`config.example.json`](config.example.json).
 
 <details>
 <summary>All settings</summary>
@@ -346,7 +350,7 @@ Settings live in `~/.devmon/config.json` (move them with `DEVMON_HOME`). You can
 | `backgroundChecks` | Every hour, look again at what starts by itself and at your key files, and notify about anything new (default `true`) |
 | `weeklyReport` | One notification on Monday morning summing up the week (default `true`) |
 | `port` | Dashboard and API port (default `7777`). Changing it in Settings restarts Brynfort on the new port and updates the agent hooks; the menu-bar icon follows on its own |
-| `checkUpdates` | Daily check for a newer release on GitHub (default `true`) |
+| `checkUpdates` | Daily check for a newer release on GitHub, shown as an Update button (default `true`; nothing installs until you click) |
 | `autoCleanup` | When memory is critical, stop leftover Playwright browsers and test workers (default `false`) |
 | `autoRestart` | Restart a server that is well over its limit and still growing (default `false`) |
 | `postgres` | Optional `user`, `db`, `password`, `port`, `psql` for the Postgres panel. `psql` is found automatically. `false` hides the panel |
@@ -367,13 +371,13 @@ Environment variables: `PORT` (overrides `port`), `DEVMON_HOME`, `DEVMON_ROOT`, 
 ## Good to know
 
 - **Only you can use Brynfort.** It listens on your own computer only, and every request must also prove it comes from your account:
-  - **The dashboard:** install opens it for you, and `brynfort` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `brynfort` instead, or paste the key from `~/.devmon/token`.
+  - **The dashboard:** install opens it for you, and `brynfort` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `brynfort` instead, or paste the key from `~/.brynfort/token`.
   - **Agent hooks, CLI and menu bar:** they sign every request, and they ignore an answer that doesn't prove it came from Brynfort. So a program that grabs Brynfort's port while it's off can't fake answers to your agents.
-  - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.devmon/token)"`.
-  - **If the key leaks:** delete `~/.devmon/token` and restart Brynfort to get a new one.
+  - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.brynfort/token)"`.
+  - **If the key leaks:** delete `~/.brynfort/token` and restart Brynfort to get a new one.
   - **After updating from 0.6 or earlier:** run `brynfort install` again, so the menu-bar icon is rebuilt with the key.
 
-- **Its files are yours only.** `~/.devmon` and the `data`, `logs` and quarantine folders in it can only be opened by your account, and the settings file and key only read by it. Brynfort fixes the permissions of folders older versions left open when it starts.
+- **Its files are yours only.** `~/.brynfort` and the `data`, `logs` and quarantine folders in it can only be opened by your account, and the settings file and key only read by it. Brynfort fixes the permissions of folders older versions left open when it starts.
 
 - "Purge cached memory" runs `sudo -n purge`, which only works if you've allowed that without a password. Brynfort never asks for your password for this.
 - The disk map measures your home folder with `du`, several folders at once, when you first open it (usually well under a minute; a whole disk can take several minutes). It keeps the last result, also across restarts, and shows it at once while a fresh one runs. On macOS, folders the system protects (Desktop, Documents, Downloads, iCloud Drive, and every app's own data) each need permission, and for app data macOS asks once per app. Rather than set off those prompts, Brynfort leaves them out until you give its Node **Full Disk Access** once: the map shows the steps (System Settings → Privacy & Security → Full Disk Access, add `/usr/local/bin/node` or wherever your Node is, restart Brynfort), and `brynfort doctor` says whether it's granted. "Move to Trash" moves the item into your Trash, where you can drag it back out (Finder's "Put Back" isn't available for it). "Delete" and "Empty Trash" can't be undone, and both ask first. Installed packages are only offered for deletion inside a project (next to its `package.json`, `Podfile` or Python venv), never inside apps, editors or Node version managers.
@@ -390,10 +394,12 @@ No dependencies and no build step. Edit `server.js` and restart it, or edit `ind
 - `npm test` runs the tests with Node's built-in runner. They use throwaway folders, so they never touch your Brynfort settings or your agents' settings files.
 - `npm run check` checks the syntax of every script.
 - `node docs/demo/demo-server.js` serves the dashboard with made-up data on port 7790, for UI work and screenshots. Nothing on your machine is read or changed.
-- `PORT=7788 DEVMON_HOME=/tmp/devmon-test node server.js` runs a second, separate copy. Add `DEVMON_SIMULATE_FREE=8` to fake low memory and make the hooks fire.
+- `PORT=7788 DEVMON_HOME=/tmp/brynfort-test node server.js` runs a second, separate copy. Add `DEVMON_SIMULATE_FREE=8` to fake low memory and make the hooks fire.
 
 Issues and pull requests are welcome. [CLAUDE.md](CLAUDE.md) describes how the code fits together.
 
 ## License
 
 [MIT](LICENSE)
+
+Product icons come from [Simple Icons](https://simpleicons.org); a few have their own licence, listed at the top of `lib/brands.js`. Names and logos belong to their owners, who don't endorse Brynfort.

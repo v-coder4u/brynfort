@@ -6,7 +6,7 @@ import Security
 import UserNotifications
 
 // Brynfort's settings folder comes as the first argument (install.sh passes it); the port is read from its config.json
-let stateDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSHomeDirectory() + "/.devmon"
+let stateDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : NSHomeDirectory() + "/.brynfort"
 var base: String {
     if let env = ProcessInfo.processInfo.environment["DEVMON_PORT"], let p = Int(env) { return "http://localhost:\(p)" }
     if let data = FileManager.default.contents(atPath: stateDir + "/config.json"),

@@ -37,7 +37,7 @@ test('for real: the step the installers run leaves settings byte for byte as the
   assert.equal(r.status, 0, r.stderr); assert.equal(fs.readFileSync(f, 'utf8'), mine); assert.deepEqual(fs.readdirSync(home), ['settings.json']);
 });
 test('both installers use this step, and neither connects agents any other way', () => {
-  const sh = fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'bin/devmon.js'), 'utf8'), linux = js.slice(js.indexOf('async function linuxInstall'), js.indexOf('function linuxUninstall'));
+  const sh = fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'bin/brynfort.js'), 'utf8'), linux = js.slice(js.indexOf('async function linuxInstall'), js.indexOf('function linuxUninstall'));
   assert.match(sh, /lib\/consent\.js/); assert.doesNotMatch(sh, /install-hooks\.js/);
   assert.match(linux, /consent\.js/); assert.doesNotMatch(linux, /\.all\(/);
 });

@@ -37,7 +37,7 @@ const AGENTS = {
     file: () => process.env.GEMINI_SETTINGS || path.join(home, '.gemini', 'settings.json'),
     guard: { event: 'BeforeTool', matcher: 'run_shell_command|read_file|read_many_files|write_file|replace|search_file_content' },
     prompt: { event: 'BeforeAgent' },
-    entry: (command, kind) => ({ name: `devmon-${kind}`, type: 'command', command, timeout: 5000 }), // milliseconds
+    entry: (command, kind) => ({ name: `brynfort-${kind}`, type: 'command', command, timeout: 5000 }), // milliseconds
     done: 'They apply to new Gemini CLI sessions (see /hooks panel).',
   },
 };
@@ -49,7 +49,7 @@ let PORT = 7777;
 // the key in that folder to be believed (lib/auth.js).
 const q = (f, agent) => (process.env.DEVMON_HOME ? `DEVMON_HOOK_KEY_FILE=${JSON.stringify(path.join(process.env.DEVMON_HOME, 'hook-key'))} ` : '')
   + (PORT !== 7777 ? `DEVMON=http://127.0.0.1:${PORT} ` : '') + JSON.stringify(path.join(DIR, f)) + (agent && agent !== 'claude' ? ` ${agent}` : '');
-// ours = this folder's scripts, or Brynfort's scripts from any other install (a clone named devmon* or brynfort*, ~/.devmon/app, a global npm or npx copy)
+// ours = this folder's scripts, or Brynfort's scripts from any other install (a clone named devmon* or brynfort*, ~/.brynfort/app, ~/.devmon/app, a global npm or npx copy)
 const ours = (cmd) => typeof cmd === 'string' && /claude\/(statusline|pretool|prompt)\.sh"?( \w+)?$/.test(cmd) &&
   (cmd.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\/(statusline|pretool|prompt)\.sh/.test(cmd));
 
@@ -113,7 +113,7 @@ function status() {
 // the same config.json the server uses (see STATE_DIR in server.js)
 function portFromConfig() {
   const app = path.dirname(DIR);
-  const dir = process.env.DEVMON_HOME || (fs.existsSync(path.join(app, 'config.json')) ? app : path.join(home, '.devmon'));
+  const dir = require('../lib/state-dir.js').stateDir(app, process.env, home);
   try { return +JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')).port || 0; } catch { return 0; }
 }
 
@@ -134,7 +134,7 @@ if (require.main === module) {
   const remove = process.argv.includes('--remove');
   // disconnecting turns the guard off: a person and their password only (lib/security/authorize.js)
   if (remove) {
-    const app = path.dirname(DIR), state = process.env.DEVMON_HOME || (fs.existsSync(path.join(app, 'config.json')) ? app : path.join(home, '.devmon'));
+    const app = path.dirname(DIR), state = require('../lib/state-dir.js').stateDir(app, process.env, home);
     if (!require('../lib/security/authorize.js').authorize(`disconnect the guard from ${agent}`, state, `agent:${agent}`).ok) process.exit(1);
   }
   const r = agent === 'all' ? installAll(remove) : install(remove, undefined, agent);

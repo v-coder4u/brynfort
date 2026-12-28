@@ -33,14 +33,25 @@ test('several roles add up; tiles take turns, six at most', () => {
   assert.strictEqual(R.clean('devops'), null);
 });
 
-test('every role names real pages and stacks, and fills six tiles', () => {
+test('every role names real pages and stacks, and fills its tiles; roles for everyone lead with no developer page', () => {
   const STACKS = require('../lib/stacks/index.js').IDS;
   for (const r of R.ROLES) {
     assert.ok(r.pages.every((p) => ORDER.includes(p)), r.id);
     assert.ok(r.tiles.every((p) => ORDER.includes(p)), r.id);
     assert.ok(r.stacks.every((s) => STACKS.includes(s)), r.id);
-    assert.strictEqual(R.view([r.id], ORDER).tiles.length, 6, r.id);
+    const forAll = ['home', 'work', 'creative'].includes(r.group);
+    assert.strictEqual(R.view([r.id], ORDER).tiles.length, forAll ? 5 : 6, r.id);
+    if (forAll) assert.ok(![...r.pages, ...r.tiles, ...r.stacks].some((p) => ['servers', 'stacks', 'agents'].includes(p)), r.id);
   }
+});
+
+test('every role is in a group that is offered, and every group has a role', () => {
+  const groups = R.GROUPS.map((g) => g.id);
+  assert.ok(R.ROLES.every((r) => groups.includes(r.group)));
+  assert.ok(groups.every((g) => R.ROLES.some((r) => r.group === g)));
+  assert.strictEqual(new Set(R.IDS).size, R.IDS.length);
+  // ids saved by earlier versions still work
+  assert.deepStrictEqual(R.clean(['frontend', 'backend', 'mobile', 'devops', 'data', 'systems', 'agents']).length, 7);
 });
 
 test('a role shows its stacks unless hidden by hand', () => {

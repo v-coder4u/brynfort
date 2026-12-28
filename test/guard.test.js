@@ -17,7 +17,7 @@ test('holds back heavy commands when memory is low', () => {
   for (const cmd of heavy) {
     const d = decide(cmd, low);
     assert.ok(denied(d), `expected "${cmd}" to be held back`);
-    assert.match(d.hookSpecificOutput.permissionDecisionReason, /DEVMON_FORCE=1/);
+    assert.match(d.hookSpecificOutput.permissionDecisionReason, /BRYNFORT_FORCE=1/);
   }
   for (const cmd of ['ls -la', 'git status', 'cat package.json', 'npm install lodash']) assert.equal(decide(cmd, low), null, cmd);
 });
@@ -32,6 +32,7 @@ test('holds back heavy commands when memory is about to run out, even with free 
 
 test('DEVMON_FORCE=1 overrides the guard', () => {
   assert.equal(decide('DEVMON_FORCE=1 npm run build', fakeSnapshot({ freePct: 5 })), null);
+  assert.equal(decide('BRYNFORT_FORCE=1 npm run build', fakeSnapshot({ freePct: 5 })), null);
 });
 
 test('can be turned off', () => {

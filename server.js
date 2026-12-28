@@ -11,6 +11,7 @@ const IS_LINUX = process.platform === 'linux';
 // Linux counterparts of the macOS readings below
 const LINUX = require('./lib/linux.js');
 const { cacheInfo } = require('./lib/cache-info.js');
+const ADVICE = require('./lib/cache-advice.js');
 const TREND = require('./lib/trend.js');
 const DM = require('./lib/disk-map.js');
 const OS_NAME = IS_LINUX ? 'Linux' : 'macOS';
@@ -20,8 +21,8 @@ const ME = os.userInfo().username;
 const HOME = os.homedir();
 // where Claude Code keeps session transcripts (tests point this at a temp folder)
 const CLAUDE_PROJECTS = process.env.CLAUDE_PROJECTS || path.join(HOME, '.claude/projects');
-// Where settings, logs and history live: DEVMON_HOME, else next to server.js if a config.json is already there (older installs), else ~/.devmon
-const STATE_DIR = process.env.DEVMON_HOME || (fs.existsSync(path.join(__dirname, 'config.json')) ? __dirname : path.join(HOME, '.devmon'));
+// Where settings, logs and history live: DEVMON_HOME, else next to server.js if a config.json is already there (a clone), else ~/.brynfort (~/.devmon for installs from before 0.11): lib/state-dir.js
+const STATE_DIR = require('./lib/state-dir.js').stateDir(__dirname, process.env, HOME);
 fs.mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
 // Private to the user: history, logs, quarantine and incidents live here. Older installs keep state in Brynfort's own
 // folder (a git checkout): that folder keeps its mode, and only the private parts inside it are locked down.
@@ -47,7 +48,7 @@ const DEFAULT_CONFIG = {
   backgroundChecks: true,      // every hour: tell you about new startup items and key files others can read (needs notify)
   weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
-  checkUpdates: true,          // once a day, ask GitHub whether a newer Brynfort release exists (the only request Brynfort makes to the internet)
+  checkUpdates: true,          // once a day, ask GitHub whether a newer Brynfort release exists (the only request Brynfort makes to the internet on its own)
   // Servers Brynfort can start for you. Running dev servers are also found automatically; "Save" one in the page to add it here.
   // { id, name, cwd (absolute, ~/..., or relative to "root"), port, capMb, kind: 'node'|'java'|'other', cmd ({cap} = capMb), env }
   services: [],
@@ -257,6 +258,12 @@ function projectRoot(dir) {
   projCache.set(dir, found);
   return found;
 }
+// a server is named after its project's folder; Brynfort's own code by its name, whatever the clone's folder is called (it was devmon until 0.9)
+const ownCode = new Map();
+function projectName(dir) {
+  if (!ownCode.has(dir)) { let n = ''; try { n = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).name; } catch {} ownCode.set(dir, n === 'brynfort'); }
+  return ownCode.get(dir) ? 'Brynfort' : path.basename(dir);
+}
 const interactiveShell = (cmd) => /^-?\S*\b(zsh|bash|sh|fish|login|tmux)\s*(-l|-i|--login)?\s*$/.test(cmd.trim());
 const FRAMEWORKS = [
   [/next[- ]server|next dev|next\/dist/, 'Next.js'], [/nuxt/, 'Nuxt'], [/astro/, 'Astro'], [/remix|react-router dev/, 'Remix'], [/svelte-kit|sveltekit/, 'SvelteKit'],
@@ -304,7 +311,7 @@ async function detectServers(list, pm, known) {
     const port = Math.min(...ports);
     const fw = frameworkOf(tree.map((t) => t.command).join('\n'), listener.group, project);
     return {
-      id: 'auto-' + root.pid, name: `${path.basename(project)} (${fw})`, label: path.basename(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
+      id: 'auto-' + root.pid, name: `${projectName(project)} (${fw})`, label: projectName(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
       cwd: cwdMap[root.pid] || project, project, cmd: root.command, kind: kindOf(listener.group), detected: true,
       exists: true, running: true, starting: false, managed: false, capMb: null,
       rss: tree.reduce((a, t) => a + t.rss, 0), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
@@ -412,7 +419,8 @@ const SYS_HIST = [];               // 1 hour at 5 s
 const PROC_HIST = new Map();       // pid -> { name, group, samples: [[t, rss]] } (10 min)
 const LONG_HIST = new Map();       // pid -> [[t, rss]] every 30 s for 30 min: a leak or just warming up (lib/trend.js)
 const SVC_HIST = new Map();        // server id -> its whole process tree's memory, the same way
-const LAST_ACTIVE = new Map();     // pid -> last time cpu > 2%
+const LAST_ACTIVE = new Map();     // pid -> last time cpu > 2%, or when Brynfort first saw it
+const SEEN_ACTIVE = new Set();     // pids that really were active since then
 function slopeMbPerMin(samples, windowMs = 10 * 60000) {
   const now = Date.now();
   const s = samples.filter(([t]) => now - t <= windowMs);
@@ -609,12 +617,13 @@ async function sample() {
   // per-process history (top 80 + all of mine over 100 MB)
   const byRss = [...list].sort((a, b) => b.rss - a.rss);
   const track = new Set(byRss.slice(0, 80).map((p) => p.pid));
-  for (const p of list) if (p.mine && p.rss > 100 * MB) track.add(p.pid);
+  for (const p of list) if (p.mine && (p.rss > 100 * MB || p.group === 'Claude Code' || p.group === 'Other AI agents')) track.add(p.pid); // agents of any size: their page draws each one
   const livePids = new Set(list.map((p) => p.pid));
   for (const pid of PROC_HIST.keys()) if (!livePids.has(pid)) PROC_HIST.delete(pid);
   for (const pid of LONG_HIST.keys()) if (!livePids.has(pid) || !track.has(pid)) LONG_HIST.delete(pid);
-  for (const pid of LAST_ACTIVE.keys()) if (!livePids.has(pid)) LAST_ACTIVE.delete(pid);
+  for (const pid of LAST_ACTIVE.keys()) if (!livePids.has(pid)) { LAST_ACTIVE.delete(pid); SEEN_ACTIVE.delete(pid); }
   for (const p of list) {
+    if (p.cpu > 2) SEEN_ACTIVE.add(p.pid);
     if (p.cpu > 2 || !LAST_ACTIVE.has(p.pid)) LAST_ACTIVE.set(p.pid, now);
     if (!track.has(p.pid)) continue;
     const h = PROC_HIST.get(p.pid) || { samples: [] };
@@ -636,6 +645,7 @@ async function sample() {
       growth: h ? slopeMbPerMin(h.samples) : null,
       trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now }) : null,
       idleMin: Math.round((now - (LAST_ACTIVE.get(p.pid) ?? now)) / 60000),
+      ...(p.group === 'Claude Code' || p.group === 'Other AI agents' ? { line: TREND.line(LONG_HIST.get(p.pid), now), quiet: !SEEN_ACTIVE.has(p.pid) } : {}),
       ...(p.group === 'Other AI agents' ? { agent: agentName(p.command) } : {}),
     };
   };
@@ -675,7 +685,7 @@ async function sample() {
     autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
     roles: config.roles ?? null, // lib/roles.js: what kind of developer; null = not asked yet
     notices: NOTICES, quietUntil: quietUntil > Date.now() ? quietUntil : 0, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
-    profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateInfo, port: PORT,
+    profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateView(), port: PORT,
     hist: SYS_HIST.slice(-120),
     events: EVENTS.slice(-30).reverse(),
     claudeHooks: claudeHooksInstalled(), agentHooks: agentHooks(), hookCalls: HOOK_CALLS, blocked: blockedList(),
@@ -808,12 +818,12 @@ const PROJECT_CACHES = [
 ];
 // Shared caches in your home folder: everything here is re-downloaded or rebuilt when needed
 const HOME_CACHES = [
-  ['.npm/_cacache', 'npm download cache'], ['Library/Caches/Yarn', 'Yarn cache'], ['Library/pnpm/store', 'pnpm store'], ['.bun/install/cache', 'Bun cache'],
+  ['.npm/_cacache', 'npm download cache'], ['.npm/_npx', 'npx downloads'], ['Library/Caches/Yarn', 'Yarn cache'], ['Library/pnpm/store', 'pnpm store'], ['.bun/install/cache', 'Bun cache'],
   ['Library/Caches/pip', 'pip cache'], ['.cache/uv', 'uv cache'], ['Library/Caches/go-build', 'Go build cache'],
   ['.gradle/caches', 'Gradle caches'], ['Library/Developer/Xcode/DerivedData', 'Xcode DerivedData'], ['Library/Developer/CoreSimulator/Caches', 'iOS Simulator caches'],
   ['Library/Caches/Homebrew', 'Homebrew downloads'], ['.nuget/packages', 'NuGet packages'], ['.cargo/registry', 'Cargo registry'],
   ['.m2/repository', 'Maven repository'], ['.gradle/wrapper/dists', 'Gradle versions'], ['.pub-cache', 'Dart/Flutter packages'],
-  ['Library/Caches/CocoaPods', 'CocoaPods cache'], ['Library/Caches/composer', 'Composer cache'], ['Library/Caches/deno', 'Deno cache'], ['.cache/huggingface', 'Hugging Face models'], ['Library/Caches/ms-playwright-mcp', 'Playwright MCP profiles'],
+  ['Library/Caches/CocoaPods', 'CocoaPods cache'], ['Library/Caches/composer', 'Composer cache'], ['Library/Caches/deno', 'Deno cache'], ['.cache/huggingface/hub', 'Hugging Face models'], ['Library/Caches/ms-playwright', 'Playwright browsers'], ['Library/Caches/ms-playwright-mcp', 'Playwright MCP profiles'],
   ['Library/Caches/Google/Chrome', 'Chrome cache'], ['Library/Caches/BraveSoftware/Brave-Browser', 'Brave cache'], ['Library/Caches/Microsoft Edge', 'Edge cache'], ['Library/Caches/Arc', 'Arc cache'],
 ];
 // config.extraCaches split into shared paths and per-project folders. Project folders count as "live"
@@ -898,24 +908,56 @@ async function caches(force) {
   cacheCache = { t: Date.now(), list: found.filter((f) => f.size >= MB).sort((a, b) => b.size - a.size) };
   return cacheCache.list;
 }
+// the running dev server a project's cache belongs to, for caches that are unsafe to delete meanwhile
+function serverOn(hit) {
+  if (!hit.live) return null;
+  const inside = (a, b) => a === b || a.startsWith(b + path.sep);
+  return [...(snap?.services || []), ...(snap?.detected || [])].find((s) => {
+    const d = s.project || svcDir(s);
+    return (s.running || s.starting) && (inside(d, hit.dir) || inside(hit.dir, d));
+  }) || null;
+}
+// Seams for tests: which programs run, and the disk's free space.
+const _cacheHooks = { procs: () => psList().catch(() => []), disk: () => disk().catch(() => ({ avail: NaN })) };
+const lowDisk = (d) => d.avail > 0 && d.avail < ADVICE.LOW_DISK; // unreadable: not "low", so nothing extra is recommended
+const adviceFor = (c, procs, low) => ADVICE.advise(c, { procs, lowDisk: low, server: serverOn(c)?.name || null });
+// the caches with advice from right now: sizes may be a minute old, what's running never is
+async function cachesAdvised(force) {
+  const [list, procs, d] = await Promise.all([caches(force), _cacheHooks.procs(), _cacheHooks.disk()]);
+  return list.map((c) => ({ ...c, advice: adviceFor(c, procs, lowDisk(d)) }));
+}
+// Clears the caches the user confirmed, each checked again just before: one that is no longer "OK to clear" is left alone.
+async function clearRecommended(paths) {
+  if (!Array.isArray(paths) || !paths.length || paths.length > 500) return { ok: false, msg: 'Nothing to clear.' };
+  const before = await _cacheHooks.disk(), low = lowDisk(before), list = await caches(), done = [], left = [];
+  for (const p of new Set(paths)) {
+    const c = list.find((x) => x.path === p);
+    if (!c) { left.push('one is no longer in the list'); continue; }
+    const a = adviceFor(c, await _cacheHooks.procs(), low);
+    if (a.verdict !== 'clear') { left.push(`${c.kind}: ${a.why}`); continue; }
+    const r = await clearCache(p);
+    if (r.ok) done.push(c); else left.push(r.msg);
+  }
+  const after = await _cacheHooks.disk(), size = done.reduce((s, c) => s + c.size, 0);
+  const space = before.avail > 0 && after.avail > 0 ? ` Free space: ${mbOrGb(before.avail)} before, ${mbOrGb(after.avail)} now.${after.avail - before.avail < size / 2 ? ' The rest can take a while to show up.' : ''}` : '';
+  return { ok: !left.length, cleared: done.map((c) => c.path), size, msg: `${done.length ? `Cleared ${done.length} cache${done.length > 1 ? 's' : ''} (${mbOrGb(size)}).${space}` : 'Nothing was cleared.'}${left.length ? ` Left alone: ${left.join(' ')}` : ''}` };
+}
 async function clearCache(p) {
   const hit = (await caches()).find((c) => c.path === p);
   if (!hit) return { ok: false, msg: 'Unknown cache path.' };
-  if (hit.live) {
-    const inside = (a, b) => a === b || a.startsWith(b + path.sep);
-    const svc = [...(snap?.services || []), ...(snap?.detected || [])].find((s) => {
-      const d = s.project || svcDir(s);
-      return (s.running || s.starting) && (inside(d, hit.dir) || inside(hit.dir, d));
-    });
-    if (svc) return { ok: false, msg: `Stop ${svc.name} first; deleting its cache while it runs can break it.` };
-  }
+  const procs = await _cacheHooks.procs(), user = ADVICE.userOf(hit.kind, procs);
+  if (!procs.length && ADVICE.USERS[hit.kind]?.[2]) return { ok: false, msg: `Brynfort couldn't check whether something is using ${hit.kind}, so it left them alone.` };
+  if (user?.hard) return { ok: false, msg: `${user.who} is using ${hit.kind}. Close it first; deleting them while it runs can break it.` };
+  const svc = serverOn(hit);
+  if (svc) return { ok: false, msg: `Stop ${svc.name} first; deleting its cache while it runs can break it.` };
   if (hit.dir) { // a project's cache: no link on the way (a cloned repo can ship ".next" as a link to ../.., making ".next/dev" ~/dev)
     let real = null; try { real = fs.realpathSync(path.dirname(p)) === path.join(fs.realpathSync(hit.dir), path.relative(hit.dir, path.dirname(p))); } catch (e) { real = e.code === 'ENOENT'; } // gone: nothing to delete
     if (!real) return { ok: false, msg: `${hit.kind} (${hit.project}) goes through a link to another folder, so Brynfort won't delete it.` };
   }
-  fs.rmSync(p, { recursive: true, force: true });
-  cacheCache.t = 0;
-  return { ok: true, msg: `Cleared ${hit.kind} (${hit.project}).` };
+  // async: gigabytes of small files must not stall the hooks
+  try { await fs.promises.rm(p, { recursive: true, force: true }); } catch (e) { return { ok: false, msg: `Couldn't clear all of ${hit.kind} (${e.code || e.message}): some files are read-only or in use.` }; }
+  finally { cacheCache.t = 0; }
+  return { ok: true, msg: `Cleared ${hit.kind}${hit.project === '~' ? '' : ` (${hit.project})`}, ${mbOrGb(hit.size)}.` };
 }
 
 // ---------- disk map ----------
@@ -936,7 +978,7 @@ function runningDirs() {
 function diskCtx() {
   const shared = IS_LINUX ? [...HOME_CACHES.filter(([r]) => !r.startsWith('Library/')), ...LINUX.HOME_CACHES] : HOME_CACHES;
   return {
-    home: DISK_HOME, trash: TRASH,
+    home: DISK_HOME, trash: TRASH, sharedKinds: shared.map(([rel, kind]) => [path.join(DISK_HOME, rel), kind]),
     safe: [...shared.map(([rel]) => path.join(DISK_HOME, rel)), ...userCaches().shared.map(([p]) => p)],
     // only caches that need no marker file: "target" or "build" alone could be anyone's folder
     projectCaches: PROJECT_CACHES.filter((c) => !c[3]).map(([rel]) => rel),
@@ -1209,6 +1251,11 @@ async function removeDiskItem(p, action) {
   }
   try { fs.lstatSync(p); } catch { shrinkMap(p, null); return { ok: true, msg: 'Already gone.' }; }
   const freed = await duBytes(p);
+  // a program running from npx's folder or a Playwright browser would break: the same refusal as in the cache list
+  const within = (a, b) => a === b || a.startsWith(b + path.sep);
+  const kinds = diskCtx().sharedKinds.filter(([dir]) => within(p, dir) || within(dir, p)).map(([, kind]) => kind);
+  const user = kinds.length ? (await _cacheHooks.procs().then((procs) => kinds.map((k) => ADVICE.userOf(k, procs)))).find((u) => u?.hard) : null;
+  if (user) return { ok: false, msg: `${user.who} is using this folder. Close it first.` };
   const late = recheck();
   if (late) return { ok: false, msg: late };
   if (action === 'delete') { // async: a big node_modules must not stall the hooks
@@ -1292,7 +1339,7 @@ function finish(item, trusted) {
   // Brynfort's own login items (installed by install.sh / brynfort install) are not something to warn about
   const a = item.args || [], dirs = [__dirname, path.join(STATE_DIR, 'app')];
   const ownCmd = dirs.some((d) => (a.length === 2 && /\/node$/.test(a[0]) && a[1] === path.join(d, 'server.js'))
-    || (a[0] === '/usr/bin/open' && a.includes(path.join(d, 'menubar', 'DevMonBar.app')) && a.every((x) => !/[;|&`$]/.test(x))));
+    || (a[0] === '/usr/bin/open' && ['Brynfort.app', 'DevMonBar.app'].some((n) => a.includes(path.join(d, 'menubar', n))) && a.every((x) => !/[;|&`$]/.test(x))));
   if (/^local\.devmon\./.test(item.label || '') && ownCmd)
     return { ...item, level: null, reasons: [], own: true, trusted: false, shortFile: item.file.startsWith(SEC_HOME + '/') ? '~' + item.file.slice(SEC_HOME.length) : item.file };
   const j = item.level !== undefined ? { level: item.level, reasons: item.reasons } : SEC.judge({ ...item, home: SEC_HOME });
@@ -3309,7 +3356,7 @@ function customHeavy() {
   return (config.guardCommands || []).map((g) => { try { return [new RegExp(g.pattern), g.label || g.pattern, +g.gb || 1.5]; } catch { return null; } }).filter(Boolean);
 }
 // Security step 2: risky actions (lib/security/agent.js). Claude Code can ask the person; Codex, Gemini CLI and the
-// terminal can only refuse, so they are told to leave it to the person. DEVMON_FORCE=1 doesn't skip this: a tricked
+// terminal can only refuse, so they are told to leave it to the person. BRYNFORT_FORCE=1 doesn't skip this: a tricked
 // agent would add it itself. Only the command or the path is kept, never a file's contents.
 // a shell tool's command line; Codex may send it as a list of words (["bash", "-lc", "…"])
 // where a path really leads (a project can hold a link to ~/.ssh/id_rsa), written with SEC_HOME as the home folder;
@@ -3361,7 +3408,7 @@ function preToolDecision(body, pid, agent = 'claude') {
   const cmd = commandOf(body), hit = [...customHeavy(), ...HEAVY].find(([re]) => re.test(cmd));
   if (agent !== 'cli') { watchCommand(body, pid, cmd, !!hit); weekNote((st, t) => WEEK.count(st, t, 'commands')); } // learn what it costs, whatever is decided (the terminal's guard runs it itself)
   const s = snap; if (!s || !config.guardClaude) return null;
-  if (/DEVMON_FORCE=1/.test(cmd)) return null;
+  if (/\b(BRYNFORT|DEVMON)_FORCE=1/.test(cmd)) return null;
   // what it really needed here before beats a guess from its name
   const est = costOf(body, cmd);
   if (est) return learnedDecision(s, body, cmd, est, agent, pid);
@@ -3375,7 +3422,7 @@ function preToolDecision(body, pid, agent = 'claude') {
   const sug = suggestions(s, pid);
   const reason = `Brynfort blocked this: memory is low (${freePct >= 0 ? `${freePct}% free, ` : ''}about ${gb(availB)} available${mins != null ? `, running out in ~${Math.round(mins)} min` : ''}) and ${what} usually needs about ${needGb} GB. Running it now could crash the ${IS_LINUX ? 'computer' : 'Mac'}${agent === 'cli' ? '' : ` and this ${AGENT_NAMES[agent] || 'Claude'} session`}. ` +
     (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
-    (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : `Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.`);
+    (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : `Then try again. If the user says to run it anyway, prefix the command with BRYNFORT_FORCE=1.`);
   recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct, agent: AGENT_NAMES[agent] || 'Claude' });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }, systemMessage: `Brynfort: held back ${what}, memory is low (${freePct >= 0 ? `${freePct}% free` : `about ${gb(availB)} available`})` };
@@ -3395,7 +3442,7 @@ function learnedDecision(s, body, cmd, est, agent, pid) {
   const reason = ask
     ? `Brynfort: memory is fine now, but ${why}` + (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.'
     : `Brynfort blocked this: ${why} ` + (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
-      (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.');
+      (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with BRYNFORT_FORCE=1.');
   recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what: `\`${est.key}\` (needed ${COSTS.fmt(est.mb)})`, freePct, agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude'), learned: true, ...(ask ? { asked: true } : {}) });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ask ? 'ask' : 'deny', permissionDecisionReason: reason },
@@ -3592,7 +3639,7 @@ function restartSelf() {
 
 // ---------- update check (once a day, GitHub releases; off with "checkUpdates": false) ----------
 let updateInfo = null;
-const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const UPDATER = require('./lib/updater.js'), { newer } = UPDATER;
 function checkForUpdate() {
   if (config.checkUpdates === false) { updateInfo = null; return; }
   let repo; try { repo = (require('./package.json').repository.url.match(/github\.com\/([^/]+\/[^/.]+)/) || [])[1]; } catch {}
@@ -3603,6 +3650,33 @@ function checkForUpdate() {
     });
   }).on('error', () => {}).on('timeout', function () { this.destroy(); });
 }
+const repoName = () => { try { return (require('./package.json').repository.url.match(/github\.com\/([^/]+\/[^/.]+)/) || [])[1]; } catch { return null; } };
+// what the button in the header offers. ready: the newer version is in this folder already, only a restart is missing
+let ON_DISK = { t: 0, v: null };
+function updateView(now = Date.now()) {
+  if (now - ON_DISK.t > 60e3) ON_DISK = { t: now, v: UPDATER.versionIn(__dirname) };
+  const d = ON_DISK.v;
+  if (d && newer(d, VERSION) && !(updateInfo && newer(updateInfo.version, d))) return { version: d, url: `https://github.com/${repoName()}/releases`, ready: true };
+  return updateInfo;
+}
+// one click: the version comes from the update check, never from the request (lib/updater.js does the work)
+const _updateHooks = { spawn, restart: () => restartSelf(), git: (args) => { const r = require('child_process').spawnSync('git', ['-C', __dirname, ...args], { encoding: 'utf8', timeout: 8000 }); return { ok: r.status === 0, out: r.stdout || '' }; } };
+let UPDATING = false;
+function startUpdate() {
+  if (UPDATING || UPDATER.lastRun(STATE_DIR)?.state === 'running') return { ok: true, msg: 'Already updating…' };
+  const env = { ...process.env, PATH: `${path.dirname(process.execPath)}:${process.env.PATH || '/usr/bin:/bin'}`, DEVMON_NO_OPEN: '1', GIT_TERMINAL_PROMPT: '0' };
+  for (const k of ['XPC_SERVICE_NAME', 'DEVMON_SUPERVISED', 'DEVMON_RESTARTED']) delete env[k];
+  const p = UPDATER.plan({ app: __dirname, state: STATE_DIR, home: os.homedir(), platform: process.platform, running: VERSION, latest: updateInfo?.version || null, path: env.PATH, git: _updateHooks.git });
+  if (!p.ok) return { ok: false, msg: p.why, command: p.command, version: p.version };
+  const job = { how: p.how, version: p.version, login: p.login, app: __dirname, state: STATE_DIR, repo: repoName() };
+  const child = _updateHooks.spawn(process.execPath, [path.join(__dirname, 'lib', 'updater.js'), JSON.stringify(job)], { detached: true, stdio: 'ignore', cwd: os.homedir(), env });
+  UPDATING = true;
+  UPDATER.save(STATE_DIR, { state: 'running', step: p.how === 'restart' ? 'restart' : 'get', version: p.version, pid: child.pid, at: Date.now() });
+  child.on('error', (e) => { UPDATING = false; UPDATER.save(STATE_DIR, { state: 'failed', version: p.version, at: Date.now(), changed: false, why: e.message }); });
+  child.on('exit', (code) => { UPDATING = false; ON_DISK.t = 0; if (code === 10) _updateHooks.restart(); });
+  child.unref();
+  return { ok: true, msg: `Updating to Brynfort ${p.version}…`, version: p.version, how: p.how };
+}
 
 // ---------- http ----------
 // ---------- who may ask (lib/auth.js) ----------
@@ -3610,7 +3684,7 @@ function checkForUpdate() {
 // hook routes only) the hook key, the raw token, or a browser session. Signed requests get a proof in the answer.
 // Browsers get a session of their own (kept in the page's localStorage, which belongs to this port alone), never a
 // cookie: cookies are sent to every localhost port, where another account's server could pick them up.
-const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /roles.js', 'GET /favicon.ico', 'POST /api/session']);
+const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /roles.js', 'GET /brands.js', 'GET /favicon.ico', 'POST /api/session']);
 const HOOK_ROUTES = new Set(['GET /api/claude/statusline', 'POST /api/claude/pretool', 'POST /api/claude/prompt']);
 const AUTHS = { nonces: new Map(), codes: new Map(), fails: [], since: 0 }; // since: set when listening (AUTH.sinceFor)
 // sessions.json keeps only a hash of each session, so the file can't be used to sign in; at most 20, least used dropped
@@ -3651,7 +3725,7 @@ const CALLER = require('./lib/security/caller.js');
 const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
-  '/api/security/scan-skip', '/api/security/incident', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit']);
+  '/api/security/scan-skip', '/api/security/incident', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update']);
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -3768,16 +3842,18 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/') return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
       if (url.pathname === '/treemap.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/ask.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
+      if (url.pathname === '/brands.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/brands.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/roles.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/favicon.ico') return send(res, 204, '');
       if (url.pathname === '/api/config') return send(res, 200, settingsView());
+      if (url.pathname === '/api/update') return send(res, 200, { version: VERSION, run: UPDATER.lastRun(STATE_DIR), log: UPDATER.logFile(STATE_DIR) });
       if (url.pathname === '/api/stats') {
         if (url.searchParams.get('client') === 'bar') Object.assign(BAR, { t: Date.now(), notify: url.searchParams.get('notify') || 'unknown' });
         if (!snap) await sample();
         return send(res, 200, snap);
       }
       if (url.pathname === '/api/packages') return send(res, 200, await packagesView(url.searchParams.has('refresh')));
-      if (url.pathname === '/api/caches') return send(res, 200, await caches(url.searchParams.has('refresh')));
+      if (url.pathname === '/api/caches') return send(res, 200, await cachesAdvised(url.searchParams.has('refresh')));
       if (url.pathname === '/api/security') return send(res, 200, securityView());
       if (url.pathname === '/api/security/scan-files') return send(res, 200, fileScanView());
       if (url.pathname === '/api/security/incidents') return send(res, 200, incidentsView());
@@ -3836,6 +3912,7 @@ const server = http.createServer(async (req, res) => {
         '/api/kill': () => kill(b.pid, b.force),
         '/api/kill-group': () => killGroup(b.group),
         '/api/clear-cache': () => clearCache(b.path),
+        '/api/clear-recommended': () => clearRecommended(b.paths),
         '/api/purge': () => purge(),
         '/api/free-memory': () => freeMemory(false),
         '/api/service/start': () => startService(b.id, { force: b.force === true, stopFirst: Array.isArray(b.stopFirst) ? b.stopFirst : null }),
@@ -3893,6 +3970,7 @@ const server = http.createServer(async (req, res) => {
         '/api/chrome/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/events/clear': async () => { EVENTS = []; fs.writeFileSync(EVENTS_FILE, ''); return { ok: true, msg: 'Cleared' }; },
         '/api/settings': async () => applyQuickSettings(b),
+        '/api/update': async () => startUpdate(),
       };
       if (routes[url.pathname]) { const r = await routes[url.pathname](); setTimeout(() => sample().catch(() => {}), 500); return send(res, 200, r); }
     }
@@ -3919,7 +3997,7 @@ function start() {
   });
   AUTHS.since = Infinity; // until it is known when this server began to listen, no signature counts
   server.on('listening', () => { AUTHS.since = AUTH.sinceFor(Date.now()); });
-  server.listen(PORT, '127.0.0.1', () => { console.log(`Brynfort → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: devmon  (from a clone: node bin/devmon.js)`); sample().catch(console.error); });
+  server.listen(PORT, '127.0.0.1', () => { console.log(`Brynfort → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: brynfort  (from a clone: node bin/brynfort.js)`); sample().catch(console.error); });
 }
 if (require.main === module) start();
 
@@ -3936,10 +4014,11 @@ module.exports = {
   historyExtras, explainView, whyAt, rangeHistory,
   listening, networkView, netSample, watchApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
-  start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
+  start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
+  startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
   startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   setProtection, guardWatch, _callerHooks, _guardReset: () => { GUARD_MISSED = 0; }, _setGuardRules: (on) => { config.guardSecurity = on; },

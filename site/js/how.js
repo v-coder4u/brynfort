@@ -208,13 +208,13 @@
   }
 
   /* the real hook files */
-  const P = '/Users/you/.devmon/app/claude/';
+  const P = '/Users/you/.brynfort/app/claude/';
   const CFG = {
     claude: { file: '~/.claude/settings.json', json: { hooks: { PreToolUse: [{ matcher: 'Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep', hooks: [{ type: 'command', command: `"${P}pretool.sh"`, timeout: 5 }] }], UserPromptSubmit: [{ hooks: [{ type: 'command', command: `"${P}prompt.sh"`, timeout: 5 }] }] }, statusLine: { type: 'command', command: `"${P}statusline.sh"`, refreshInterval: 10 } },
       notes: ['<code>PreToolUse</code> covers shell commands and file tools, so reading <code>~/.ssh</code> through Read is checked too, not only <code>cat</code>.', '<code>timeout: 5</code> is in seconds. The script itself gives Brynfort two seconds.', '<code>UserPromptSubmit</code> adds the low-memory note to your prompt.', 'The status line is added only if you don\'t already have one.'] },
     codex: { file: '~/.codex/hooks.json', json: { hooks: { PreToolUse: [{ matcher: 'Bash|apply_patch', hooks: [{ type: 'command', command: `"${P}pretool.sh" codex`, timeout: 5 }] }], UserPromptSubmit: [{ hooks: [{ type: 'command', command: `"${P}prompt.sh" codex`, timeout: 5 }] }] } },
       notes: ['The same scripts, with <code>codex</code> as the argument, so Brynfort answers in the format Codex expects.', '<code>apply_patch</code> is checked by the paths it changes.', 'Codex runs new hooks only after you trust them: open Codex and run <code>/hooks</code>.', 'Codex can\'t show an "ask" prompt, so risky commands are refused with a note to ask you.'] },
-    gemini: { file: '~/.gemini/settings.json', json: { hooks: { BeforeTool: [{ matcher: 'run_shell_command|read_file|read_many_files|write_file|replace|search_file_content', hooks: [{ name: 'devmon-guard', type: 'command', command: `"${P}pretool.sh" gemini`, timeout: 5000 }] }], BeforeAgent: [{ hooks: [{ name: 'devmon-prompt', type: 'command', command: `"${P}prompt.sh" gemini`, timeout: 5000 }] }] } },
+    gemini: { file: '~/.gemini/settings.json', json: { hooks: { BeforeTool: [{ matcher: 'run_shell_command|read_file|read_many_files|write_file|replace|search_file_content', hooks: [{ name: 'brynfort-guard', type: 'command', command: `"${P}pretool.sh" gemini`, timeout: 5000 }] }], BeforeAgent: [{ hooks: [{ name: 'devmon-prompt', type: 'command', command: `"${P}prompt.sh" gemini`, timeout: 5000 }] }] } },
       notes: ['Gemini CLI calls them <code>BeforeTool</code> and <code>BeforeAgent</code>.', '<code>timeout: 5000</code>: Gemini counts in milliseconds.', 'Gemini wants JSON every time, so "carry on" is <code>{}</code>, and a refusal is <code>{"decision": "deny"}</code>.', 'Check them in Gemini CLI\'s <code>/hooks</code> panel.'] },
   };
   const tabs = [...document.querySelectorAll('[data-tab]')];

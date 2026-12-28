@@ -22,6 +22,55 @@
   header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);z-index:5}
   header h1{font-size:16px;margin:0;font-weight:650}
   .pill{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .up-btn{height:26px;padding:0 12px;border-radius:999px;border:0;font-size:12px;font-weight:600;white-space:nowrap;background:var(--acc);color:var(--on-acc)}.up-btn:hover{filter:brightness(1.08);background:var(--acc)}.up-btn[hidden]{display:none}
+  .up-steps{list-style:none;margin:4px 0 16px;padding:0;display:grid;gap:12px;font-size:14px}.up-steps li{display:flex;align-items:center;gap:12px;color:var(--mut)}.up-steps li.on,.up-steps li.ok{color:var(--tx)}.up-steps li.on{font-weight:600}
+  .up-steps i{flex:none;box-sizing:border-box;width:18px;height:18px;border-radius:50%;border:2px solid var(--btn-line);display:grid;place-items:center}.up-steps .on i{border-color:var(--acc);border-right-color:transparent;animation:upspin .9s linear infinite}.up-steps .ok i{background:var(--ok);border-color:var(--ok)}.up-steps .ok i::after{content:"";width:4px;height:7px;border:solid var(--bg);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+  @keyframes upspin{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.up-steps .on i{animation:none}}
+  /* Coding agents page */
+  .ag-row{display:flex;align-items:center;gap:12px 20px;padding:14px 0;border-top:1px solid var(--sep);position:relative}.ag-row:first-child,h3+.ag-row{border-top:0}
+  .ag-main{flex:1 1 0;min-width:0;line-height:1.45}.ag-main p{margin:3px 0 0;font-size:13px;color:var(--soft-tx)}.ag-main small{font-size:12.5px;color:var(--mut)}
+  .ag-name,.ag-main>b{all:unset;box-sizing:border-box;font-size:14px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}.ag-name{cursor:pointer;margin-right:10px}.ag-name:hover{color:var(--acc)}.ag-name:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
+  .ag-act{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px}.ag-run .ag-act{min-width:190px}#claude>.ag-row:first-child,#events>.ag-row:first-child{padding-top:2px}
+  .ag-dot{flex:none;align-self:flex-start;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--off-dot)}.ag-run.ok .ag-dot{background:var(--ok)}.ag-run.warn .ag-dot{background:var(--warn)}.ag-crash.bad .ag-dot{background:var(--bad)}.ag-crash.bad .ag-name{color:var(--bad-tx)}
+  .ag-run.warn .ag-main p{color:var(--warn)}
+  .ag-mem{flex:0 0 230px;display:flex;align-items:center;gap:14px;color:var(--acc)}.ag-run.warn .ag-mem{color:var(--warn)}.ag-run.idle .ag-mem{color:var(--mut)}.ag-mem b{flex:0 0 76px;text-align:right;font:600 14px var(--mono);color:var(--tx);white-space:nowrap}
+  .ag-line{flex:1 1 0;min-width:0;height:32px;display:block;border-bottom:1px solid var(--line);overflow:visible}.ag-line polygon{fill:currentColor;opacity:.13}.ag-line polyline{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  .ag-two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 44px}
+  .ag-two h3{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--mut)}.ag-two .ag-row+h3{margin-top:20px}.ag-two .ag-row{padding:11px 0}
+  .ag-on{font-size:13px;font-weight:600;color:var(--ok)}
+  .ag-log{align-items:flex-start}.ag-log code{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;padding:0;color:var(--tx)}
+  .ag-how{margin-top:10px;font-size:13px;color:var(--soft-tx)}.ag-how summary{cursor:pointer;color:var(--acc);font-weight:500;padding:4px 0}.ag-how p{margin:10px 0 8px}.ag-cmds{display:flex;flex-wrap:wrap;gap:8px}
+  .ag-more{margin-top:6px}.ag-none{margin:8px 0;font-size:13px;color:var(--mut)}.ag-lead{margin:-4px 0 6px;font-size:13px;color:var(--soft-tx)}
+  #sessions h3{margin:18px 0 0;font-size:13px;font-weight:600;color:var(--mut)}#sessions h3:first-child{margin-top:14px}.ag-sess{padding:11px 0}.ag-sess .tag{margin-right:8px}#sessFind{width:240px;font-weight:400;font-size:13px}#sessFind[hidden]{display:none}
+  .ag-sess .ag-main>b,.ag-sess p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag-path{overflow-wrap:anywhere}
+  @media (max-width:1080px){.ag-two{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:640px){.ag-run .ag-act{min-width:0}.ag-run,.ag-crash,.ag-sess{flex-wrap:wrap}.ag-run .ag-main,.ag-crash .ag-main{flex-basis:calc(100% - 60px)}.ag-sess .ag-main{flex-basis:100%}.ag-run .ag-mem{flex:1 1 100%;margin-left:54px}.ag-run .ag-act{flex:1;margin-left:54px;justify-content:flex-start}#sec-sessions h2{flex-wrap:wrap}#sessFind{width:100%}.ag-crash .ag-act{margin-left:28px}.ag-sess .ag-main>b,.ag-sess p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+  .ic{flex:none;align-self:flex-start;position:relative;width:34px;height:34px;box-sizing:border-box;border-radius:9px;display:grid;place-items:center;background:var(--inset);color:var(--soft-tx)}.ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .ag-line.wait{display:grid;place-items:center;border:0;font-size:12px;color:var(--mut)}
+  .ic.brand{color:var(--tx)}.ic.brand svg{fill:currentColor;stroke:none}
+  .mi{display:inline-block;width:17px;height:17px;margin-right:9px;vertical-align:-3px;color:var(--mut);flex:none}.mi svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.mi.brand{color:var(--tx)}.mi.brand svg{fill:currentColor;stroke:none}
+  .has-mi>.cc-why{padding-left:26px}
+  td.has-mi{position:relative;padding-left:36px}td.has-mi .mi{position:absolute;left:10px;margin:2px 0 0}
+  .ic.high,.ic.critical{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad-tx)}.ic.medium{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+  .ic.dotted::after{content:"";position:absolute;right:-3px;bottom:-3px;width:9px;height:9px;border-radius:50%;border:2px solid var(--card);background:var(--off-dot)}.ag-run.ok .ic::after{background:var(--ok)}.ag-run.warn .ic::after{background:var(--warn)}
+  .rp-g .ic{align-self:center}.rp-g[aria-current=true] .ic{background:var(--acc);color:var(--on-acc)}
+  /* Apps page: an app opens to its processes */
+  .ap{border-top:1px solid var(--sep)}.ap:first-child{border-top:0}.ap:first-child>summary{padding-top:2px}.ap>summary{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(90px,240px) 84px;gap:20px;align-items:center;padding:13px 26px 13px 0;cursor:pointer;list-style:none;position:relative}.ap>summary::-webkit-details-marker{display:none}
+  .ap>summary::after{content:"";position:absolute;right:6px;top:50%;width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg)}.ap[open]>summary::after{transform:translateY(-30%) rotate(225deg)}.ap>summary:hover b{color:var(--acc)}.ap>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:6px}
+  .ap .ag-main>b{display:inline;margin-right:10px}.ap-bar{height:8px;border-radius:4px;background:var(--inset);overflow:hidden}.ap-bar i{display:block;height:100%;border-radius:4px;background:var(--acc)}.ap.sys .ap-bar i{background:var(--off-dot)}
+  .ap-mem{text-align:right}.ap-mem b{display:block;font:600 14px var(--mono);color:var(--tx);white-space:nowrap}.ap-mem small{font-size:12px;color:var(--mut)}
+  .ap-in{margin:0 0 14px 54px;padding:4px 14px;border-radius:var(--r);background:var(--inset)}.ap-p{display:flex;align-items:center;gap:8px 14px;padding:9px 0;border-top:1px solid var(--sep)}.ap-p:first-child{border-top:0}.ap-p .ag-name{font-size:13px;margin:0}.ap-p small{flex:1;min-width:0;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}.ap-p>b{font:600 13px var(--mono);color:var(--tx);white-space:nowrap}
+  .ap-p .mi{margin-right:-4px}
+  .ap-all{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--sep);font-size:13px;color:var(--soft-tx)}
+  /* Security page */
+  #security{font-size:13px;color:var(--soft-tx)}.sc-h{display:flex;align-items:center;gap:8px;margin:22px 0 2px;font-size:14px;font-weight:600;color:var(--tx)}.sc-h:first-child{margin-top:0}.sc-h span{font-size:12px;padding:0 7px;border-radius:999px;line-height:20px;background:var(--chip);color:var(--chip-tx)}.sc-h.bad span{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad-tx)}.sc-h.warn span{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+  .sc .ag-main>b{display:inline;margin-right:10px}.sc.high .ag-dot,.sc.critical .ag-dot{background:var(--bad)}.sc.medium .ag-dot{background:var(--warn)}.sc .sc-how{color:var(--mut)}
+  #security .sc details{margin:3px 0 0;font-size:13px}#security .sc details summary{display:inline-block;margin:0;padding:0;cursor:pointer;color:var(--acc);font-weight:500;list-style:none}#security .sc details summary::-webkit-details-marker{display:none}#security .sc details summary:hover{text-decoration:underline}.sc details p{margin:8px 0 4px;overflow-wrap:anywhere}.sc details code{display:block;margin:6px 0 8px;padding:8px 10px;border-radius:var(--r-sm);background:var(--inset);color:var(--tx);font-size:12px;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
+  .sc-none{margin:4px 0 0;font-size:14px;color:var(--tx)}.sc-folds{margin:18px 0 22px;border-top:1px solid var(--line)}.sc-fold{border-bottom:1px solid var(--sep)}.sc-fold>summary{cursor:pointer;padding:11px 0;font-weight:600;color:var(--tx);font-size:13.5px}.sc-fold>p{margin:0 0 12px;line-height:1.5}
+  .sc-ok{display:grid;grid-template-columns:minmax(140px,260px) minmax(0,1fr);gap:4px 20px;padding:7px 0;border-top:1px solid var(--sep)}.sc-ok b{font-weight:500;color:var(--tx);overflow-wrap:anywhere}
+  @media (max-width:640px){.ap-in{margin-left:0}.ap summary .ag-main small{display:block;margin-top:1px}.ap>summary{grid-template-columns:34px minmax(0,1fr) 84px;gap:8px 14px}.ap-bar{grid-column:1/-1;grid-row:2}.ap-p{flex-wrap:wrap}.ap-p small{flex-basis:100%;order:5}.ap-p .ag-name{flex:1 1 40%}.ap-p .tag{order:6}.sc{flex-wrap:wrap}.sc .ag-main{flex-basis:calc(100% - 60px)}.sc .ag-act{margin-left:54px;flex-wrap:wrap}.sc-ok{grid-template-columns:1fr}}
+  .up-news{color:var(--acc);font-size:13px;text-decoration:none;border-radius:4px}.up-news:hover{text-decoration:underline}.up-news:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+  .up-cmd{display:block;margin:12px 0;padding:10px 12px;border-radius:var(--r-sm);background:var(--inset);font:12.5px/1.5 var(--mono);overflow-wrap:anywhere;user-select:all}
   .pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}.pill.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
   .sp{flex:1}
   .mut,.sub{color:var(--mut);font-size:12px}
@@ -60,19 +109,30 @@
   .plain-list{margin:10px 0 6px;padding-left:18px;line-height:1.55;color:var(--soft-tx)}.plain-list li{margin:3px 0}.plain-list b{color:var(--tx);font-weight:600}
   @media (prefers-reduced-motion: reduce){.toggle,.toggle::after{transition:none}}
   .side-more{all:unset;cursor:pointer;font-size:12px;color:var(--mut);padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}.side-more:hover{color:var(--tx)}.side-more:focus-visible{outline:2px solid var(--acc);border-radius:6px}
-  .role-chip{all:unset;cursor:pointer;font-size:12px;color:var(--hud);margin:2px 10px 8px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--hud) 40%,transparent);border-radius:999px;justify-self:start;align-self:flex-start;box-sizing:border-box;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .role-chip:hover{background:color-mix(in srgb,var(--hud) 12%,transparent)}.role-chip:focus-visible{outline:2px solid var(--acc)}
-  .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 14px}
-  .role{all:unset;cursor:pointer;display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--inset)}
-  .role b{font-size:14px}.role span{font-size:12.5px;color:var(--mut);line-height:1.45}.role:hover{border-color:var(--btn-line)}.role:focus-visible{outline:2px solid var(--acc)}
-  .role[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--inset))}.role[aria-pressed=true] b::after{content:" ✓";color:var(--acc)}
-  @media (max-width:820px){.roles{grid-template-columns:1fr}}
-  .side-links a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--soft-tx);text-decoration:none;font-size:13.5px;position:relative}
+  .role-chip{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft-tx);margin:0 4px 10px;padding:6px 8px;border-radius:var(--r-sm);box-sizing:border-box;max-width:calc(100% - 8px);align-self:flex-start}
+  .role-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.role-chip::after{content:"";flex:none;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .role-chip:hover{background:var(--hover);color:var(--tx)}.role-chip:focus-visible{outline:2px solid var(--acc)}
+  /* the role picker: kinds of work on the left, the roles in one on the right */
+  .rp-lead{margin:0 0 16px;color:var(--soft-tx);font-size:13.5px;line-height:1.5}
+  .rp{display:grid;grid-template-columns:232px minmax(0,1fr);gap:20px;min-height:318px}
+  .rp-groups,.rp-roles{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .rp-g,.rp-r{height:auto;display:flex;align-items:center;gap:12px;text-align:left;white-space:normal;padding:10px 12px;border:1px solid transparent;border-radius:var(--r);background:none;font-weight:400}
+  .rp-g:hover,.rp-r:hover{background:var(--hover);border-color:transparent}.rp-g:focus-visible,.rp-r:focus-visible{outline:2px solid var(--acc);outline-offset:-1px}
+  .rp-g>span:not(.ic),.rp-r span{flex:1;min-width:0;display:grid;gap:2px}.rp-g b,.rp-r b{font-size:14px;font-weight:600;color:var(--tx)}.rp-g small,.rp-r small{font-size:12.5px;line-height:1.4;color:var(--mut)}
+  .rp-g[aria-current=true]{background:var(--inset)}.rp-g[aria-current=true] b{color:var(--acc)}
+  .rp-g em{flex:none;min-width:20px;padding:1px 6px;box-sizing:border-box;border-radius:999px;background:var(--acc);color:var(--on-acc);font:600 11.5px/18px var(--sans);text-align:center}
+  .rp-r{border-color:var(--line)}.rp-r:hover{border-color:var(--btn-line)}
+  .rp-r i{flex:none;width:18px;height:18px;box-sizing:border-box;border:1.5px solid var(--btn-line);border-radius:5px;display:grid;place-items:center}
+  .rp-r[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}.rp-r[aria-pressed=true] i{background:var(--acc);border-color:var(--acc)}
+  .rp-r[aria-pressed=true] i::after{content:"";width:4px;height:8px;border:solid var(--on-acc);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+  .rp-sum{display:grid;gap:2px;align-content:start;min-height:78px;box-sizing:border-box;margin:18px 0 14px;padding:10px 14px;border-radius:var(--r);background:var(--inset);font-size:13px;line-height:1.45;color:var(--soft-tx)}.rp-sum b{color:var(--tx);font-weight:600}
+  @media (max-width:820px){.rp{grid-template-columns:1fr;gap:14px;min-height:0}.rp-groups{flex-direction:row;flex-wrap:wrap}.rp-g{padding:7px 11px;border-color:var(--line)}.rp-g small{display:none}.rp-g b{font-size:13px}}
+  .side-links a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;color:var(--soft-tx);text-decoration:none;font-size:13.5px;position:relative}
   .side-links a:hover{background:var(--hover);color:var(--tx)}
   .side-links a.on{background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--tx)}
   .side-links a.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);box-shadow:0 0 calc(10px * var(--glow)) var(--acc)}
   .side svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-  .side-links a b{margin-left:auto;font:600 11px var(--mono);font-variant-numeric:tabular-nums;color:var(--soft-tx);background:var(--chip);padding:1px 7px;border-radius:999px;min-width:20px;text-align:center}
+  .side-links a span{white-space:nowrap}.side-links a b{margin-left:auto;font:600 11px var(--sans);font-variant-numeric:tabular-nums;color:var(--soft-tx);background:var(--chip);padding:1px 6px;border-radius:999px;min-width:20px;box-sizing:border-box;text-align:center;white-space:nowrap;flex:none}
   .side-links a b.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}.side-links a b.bad{color:var(--bad-tx);background:color-mix(in srgb,var(--bad) 16%,transparent)}
   .side-foot{margin-top:auto;display:grid;gap:2px}
   .side-foot button{display:flex;align-items:center;gap:11px;justify-content:flex-start;background:none;border:0;height:34px;padding:0 10px;color:var(--mut);font-size:13px}
@@ -171,7 +231,7 @@
      left (its width is the share it may have), and what's in it doesn't count towards the table's own width */
   td.fit{width:99%;max-width:0;min-width:110px}td.fit.cmd{max-width:0}td.fit.half{width:45%}td.fit.part{width:22%}
   td>.cmd,td>.q{contain:inline-size}
-  td .sub{overflow-wrap:anywhere}.ev-why{margin-top:3px;max-width:90ch;line-height:1.45}
+  td .sub{overflow-wrap:anywhere}
   .cmd{color:var(--mut);font-size:11px;max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
   details.explain{margin-top:10px;font-size:12px;color:var(--mut)}details.explain summary{cursor:pointer;color:var(--mut);list-style:none;width:max-content;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin-left:-4px}
   details.explain summary::before{content:"i";display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font:600 10px/1 var(--mono);opacity:.8}
@@ -179,7 +239,6 @@
   details.explain summary::-webkit-details-marker{display:none}details.explain dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:3px 10px}details.explain dt{color:var(--tx)}details.explain dd{margin:0}
   th[title],.tag[title]{cursor:help}th[title]{text-decoration:underline dotted var(--mut);text-underline-offset:3px}
   td.empty{padding:18px 8px;border-bottom:0}tbody tr:hover td.empty{background:none}
-  .gdesc{font-size:11px;color:var(--mut);margin-top:3px;line-height:1.3}
   .tag{font-size:11px;font-weight:500;padding:2px 8px;border-radius:6px;background:var(--chip);color:var(--chip-tx);white-space:nowrap;line-height:1.5}
   .tag.up{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad-tx)}.tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.tag.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad-tx)}.tag.warn{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
   button{background:var(--btn);color:var(--tx);border:1px solid var(--btn-line);border-radius:var(--r-sm);padding:0 12px;height:30px;font:inherit;font-family:var(--sans);font-size:12.5px;font-weight:500;letter-spacing:0;cursor:pointer;white-space:nowrap;transition:border-color .12s,background .12s,box-shadow .12s,transform .06s}
@@ -210,11 +269,6 @@
   /* security card */
   .sec-list{display:grid;gap:8px;margin-top:10px}
   .sec-cmd a{color:var(--acc)}
-  .sys-list{display:grid;gap:2px}
-  .sys-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:7px 10px;border-radius:8px}
-  .sys-row.off{background:color-mix(in srgb,var(--bad) 8%,transparent)}
-  .sys-row .sub{font-size:13px}.sys-how{margin-top:2px;color:var(--soft-tx)}
-  @media (max-width:700px){.sys-row{grid-template-columns:1fr}}
   .bl{display:grid;gap:14px}.bl-step{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
   .bl-n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--tx);font:600 12px var(--sans)}
   .bl-step ul{margin:6px 0;padding-left:18px}.bl-step b{display:block;margin-bottom:2px}
@@ -228,7 +282,7 @@
   .hap{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--row)}
   .hap-when{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.hap-when b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px}
   .hap ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--soft-tx)}
-  .hap-next{margin-top:6px;font-size:12.5px;color:var(--soft-tx)}.hap-next b,.ev-why b{color:var(--tx);font-weight:600}
+  .hap-next{margin-top:6px;font-size:12.5px;color:var(--soft-tx)}.hap-next b{color:var(--tx);font-weight:600}
   .sug-list{display:grid;gap:8px}
   .sug{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r,9px);background:var(--row)}
   .sug>div{min-width:0}.sug b{color:var(--tx);font-weight:600}.sug .sub{margin-top:2px}
@@ -322,14 +376,12 @@
   .modal{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
   .modal.wide .card{width:min(1080px,95vw)}
   pre{background:var(--inset);padding:12px;border-radius:8px;font-size:11px;white-space:pre-wrap;max-height:60vh;overflow:auto;margin:0}
-  .sess td{vertical-align:top}
   .q{font-size:12px;color:var(--soft-tx);max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px}
   .kv span:nth-child(odd){color:var(--mut)}
   .seg{display:inline-flex;margin-left:10px;text-transform:none;letter-spacing:0}
   .seg button{border-radius:0;padding:3px 9px}.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0}
   .seg button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
-  .ev-likely{color:var(--bad-tx)}
   .set{display:grid;grid-template-columns:184px minmax(0,1fr);gap:0 22px;align-items:start}
   .set-nav{position:sticky;top:0;display:grid;gap:2px;padding:2px 0}
   .set-nav button{display:flex;align-items:center;gap:8px;justify-content:space-between;height:34px;padding:0 11px;background:none;border:0;border-radius:8px;color:var(--soft-tx);font-size:13px;text-align:left}
@@ -417,6 +469,7 @@
   .brief.warn{--b-lv:var(--warn)}.brief.bad{--b-lv:var(--bad)}.brief.ok{--b-lv:var(--ok)}
   .brief-say{font-size:19px;font-weight:600;letter-spacing:-.01em;color:var(--tx);min-height:1.3em;line-height:1.3}
   .brief-what{grid-column:1;margin:0;font-size:13px;line-height:1.5;color:var(--mut);max-width:78ch}
+  .brief-act{grid-column:1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.brief-act[hidden]{display:none}@media (max-width:980px){.brief-act{order:4}}
   .brief-what b{color:var(--soft-tx);font-weight:600}
   .brief-ro{grid-column:2;grid-row:1/3;display:flex;gap:6px}
   .brief-ro div{min-width:92px;padding:8px 12px;border-left:1px solid color-mix(in srgb,var(--hud) 18%,var(--line))}
@@ -429,18 +482,39 @@
   dl.key{margin:14px 0 0;padding-top:12px;border-top:1px dashed color-mix(in srgb,var(--hud) 18%,var(--line));display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 22px;font-size:12.5px;line-height:1.45}
   .words{margin-top:12px}.words summary{display:inline-block;cursor:pointer;list-style:none;font-size:12.5px;color:var(--mut);border-radius:4px}.words summary::-webkit-details-marker{display:none}.words summary:hover{color:var(--acc)}.words summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}.words dl.key{margin-top:8px}
   dl.key div{min-width:0}dl.key dt{color:var(--tx);font-weight:600;margin-bottom:1px}dl.key dt .tag{font-weight:500}dl.key dd{margin:0;color:var(--mut)}
-  /* caches: how much each kind of clearing would free */
-  .mix{margin:2px 0 14px}
-  .mix-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--inset);gap:2px}
-  .mix-bar i{display:block;min-width:3px;transition:flex-grow .7s cubic-bezier(.2,.8,.2,1)}
-  .mix-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 22px;margin-top:10px}
-  .mix-key div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 9px;align-items:baseline}
-  .mix-key b{width:9px;height:9px;border-radius:2px;align-self:center}
-  .mix-key span{font-size:13px;color:var(--tx)}.mix-key em{font:600 12.5px var(--mono);font-style:normal;color:var(--soft-tx);font-variant-numeric:tabular-nums}
-  .mix-key small{grid-column:2/4;font-size:12px;color:var(--mut);line-height:1.4}
+  /* caches: what clearing gains you, then one line per cache, grouped by advice; a line opens for details and its button */
+  #caches{font-size:13px;color:var(--mut)}
+  .cc-gain{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin:0 0 24px;padding:16px 18px;border-radius:var(--r);background:var(--inset)}
+  .cc-gain.go{background:color-mix(in srgb,var(--ok) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 26%,transparent)}
+  .cc-say{font-size:18px;font-weight:600;line-height:1.35;color:var(--tx);letter-spacing:-.01em}.cc-gain .sub{font-size:13px;line-height:1.5;margin-top:3px;color:var(--soft-tx)}
+  .cc-gain button.primary{height:36px;padding:0 18px;font-size:13.5px}
+  .cc-grp{margin:0 0 26px}.cc-grp>h3{display:flex;align-items:center;gap:8px;margin:0;padding:0 8px 8px;font-size:13px;font-weight:600;color:var(--tx);border-bottom:1px solid var(--line)}
+  .cc-grp>h3 i{width:8px;height:8px;border-radius:50%;background:var(--off-dot)}.cc-grp.ok>h3 i{background:var(--ok)}.cc-grp.warn>h3 i{background:var(--warn)}
+  .cc-grp>h3 span{font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}
+  .cc-row{border-top:1px solid var(--sep)}.cc-grp>h3+.cc-row{border-top:0}
+  .cc-row summary{display:grid;grid-template-columns:minmax(0,1fr) 120px 72px 14px;gap:0 14px;align-items:center;padding:11px 8px;list-style:none;cursor:pointer;border-radius:var(--r-sm)}
+  .cc-row summary::-webkit-details-marker{display:none}.cc-row summary:hover{background:var(--hover)}.cc-row summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  .cc-row summary::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}.cc-row[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+  .cc-name{font-size:14px;font-weight:600;color:var(--tx);line-height:1.4}.cc-name small{font-size:12.5px;font-weight:400;color:var(--mut);margin-left:8px;overflow-wrap:anywhere}
+  .cc-why{display:block;margin-top:1px;line-height:1.45;color:var(--mut)}
+  .cc-bar{height:6px;border-radius:3px;background:var(--inset);overflow:hidden}.cc-bar i{display:block;height:100%;min-width:3px;border-radius:3px;background:var(--off-dot)}.cc-grp.ok .cc-bar i{background:var(--ok)}
+  .cc-size{text-align:right;font:600 13px var(--mono);color:var(--tx);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cc-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 28px;align-items:end;margin:0 8px 14px;padding:12px 14px;border-radius:var(--r-sm);background:var(--inset);line-height:1.5;color:var(--soft-tx)}
+  .cc-body p{margin:0 0 6px;max-width:75ch}.cc-body b{color:var(--tx);font-weight:600}.cc-body .cmd{overflow-wrap:anywhere;white-space:normal}
+  .cc-foot a{color:var(--acc)}
+  .cc-note{margin:9px 8px 0}.cc-note+.cc-row{border-top:0}.cc-tiny>summary .cc-why{margin:0}.cc-tiny>summary .cc-size{color:var(--mut);font-weight:500}.cc-tiny .cc-row{margin-left:16px}
+  .cc-done{margin:0 0 12px;padding:10px 14px;border-radius:var(--r-sm);line-height:1.5;color:var(--tx);background:color-mix(in srgb,var(--ok) 10%,var(--card))}.cc-done.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
+  /* the dialog before clearing */
+  .cd-note{margin:0 0 12px;line-height:1.5;color:var(--soft-tx)}.cd-note b{color:var(--tx)}
+  .cd-row{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--sep);color:var(--mut);font-size:13px}.cd-row>span:nth-last-child(2){flex:1;min-width:0}label.cd-row{cursor:pointer}label.cd-row:hover{background:var(--hover)}
+  .cd-row input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--acc);flex:none}.cd-row .cc-size{padding-top:1px}.cd-row .cmd{display:block;margin-top:6px;white-space:normal;overflow-wrap:anywhere}
+  .cd-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:14px;border-top:1px solid var(--line)}.cd-foot .sub{flex:1 1 240px;line-height:1.45}
+  @media (max-width:560px){.cd-foot .sub{flex-basis:100%;margin-bottom:4px}.cd-foot button{flex:1;height:36px}}
+  @media (max-width:820px){.cc-row summary{grid-template-columns:minmax(0,1fr) auto 14px}.cc-bar{display:none}}
+  @media (max-width:560px){.cc-gain button.primary{width:100%}.cc-name small{display:block;margin:0}.cc-body{grid-template-columns:minmax(0,1fr);justify-items:start}}
+  @media (prefers-reduced-motion:reduce){.cc-row summary::after{transition:none}}
   .kind[title]{cursor:help;text-decoration:underline dotted var(--mut);text-underline-offset:3px}
-  @media (max-width:560px){#sec-caches thead{display:none}#caches tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;border-bottom:1px solid var(--line)}#caches td{border:0}#caches td:first-child{grid-column:1/-1;padding-bottom:2px!important}#caches td:nth-child(2){padding-top:0}#caches td:nth-child(3),#caches td:nth-child(4){padding-top:0}}
-  @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}.mix-bar i{transition:none}}
+  @media (prefers-reduced-motion:reduce){.brief.scan::after{animation:none}}
 
   /* Ask Brynfort (⌘K) */
   .ask-btn{display:inline-flex;align-items:center;gap:7px;border-color:color-mix(in srgb,var(--hud) 35%,var(--btn-line));background:color-mix(in srgb,var(--hud) 7%,var(--btn))}
@@ -512,7 +586,7 @@
   .page[data-page=overview] #sec-history{padding-bottom:10px}
   /* page tiles: one slim row on the Overview, so it still fits one screen */
   @media (min-width:1000px){
-    .page[data-page=overview] .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+    .page[data-page=overview] .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.page[data-page=overview] .tiles:not(:has(>:nth-child(6))){grid-template-columns:repeat(5,minmax(0,1fr))}
     .page[data-page=overview] .tile{padding:7px 12px;gap:1px;border-radius:10px}
     .page[data-page=overview] .tile .v{font-size:15px;-webkit-line-clamp:1;white-space:nowrap}
     .page[data-page=overview] .tile .s{font-size:11.5px}
@@ -554,7 +628,7 @@
   @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   /* Stacks: one list. Every row has the same columns (state, name, what's going on, how much), and opens for details */
   .stk{border-top:1px solid var(--sep)}.stk:first-child{border-top:0}
-  .stk-row{display:grid;grid-template-columns:10px 150px minmax(0,1fr) 190px 14px;gap:4px 14px;align-items:center;padding:12px 6px;list-style:none;border-radius:var(--r)}
+  .stk-row{display:grid;grid-template-columns:10px 180px minmax(0,1fr) 190px 14px;gap:4px 14px;align-items:center;padding:12px 6px;list-style:none;border-radius:var(--r)}
   .stk-row::-webkit-details-marker{display:none}summary.stk-row{cursor:pointer}summary.stk-row:hover{background:var(--hover)}summary.stk-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
   .stk-dot{width:9px;height:9px;border-radius:50%;background:var(--off-dot)}.stk.ok .stk-dot{background:var(--ok)}.stk.warn .stk-dot{background:var(--warn)}.stk.bad .stk-dot{background:var(--bad)}
   .stk-name{font-weight:600}.stk-say{color:var(--soft-tx);font-size:13.5px;line-height:1.4}.stk.off .stk-name,.stk.off .stk-say{color:var(--mut);font-weight:400}
@@ -608,7 +682,7 @@
 <nav class="side" id="side" aria-label="Pages">
   <a class="brand" href="#/" aria-label="Brynfort overview"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="logo-gate"><path d="M20 53V36a12 12 0 0 1 24 0v17Z"/></clipPath></defs><path fill="currentColor" fill-rule="evenodd" d="M6 6h12v8h8V6h12v8h8V6h12v28c0 13-11 21.5-26 25C17 55.5 6 47 6 34Z M20 53V36a12 12 0 0 1 24 0v17Z"/><g clip-path="url(#logo-gate)"><path fill="currentColor" d="M24 0h4v40l-2 4.5-2-4.5Z M30 0h4v40l-2 4.5-2-4.5Z M36 0h4v40l-2 4.5-2-4.5Z M20 31h24v4H20Z"/></g></svg><b>Brynfort</b></a>
   <span id="status" class="pill ok">—</span>
-  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="Every page is shown. Click to put the pages for what you build first (optional)">All pages</button>
+  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="Pick what you do most days to put its pages first"><span>Set up for me</span></button>
   <div class="side-links" id="sideLinks"></div>
   <button type="button" class="setup" id="setupBtn" onclick="openSetup()" hidden><span id="setupTxt">Finish setting up</span><i><b id="setupBar"></b></i></button>
   <div class="side-foot">
@@ -620,7 +694,7 @@
 <header>
   <h1 id="pageTitle">Overview</h1>
   <span id="statusTop" class="pill ok">—</span>
-  <a id="update" class="pill warn" style="display:none;text-decoration:none" target="_blank" rel="noopener"></a>
+  <button type="button" id="update" class="up-btn" onclick="startUpdate()" hidden></button>
   <span class="sp"></span>
   <button class="ask-btn" onclick="openAsk()" title="Ask Brynfort (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2"/></svg><span>Ask Brynfort</span><kbd>⌘K</kbd></button>
   <button class="primary" onclick="freeMem()" title="Stop leftover test browsers and workers, and give back memory macOS is only caching">Free memory now</button>
@@ -632,6 +706,7 @@
   <div class="brief-say" id="briefSay"></div>
   <div class="brief-ro" id="briefRo"></div>
   <p class="brief-what" id="briefWhat"></p>
+  <div class="brief-act" id="briefAct" hidden></div>
 </section>
 <div class="page" data-page="overview">
   <section class="runway" id="runway">
@@ -754,24 +829,22 @@
 </div>
 <div class="page" data-page="agents" hidden>
   <div class="blk" data-blk="agents">
-  <section class="card c7" id="sec-agents">
-    <h2>Coding agent sessions running <span class="sp"></span><span class="sub" id="claudeTot" style="text-transform:none;letter-spacing:0"></span></h2>
-    <table><thead><tr><th title="Process id: the number the system uses for this session">PID</th><th title="The folder the session was started in">Folder</th><th class="n" title="Memory of the session and the tools it runs">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="How long since the session last did anything">Idle</th><th class="n" title="How long it has been open">Running</th><th></th></tr></thead><tbody id="claude"></tbody></table>
-    <p class="sub" style="margin:10px 0 0">Big session → type <code>/compact</code> in it: the agent summarises the conversation so far and lets go of the rest. Sessions idle for a long time still hold memory; Stop ends one, and you can resume it later from the list below.</p>
+  <section class="card c12" id="sec-agents">
+    <h2>Running now <span class="sp"></span><span class="sub" id="claudeTot"></span></h2>
+    <div id="claude"></div>
   </section>
 
-  <section class="card c5" id="sec-guard">
+  <section class="card c12" id="sec-guard">
     <h2>Guard for coding agents</h2>
-    <div id="claudeInt" class="sub"></div>
+    <div id="claudeInt"></div>
   </section>
   </div>
   <div class="blk" data-blk="crashes">
   <section class="card c12" id="sec-crashes">
     <h2>What crashed <span class="sp"></span><button onclick="clearEvents()">Clear list</button></h2>
-    <div class="scroll" style="max-height:420px"><table><tbody id="events"></tbody></table></div>
-    <p class="sub" style="margin:10px 0 0">Recorded when a Claude session or dev server disappears while memory is tight, or when <span class="osname">macOS</span> kills something for memory. Click one for the full picture at that moment.</p>
+    <div id="events"></div>
     <details class="words"><summary>What do these words mean?</summary><dl class="key">
-      <div><dt>⚠ red title</dt><dd>Most likely ended because memory ran out: the system killed it, or memory was critically low.</dd></div>
+      <div><dt>Red title</dt><dd>Most likely ended because memory ran out: the system killed it, or memory was critically low.</dd></div>
       <div><dt>Restarted</dt><dd>Brynfort restarted a dev server that kept growing past its limit.</dd></div>
       <div><dt>Copy resume command</dt><dd>Reopens that Claude session with its whole conversation. Paste it in a terminal.</dd></div>
     </dl></details>
@@ -779,8 +852,9 @@
   </div>
   <div class="blk" data-blk="sessions">
   <section class="card c12" id="sec-sessions">
-    <h2>Recent Claude sessions <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">Crashed or closed? Copy the command, paste it in a terminal, and you're back with full context.</span></h2>
-    <div class="scroll" style="max-height:420px"><table class="sess"><thead><tr><th>Last active</th><th>Folder</th><th title="The first and the latest thing you asked in that session">Conversation</th><th class="n" title="Size of the saved conversation. Bigger sessions use more memory when resumed">Size</th><th></th></tr></thead><tbody id="sessions"></tbody></table></div>
+    <h2>Recent Claude sessions <span class="sp"></span><input type="search" id="sessFind" placeholder="Search by words or folder" aria-label="Search recent sessions" oninput="SESS_Q = this.value; drawSessions()" hidden></h2>
+    <p class="ag-lead">Closed or crashed? Copy its command and paste it in a terminal to carry on with the whole conversation.</p>
+    <div id="sessions"><p class="sub">Loading…</p></div>
   </section>
   </div>
 </div>
@@ -892,9 +966,9 @@
   <div class="blk" data-blk="caches">
   <section class="card c12" id="sec-caches">
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
-    <div class="mix" id="cacheMix"></div>
-    <table><thead><tr><th>Cache</th><th>Used by</th><th class="n">Size</th><th></th></tr></thead><tbody id="caches"><tr><td class="sub" colspan="4">Scanning…</td></tr></tbody></table>
-    <p class="plain">Clearing a cache frees disk space, not memory: the tool makes it again when it needs it. A project's cache is never cleared while its dev server is running.</p>
+    <div id="cacheRec"></div>
+    <div id="caches">Measuring your caches…</div>
+    <p class="plain cc-foot">Clearing caches frees disk space, not memory. If your computer is slow because memory is full, see <a href="#/overview">what to stop</a> instead.</p>
   </section>
   </div>
   <div class="blk" data-blk="packages">
@@ -907,7 +981,7 @@
 <div class="page" data-page="security" hidden>
   <div class="blk" data-blk="security">
   <section class="card c12" id="sec-security" data-fold="security">
-    <h2>Security <span class="sp"></span><span class="sub" id="secSum" style="text-transform:none;letter-spacing:0"></span><button onclick="badLink()">I clicked a bad link</button><button onclick="secScan()">Scan</button></h2>
+    <h2>What Brynfort found <span class="sp"></span><span class="sub" id="secSum" style="text-transform:none;letter-spacing:0"></span><button onclick="badLink()">I clicked a bad link</button><button onclick="secScan()">Scan</button></h2>
     <div id="security" class="sub">Checks everything set to start on its own (launch agents, scheduled jobs, shell startup files), every program running right now, and what a bad link usually leaves (browser extensions, notification permissions, downloads, commands you were talked into running, proxy, DNS and profiles), and flags what looks like something an attacker left behind. Nothing changes until you choose to, and nothing is ever deleted: "Disable" moves a startup item to a quarantine you can restore from. Click Scan.</div>
   </section>
   </div>
@@ -920,30 +994,30 @@
   </div>
 </div>
 <div class="page" data-page="processes" hidden>
-  <div class="blk" data-blk="procs">
-  <section class="card c12" id="sec-procs">
-    <h2>Top processes by memory <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">click a row for its memory chart</span><input type="search" id="filter" placeholder="Filter…"></h2>
-    <div class="scroll">
-      <table><thead><tr><th title="Process id: the number the system uses for this program">PID</th><th title="Its name, then the full command it was started with">Process</th><th title="The group it belongs to (see By app)">App</th><th class="n" title="Memory it is holding in RAM right now">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="100% = one full processor core; can go above 100% with several cores">CPU</th><th class="n" title="Network ports it listens on, e.g. 3000 = http://localhost:3000">Ports</th><th class="n" title="How long it has been running">Running</th><th></th></tr></thead><tbody id="procs"></tbody></table>
-    </div>
-    <details class="words"><summary>What do these words mean?</summary><dl class="key">
-      <div><dt>Stop</dt><dd>Asks the program to quit, so it can save its work and close cleanly.</dd></div>
-      <div><dt>Force</dt><dd>Ends it at once and anything unsaved is lost. Use it only when Stop doesn't work.</dd></div>
-      <div><dt>Xmx / heap</dt><dd>The memory limit a Java or Node program was started with.</dd></div>
-      <div><dt>system</dt><dd>Belongs to the system or another user, so Brynfort leaves it alone.</dd></div>
-    </dl></details>
-  </section>
-  </div>
   <div class="blk" data-blk="apps">
   <section class="card c12" id="sec-apps">
-    <h2>By app</h2>
-    <table><tbody id="groups"></tbody></table>
-    <p class="sub" style="margin:10px 0 0">Totals add up each process separately, so memory they share is counted more than once.</p>
+    <h2>Your apps <span class="sp"></span><span class="sub" id="appSum"></span></h2>
+    <div id="groups"></div>
+    <p class="ag-lead" style="margin:10px 0 0">Memory that processes share is counted in each, so the apps can add up to more than is in use.</p>
   </section>
 
   <section class="card c12" id="tabsCard" data-fold="tabs">
     <h2>Browser tabs <span class="sp"></span><span class="sub" id="chromeSum" style="text-transform:none;letter-spacing:0"></span><button onclick="loadTabs()">Load tabs</button></h2>
     <div id="tabs" class="sub">Works with Chrome, Brave, Edge, Arc and Chromium. Click “Load tabs”. The first time, macOS asks whether Brynfort (node) may control your browser.</div>
+  </section>
+  </div>
+  <div class="blk" data-blk="procs">
+  <section class="card c12" id="sec-procs">
+    <h2>Every process <span class="sp"></span><input type="search" id="filter" placeholder="Name, app or number" aria-label="Filter processes"></h2>
+    <div class="scroll">
+      <table><thead><tr><th title="Process id: the number the system uses for this program">PID</th><th title="Its name, then the full command it was started with">Process</th><th title="The group it belongs to (see By app)">App</th><th class="n" title="Memory it is holding in RAM right now">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="100% = one full processor core; can go above 100% with several cores">CPU</th><th class="n" title="Network ports it listens on, e.g. 3000 = http://localhost:3000">Ports</th><th class="n" title="How long it has been running">Running</th><th></th></tr></thead><tbody id="procs"></tbody></table>
+    </div>
+    <details class="words"><summary>What do these words mean?</summary><dl class="key">
+      <div><dt>Stop</dt><dd>Asks the program to quit, so it can save its work and close cleanly.</dd></div>
+      <div><dt>Force stop</dt><dd>In the window that opens when you click a process. Ends it at once and anything unsaved is lost, so use it only when Stop doesn't work.</dd></div>
+      <div><dt>Xmx / heap</dt><dd>The memory limit a Java or Node program was started with.</dd></div>
+      <div><dt>system</dt><dd>Belongs to the system or another user, so Brynfort leaves it alone.</dd></div>
+    </dl></details>
   </section>
   </div>
 </div>
@@ -966,6 +1040,7 @@
 <script src="/treemap.js"></script>
 <script src="/ask.js"></script>
 <script src="/roles.js"></script>
+<script src="/brands.js"></script>
 <script>
 // ---------- only you can open Brynfort (lib/auth.js) ----------
 // brynfort and the menu bar open the page with a one-time code (#login=…), traded here for a session of this browser's own,
@@ -1001,7 +1076,7 @@ function showLocked() {
   d.innerHTML = `<div class="lock-box" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
     <h2 id="lockTitle">Brynfort is locked</h2>
     <p>Only the account that runs Brynfort can open it. Click <b>Open Brynfort</b> in the menu bar, or run <code>brynfort</code> in a terminal: this browser then stays signed in.</p>
-    <p class="sub">Or paste Brynfort's key, from the file <code>token</code> in its settings folder (usually <code>~/.devmon/token</code>):</p>
+    <p class="sub">Or paste Brynfort's key, from the file <code>token</code> in its settings folder (usually <code>~/.brynfort/token</code>, or <code>~/.devmon/token</code> if you installed Brynfort before 0.11):</p>
     <form class="lock-form"><input id="lockKey" type="password" autocomplete="off" spellcheck="false" placeholder="64-character key" aria-label="Brynfort's key"><button class="primary">Unlock</button></form>
     <div id="lockMsg" class="sub" role="status"></div></div>`;
   document.body.appendChild(d);
@@ -1091,6 +1166,44 @@ async function post(url, body) {
 const kill = (pid, name, force) => confirm(`${force ? 'Force-stop' : 'Stop'} ${name} (PID ${pid})?`) && post('/api/kill', { pid, force });
 const killGroup = (group) => confirm(`Stop all your "${group}" processes?`) && post('/api/kill-group', { group });
 const freeMem = () => post('/api/free-memory');
+// one-click update: the server starts lib/updater.js, this follows it through the restart and loads the new page
+let UP = null; // { version, url, from, step, t0 }
+function upDialog(title, body) { modalPid = null; $('modal').classList.add('on'); $('modal').classList.remove('wide'); $('mTitle').textContent = title; $('mBody').innerHTML = body; }
+const upNews = (u) => (u ? `<a class="up-news" href="${esc(u)}" target="_blank" rel="noopener">What's new</a>` : '');
+function drawUpdate() {
+  const list = [...(UP.ready ? [] : [['get', `Getting Brynfort ${UP.version}`]]), ['restart', 'Restarting Brynfort']], at = list.findIndex(([k]) => k === UP.step);
+  upDialog(`Updating to Brynfort ${UP.version}`, `<ul class="up-steps" aria-live="polite">${list.map(([, t], i) => `<li class="${i < at ? 'ok' : i === at ? 'on' : ''}"><i aria-hidden="true"></i>${esc(t)}</li>`).join('')}</ul>
+    <div class="cd-foot"><span class="sub">This page reloads when it's done. Your dev servers and settings stay as they are.</span>${upNews(UP.url)}</div>`);
+}
+function upStopped(why, note, command) {
+  const v = UP.version, url = UP.url; UP = null;
+  upDialog(`Brynfort wasn't updated to ${v}`, `<p><b>${esc(why)}</b> ${esc(note)}</p>${command ? `<p class="sub">To update by hand, run this in a terminal:</p><code class="up-cmd">${esc(command)}</code>` : ''}
+    <div class="cd-foot"><span class="sub">${upNews(url)}</span>${command ? `<button data-cmd="${esc(command)}" onclick="copy(this.dataset.cmd)">Copy command</button>` : ''}<button class="primary" onclick="startUpdate()">Try again</button></div>`);
+}
+async function startUpdate() {
+  if (UP) return drawUpdate();
+  const u = last?.update; if (!u) return;
+  UP = { version: u.version, url: u.url, ready: u.ready, from: last.version, step: u.ready ? 'restart' : 'get', t0: Date.now() }; drawUpdate();
+  let j; try { j = await (await fetch('/api/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: '{}' })).json(); } catch (e) { j = { ok: false, msg: "Brynfort didn't answer." }; }
+  if (!j.ok) return upStopped(j.msg, '', j.command);
+  if (j.version) UP.version = j.version;
+  followUpdate();
+}
+async function followUpdate() {
+  while (UP) {
+    await new Promise((r) => setTimeout(r, 1000));
+    const ask = new AbortController(), t = setTimeout(() => ask.abort(), 4000);
+    let s = null; try { s = await (await fetch('/api/update', { signal: ask.signal })).json(); } catch {} clearTimeout(t);
+    if (!UP) return;
+    if (s?.version === UP.version) { sessionStorage.setItem('brynfort-updated', UP.version); location.reload(); return; }
+    const step = !s ? 'restart' : s.run?.step || UP.step;
+    if (step !== UP.step) { UP.step = step; if ($('modal').classList.contains('on')) drawUpdate(); }
+    if (s?.run?.state === 'failed') return upStopped(s.run.why, s.run.changed === false ? `Nothing was changed: you still have ${s.version}.` : `Details are in ${s.log}`, '');
+    if (s) UP.seen = Date.now();
+    if (Date.now() - (UP.seen || UP.t0) > 120e3) return upStopped("Brynfort hasn't come back after two minutes.", 'This command puts it in place again.', `npx brynfort@${UP.version} install`);
+  }
+}
+
 const svc = (action, id, name) => action === 'start' ? startChecked('/api/service/start', { id }) : confirm(`${action === 'stop' ? 'Stop' : 'Restart'} ${name}?`) && post('/api/service/' + action, { id });
 // starting asks first when memory would end up tight (step 3): stop what it names and start, start anyway, or cancel
 let startBusy = false;
@@ -1118,11 +1231,12 @@ async function startAskGo(how) {
   return startChecked(a.url, { ...a.body, ...(how === 'stop' ? { stopFirst: a.stop } : { force: true }) });
 }
 const setCap = (id, v) => post('/api/service/cap', { id, capMb: +v });
-async function clearCache(c) { if (confirm(`Clear ${c.kind} (${fmt(c.size)})?\n\n${c.after || ''}\n\nDeletes: ${c.path}`)) { await post('/api/clear-cache', { path: c.path }); loadCaches(); } }
-const COST = { safe: ['ok', 'Safe'], rebuild: ['', 'Slower next build'], download: ['warn', 'Re-downloads'], custom: ['', 'Your folder'] };
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a terminal.'); }
-  catch { prompt('Copy this command:', text); }
+  if (!text) return;
+  const b = document.activeElement?.closest?.('button');
+  try { await navigator.clipboard.writeText(text); } catch { prompt('Copy this:', text); return; }
+  toast(/^\/\w+$/.test(text) ? `Copied. Paste ${text} into that session.` : 'Copied. Paste it in a terminal.');
+  if (b && !b.dataset.was) { b.dataset.was = b.textContent; b.style.minWidth = `${b.offsetWidth}px`; b.textContent = 'Copied'; setTimeout(() => { b.textContent = b.dataset.was; b.style.minWidth = ''; delete b.dataset.was; }, 1600); }
 }
 
 let TH = { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5 };
@@ -1137,8 +1251,8 @@ function render(d) {
   if (d.thresholds) TH = d.thresholds;
   if (d.osName) document.querySelectorAll('.osname').forEach((el) => (el.textContent = d.osName));
   $('tabsCard').style.display = d.platform === 'linux' ? 'none' : '';
-  $('update').style.display = d.update ? '' : 'none';
-  if (d.update) { $('update').textContent = `Brynfort ${d.update.version} is out`; $('update').href = d.update.url; $('update').title = `You have ${d.version}. Click for what's new and how to update.`; }
+  $('update').hidden = !d.update;
+  if (d.update) { $('update').textContent = d.update.ready ? `Restart to finish ${d.update.version}` : `Update to ${d.update.version}`; $('update').title = d.update.ready ? `Brynfort ${d.update.version} is already on this computer. ${d.version} is still running.` : `You have Brynfort ${d.version}. One click updates and restarts it.`; }
   const m = d.mem, f = d.forecast, lv = level(m, f);
   const usedPct = m.freePct >= 0 ? 100 - m.freePct : Math.round(100 * m.used / m.total); // the gauge's number, everywhere
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
@@ -1158,32 +1272,8 @@ function render(d) {
   $('profiles').innerHTML = d.profiles.map((p) => `<button class="${[...p.services].sort().join(',') === runningIds ? 'primary' : ''}" title="${esc(p.services.join(', ') || 'nothing')}" onclick="applyProfile('${p.id}','${nq(p.name)}')">${esc(p.name)}</button>`).join(' ');
   $('profileJob').textContent = d.profileJob ? (d.profileJob.running ? `⏳ ${d.profileJob.name}: ${d.profileJob.step}…` : d.profileJob.step === 'Done' ? '' : d.profileJob.step) : '';
   window._events = d.events;
-  $('events').innerHTML = d.events.length ? d.events.map((e, i) => `<tr class="clickable" onclick="showEvent(${i})"><td class="sub" style="white-space:nowrap">${ago(e.t)}</td>
-    <td><div class="${e.likely ? 'ev-likely' : ''}">${e.likely ? '⚠ ' : ''}${esc(e.title)}</div><div class="sub">${esc(e.reason || '')}</div>${e.why?.summary ? `<div class="sub ev-why">Likely: ${esc(e.why.summary)}${e.why.advice?.[0] ? ` · <b>Next time:</b> ${esc(e.why.advice[0])}` : ''}</div>` : ''}</td>
-    <td class="n">${e.resume ? `<button onclick="event.stopPropagation();copy(_events[${i}].resume)">Copy resume command</button>` : ''}</td></tr>`).join('')
-    : '<tr><td class="sub empty">No crashes recorded. Brynfort notes here when something ends because memory ran out.</td></tr>';
-  const h = d.claudeHooks || {}, hc = d.hookCalls || {};
-  const okb = (v) => v ? '<span class="tag ok">on</span>' : '<span class="tag warn">not installed</span>';
-  const sw2 = (id, on) => `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} onchange="post('/api/settings',{${id}:this.checked})"> On</label>`;
-  const filesOld = h.guard && (d.agentHooks?.claude || {}).files === false; // installed before file tools were watched
-  $('claudeInt').innerHTML = `<div class="kv"><span>Security check</span><span>${d.guardSecurity ? '<span class="tag ok">on</span>' : sw2('guardSecurity', false)} asks before risky actions: running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections${d.guardSecurity ? '. <span class="sub">To turn it off, run <code>npx brynfort protection off</code> in your own terminal: it asks for your password</span>' : ''}</span>
-    <span>Low-memory guard</span><span>${sw2('guardClaude', d.guardClaude)} holds back builds, test suites and dev servers that wouldn't fit, going by what each needed here before</span>
-    <span>Claude Code hooks</span><span>${okb(h.guard)} ${hc.lastPretool ? `last checked ${ago(hc.lastPretool)} · ${hc.pretool} checks since restart` : 'not called yet'}</span>
-    <span>Status line</span><span>${okb(h.statusLine)} memory % and this chat's size under the prompt</span>
-    <span>Low-memory note</span><span>${okb(h.prompt)} added to your message when memory is low</span></div>
-    ${h.statusLine && h.guard && h.prompt && !filesOld ? '' : `<p style="margin:10px 0 0">${filesOld ? '<span class="sub">Connected before Brynfort checked file reads and edits. </span>' : ''}<button class="primary" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${filesOld ? 'Connect again' : 'Connect Claude Code'}</button></p>`}
-    ${otherAgentsHtml(d.agentHooks || {})}
-    <ul class="plain-list">
-      <li><b>Risky action</b> (downloaded code, keys, wiping folders…): Claude Code asks you first. Codex and Gemini CLI can't ask, so they're stopped and told to leave it to you.</li>
-      <li><b>Heavy command that wouldn't fit</b>: it waits until memory is freed. Brynfort goes by what the command needed here before (History → What commands cost).</li>
-      <li><b>To run it anyway</b>, tell the agent so. That skips the memory check, never the security one.</li>
-    </ul>
-    ${d.blocked.length ? '<div style="margin-top:8px"><b style="color:var(--tx)">Recently stopped or asked about</b>' + d.blocked.map((b) => {
-      const who = b.agent && b.agent !== 'Claude' ? esc(b.agent) + ' · ' : '';
-      return b.kind === 'security'
-        ? `<div style="margin-top:6px">${ago(b.t)} · <span class="tag ${b.asked ? 'warn' : 'bad'}">${b.asked ? 'asked you' : 'refused'}</span> ${who}${esc(b.reason[0].toUpperCase() + b.reason.slice(1))}</div><div class="cmd" title="${esc(b.cmd)}" style="margin-bottom:4px">${esc(b.cmd)}</div>`
-        : `<div class="cmd" title="${esc(b.cmd)}">${ago(b.t)} · ${b.asked ? '<span class="tag warn">asked you</span> ' : ''}${b.freePct >= 0 ? `${b.freePct}% free · ` : ''}${who}${esc(b.cmd)}</div>`;
-    }).join('') + '</div>' : '<div>Nothing stopped yet.</div>'}`;
+  drawCrashes(d.events);
+  drawGuard(d);
   const tm = f.minutesLeft ?? f.trendMinutes;
   const fc = tm != null ? `At this rate memory runs out in about ${Math.round(tm)} min${f.minutesLeft == null ? ' (plenty free for now)' : ''}` : f.availSlopeMbMin == null ? 'Collecting a trend (2 min)…' : 'Memory use is steady';
 
@@ -1232,7 +1322,8 @@ function render(d) {
     if (runningSvc.length > 1) msg += `Stop a dev server you aren't using (${runningSvc.map((s) => s.name).join(', ')}).`;
   } else if (bigClaude && bigClaude.rss > 1.5 * GB) msg = `A Claude session (${home(bigClaude.cwd)}) is using ${fmt(bigClaude.rss)}. Run /compact, or restart it with claude --continue.`;
   renderRunway(d, lv, fc);
-  renderSide(d); renderTiles(d); renderSetup(d);
+  renderSide(d); renderTiles(d); renderSetup(d); askRoleOnce(d);
+  if (window._caches && !recBusy && !$('cacheRec').querySelector('[data-disk]')) renderCacheGain(); // the caches were measured before the first disk reading
   if (lv === 'bad' && 'Notification' in window && Notification.permission === 'granted' && Date.now() - notified > 300000) { notified = Date.now(); new Notification('Brynfort', { body: msg }); }
 
   // services
@@ -1240,14 +1331,14 @@ function render(d) {
     const st = !s.exists ? '<span class="sub">folder missing</span>' : s.running ? `<span class="dot" style="background:var(--ok)"></span>Running on :${s.port}` : s.starting ? `<span class="dot" style="background:var(--warn)"></span>Starting…` : `<span class="dot" style="background:var(--off-dot)"></span><span class="sub">Stopped</span>`;
     const on = s.running || s.starting;
     const over = s.rss > s.capMb * MB * 1.1;
-    return `<tr><td>${esc(s.name)}<div class="sub">${esc(s.cwd)}</div></td><td>${st}${s.managed ? ' <span class="tag" title="Brynfort started it, so it can restart it and keep its output in the Log">started here</span>' : ''}</td>
+    return `<tr><td class="has-mi">${mini(brands()?.ofServer(s.name, s.kind), 'code')}${esc(s.name)}<div class="sub">${esc(s.cwd)}</div></td><td>${st}${s.managed ? ' <span class="tag" title="Brynfort started it, so it can restart it and keep its output in the Log">started here</span>' : ''}</td>
       <td class="n" style="color:${over ? 'var(--warn)' : ''}">${on ? fmt(s.rss) : '—'}</td><td class="n">${on ? s.cpu.toFixed(0) + '%' : '—'}</td><td class="n">${on ? growthTag(s.growth, s.trend) : '—'}</td>
       <td class="n"><input type="number" min="256" max="8192" step="256" value="${s.capMb}" onchange="setCap('${s.id}',this.value)"></td>
       <td><div class="row">
         ${on ? `<button title="Stop it, then start it again with the current limit" onclick="svc('restart','${s.id}','${nq(s.name)}')">Restart</button><button class="danger" title="Ask it to quit; forced after 8 s if it doesn't" onclick="svc('stop','${s.id}','${nq(s.name)}')">Stop</button>`
              : `<button class="primary" title="Start it with its memory limit; output goes to the Log" ${s.exists ? '' : 'disabled'} onclick="svc('start','${s.id}','${nq(s.name)}')">Start</button>`}
         <button title="The server's latest output (errors show up here)" onclick="showLog('${s.id}','${nq(s.name)}')">Log</button></div></td></tr>`;
-  }).join('') + (d.detected || []).map((s) => `<tr><td>${esc(s.name)}<div class="sub" title="${esc(s.cmd)}">${esc(home(s.cwd))}</div></td>
+  }).join('') + (d.detected || []).map((s) => `<tr><td class="has-mi">${mini(brands()?.ofServer(s.name, s.kind), 'code')}${esc(s.name)}<div class="sub" title="${esc(s.cmd)}">${esc(home(s.cwd))}</div></td>
       <td><span class="dot" style="background:var(--ok)"></span>Running on :${s.ports.join(', :')} <span class="tag" title="You started this yourself (e.g. in a terminal). Save it so Brynfort can start it with a memory limit">found</span></td>
       <td class="n">${fmt(s.rss)}</td><td class="n">${s.cpu.toFixed(0)}%</td><td class="n">${growthTag(s.growth, s.trend)}</td><td class="n sub">—</td>
       <td><div class="row"><button class="danger" title="Ask it (and what started it, e.g. npm) to quit; forced after 8 s" onclick="svc('stop','${s.id}','${nq(s.name)}')">Stop</button>
@@ -1256,18 +1347,12 @@ function render(d) {
 
   // claude
   const sessions = [...d.claude, ...(d.agents || [])];
-  $('claudeTot').textContent = `${sessions.length} running · ${fmt(sessions.reduce((s, c) => s + c.rss, 0))}`;
-  $('claude').innerHTML = sessions.length ? sessions.sort((a, b) => b.rss - a.rss).map((c) => `<tr class="clickable" onclick="showHist(${c.pid})">
-    <td class="mono sub">${c.pid}</td><td class="cmd fit" title="${esc(c.cwd)}">${c.agent ? `<span class="tag">${esc(c.agent)}</span> ` : ''}${esc(home(c.cwd))}</td>
-    <td class="n" style="color:${c.rss > 1.5 * GB ? 'var(--bad)' : c.rss > GB ? 'var(--warn)' : ''}">${fmt(c.rss)}</td>
-    <td class="n">${growthTag(c.growth, agentTrend(c.trend))}</td><td class="n sub">${c.idleMin >= 1 ? c.idleMin + ' min' : 'active'}</td><td class="n sub" title="${esc(c.etime)}">${esc(upFor(c.etime))}</td>
-    <td class="n"><button class="danger" onclick="event.stopPropagation();kill(${c.pid},'${nq(c.agent || 'Claude')} session in ${nq(home(c.cwd))}',false)">Stop</button></td></tr>`).join('')
-    : '<tr><td colspan="7" class="sub empty">No coding agents running. Claude Code, Codex, Gemini CLI and others show up here when you start one.</td></tr>';
+  drawAgents(d, sessions); if (window._sess) drawSessions();
 
   // leaks + orphans: the card is there only when something is
   $('sec-growing').hidden = !d.leaks.length && !d.orphans.length;
   $('sec-crashes').hidden = !d.events.length;
-  $('leaks').innerHTML = d.leaks.length ? d.leaks.map((p) => `<tr class="clickable" onclick="showHist(${p.pid})"><td>${esc(p.name)} <span class="sub">${p.pid} · ${esc(p.group)}</span>${(() => { const t = trendOf(p); return t?.say ? `<div class="sub" style="color:var(--soft-tx);margin-top:2px">${esc(t.say)}</div>` : ''; })()}</td>
+  $('leaks').innerHTML = d.leaks.length ? d.leaks.map((p) => `<tr class="clickable" onclick="showHist(${p.pid})"><td class="has-mi">${mini(brands()?.ofProcess(p.name, p.group), appGlyph(p.group))}${esc(p.name)} <span class="sub" style="padding:0">${p.pid} · ${esc(p.group)}</span>${(() => { const t = trendOf(p); return t?.say ? `<div class="sub" style="color:var(--soft-tx);margin-top:2px">${esc(t.say)}</div>` : ''; })()}</td>
     <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth, trendOf(p))}</td>
     <td class="n"><button class="danger" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></td></tr>`).join('')
     : '<tr><td class="sub empty">Nothing is growing fast. Memory use looks stable.</td></tr>';
@@ -1276,10 +1361,7 @@ function render(d) {
     : '<div class="sub">No leftover Playwright browsers or test workers.</div>';
 
   // groups
-  const max = d.groups[0]?.rss || 1;
-  $('groups').innerHTML = d.groups.slice(0, 12).map((g) => `<tr><td style="padding-top:8px;padding-bottom:8px">${esc(g.name)} <span class="sub" title="${g.count} processes">×${g.count}</span><div class="gdesc">${esc(groupInfo(g.name, d))}</div></td>
-    <td style="width:90px"><div class="gbar" style="width:${100 * g.rss / max}%"></div></td><td class="n" style="width:80px">${fmt(g.rss)}</td><td class="n sub" style="width:55px">${g.cpu.toFixed(0)}%</td>
-    <td class="n" style="width:60px">${STOP_INFO[g.name] ? `<button class="danger" title="${STOP_INFO[g.name]}" onclick="killGroup('${g.name}')">Stop all</button>` : ''}</td></tr>`).join('');
+  drawApps(d);
 
   renderProcs(d);
   if (range === '10m') { window._range = { points: d.hist, from: d.t - 600000, to: d.t, events: d.events.filter((e) => d.t - e.t < 600000) }; drawRange(); }
@@ -1291,11 +1373,24 @@ function renderProcs(d) {
   const rows = d.top.filter((p) => !q || (p.name + p.group + p.command + p.pid).toLowerCase().includes(q));
   $('procs').innerHTML = rows.map((p) => `<tr class="clickable" onclick="showHist(${p.pid})">
     <td class="mono sub">${p.pid}</td>
-    <td class="fit half"><div>${esc(p.name)}${p.xmx ? ` <span class="tag">Xmx ${esc(p.xmx)}</span>` : ''}${p.heapMb ? ` <span class="tag">heap ${p.heapMb}MB</span>` : ''}</div><div class="cmd" title="${esc(p.command)}">${esc(p.command)}</div></td>
-    <td><span class="tag">${esc(p.group)}</span></td>
+    <td class="fit half has-mi"><div>${mini(brands()?.ofProcess(p.name, p.group), appGlyph(p.group))}${esc(p.name)}${p.xmx ? ` <span class="tag">Xmx ${esc(p.xmx)}</span>` : ''}${p.heapMb ? ` <span class="tag">heap ${p.heapMb}MB</span>` : ''}</div><div class="cmd" title="${esc(p.command)}">${esc(p.command)}</div></td>
+    <td class="sub" style="white-space:nowrap">${esc(p.group)}</td>
     <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth, trendOf(p))}</td><td class="n">${p.cpu.toFixed(0)}%</td>
     <td class="n sub">${(p.ports || []).join(', ')}</td><td class="n sub" title="${esc(p.etime)}">${esc(upFor(p.etime))}</td>
-    <td class="n">${p.mine ? `<div class="row"><button title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button><button class="danger" title="End it at once; unsaved work is lost" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',true)">Force</button></div>` : '<span class="sub" title="Belongs to the system or another user; Brynfort leaves it alone">system</span>'}</td></tr>`).join('');
+    <td class="n">${p.mine ? `<div class="row"><button class="danger" title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></div>` : '<span class="sub" title="Belongs to the system or another user; Brynfort leaves it alone">system</span>'}</td></tr>`).join('');
+}
+
+// Apps, biggest first; each opens to the processes in it (the server sends the 60 biggest). The system comes last: it isn't something to quit.
+function drawApps(d) {
+  const rest = (g) => / \+ other apps$/.test(g.name), all = [...d.groups.filter((g) => !rest(g)), ...d.groups.filter(rest)], max = Math.max(...d.groups.map((g) => g.rss), 1);
+  $('appSum').textContent = `${fmt(d.mem.used)} of ${fmt(d.mem.total)} in use`;
+  const proc = (p) => { const t = trendOf(p), up = upFor(p.etime);
+    return `<div class="ap-p">${mini(brands()?.ofProcess(p.name, p.group), appGlyph(p.group))}<button type="button" class="ag-name" data-k="p${p.pid}" title="Its memory over time" onclick="showHist(${p.pid})">${esc(p.name)}</button><small>${[p.cwd && esc(home(p.cwd)), p.ports?.length && `port ${p.ports.map(esc).join(', ')}`, up && `running ${esc(up)}`].filter(Boolean).join(', ')}</small>${t && TREND_TAG[t.kind] && t.kind !== 'settled' ? growthTag(p.growth, t) : ''}<b>${fmt(p.rss)}</b>${p.mine ? `<button type="button" class="danger" data-k="q${p.pid}" onclick="kill(${p.pid},'${nq(p.name)}',false)">Stop</button>` : '<span class="sub">system</span>'}</div>`; };
+  const row = (g) => { const ps = d.top.filter((p) => p.group === g.name), more = g.count - ps.length, share = Math.round(100 * g.rss / d.mem.total);
+    return `<details class="ap${rest(g) ? ' sys' : ''}" data-k="g-${esc(g.name)}"><summary>${tile(appGlyph(g.name), '', Object.hasOwn(GROUP_INFO, g.name) || rest(g) || /^(Chrome|Brave|Edge|Arc|Chromium)$/.test(g.name) ? brands()?.of(g.name) : null)}<span class="ag-main"><b>${esc(g.name)}</b><small>${g.count} ${g.count === 1 ? 'process' : 'processes'}${g.cpu >= 5 ? `, ${g.cpu.toFixed(0)}% processor` : ''}</small><p>${esc(groupInfo(g.name, d))}</p></span>
+      <span class="ap-bar"><i style="width:${Math.max(1, 100 * g.rss / max).toFixed(1)}%"></i></span><span class="ap-mem"><b>${fmt(g.rss)}</b><small>${share < 1 ? 'under 1' : share}%</small></span></summary>
+      <div class="ap-in">${ps.map(proc).join('') || '<p class="ag-none">Only small processes, too small to list one by one.</p>'}${ps.length && more > 0 ? `<p class="ag-none">and ${more} smaller ${more === 1 ? 'one' : 'ones'}</p>` : ''}${STOP_INFO[g.name] ? `<div class="ap-all"><span>${esc(STOP_INFO[g.name])}</span><button type="button" class="danger" data-k="all-${esc(g.name)}" onclick="killGroup('${nq(g.name)}')">Stop all ${esc(g.name)}</button></div>` : ''}</div></details>`; };
+  putHtml($('groups'), agCut('apps', all, 8).map(row).join('') + agMoreBtn('apps', all, 8));
 }
 
 // series: array of arrays of values (0..max); order = draw order indices
@@ -1320,17 +1415,21 @@ function drawChart(c, rows, colors, order, maxV = 100, labels, times, from, to, 
   }
 }
 
+function procFoot(pid) {
+  const p = [...(last?.top || []), ...(last?.claude || []), ...(last?.agents || [])].find((x) => x.pid === pid); if (!p) return '';
+  return `<p class="sub" style="margin:14px 0 6px">Started with</p><code class="up-cmd" style="margin:0 0 14px">${esc(p.command)}</code>${p.mine ? `<div class="cd-foot"><span class="sub">Stop asks it to quit and save. Force stop ends it at once: anything unsaved is lost.</span><button data-k="f" onclick="kill(${pid},'${nq(p.name)}',true)">Force stop</button><button class="danger" data-k="s" onclick="kill(${pid},'${nq(p.name)}',false)">Stop</button></div>` : ''}`;
+}
 async function showHist(pid, refresh) {
   const d = await (await fetch('/api/history?pid=' + pid)).json();
   modalPid = pid;
   if (!refresh) $('modal').classList.add('on');
-  if (!d.samples.length) { $('mTitle').textContent = 'PID ' + pid; $('mBody').innerHTML = '<p class="sub">No history for this process yet (it is too small, or just started).</p>'; return; }
+  if (!d.samples.length) { $('mTitle').textContent = 'PID ' + pid; $('mBody').innerHTML = '<p class="sub">No history for this process yet (it is too small, or just started).</p>' + procFoot(pid); return; }
   const vals = d.samples.map(([, v]) => v), maxV = Math.max(...vals) * 1.15;
   const mins = ((d.samples.at(-1)[0] - d.samples[0][0]) / 60000).toFixed(1);
   $('mTitle').textContent = `${d.name} · PID ${pid}`;
   $('mBody').innerHTML = `<div class="kv" style="margin-bottom:12px"><span>App</span><span>${esc(d.group)}</span><span>Now</span><span>${fmt(vals.at(-1))}</span>
     <span>Lowest / highest</span><span>${fmt(Math.min(...vals))} / ${fmt(Math.max(...vals))}</span><span>Trend</span><span>${growthTag(d.growth)}</span><span>Window</span><span>last ${mins} min</span></div>
-    <canvas id="mChart" style="height:220px"></canvas>`;
+    <canvas id="mChart" style="height:220px"></canvas>${procFoot(pid)}`;
   drawChart($('mChart'), vals.map((v) => [v]), ['#5b9dff'], [0], maxV, (v) => fmt(v));
 }
 async function showLog(id, name) {
@@ -1379,7 +1478,7 @@ async function secretsScan() {
   post('/api/security/secrets-scan').then(loadSecurity);
   const b = document.querySelector('#security .sec-h button'); if (b) { b.disabled = true; b.textContent = 'Scanning…'; }
 }
-let SEC_TOTAL = null; // findings to look at after the last scan (null: not scanned yet)
+let SEC_HIGH = 0, SEC_TOTAL = null; // findings to look at after the last scan (null: not scanned yet)
 async function loadSecurity() {
   const v = await (await fetch('/api/security')).json();
   window._secView = v; // before any early return: "I clicked a bad link" reads it
@@ -1390,30 +1489,20 @@ async function loadSecurity() {
   const Y = v.system || { idle: true, items: [], toLookAt: 0 };
   const A = v.afterLink || { idle: true, items: [], toLookAt: 0 };
   const total = open.length + progOpen.length + (Y.toLookAt || 0) + (A.toLookAt || 0);
-  const sysTag = { on: '<span class="tag ok">on</span>', off: '<span class="tag bad">off</span>', unknown: '<span class="tag">couldn\'t check</span>', info: '<span class="tag warn">on</span>' };
-  const sysRow = (c) => `<div class="sys-row ${c.state}">
-      <span>${sysTag[c.state] || ''}</span>
-      <div><b>${esc(c.name)}</b> <span class="sub">${esc(c.why)}</span>
-        ${c.state !== 'on' ? `<div class="sub sys-how">${esc(c.how)}</div>` : ''}</div>
-      <div>${c.url && c.state !== 'on' && c.state !== 'unknown' ? `<button ${c.state === 'off' ? 'class="primary"' : ''} data-sys="${esc(c.id)}">Open Settings</button>` : ''}</div>
-    </div>`;
-  const sysMain = Y.items.filter((c) => c.state !== 'info'), sysInfo = Y.items.filter((c) => c.state === 'info');
-  const sysHtml = Y.idle ? '' : `<h3 class="sec-h">System protection</h3>${Y.error ? `<div class="dm-note" style="margin:0 0 6px">${esc(Y.error)}</div>` : ''}<div class="sys-list">${sysMain.map(sysRow).join('')}</div>
-    ${sysInfo.length ? `<div class="sub" style="margin:8px 0 2px">Worth knowing</div><div class="sys-list">${sysInfo.map(sysRow).join('')}</div>` : ''}`;
+  // one list, most urgent first: every kind of finding becomes the same row. The technical part waits under Details.
+  const found = [], notes = [], finder = `Show in ${IS_MAC() ? 'Finder' : 'Files'}`, up1 = (r) => r[0].toUpperCase() + r.slice(1), dot = (r) => (/[.!?]$/.test(r) ? r : r + '.');
+  const reveal = (id) => `<button type="button" onclick="post('/api/security/reveal',{id:'${nq(id)}'})">${finder}</button>`;
+  const item = (o) => `<div class="ag-row sc ${o.lv}">${tile(o.ic, o.lv)}<div class="ag-main"><b>${esc(o.name)}</b><small>${o.kind}</small><p>${o.why.map((r) => esc(dot(up1(r)))).join(' ')}</p>${o.how ? `<p class="sc-how">${esc(o.how)}</p>` : ''}
+      ${o.more?.length ? `<details data-k="d-${esc(o.key)}"><summary>Details</summary>${o.more.join('')}</details>` : ''}</div><div class="ag-act">${o.acts.filter(Boolean).join('')}</div></div>`;
+  const add = (o) => (o.lv === 'note' ? notes : found).push(o);
+  for (const c of Y.items.filter((x) => x.state !== 'on')) add({ ic: 'shield', key: `sys-${c.id}`, lv: c.state === 'off' ? (/^(sip|gatekeeper)$/.test(c.id) ? 'high' : 'medium') : 'note', name: `${c.name}${c.state === 'off' ? ' is off' : c.state === 'info' ? ' is on' : ''}`, kind: 'System protection',
+    why: [c.state === 'unknown' ? `Brynfort couldn't check this. ${c.why || ''}`.trim() : c.state === 'off' ? `When on, it ${c.why}` : c.why.replace(/^is on: /, '')], how: c.how, acts: [c.url && c.state !== 'unknown' ? `<button type="button" class="${c.state === 'off' ? 'primary' : ''}" data-sys="${esc(c.id)}">Open Settings</button>` : ''] });
   $('secSum').textContent = v.idle ? '' : total ? `${total} to look at` : 'nothing suspicious';
-  SEC_TOTAL = v.idle ? null : total; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
-  const progRow = (i) => `<div class="sec-item">
-      <span class="sec-lv ${i.level}">${i.level}</span>
-      <div><b>${esc(i.label)}</b> <span class="sub">· running · pid ${i.pids.map(Number).join(', ')}${i.mine ? '' : (i.myPids || []).length ? ' · some copies run as another user' : ' · another user or the system'}</span>
-        <div class="sec-cmd">${esc(i.shortExe)}</div>
-        <ul class="sec-why">${i.reasons.map((r) => `<li>${esc(r[0].toUpperCase() + r.slice(1))}</li>`).join('')}</ul></div>
-      <div class="sec-acts">
-        <button onclick="post('/api/security/reveal',{id:'${i.id}'})">Show in ${IS_MAC() ? 'Finder' : 'Files'}</button>
-        ${(i.myPids || (i.mine ? i.pids : [])).length ? `<button class="danger" onclick="secAct('quit','${i.id}')">Quit${i.mine ? '' : ' yours'}</button>` : ''}
-        <button onclick="secAct('trust','${i.id}')">Trust</button>
-      </div>
-      ${i.mine ? '' : `<div class="sec-fix">${(i.myPids || []).length ? 'Some copies run' : 'It runs'} as another user, so Brynfort won't stop ${(i.myPids || []).length ? 'those' : 'it'}. To stop ${(i.myPids || []).length ? 'them' : 'it'} yourself, in Terminal: sudo kill ${(i.otherPids || i.pids).map(Number).join(' ')}</div>`}
-    </div>`;
+  for (const i of progOpen) { const some = (i.myPids || []).length, cmd = `sudo kill ${(i.otherPids || i.pids).map(Number).join(' ')}`;
+    add({ ic: 'run', key: i.id, lv: i.level, name: i.label, kind: `Running now${i.mine ? '' : some ? ', some copies as another user' : ', as another user or the system'}`, why: i.reasons,
+      how: i.mine ? '' : `${some ? 'Some copies run' : 'It runs'} as another user, so Brynfort won't stop ${some ? 'those' : 'it'}. You can do it yourself with one command.`,
+      more: [`<code>${esc(i.shortExe)}</code>`, `<p>Process ${i.pids.map(Number).join(', ')}</p>`, i.mine ? '' : `<code>${esc(cmd)}</code>`, reveal(i.id), i.mine ? '' : ` <button type="button" onclick="copy('${cmd}')">Copy command</button>`],
+      acts: [i.mine ? '' : `<button type="button" onclick="const d = this.closest('.sc').querySelector('details'); d.open = !d.open">Show how</button>`, some || i.mine ? `<button type="button" class="danger" onclick="secAct('quit','${i.id}')">Quit${i.mine ? '' : ' yours'}</button>` : '', `<button type="button" onclick="secAct('trust','${i.id}')">Trust</button>`] }); }
   const K = v.secrets || { idle: true, items: [] };
   const kOpen = K.items.filter((i) => !i.trusted);
   const SECRET_KIND = { committed: 'in a file git tracks', 'env-tracked': '.env file git tracks', 'env-unignored': '.env file git would commit', readable: 'others can read it', history: 'shell history' };
@@ -1447,47 +1536,31 @@ async function loadSecurity() {
     ${K.idle ? '<div>Looks for keys and tokens in files git tracks, .env files git would commit, key files other users can read, and keys in your shell history. Reads more than the other checks, so it has its own button.</div>'
       : `${kOpen.length ? `${bulk}<div class="sec-list">${groups.map(secretRow).join('')}</div>${untrack}` : '<div>Nothing exposed.</div>'}
     <div class="sub" style="margin-top:6px">Checked ${Number(K.repos)} git project${K.repos === 1 ? '' : 's'} in ${esc(K.root || '~')} (${Number(K.files).toLocaleString()} files) ${ago(K.scannedAt)}${K.skipped ? `; skipped ${Number(K.skipped)} you haven't committed to` : ''}. Keys are shown masked and never leave your ${IS_MAC() ? 'Mac' : 'computer'}. ${esc(K.note || '')}</div>`}`;
-  const progHtml = P.idle ? '' : `<h3 class="sec-h">Running programs</h3>${progOpen.length ? `<div class="sec-list">${progOpen.map(progRow).join('')}</div>` : '<div>No running program looks suspicious.</div>'}
-    <div class="sub" style="margin-top:6px">${progFine} other program${progFine === 1 ? '' : 's'} look${progFine === 1 ? 's' : ''} fine. ${esc(P.note || '')}</div>`;
   const where = (i) => i.kind === 'cron' ? 'your crontab' : esc(i.shortFile || i.file) + (i.line && i.kind !== 'shell' ? `, line ${i.line}` : '');
-  const row = (i) => `<div class="sec-item">
-      <span class="sec-lv ${i.level}">${i.level}</span>
-      <div><b>${esc(i.label)}</b> <span class="sub">· ${secKind(i.kind)} · ${where(i)}</span>
-        ${i.command ? `<div class="sec-cmd">${esc(i.command.length > 220 ? i.command.slice(0, 220) + '…' : i.command)}</div>` : ''}
-        <ul class="sec-why">${i.reasons.map((r) => `<li>${esc(r[0].toUpperCase() + r.slice(1))}</li>`).join('')}</ul></div>
-      <div class="sec-acts">
-        ${i.kind !== 'cron' && !i.noFile ? `<button onclick="post('/api/security/reveal',{id:'${i.id}'})">Show in ${IS_MAC() ? 'Finder' : 'Files'}</button>` : ''}
-        ${i.canQuarantine ? `<button class="danger" onclick="secAct('quarantine','${i.id}')">Disable</button>` : ''}
-        <button onclick="secAct('trust','${i.id}')">Trust</button>
-      </div>
-      ${i.fix || i.fixWhy ? `<div class="sec-fix">${esc(i.fixWhy || "Needs admin rights, so Brynfort won't touch it. To disable it yourself, in Terminal:")}${i.fix ? ' ' + esc(i.fix) : ''}</div>` : ''}
-    </div>`;
+  for (const i of open) add({ ic: 'power', key: i.id, lv: i.level, name: i.label, kind: `Starts by itself: ${secKind(i.kind)}`, why: i.reasons, how: i.fix ? `${(i.fixWhy || "Needs admin rights, so Brynfort won't touch it.").replace(/\s*To [^.]*in Terminal:$/, '')} You can do it yourself with one command.` : i.fixWhy || '',
+    more: [`<p>${where(i)}</p>`, i.command ? `<code>${esc(i.command.length > 220 ? i.command.slice(0, 220) + '…' : i.command)}</code>` : '', i.fix ? `<p>To stop it, paste this in a terminal:</p><code>${esc(i.fix)}</code>` : '', i.kind !== 'cron' && !i.noFile ? reveal(i.id) : '', i.fix ? ` <button type="button" data-copy="${esc(i.fix)}" onclick="copy(this.dataset.copy)">Copy command</button>` : ''],
+    acts: [i.fix ? `<button type="button" onclick="const d = this.closest('.sc').querySelector('details'); d.open = !d.open">Show how</button>` : '', i.canQuarantine ? `<button type="button" class="danger" title="Moves it to quarantine, where it can't run. Restore puts it back" onclick="secAct('quarantine','${i.id}')">Disable</button>` : '', `<button type="button" onclick="secAct('trust','${i.id}')">Trust</button>`] });
   const who = (i) => i.own ? 'Brynfort itself' : i.trusted ? 'you trusted it' : i.signature?.name ? `signed by ${esc(i.signature.name)}` : i.signature?.adhoc ? 'Homebrew' : '';
-  const linkRow = (i) => `<div class="sec-item">
-      <span class="sec-lv ${i.level === 'info' ? 'low' : i.level}">${i.level === 'info' ? 'note' : i.level}</span>
-      <div><b>${esc(i.label)}</b> <span class="sub">· ${esc(A.groups?.[i.group] || i.group)}</span>
-        <ul class="sec-why">${i.why.map((r) => `<li>${esc(r[0].toUpperCase() + r.slice(1))}</li>`).join('')}</ul>
-        <div class="sub sys-how">${esc(i.how)}</div></div>
-      <div class="sec-acts">
-        ${i.trash ? `<button class="danger" onclick="secAct('trash','${nq(i.id)}')">Move to Trash</button>` : ''}
-        ${i.settings ? `<button data-sys="${esc(i.settings)}">Open Settings</button>` : ''}
-        ${i.file ? `<button onclick="post('/api/security/reveal',{id:'${nq(i.id)}'})">Show in ${IS_MAC() ? 'Finder' : 'Files'}</button>` : ''}
-        ${i.level !== 'info' ? `<button onclick="secAct('trust','${nq(i.id)}')">Trust</button>` : ''}
-      </div></div>`;
-  const aOpen = A.items.filter((i) => i.level !== 'info' && !i.trusted), aInfo = A.items.filter((i) => i.level === 'info' && !i.trusted), aTrusted = A.items.filter((i) => i.trusted);
-  const linkHtml = A.idle && !A.error ? '' : `<h3 class="sec-h">After a bad link</h3>${A.error ? `<div class="dm-note" style="margin:0 0 6px">${esc(A.error)}</div>` : ''}
-    ${aOpen.length ? `<div class="sec-list">${aOpen.map(linkRow).join('')}</div>` : `<div>${A.failed ? 'Nothing found in the parts that could be checked (see "Not checked").' : 'No browser extension, download, command, network setting or profile looks like something a bad link left.'} That isn't proof: a password typed into a fake page leaves nothing to find.</div>`}
-    ${aInfo.length ? `<details><summary>Worth knowing (${aInfo.length})</summary><div class="sec-list">${aInfo.map(linkRow).join('')}</div></details>` : ''}
-    ${aTrusted.length ? `<div class="sub" style="margin-top:6px">${aTrusted.length} you trusted ${aTrusted.length === 1 ? 'is' : 'are'} not shown.</div>` : ''}
-    ${A.notChecked?.length ? `<div class="sub" style="margin-top:6px">Not checked: ${A.notChecked.map(esc).join('; ')}.</div>` : ''}`;
-  $('security').innerHTML = `${sysHtml}${linkHtml}${v.idle ? '' : `<h3 class="sec-h">What starts by itself</h3>` + (open.length ? `<div class="sec-list">${open.map(row).join('')}</div>`
-      : '<div>Nothing that starts by itself looks suspicious.</div>')}
-    ${v.quarantine.length ? `<details open><summary>In quarantine (${v.quarantine.length})</summary><div class="sec-fine">${v.quarantine.map((q) => `<div><b>${esc(q.label)}</b> <span class="sub">· from ${esc(q.from)} · ${ago(q.at)}</span></div>
-      <div><button onclick="secAct('restore','${nq(q.qid)}')">Restore</button></div>`).join('')}</div></details>` : ''}
-    ${fine.length ? `<details><summary>Looks fine (${fine.length})</summary><div class="sec-fine">${fine.map((i) => `<div>${esc(i.label)} <span class="sub">· ${secKind(i.kind)}</span></div><div class="sub">${who(i)}</div>`).join('')}</div></details>` : ''}
-    ${progHtml}
-    ${secretsHtml}
-    ${v.idle ? '' : `<div class="sub" style="margin-top:10px">Checked ${ago(v.scannedAt)}. Login items in System Settings → General → Login Items aren't checked yet. Files themselves are checked in "Scan files" below; macOS's own malware check (XProtect) runs too.</div>`}`;
+  const aTrusted = A.items.filter((i) => i.trusted), linkGlyph = (g) => (/ext/.test(g) ? 'web' : /notif/.test(g) ? 'bell' : /down/.test(g) ? 'down' : /net|dns|prox/.test(g) ? 'plug' : /profile/.test(g) ? 'lock' : 'term');
+  for (const i of A.items.filter((x) => !x.trusted)) add({ ic: linkGlyph(i.group), key: i.id, lv: i.level === 'info' ? 'note' : i.level, name: i.label, kind: esc(A.groups?.[i.group] || i.group), why: i.why, how: i.how, more: i.file ? [reveal(i.id)] : [],
+    acts: [i.trash ? `<button type="button" class="danger" onclick="secAct('trash','${nq(i.id)}')">Move to Trash</button>` : '', i.settings ? `<button type="button" data-sys="${esc(i.settings)}">Open Settings</button>` : '', i.level !== 'info' ? `<button type="button" onclick="secAct('trust','${nq(i.id)}')">Trust</button>` : ''] });
+  const rank = { critical: 0, high: 1, medium: 2, low: 3 }; found.sort((a, b) => (rank[a.lv] ?? 2) - (rank[b.lv] ?? 2));
+  const high = found.filter((o) => rank[o.lv] <= 1), rest = found.filter((o) => !(rank[o.lv] <= 1)), okSys = Y.items.filter((c) => c.state === 'on');
+  SEC_HIGH = high.length; SEC_TOTAL = v.idle ? null : total; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
+  const errs = [Y.error, A.error].filter(Boolean).map((e) => `<div class="dm-note" style="margin:0 0 8px">${esc(e)}</div>`).join('');
+  const fold = (k, title, body) => `<details class="sc-fold" data-k="${k}"><summary>${title}</summary>${body}</details>`;
+  const okRow = (name, say) => `<div class="sc-ok"><b>${name}</b><span>${say}</span></div>`;
+  const el = $('security'); el._h = null;
+  putHtml(el, `${errs}${high.length ? `<h3 class="sc-h bad">Serious <span>${high.length}</span></h3>${high.map(item).join('')}` : ''}
+    ${rest.length ? `<h3 class="sc-h warn">Worth checking <span>${rest.length}</span></h3>${rest.map(item).join('')}` : ''}
+    ${!v.idle && !found.length ? `<p class="sc-none">Nothing suspicious found${A.failed ? ' in the parts that could be checked' : ''}. That isn't proof: a password typed into a fake page leaves nothing to find.</p>` : ''}
+    ${v.quarantine.length ? `<h3 class="sc-h">In quarantine <span>${v.quarantine.length}</span></h3>${v.quarantine.map((q) => `<div class="ag-row">${tile('lock')}<div class="ag-main"><b>${esc(q.label)}</b><p>Moved from ${esc(q.from)} ${ago(q.at)}. It can't run from here.</p></div><div class="ag-act"><button type="button" onclick="secAct('restore','${nq(q.qid)}')">Restore</button></div></div>`).join('')}` : ''}
+    <div class="sc-folds">${notes.length ? fold('notes', `Good to know (${notes.length})`, notes.map(item).join('')) : ''}
+    ${okSys.length || fine.length || !P.idle ? fold('fine', `What looks fine (${okSys.length + fine.length + (P.idle ? 0 : progFine)})`, `${okSys.map((c) => okRow(esc(c.name), `On. It ${esc(c.why)}`)).join('')}
+      ${fine.map((i) => okRow(esc(i.label), `${secKind(i.kind)}${who(i) ? `, ${who(i)}` : ''}`)).join('')}
+      ${P.idle ? '' : `<p>${progFine} running program${progFine === 1 ? '' : 's'} look${progFine === 1 ? 's' : ''} fine. ${esc(P.note || '')}</p>`}${aTrusted.length ? `<p>${aTrusted.length} more you trusted.</p>` : ''}`) : ''}
+    ${v.idle ? '' : fold('not', "What isn't checked", `<p>${A.notChecked?.length ? `${A.notChecked.map((x) => esc(up1(x))).join('; ')}. ` : ''}Login items in System Settings, General, Login Items aren't checked yet. Files themselves are checked in "Scan files" below; macOS's own malware check (XProtect) runs too.</p>`)}</div>
+    ${secretsHtml}`);
 }
 
 // ---------- security: scanning files ----------
@@ -1831,7 +1904,8 @@ function renderPorts(d) {
     const stop = p.server ? `<button class="danger" onclick="svc('stop', ${JSON.stringify(p.server.id).replace(/"/g, '&quot;')}, ${JSON.stringify(p.server.name).replace(/"/g, '&quot;')})">Stop</button>`
       // never macOS's own, Brynfort itself, a database, Docker, or an agent session (stopping that ends the session)
       : p.mine && !p.sys && !p.self && !/Postgres|Redis|Docker|Other databases|Claude Code|Other AI agents/.test(p.group) ? `<button class="danger" onclick="kill(${Number(p.pid)}, _ports[${i}].name)">Stop</button>` : '';
-    return `<tr><td class="n mono"><b>${Number(p.port)}</b></td><td>${what}</td><td class="sub cmd fit half" title="${esc(p.dir || '')}">${esc(p.dir ? home(p.dir) : '')}</td><td class="n mono">${fmt(p.rss)}</td><td class="n sub">${esc(upFor(p.etime))}</td>
+    const mark = p.server ? brands()?.ofServer(p.server.name, null) || brands()?.of(p.group) : p.self ? null : brands()?.of(known) || brands()?.ofProcess(p.name, known ? null : p.group);
+    return `<tr><td class="n mono"><b>${Number(p.port)}</b></td><td class="has-mi">${mini(mark, p.self ? 'shield' : p.server ? 'code' : 'plug')}${what}</td><td class="sub cmd fit half" title="${esc(p.dir || '')}">${esc(p.dir ? home(p.dir) : '')}</td><td class="n mono">${fmt(p.rss)}</td><td class="n sub">${esc(upFor(p.etime))}</td>
       <td class="n" style="white-space:nowrap"><button onclick="window.open('http://localhost:${Number(p.port)}', '_blank', 'noopener')">Open</button> ${stop}</td></tr>`;
   }).join('') : '<tr><td colspan="6" class="sub">Nothing of yours is listening on a port.</td></tr>';
   if ($('ports').innerHTML !== html) $('ports').innerHTML = html;
@@ -1882,20 +1956,31 @@ function openSetup() {
       ${x.done ? '<span class="tag ok">done</span>' : `<button onclick="SETUP[${i}].run()">${esc(x.btn)}</button>`}</li>`).join('')}</ol>
     <p style="margin:12px 0 0"><button class="linkish" onclick="localStorage.setItem('devmon-setup-hidden','1'); closeModal(); renderSetup(last)">Hide this list</button> <span class="sub">(it's also in Settings → General)</span></p>`;
 }
-// the role picker: asked once on first open, then from the chip under the status
-let ROLE_PICK = [];
+// the role picker: asked once, on the first open, then from the button under the status
+let ROLE_PICK = [], ROLE_GROUP = 'home', ROLE_FIRST = false;
+const roleOf = (id) => Roles.ROLES.find((r) => r.id === id);
 function openRoles(first) {
-  ROLE_PICK = (last?.roles || []).slice();
+  ROLE_FIRST = first === true; ROLE_PICK = (last?.roles || []).slice(); ROLE_GROUP = roleOf(ROLE_PICK[0])?.group || 'home';
   modalPid = null; $('modal').classList.add('on'); $('modal').classList.remove('wide');
-  $('mTitle').textContent = first ? 'Welcome to Brynfort' : 'Your role';
-  drawRoles(first);
+  $('mTitle').textContent = ROLE_FIRST ? 'Welcome to Brynfort. What do you use this computer for?' : 'What do you use this computer for?';
+  drawRoles();
 }
-function drawRoles(first) {
-  $('mBody').innerHTML = `<p>${first ? 'What do you build? Brynfort puts those pages first and shows the stacks that go with them. Pick one or more; every page stays one click away.' : 'Brynfort puts these pages first. Pick one or more, or show everything.'}</p>
-    <div class="roles">${Roles.ROLES.map((r) => `<button type="button" class="role" aria-pressed="${ROLE_PICK.includes(r.id)}" onclick="pickRole('${r.id}', ${!!first})"><b>${esc(r.name)}</b><span>${esc(r.blurb)}</span></button>`).join('')}</div>
-    <div class="row"><button class="primary" onclick="saveRoles(ROLE_PICK)"${ROLE_PICK.length ? '' : ' disabled'}>${ROLE_PICK.length ? `Show ${ROLE_PICK.length === 1 ? 'my pages' : 'these pages'}` : 'Pick at least one'}</button><button onclick="saveRoles([])">Show everything</button></div>`;
+// first open only: nothing saved yet, not asked in this browser, and no other dialog in the way
+function askRoleOnce(d) {
+  if (d.roles != null || !window.Roles || $('modal').classList.contains('on') || !$('ask').hidden || localStorage.getItem('devmon-roles-asked')) return;
+  localStorage.setItem('devmon-roles-asked', '1'); openRoles(true);
 }
-function pickRole(id, first) { ROLE_PICK = ROLE_PICK.includes(id) ? ROLE_PICK.filter((x) => x !== id) : [...ROLE_PICK, id]; drawRoles(first); }
+function drawRoles() {
+  const focus = document.activeElement?.dataset?.k, v = Roles.view(ROLE_PICK, Object.keys(PAGES)), n = ROLE_PICK.length;
+  const picked = (g) => ROLE_PICK.filter((id) => roleOf(id)?.group === g).length;
+  $('mBody').innerHTML = `<p class="rp-lead">Pick what you do most days, one or more. Brynfort puts the pages you need first.</p>
+    <div class="rp"><div class="rp-groups" role="group" aria-label="Kind of work">${Roles.GROUPS.map((g) => `<button type="button" class="rp-g" data-k="g-${g.id}" aria-current="${g.id === ROLE_GROUP}" onclick="ROLE_GROUP='${g.id}';drawRoles()">${tile({ home: 'home', work: 'work', creative: 'image', software: 'code', data: 'chart', infra: 'shield' }[g.id])}<span><b>${esc(g.name)}</b><small>${esc(g.blurb)}</small></span>${picked(g.id) ? `<em aria-label="${picked(g.id)} picked">${picked(g.id)}</em>` : ''}</button>`).join('')}</div>
+      <div class="rp-roles" role="group" aria-label="${esc(Roles.GROUPS.find((g) => g.id === ROLE_GROUP).name)}">${Roles.ROLES.filter((r) => r.group === ROLE_GROUP).map((r) => `<button type="button" class="rp-r" data-k="r-${r.id}" aria-pressed="${ROLE_PICK.includes(r.id)}" onclick="pickRole('${r.id}')"><i aria-hidden="true"></i><span><b>${esc(r.name)}</b><small>${esc(r.blurb)}</small></span></button>`).join('')}</div></div>
+    <div class="rp-sum" aria-live="polite">${n ? `<b>${esc(v.names.join(' + '))}</b><span>First in your sidebar: ${esc(v.main.map((p) => PAGES[p]).join(', '))}. ${v.more.length ? 'The rest stays under "More pages".' : ''}</span>` : '<b>Nothing picked</b><span>Every page shows, in the usual order.</span>'}</div>
+    <div class="cd-foot"><span class="sub">You can change this any time under the Brynfort logo.</span><button data-k="all" onclick="saveRoles([])">${ROLE_FIRST ? 'Skip, show everything' : 'Show everything'}</button><button class="primary" data-k="save" onclick="saveRoles(ROLE_PICK)"${n ? '' : ' disabled'}>Use ${n > 1 ? 'these' : 'this'}</button></div>`;
+  if (focus) $('mBody').querySelector(`[data-k="${focus}"]`)?.focus(); // drawn again: keep the keyboard where it was
+}
+function pickRole(id) { ROLE_PICK = ROLE_PICK.includes(id) ? ROLE_PICK.filter((x) => x !== id) : [...ROLE_PICK, id]; drawRoles(); }
 async function saveRoles(list) {
   localStorage.setItem('devmon-roles-asked', '1');
   const j = await post('/api/config', { roles: list });
@@ -1915,7 +2000,7 @@ async function loadStacks(force) {
 // opens; what the person opened or closed stays that way while the page refreshes.
 const STK_OPEN = {};
 function stackRow(x, open) {
-  const row = `<span class="stk-dot"></span><span class="stk-name">${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}</span>`;
+  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}</span>`;
   const state = { warn: 'needs a look', bad: 'has a problem', off: 'not in use' }[x.lv] || 'fine';
   return x.body ? `<details class="stk ${x.lv}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
     : `<div class="stk ${x.lv}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
@@ -1975,7 +2060,7 @@ function renderUsage(v) {
   $('useTotal').textContent = useBytes(tot); $('useDown').textContent = useBytes(r.down); $('useUp').textContent = useBytes(r.up);
   // the first days: say what the numbers cover instead of letting a short week look like a quiet one
   $('useSince').textContent = u.from > at(days[0].day).getTime() ? `measuring since ${new Date(u.from).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
-  const row = (name, x, note) => `<tr><td${note ? ` class="sub" title="${esc(note)}"` : ''}>${note ? esc(name) : `<b>${esc(name)}</b>`}<span class="use-bar" style="--w:${tot ? (100 * (x.down + x.up) / tot).toFixed(1) : 0}%"></span></td>
+  const row = (name, x, note) => `<tr><td${note ? ` class="sub" title="${esc(note)}"` : ''}>${note ? esc(name) : `${mini(brands()?.of(name))}<b>${esc(name)}</b>`}<span class="use-bar" style="--w:${tot ? (100 * (x.down + x.up) / tot).toFixed(1) : 0}%"></span></td>
       <td class="n mono">${useBytes(x.down)}</td><td class="n mono">${useBytes(x.up)}</td><td class="n mono"><b>${useBytes(x.down + x.up)}</b></td></tr>`;
   const other = r.other.down + r.other.up;
   const html = r.apps.slice(0, 12).map((a) => row(a.name, a)).join('')
@@ -1990,7 +2075,7 @@ function renderNetApps(v) {
   renderUsage(v);
   const apps = v.apps || [], measured = apps.some((a) => a.measured);
   $('netAppsSub').textContent = `${v.conns} open connection${v.conns === 1 ? '' : 's'}${!v.perApp ? ' · traffic per app needs macOS' : !measured ? ' · speeds in about 10 seconds' : ''}`;
-  const html = apps.length ? apps.slice(0, 15).map((a) => `<tr><td><b>${esc(a.name)}</b></td>
+  const html = apps.length ? apps.slice(0, 15).map((a) => `<tr><td>${mini(brands()?.of(a.name))}<b>${esc(a.name)}</b></td>
       <td class="n mono">${a.measured ? rateFmt(a.down) : '<span class="sub">…</span>'}</td><td class="n mono">${a.measured ? rateFmt(a.up) : '<span class="sub">…</span>'}</td>
       <td class="n mono sub" title="${bytesDec(a.totalIn)} in · ${bytesDec(a.totalOut)} out">${bytesDec(a.totalIn + a.totalOut)}</td><td class="n mono">${a.conns || ''}</td>
       <td class="sub" title="${esc(a.hosts.join('\n'))}">${a.internet ? `${a.internet} internet address${a.internet === 1 ? '' : 'es'}` : ''}${a.lan ? `${a.internet ? ' · ' : ''}${a.lan} on your network` : ''}${a.local && !a.internet && !a.lan ? 'only this computer' : ''}</td></tr>`).join('')
@@ -2118,6 +2203,32 @@ const ICON = {
   network: '<path d="M6.5 3.5v13M6.5 3.5 4 6M6.5 3.5 9 6M13.5 16.5v-13M13.5 16.5 11 14M13.5 16.5 16 14"/>',
   stacks: '<path d="M10 3 3 6.5 10 10l7-3.5zM3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5"/>',
 };
+// small icons for rows: what kind of thing it is. Coding agents show their own mark (BRAND), so you can tell them apart
+const GLYPH = {
+  term: '<rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m6 8 2.2 2L6 12M10.5 12.2h3.5"/>',
+  code: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4M11.2 4.5l-2.4 11"/>',
+  chat: '<path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 16 14H9l-3.6 3V14H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5z"/>',
+  web: '<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2 3.2 4.3 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.3-3.2-7S7.800 5 10 3z"/>',
+  box: '<path d="M10 2.800 16.500 6.200v7.600L10 17.200 3.500 13.800V6.200zM3.500 6.200 10 9.800l6.500-3.600M10 9.800v7.400"/>',
+  edit: '<path d="M12.800 4.200 15.800 7.200 7.500 15.500l-3.700.7.700-3.700zM11 6l3 3"/>',
+  gear: '<circle cx="10" cy="10" r="2.600"/><path d="M10 2.500v2.200M10 15.300v2.200M2.500 10h2.200M15.300 10h2.200M4.700 4.700l1.600 1.600M13.700 13.700l1.600 1.600M4.700 15.300l1.600-1.600M13.700 6.300l1.600-1.600"/>',
+  db: '<ellipse cx="10" cy="5.500" rx="6" ry="2.400"/><path d="M4 5.500v9c0 1.300 2.700 2.400 6 2.400s6-1.100 6-2.400v-9M4 10c0 1.300 2.700 2.400 6 2.400s6-1.100 6-2.400"/>',
+  plug: '<path d="M7 3v4M13 3v4M5 7h10v2.500a5 5 0 0 1-10 0zM10 14.500V17.500"/>',
+  phone: '<rect x="5.500" y="2.500" width="9" height="15" rx="2"/><path d="M9 14.800h2"/>',
+  check: '<path d="M7.500 2.800h5M8.500 3v5L4 15.300A1.300 1.300 0 0 0 5.200 17.200h9.600a1.300 1.300 0 0 0 1.200-1.900L11.500 8V3M6.300 12h7.400"/>',
+  screen: '<rect x="2.500" y="3.500" width="15" height="10.500" rx="1.800"/><path d="M7.500 17h5M10 14v3"/>',
+  power: '<path d="M10 3v6.500M6.200 5.200a6.300 6.300 0 1 0 7.600 0"/>', run: '<circle cx="10" cy="10" r="7"/><path d="m8.500 7.300 4 2.700-4 2.700z"/>',
+  down: '<path d="M10 3v9M6.500 8.800 10 12.300l3.500-3.500M4 16.500h12"/>', bell: '<path d="M5.500 13.500V9a4.500 4.500 0 0 1 9 0v4.500l1.300 1.500H4.200zM8.500 17.200h3"/>', lock: '<rect x="4.500" y="9" width="11" height="8" rx="1.800"/><path d="M7 9V6.500a3 3 0 0 1 6 0V9"/>',
+  home: '<path d="M3 10 10 4l7 6M5 8.500V16.500h10V8.500M8.500 16.500V12h3v4.500"/>', work: '<rect x="2.500" y="6.500" width="15" height="10" rx="1.800"/><path d="M7 6.500V5a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 13 5v1.500M2.500 11h15"/>', image: '<rect x="2.500" y="4" width="15" height="12" rx="1.800"/><path d="m3 14 4-4 3 3 2.500-2.500L17 14.500"/><circle cx="12.800" cy="7.500" r="1.100"/>', chart: '<path d="M3 16.500h14M5.500 13.500V9M10 13.500V4.500M14.500 13.500V7"/>', shield: '<path d="M10 2.800 4 5v4.600c0 3.700 2.600 6.500 6 7.600 3.400-1.100 6-3.900 6-7.600V5z"/>',
+};
+// a product shows its own mark (lib/brands.js, /brands.js); without that file (an older server) or a known product, the drawn icon
+const brands = () => (typeof Brands === 'undefined' ? null : Brands);
+const markSvg = (id) => { const m = brands().MARKS[id], c = brands().COLOURS?.[id]; if (c) return `<svg viewBox="0 0 24 24">${c.map(([f, d]) => `<path style="fill:${f}" d="${d}"/>`).join('')}</svg>`; return `<svg viewBox="0 0 24 24"${m[0] ? ` style="color:${m[0]}"` : ''}><path d="${m[1]}"/></svg>`; };
+const tile = (k, cls = '', id = null) => `<span class="ic ${id ? 'brand ' : ''}${cls}" aria-hidden="true">${id ? markSvg(id) : `<svg viewBox="0 0 20 20">${GLYPH[k] || GLYPH.screen}</svg>`}</span>`;
+// the small version, in front of a name in a table
+const mini = (id, k = 'screen') => `<span class="mi${id ? ' brand' : ''}" aria-hidden="true">${id ? markSvg(id) : `<svg viewBox="0 0 20 20">${GLYPH[k]}</svg>`}</span>`;
+const appGlyph = (n) => (n === 'Other AI agents' ? 'chat' : n === 'MCP servers' ? 'plug' : /^(Chrome|Brave|Edge|Arc|Chromium|Safari|Firefox|Playwright browsers)$/.test(n) ? 'web' : n === 'Docker / VMs' ? 'box' : /^Editors/.test(n) ? 'edit'
+  : n === 'Build daemons' ? 'gear' : n === 'Test workers' ? 'check' : /^(Postgres|Redis|Other databases)$/.test(n) ? 'db' : /^Simulators/.test(n) ? 'phone' : n === 'Shells' ? 'term' : / \+ other apps$/.test(n) ? 'screen' : Object.hasOwn(GROUP_INFO, n) ? 'code' : 'box');
 const PAGES = { overview: 'Overview', servers: 'Servers & ports', network: 'Network', stacks: 'Stacks', agents: 'Coding agents', processes: 'Apps & processes', disk: 'Disk & caches', security: 'Security', history: 'History' };
 const svg = (k) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 let PAGE = 'overview';
@@ -2153,7 +2264,6 @@ addEventListener('hashchange', route);
 addEventListener('popstate', route);
 // ---------- page briefing: what's going on here, in one sentence, a few readouts, and what the page is for ----------
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const cacheBy = (cost) => (window._caches || []).filter((c) => (c.cost || 'custom') === cost).reduce((a, c) => a + c.size, 0);
 const BRIEF = {
   stacks() {
     const v = window._stacks, cards = v?.cards || [], need = cards.filter((c) => c.lv === 'warn' || c.lv === 'bad');
@@ -2186,28 +2296,32 @@ const BRIEF = {
   },
   agents(d) {
     const all = [...d.claude, ...(d.agents || [])], mem = all.reduce((a, x) => a + (x.rss || 0), 0);
-    const crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length, big = all.filter((x) => x.rss > 2 * GB).length;
-    const guard = d.claudeHooks?.guard && d.guardSecurity !== false;
+    const crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length, bigs = all.filter((x) => agentSay(x).lv === 'warn').sort((a, b) => b.rss - a.rss), big = bigs[0];
+    const guard = d.claudeHooks?.guard && d.guardSecurity !== false, lost = lostSession(d), where = (c) => `<b>${esc(home(c.cwd) || 'an unknown folder')}</b>`;
+    const how = big && agentSay(big).cmd;
     return {
-      lv: crashes ? 'bad' : big ? 'warn' : all.length ? 'ok' : '',
-      say: crashes ? `${crashes === 1 ? 'A session' : `${crashes} sessions`} ended today because memory ran out.` : big ? 'A session has grown big. Type /compact in it to shrink it.' : all.length ? 'Your coding agents have room to work.' : 'No coding agent sessions running.',
-      ro: [[all.length, all.length === 1 ? 'session' : 'sessions'], [fmt(mem), 'their memory', big ? 'warn' : ''], [crashes, 'crashes today', crashes ? 'bad' : ''], [guard ? 'on' : 'off', 'guard', guard ? 'ok' : 'warn']],
-      what: 'A coding agent keeps its whole conversation, and every tool it runs, in memory. The <b>guard</b> asks before an agent does something risky, like running downloaded code or touching your keys.',
+      lv: lost ? 'bad' : big ? 'warn' : all.length ? 'ok' : '',
+      say: lost ? 'A session was cut off because memory ran out.' : big ? `${bigs.length === 1 ? 'One session is' : `${bigs.length} sessions are`} getting heavy.` : all.length ? 'Your coding agents have room to work.' : 'No coding agent sessions running.',
+      ro: [[all.length, all.length === 1 ? 'session' : 'sessions'], [fmt(mem), `of ${fmt(d.mem.total)}`, big ? 'warn' : ''], [crashes, 'crashes today', crashes ? 'bad' : ''], [guard ? 'on' : 'off', 'guard', guard ? 'ok' : 'warn']],
+      what: lost ? `It was working in ${where(lost)}, ${ago(lost.t)}. The conversation is saved, so you can carry on where it stopped.`
+        : big ? `The biggest is in ${where(big)} with ${fmt(big.rss)}. ${how ? `Type <b>${how}</b> in it: the agent sums up the conversation and lets go of the rest.` : 'A fresh conversation starts small again.'}`
+        : 'A coding agent keeps its whole conversation, and every tool it runs, in memory. The <b>guard</b> asks before an agent does something risky, like running downloaded code or touching your keys.',
+      act: lost ? `<button type="button" class="primary" data-k="lost" onclick="copy(lostSession(last)?.resume)">Copy resume command</button><button type="button" data-k="why" onclick="showEvent(last.events.indexOf(lostSession(last)))">What happened</button>` : how ? `<button type="button" class="primary" data-k="shrink" onclick="copy('${how}')">Copy ${how}</button>` : '',
     };
   },
   disk(d) {
     const k = d.disk, lv = k.avail < 10 * GB ? 'bad' : k.avail < 25 * GB ? 'warn' : 'ok';
     return {
-      lv, say: lv !== 'ok' && cacheTotal() > GB ? `${lv === 'bad' ? 'Your disk is nearly full' : 'Disk space is getting low'}; clearing caches would free ${fmt(cacheTotal())}.` : lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
-      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches'], [window._caches ? fmt(cacheBy('safe')) : '…', 'safe to clear', 'ok']],
+      lv, say: lv !== 'ok' && recTotal() > GB ? `${lv === 'bad' ? 'Your disk is nearly full' : 'Disk space is getting low'}; about ${fmt(recTotal())} of caches is OK to clear.` : lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
+      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches'], [window._caches ? fmt(recTotal()) : '…', 'OK to clear', 'ok']],
       what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} moves some of it onto the disk (swap), and that needs free space. Click a block to look inside it; what you can clear is under the map.`,
     };
   },
   security(d) {
     const v = window._secView, scanned = v && !v.idle;
     return {
-      lv: SEC_TOTAL == null ? '' : SEC_TOTAL ? 'warn' : 'ok',
-      say: SEC_TOTAL == null ? `Not checked yet. Click Scan to check this ${IS_MAC() ? 'Mac' : 'computer'}.` : SEC_TOTAL ? `${plural(SEC_TOTAL, 'thing')} to look at.` : 'Nothing suspicious found.',
+      lv: SEC_TOTAL == null ? '' : SEC_HIGH ? 'bad' : SEC_TOTAL ? 'warn' : 'ok',
+      say: SEC_TOTAL == null ? `Not checked yet. Click Scan to check this ${IS_MAC() ? 'Mac' : 'computer'}.` : SEC_HIGH ? `${SEC_HIGH} serious ${SEC_HIGH === 1 ? 'thing' : 'things'} to look at first.` : SEC_TOTAL ? `Nothing serious. ${plural(SEC_TOTAL, 'thing')} worth checking.` : 'Nothing suspicious found.',
       ro: [[SEC_TOTAL == null ? '—' : SEC_TOTAL, 'to look at', SEC_TOTAL ? 'warn' : SEC_TOTAL === 0 ? 'ok' : ''], [scanned ? v.items.length : '—', 'starts by itself'], [v?.quarantine?.length || 0, 'in quarantine'], [scanned ? ago(v.scannedAt) : 'never', 'last checked']],
       what: 'Malware usually sets itself to start again after a restart, so Brynfort checks what starts on its own, what\'s running, and what a bad link leaves behind. <b>Nothing changes until you choose</b>, and nothing is ever deleted.',
     };
@@ -2219,7 +2333,7 @@ const BRIEF = {
       lv: share > 40 ? 'warn' : '',
       say: top ? `${top.name} is using the most memory.` : 'Measuring…',
       ro: [[top ? fmt(top.rss) : '—', top ? `${top.name.length > 16 ? top.name.slice(0, 15) + '…' : top.name}, ${share}%` : 'biggest app', share > 40 ? 'warn' : ''], [d.groups.length, 'apps'], [fmt(d.mem.used), 'all in use']],
-      what: `Every program on your ${IS_MAC() ? 'Mac' : 'computer'}, biggest first. The memory shown is what it holds right now; <b>Stop</b> gives it back. Programs that belong together, like a browser and its tabs, are added up under By app.`,
+      what: `Every program on your ${IS_MAC() ? 'Mac' : 'computer'}, biggest first. The memory shown is what it holds right now; <b>Stop</b> gives it back. Click an app to see what runs inside it.`,
     };
   },
 };
@@ -2234,9 +2348,38 @@ function renderBrief(d) {
   const ro = b.ro.map(([v, l, c]) => `<div><b class="${c || ''}">${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('');
   if ($('briefRo').innerHTML !== ro) $('briefRo').innerHTML = ro;
   if ($('briefWhat').innerHTML !== b.what) $('briefWhat').innerHTML = b.what;
+  $('briefAct').hidden = !b.act; putHtml($('briefAct'), b.act || '');
 }
 // what each page needs from you right now: [count or text, level]
 const svGrowing = (s) => { const k = s.trend?.kind; return k === 'leak' || k === 'rising' || ((!k || k === 'new') && (s.growth || 0) > 15); };
+// the caches Brynfort advises to clear (lib/cache-advice.js decides, on the server)
+const cacheRec = () => (window._caches || []).filter((c) => c.advice?.verdict === 'clear');
+const recTotal = () => cacheRec().reduce((a, c) => a + c.size, 0);
+let recBusy = false, cacheDone = null; // cacheDone: what the last clearing did, shown until the next scan you ask for
+// one dialog for both: a single cache, or the recommended ones, where you can leave some out
+const clearRecommended = () => cacheRec().length && !recBusy && askClear(cacheRec().sort((a, b) => b.size - a.size), true);
+const clearCache = (c) => c && !recBusy && askClear([c], false);
+function askClear(list, rec) {
+  window._clear = { list, rec };
+  const many = list.length > 1, row = (c, i) => `<${many ? 'label' : 'div'} class="cd-row">${many ? `<input type="checkbox" checked data-i="${i}" onchange="clearSum()">` : ''}<span><span class="cc-name">${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="cc-why">${esc(c.after)}</span>${many ? '' : `<span class="cmd">${esc(home(c.path))}</span>`}</span><span class="cc-size">${fmt(c.size)}</span></${many ? 'label' : 'div'}>`;
+  $('mTitle').textContent = many ? 'Choose what to clear' : `Clear ${list[0].kind}?`;
+  $('mBody').innerHTML = `${!rec && list[0].advice ? `<p class="cd-note"><b>${esc(list[0].advice.label)}.</b> ${esc(list[0].advice.why)}</p>` : ''}
+    <div class="cd-list">${list.map(row).join('')}</div>
+    <div class="cd-foot"><span class="sub">These folders are deleted, not moved to the Trash.${rec ? ' Brynfort checks each one again first.' : ''}</span><button onclick="closeModal()" id="cdNo">Cancel</button><button class="primary" id="cdGo" onclick="clearPicked()"></button></div>`;
+  clearSum(); $('modal').classList.remove('wide'); $('modal').classList.add('on'); $('cdNo').focus();
+}
+const clearPick = () => { const { list } = window._clear, boxes = [...$('mBody').querySelectorAll('[data-i]')]; return boxes.length ? boxes.filter((b) => b.checked).map((b) => list[b.dataset.i]) : list; };
+function clearSum() { const p = clearPick(); $('cdGo').disabled = !p.length; $('cdGo').textContent = p.length ? `Clear ${fmt(p.reduce((a, c) => a + c.size, 0))}` : 'Nothing chosen'; }
+async function clearPicked() {
+  const p = clearPick(), { rec } = window._clear; if (!p.length || recBusy) return;
+  closeModal(); recBusy = true; cacheDone = null; renderCacheGain();
+  try {
+    const res = await fetch(rec ? '/api/clear-recommended' : '/api/clear-cache', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify(rec ? { paths: p.map((c) => c.path) } : { path: p[0].path }) });
+    cacheDone = await res.json();
+  } catch { cacheDone = { ok: false, msg: 'Brynfort didn\'t answer, so it isn\'t clear what was deleted. Press Rescan to see.' }; }
+  recBusy = false; toast(cacheDone.ok ? 'Done clearing.' : 'Not everything was cleared.', cacheDone.ok);
+  await loadCaches(); setTimeout(tick, 1200);
+}
 const cacheTotal = () => (window._caches || []).reduce((a, c) => a + c.size, 0);
 function pageNeeds(d) {
   const servers = [...d.services, ...(d.detected || [])].filter((s) => s.running);
@@ -2266,8 +2409,10 @@ function renderSide(d) {
     box.innerHTML = v.main.map(link).join('') + (v.more.length ? `<button type="button" class="side-more" onclick="toggleMore()" aria-expanded="${open}">${open ? 'Fewer' : `More pages (${v.more.length})`}</button>${open ? v.more.map(link).join('') : ''}` : '');
   }
   const chip = $('roleChip');
-  if (chip) chip.title = v.all ? 'Every page is shown. Click to put the pages for what you build first (optional)' : `${v.names.join(' + ')}: these pages come first. Click to change.`;
-  if (chip) chip.textContent = v.all ? 'All pages' : v.names.join(' + ');
+  if (chip) {
+    chip.title = v.all ? 'Every page is shown. Pick what you do most days to put its pages first' : `${v.names.join(' + ')}: these pages come first. Click to change.`;
+    chip.innerHTML = `<span>${v.all ? 'Set up for me' : esc(v.names.join(' + '))}</span>`;
+  }
   pageOrder().forEach((k, i) => {
     if (!box.querySelector(`a[data-p="${k}"]`)) return;
     const a = box.querySelector(`a[data-p="${k}"]`), [n, cls, why] = need[k] || ['', ''], b = a.querySelector('b');
@@ -2310,7 +2455,7 @@ const BLOCKS = { // [name, what it holds, page]
   jvm: ['Java', 'Heap, garbage collection and threads of each Java app', 'servers'],
   growing: ['Growing fast', 'Possible memory leaks, and leftovers', 'servers'],
 
-  agents: ['Sessions and the guard', 'Running agent sessions, next to the guard for coding agents', 'agents'],
+  agents: ['Sessions and the guard', 'Running agent sessions, and the guard that checks what they do', 'agents'],
 
   crashes: ['What crashed', 'Sessions and servers that ended because memory ran out', 'agents'],
   sessions: ['Recent Claude sessions', 'Resume commands for closed sessions', 'agents'],
@@ -2319,7 +2464,8 @@ const BLOCKS = { // [name, what it holds, page]
   packages: ['Project packages', 'node_modules in your projects: idle ones, and copies you could share', 'disk'],
   security: ['Security', 'System protection, what starts by itself, programs, secrets', 'security'],
   filescan: ['Scan files', 'Check downloads, apps or any folder for malware', 'security'],
-  procs: ['Top processes', 'Every process by memory', 'processes'],
+  apps: ['Apps and browser tabs', 'Memory per app with what runs inside it, and browser tabs', 'processes'],
+  procs: ['Every process', 'All processes in one table, for the details', 'processes'],
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
   netuse: ['Data used by app', 'How much each app downloaded and uploaded today, yesterday and in the last 7 days', 'network'],
   netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
@@ -2330,7 +2476,6 @@ const BLOCKS = { // [name, what it holds, page]
   costs: ['What commands cost', 'The most memory each command your agents ran really needed', 'history'],
   usual: ['Usual sizes', 'What each server usually uses, and when you run them', 'history'],
   suggest: ['Suggestions', 'Limits and profiles learned from how you use your servers', 'history'],
-  apps: ['By app and browser tabs', 'Memory per app, next to browser tabs', 'processes'],
 };
 const LAYOUT_DEFAULT = { order: Object.keys(BLOCKS), hidden: [], swapped: [] };
 // the one-page layout (devmon-layout) mapped onto the pages: what was hidden stays hidden
@@ -2471,12 +2616,118 @@ function groupInfo(name, d) {
 
 // ---------- other coding agents (Codex, Gemini CLI) ----------
 const AGENT_FILES = { codex: '~/.codex/hooks.json', gemini: '~/.gemini/settings.json' };
-function otherAgentsHtml(all) {
-  const rows = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt));
-  if (!rows.length) return '';
-  return `<div class="kv" style="margin-top:10px">${rows.map(([id, a]) => `<span>${esc(a.name)}</span><span>${a.guard && a.prompt
-    ? `<span class="tag ok">on</span> guard and low-memory note${id === 'codex' ? ' <span class="sub">(trust them once in Codex: /hooks)</span>' : ''} <button title="Turning protection off asks for your password, so it is done in your own terminal" onclick="copy('npx brynfort hooks ${id} --remove')">Copy disconnect command</button>`
-    : `<span class="tag warn">not connected</span> <button onclick="connectAgent('${id}','${nq(a.name)}','${AGENT_FILES[id]}')">Connect</button>`}</span>`).join('')}</div>`;
+// ---------- the Coding agents page: every list is rows (.ag-row) that wrap on a phone ----------
+// Redrawn every 5 s: untouched when nothing changed; otherwise what was open and focused stays so (data-k).
+function putHtml(el, html) {
+  if (el._h === html) return;
+  const f = el.contains(document.activeElement) ? document.activeElement.closest('[data-k]')?.dataset.k : null, open = new Set([...el.querySelectorAll('details[open][data-k]')].map((x) => x.dataset.k));
+  el.innerHTML = html; el._h = html;
+  for (const x of el.querySelectorAll('[data-k]')) { if (open.has(x.dataset.k)) x.open = true; if (f && x.dataset.k === f) x.focus({ preventScroll: true }); }
+}
+const AG_ALL = new Set(); // the lists shown in full
+function agMore(k) { AG_ALL.has(k) ? AG_ALL.delete(k) : AG_ALL.add(k); if (k === 'sess') drawSessions(); else render(last); }
+const agCut = (k, list, n) => (AG_ALL.has(k) || list.length <= n + 1 ? list : list.slice(0, n)); // never hides a single one
+const agMoreBtn = (k, list, n) => (list.length <= n + 1 ? '' : `<button type="button" class="ag-more" data-k="more-${k}" onclick="agMore('${k}')">${AG_ALL.has(k) ? 'Show fewer' : `Show all ${list.length}`}</button>`);
+const minsFor = (m) => (m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.floor(m / 1440)} d`);
+// one plain sentence per session, and the command that helps it (each agent has its own word for it)
+function agentSay(c) {
+  const shrink = !c.agent || c.agent === 'Codex' ? '/compact' : /^Gemini/.test(c.agent) ? '/compress' : '', t = agentTrend(c.trend);
+  const tip = shrink ? `Type ${shrink} in it to shrink it.` : 'A fresh conversation starts small again.';
+  if (t?.kind === 'rising') return { lv: 'warn', say: `Growing about ${Math.round(t.slope)} MB a minute. ${tip}`, cmd: shrink };
+  if (c.rss > 1.5 * GB) return { lv: 'warn', say: `A big conversation. ${tip}`, cmd: shrink };
+  if (c.idleMin >= 30) return { lv: 'idle', say: `Idle for ${minsFor(c.idleMin)} and still holding this memory. ${c.agent ? "Stop it if you're done with it." : 'You can stop it and resume it later.'}` };
+  if (c.quiet) return { lv: 'idle', say: 'Quiet since Brynfort started' };
+  return { lv: 'ok', say: c.idleMin >= 1 ? `Last active ${minsFor(c.idleMin)} ago` : 'Working now' };
+}
+// the last half hour of a session's memory, from zero, so a steep line really is steep growth
+function memLine(l) {
+  if (!l || l.length < 4) return '<span class="ag-line wait">Chart in 2 min</span>';
+  const top = Math.max(...l.map((x) => x[1])) * 1.1 || 1, far = l[0][0] || 1, pts = l.map(([m, v]) => `${(100 - 100 * m / far).toFixed(1)},${(30 - 30 * v / top).toFixed(1)}`).join(' ');
+  const say = `The last ${Math.round(far)} min: from ${fmt(l[0][1] * MB)} to ${fmt(l.at(-1)[1] * MB)}`;
+  return `<svg class="ag-line" viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="${say}"><title>${say}</title><polygon points="0,30 ${pts} 100,30"/><polyline points="${pts}"/></svg>`;
+}
+// the newest session today that memory cut off and nobody has gone back to (its file hasn't changed since)
+const sessOf = (e) => (e.resume && (window._sess || []).find((s) => s.id && e.resume.includes(s.id))) || null;
+const lostSession = (d) => (window._sess ? d?.events || [] : []).find((e) => { if (!e.likely || !e.resume || d.t - e.t > 24 * 3600e3) return false; const s = sessOf(e); return !s || s.mtime < e.t + 60e3; }) || null;
+function drawAgents(d, list) {
+  list.sort((a, b) => b.rss - a.rss);
+  $('claudeTot').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}, ${fmt(list.reduce((s, c) => s + c.rss, 0))} of ${fmt(d.mem.total)}` : '';
+  putHtml($('claude'), list.length ? list.map((c) => {
+    const s = agentSay(c), who = c.agent || 'Claude Code', up = upFor(c.etime);
+    return `<div class="ag-row ag-run ${s.lv}">${tile(who === 'Claude Code' ? 'term' : 'chat', 'dotted', brands()?.of(who))}
+      <div class="ag-main"><button type="button" class="ag-name" data-k="s${c.pid}" title="Its memory over time (process ${c.pid})" onclick="showHist(${c.pid})">${esc(home(c.cwd) || 'Unknown folder')}</button><small>${esc(who)}${up ? `, open for ${esc(up)}` : ''}</small><p>${esc(s.say)}</p></div>
+      <div class="ag-mem">${memLine(c.line)}<b>${fmt(c.rss)}</b></div>
+      <div class="ag-act">${s.cmd ? `<button type="button" data-k="c${c.pid}" onclick="copy('${s.cmd}')">Copy ${s.cmd}</button>` : ''}<button type="button" class="danger" data-k="x${c.pid}" onclick="kill(${c.pid},'${nq(who)} session in ${nq(home(c.cwd))}',false)">Stop</button></div></div>`;
+  }).join('') : '<p class="ag-none">No coding agents running. Claude Code, Codex, Gemini CLI and others show up here when you start one.</p>');
+}
+function drawGuard(d) {
+  const h = d.claudeHooks || {}, hc = d.hookCalls || {}, all = d.agentHooks || {}, on = '<span class="ag-on">On</span>';
+  const filesOld = h.guard && (all.claude || {}).files === false; // installed before file tools were watched
+  const set = (id, v, label) => `<input type="checkbox" class="toggle" data-k="${id}" aria-label="${label}" ${v ? 'checked' : ''} onchange="$('claudeInt')._h = ''; post('/api/settings',{${id}:this.checked})">`;
+  const row = (name, say, right, ic, product) => `<div class="ag-row">${tile(ic, '', product && brands()?.of(product))}<div class="ag-main"><b>${name}</b><p>${say}</p></div><div class="ag-act">${right}</div></div>`;
+  const parts = [[h.guard, 'guard'], [h.statusLine, 'status line'], [h.prompt, 'low-memory note']], has = parts.filter(([x]) => x).map(([, n]) => n), not = parts.filter(([x]) => !x).map(([, n]) => n);
+  const words = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`), cap = (t) => t[0].toUpperCase() + t.slice(1);
+  const full = !not.length && !filesOld;
+  const claude = row('Claude Code', !has.length ? 'Not checked: Brynfort can\'t see what it is about to do.'
+    : `${filesOld ? 'Connected before Brynfort checked file reads and edits. Connect again to add that.' : `${cap(words(has))}${not.length ? `. Missing: ${words(not)}` : ''}.`} ${hc.lastPretool ? `${Number(hc.pretool)} checks since Brynfort started, the last ${ago(hc.lastPretool)}.` : 'No checks yet since Brynfort started.'}`,
+    full ? '<span class="ag-on">Connected</span>' : `<button type="button" class="primary" data-k="con-claude" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${has.length ? 'Connect again' : 'Connect'}</button>`, 'term', 'Claude Code');
+  const others = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt)).map(([id, a]) => (a.guard && a.prompt
+    ? row(esc(a.name), `Guard and low-memory note.${id === 'codex' ? ' Codex asks you to trust them once: type /hooks in it.' : ''}`, `<span class="ag-on">Connected</span>`, 'chat', a.name)
+    : row(esc(a.name), "Not checked: Brynfort can't see what it is about to do.", `<button type="button" class="primary" data-k="con-${id}" onclick="connectAgent('${id}','${nq(a.name)}','${AGENT_FILES[id]}')">Connect</button>`, 'chat', a.name))).join('');
+  const linked = Object.entries({ ...all, claude: { ...all.claude, guard: h.guard, name: 'Claude Code' } }).filter(([, a]) => a.guard);
+  const log = agCut('log', d.blocked, 5).map((b) => {
+    const sec = b.kind === 'security', what = sec ? cap(b.reason || 'risky') : `Would not fit${b.freePct >= 0 ? `: ${b.freePct}% of memory was free` : ''}`;
+    return `<div class="ag-row ag-log"><div class="ag-main"><code title="${esc(b.cmd)}">${esc(b.cmd)}</code><p>${esc(what)}</p><small>${esc(b.agent === 'Claude' || !b.agent ? 'Claude Code' : b.agent)}, ${ago(b.t)}</small></div><span class="tag ${b.asked ? 'warn' : sec ? 'bad' : ''}">${b.asked ? 'asked you' : sec ? 'refused' : 'held back'}</span></div>`;
+  }).join('');
+  putHtml($('claudeInt'), `<div class="ag-two"><div>
+      <h3>What it checks</h3>
+      ${row('Risky actions', `Running downloaded code, reading keys, sending files away, wiping folders.${d.guardSecurity ? '' : ' <b>Nothing is checked while this is off.</b>'}`, d.guardSecurity ? on : set('guardSecurity', false, 'Check risky actions'), 'shield')}
+      ${row('Commands that need too much memory', 'Builds, test suites and dev servers wait until there is room.', set('guardClaude', d.guardClaude, 'Hold back commands that need too much memory'), 'chart')}
+      <h3>Your agents</h3>
+      ${claude}${others}
+      <details class="ag-how" data-k="how"><summary>How it works, and how to turn it off</summary>
+        <ul class="plain-list">
+          <li><b>Risky action:</b> Claude Code asks you first. Codex and Gemini CLI can't ask, so the action is stopped and left to you.</li>
+          <li><b>Too little memory:</b> the command waits. Brynfort goes by what it needed here before (History, "What commands cost").</li>
+          <li><b>To run it anyway,</b> tell the agent so. That skips the memory check, never the security one.</li>
+        </ul>
+        <p>Turning protection off asks for your password, so it is done in your own terminal:</p>
+        <div class="ag-cmds">${d.guardSecurity ? `<button type="button" onclick="copy('npx brynfort protection off')">Copy: turn off risky-action checks</button>` : ''}${linked.map(([id, a]) => `<button type="button" onclick="copy('npx brynfort hooks ${id} --remove')">Copy: disconnect ${esc(a.name)}</button>`).join('')}</div>
+      </details></div>
+    <div><h3>Recently stopped or asked about</h3>${log || '<p class="ag-none">Nothing yet. Commands the guard stops or asks you about show up here.</p>'}${agMoreBtn('log', d.blocked, 5)}</div></div>`);
+}
+function drawCrashes(list) {
+  putHtml($('events'), agCut('crash', list, 4).map((e, i) => `<div class="ag-row ag-crash${e.likely ? ' bad' : ''}"><i class="ag-dot" aria-hidden="true"></i>
+    <div class="ag-main"><button type="button" class="ag-name" data-k="e${e.t}" title="Everything that was running at that moment" onclick="showEvent(${i})">${esc(e.title)}</button><small>${ago(e.t)}</small>
+      ${e.reason ? `<p>${esc(cap1(e.reason))}</p>` : ''}${e.why?.summary ? `<p>Likely cause: ${esc(e.why.summary)}</p>` : ''}${e.why?.advice?.[0] ? `<p><b>Next time:</b> ${esc(e.why.advice[0])}</p>` : ''}</div>
+    ${e.resume ? `<div class="ag-act"><button type="button" data-k="er${e.t}" onclick="copy(_events[${i}].resume)">Copy resume command</button></div>` : ''}</div>`).join('') + agMoreBtn('crash', list, 4));
+}
+const cap1 = (t) => (/^macOS\b/.test(t) ? String(t) : String(t).charAt(0).toUpperCase() + String(t).slice(1));
+const dayOf = (t) => { const a = new Date(); a.setHours(0, 0, 0, 0); return t >= a ? 'Today' : t >= a - 864e5 ? 'Yesterday' : t >= a - 6 * 864e5 ? 'Earlier this week' : 'Older'; };
+// the conversations that look open: for each running Claude Code, the newest one in its folder that changed since it started
+function openSessions(list) {
+  const out = new Set();
+  for (const c of last?.claude || []) {
+    const m = String(c.etime || '').match(/^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/), from = m ? Date.now() - (((+m[1] || 0) * 24 + (+m[2] || 0)) * 60 + +m[3]) * 60e3 : 0;
+    const s = list.find((x) => x.cwd === c.cwd && !out.has(x) && x.mtime >= from); if (s) out.add(s);
+  }
+  return out;
+}
+let SESS_Q = '';
+function drawSessions() {
+  const all = window._sess || [], words = SESS_Q.toLowerCase().split(/\s+/).filter(Boolean), open = openSessions(all);
+  const hit = words.length ? all.filter((s) => { const t = `${s.first || ''} ${s.last || ''} ${home(s.cwd)}`.toLowerCase(); return words.every((w) => t.includes(w)); }) : all;
+  $('sessFind').hidden = all.length < 6;
+  let day = '';
+  const row = (s) => {
+    const crash = (last?.events || []).find((e) => e.likely && sessOf(e) === s && s.mtime < e.t + 60e3), d = dayOf(s.mtime), head = d === day ? '' : `<h3>${day = d}</h3>`;
+    const tag = open.has(s) ? '<span class="tag ok" title="A Claude Code session is running in this folder, and this is its newest conversation">open now</span>' : crash ? `<span class="tag bad" title="${esc(crash.reason || '')}">cut off</span>` : '';
+    return `${head}<div class="ag-row ag-sess"><div class="ag-main"><b title="${esc(s.first)}">${esc(cap1(s.first || 'No message yet'))}</b>${s.last && s.last !== s.first ? `<p title="${esc(s.last)}">Last: ${esc(s.last)}</p>` : ''}<small>${tag}<span class="ag-path">${esc(home(s.cwd))}</span>, ${ago(s.mtime)}, ${fmt(s.size)}</small></div>
+    <div class="ag-act"><button type="button"${crash ? ' class="primary"' : ''} data-k="r${esc(s.id)}" onclick="copy(_sess[${all.indexOf(s)}].cmd)">Copy resume command</button></div></div>`;
+  };
+  putHtml($('sessions'), !all.length ? '<p class="ag-none">No saved Claude Code conversations found on this computer.</p>'
+    : !hit.length ? `<p class="ag-none">No recent conversation mentions "${esc(SESS_Q)}".</p>`
+    : (words.length ? hit : agCut('sess', hit, 5)).map(row).join('') + (words.length ? '' : agMoreBtn('sess', hit, 5)));
 }
 function connectAgent(agent, name, file) {
   if (!confirm(`Add Brynfort's hooks to ${file}? A backup is saved next to it.`)) return;
@@ -2512,7 +2763,7 @@ function drawSettings() {
     <h3>General</h3>
     <div class="opts">
       <div class="opt-h">You</div>
-      <div class="opt"><span><b>Your role</b><span class="sub">${S.roles == null ? 'Not picked yet.' : S.roles.length ? esc(S.roles.map((id) => Roles.ROLES.find((r) => r.id === id)?.name).filter(Boolean).join(' + ')) + ': those pages come first.' : 'Everything shows, in the usual order.'}</span></span><button type="button" onclick="openRoles()">Change</button></div>
+      <div class="opt"><span><b>What you use it for</b><span class="sub">${S.roles == null ? 'Not picked yet.' : S.roles.length ? esc(S.roles.map((id) => Roles.ROLES.find((r) => r.id === id)?.name).filter(Boolean).join(' + ')) + ': those pages come first.' : 'Everything shows, in the usual order.'}</span></span><button type="button" onclick="openRoles()">Change</button></div>
       <div class="opt"><span><b>Setup checklist</b><span class="sub">The five steps that make Brynfort useful.</span></span><button type="button" onclick="localStorage.removeItem('devmon-setup-hidden'); openSetup()">Show</button></div>
       <div class="opt-h">Alerts</div>
       ${opt('notify', 'Notifications', 'A desktop notification before memory runs out or when something crashes, with a button that fixes it.')}
@@ -2525,7 +2776,7 @@ function drawSettings() {
       ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers Brynfort started, when they are well over their limit and still growing.')}
       ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}
       <div class="opt-h">Privacy</div>
-      ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub whether a newer release exists. Nothing about you or your computer is sent.')}
+      ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub whether a newer release exists and shows an Update button. Nothing about you or your computer is sent, and nothing installs until you click.')}
     </div>
     <p class="sub" style="margin:-4px 0 10px">Notifications are sent via <b style="color:var(--tx)">${esc(last?.notifyVia || '…')}</b>${last?.notifyVia === 'osascript'
       ? '. Clicking one opens Script Editor (a macOS limitation). Install the menu-bar icon (<code>brynfort install</code>) or <code>brew install terminal-notifier</code>, and clicking opens Brynfort instead.' : '; clicking one opens this dashboard.'}
@@ -2917,17 +3168,26 @@ addEventListener('keydown', (e) => {
   else if (k === '?') toast(`Shortcuts: 1–${Object.keys(PAGES).length} pages · / filter processes · ⌘K ask Brynfort · S settings · T theme · P pause · Esc close`);
 });
 
-// how much clearing would free, split by what clearing costs you
-const MIX = [
-  ['safe', 'var(--ok)', 'Safe', 'Rebuilt on its own. You hardly notice.'],
-  ['rebuild', 'var(--muted-fill)', 'Slower next build', 'The next build or start redoes the work once.'],
-  ['download', 'var(--warn)', 'Re-downloads', 'The next install fetches it again from the internet.'],
-  ['custom', 'var(--off-dot)', 'Your folders', 'Folders you added in Settings.'],
-];
-function renderCacheMix(list) {
-  const tot = list.reduce((a, c) => a + c.size, 0), parts = MIX.map(([k, c, n, w]) => [cacheBy(k), c, n, w]).filter((x) => x[0] > 0);
-  $('cacheMix').innerHTML = !tot ? '' : `<div class="mix-bar" role="img" aria-label="${esc(parts.map((x) => `${x[2]} ${fmt(x[0])}`).join(', '))}">${parts.map((x) => `<i style="flex:${x[0] / tot} 1 0;background:${x[1]}"></i>`).join('')}</div>
-    <div class="mix-key">${parts.map(([v, c, n, w]) => `<div><b style="background:${c}"></b><span>${n}</span><em>${fmt(v)}</em><small>${w}</small></div>`).join('')}</div>`;
+// caches grouped by what Brynfort advises, best first: [verdict, heading, dot colour, note]
+const ROOMY = 25 * GB; // the server recommends more below this (LOW_DISK in lib/cache-advice.js)
+const CACHE_GROUPS = [['clear', 'OK to clear', 'ok', (k) => k?.avail > 0 && k.avail < ROOMY ? `Your disk is getting full: ${fmt(k.avail)} left.` : ''], ['busy', 'In use right now', 'warn'], ['maybe', 'Only if you need the space', '', (k) => k?.avail >= ROOMY ? `You have ${fmt(k.avail)} free, so there's no need right now.` : ''], ['keep', 'Best left alone', ''], ['none', 'Your own folders', '']];
+const CACHE_OPEN = {}; // which lines are open, by path: the list is drawn again every two minutes
+function renderCacheGain() {
+  const gain = recTotal(), k = last?.disk, known = k && k.avail > 0;
+  const done = cacheDone ? `<div class="cc-done ${cacheDone.ok ? 'ok' : 'warn'}" role="status">${esc(cacheDone.msg)}</div>` : '';
+  if (recBusy) return void ($('cacheRec').innerHTML = '<div class="cc-gain"><div class="cc-say" role="status">Clearing…</div></div>');
+  if (!window._caches?.length) return void ($('cacheRec').innerHTML = done);
+  $('cacheRec').innerHTML = `${done}<div class="cc-gain${gain ? ' go' : ''}"${known ? ' data-disk' : ''}><div>
+      <div class="cc-say">${gain ? `You can clear ${fmt(gain)} now` : 'Nothing needs clearing right now'}</div>
+      <div class="sub">${gain ? `${known ? `That takes your free space from ${fmt(k.avail)} to about ${fmt(k.avail + gain)}. ` : ''}You confirm before anything is deleted.` : 'The reason is next to each cache.'}</div></div>
+    ${gain ? `<button class="primary" id="recBtn" onclick="clearRecommended()">Clear ${fmt(gain)}</button>` : ''}</div>`;
+}
+function cacheRow(c, i, max) {
+  const busy = c.advice?.verdict === 'busy';
+  return `<details class="cc-row" data-cache="${i}"${CACHE_OPEN[c.path] ? ' open' : ''}>
+    <summary><span class="has-mi"><span class="cc-name">${mini(brands()?.of(c.kind), 'box')}${esc(c.kind)}${c.project === '~' ? '' : `<small>${esc(c.project)}</small>`}</span><span class="cc-why">${esc(c.advice?.why || c.after)}</span></span><span class="cc-bar" aria-hidden="true"><i style="width:${(100 * c.size / max).toFixed(1)}%"></i></span><span class="cc-size">${fmt(c.size)}</span></summary>
+    <div class="cc-body"><div>${c.what ? `<p>${esc(c.what)}</p>` : ''}${c.after ? `<p><b>If you clear it:</b> ${esc(c.after)}</p>` : ''}<div class="cmd">${esc(home(c.path))}</div></div>
+      <button class="danger"${busy ? ' disabled title="Close what is using it, then press Rescan"' : ''} onclick="clearCache(_caches[${i}])">Clear ${fmt(c.size)}</button></div></details>`;
 }
 // ---------- Ask Brynfort (⌘K): questions answered from Brynfort's own readings by lib/ask.js; nothing leaves the page ----------
 let ASKSEL = -1, ASKLAST = null;
@@ -2990,7 +3250,7 @@ function askRun(a) {
     case 'profile': return void (Promise.resolve(applyProfile(x.id, x.name)).then(later));
     case 'kill': return void (Promise.resolve(kill(x.pid, x.name, false)).then(later));
     case 'free': return void (Promise.resolve(freeMem()).then(() => { toast('Stopping leftovers and freeing memory…'); later(); }));
-    case 'clear': { const c = (window._caches || [])[x.i]; if (c) Promise.resolve(clearCache(c)).then(later); return; }
+    case 'clear': return away(() => { go('caches'); clearCache((window._caches || [])[x.i]); });
   }
 }
 $('askQ').addEventListener('input', () => { ASKSEL = -1; clearTimeout($('askQ')._t); $('ask').classList.add('think'); $('askQ')._t = setTimeout(() => { $('ask').classList.remove('think'); askRender(); }, 140); });
@@ -3007,19 +3267,22 @@ $('askQ').addEventListener('keydown', (e) => {
 });
 addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('ask').hidden ? openAsk() : closeAsk(); } });
 async function loadCaches(refresh) {
-  if (refresh) $('caches').innerHTML = '<tr><td class="sub" colspan="4">Scanning…</td></tr>';
-  const list = await (await fetch('/api/caches' + (refresh ? '?refresh=1' : ''))).json();
+  if (refresh) { cacheDone = null; $('caches').textContent = 'Measuring your caches…'; }
+  let list;
+  try { const r = await fetch('/api/caches' + (refresh ? '?refresh=1' : '')); list = await r.json(); if (!r.ok || !Array.isArray(list)) throw new Error(list.msg || r.status); }
+  catch (e) { if (refresh || !window._caches) $('caches').textContent = `Couldn't measure your caches (${e.message}). Press Rescan to try again.`; return; }
   window._caches = list; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
-  renderCacheMix(list);
-  $('caches').innerHTML = list.length ? list.map((c, i) => { const [cls, label] = COST[c.cost] || COST.custom; return `<tr><td style="padding-top:8px;padding-bottom:8px">
-      <div>${esc(c.kind)} <span class="tag ${cls}">${label}</span></div>
-      ${c.what ? `<div class="sub" style="margin-top:2px">${esc(c.what)}</div>` : ''}
-      ${c.after ? `<div class="sub"><b style="color:var(--tx);font-weight:500">If you clear it:</b> ${esc(c.after)}</div>` : ''}
-      <div class="cmd" title="${esc(c.path)}">${esc(home(c.path))}</div></td>
-    <td>${c.project === '~' ? '<span class="sub" title="One folder in your home folder, not tied to a project">Shared</span>' : esc(c.project)}</td><td class="n">${fmt(c.size)}</td>
-    <td class="n"><button class="danger" onclick="clearCache(_caches[${i}])">Clear</button></td></tr>`; }).join('')
-    : '<tr><td colspan="4" class="sub">Nothing found</td></tr>';
+  renderCacheGain();
+  const max = Math.max(...list.map((c) => c.size));
+  $('caches').innerHTML = CACHE_GROUPS.map(([v, name, dot, note]) => {
+    const rows = list.map((c, i) => [c, i]).filter(([c]) => (c.advice?.verdict || 'none') === v).sort((a, b) => b[0].size - a[0].size);
+    const sum = (l) => fmt(l.reduce((a, [c]) => a + c.size, 0)), draw = (l) => l.map(([c, i]) => cacheRow(c, i, max)).join('');
+    const tiny = v === 'keep' ? rows.filter(([c]) => c.size < 100 * MB) : [], fold = tiny.length > 2, says = note ? note(last?.disk) : '';
+    return rows.length ? `<section class="cc-grp ${dot}"><h3><i></i>${name}<span>${sum(rows)}</span></h3>${says ? `<p class="cc-note">${says}</p>` : ''}${draw(fold ? rows.filter((x) => !tiny.includes(x)) : rows)}${fold
+      ? `<details class="cc-row cc-tiny" data-tiny${CACHE_OPEN[''] ? ' open' : ''}><summary><span class="cc-why">${tiny.length} small caches, too small to make a difference</span><span></span><span class="cc-size">${sum(tiny)}</span></summary>${draw(tiny)}</details>` : ''}</section>` : '';
+  }).join('') || 'No caches found. They appear here as your tools make them.';
 }
+$('caches').addEventListener('toggle', (e) => { const c = window._caches?.[e.target.dataset.cache], key = 'tiny' in e.target.dataset ? '' : c?.path; if (key != null) CACHE_OPEN[key] = e.target.open; }, true);
 // ---------- project packages: node_modules across your projects ----------
 // a value as one shell word: single quotes, so nothing in a folder name ($(…), backticks, quotes) runs when pasted
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -3082,16 +3345,7 @@ async function pkgDuplicates() {
       ${active.length ? `<button onclick="copy(_pnpmCmd)">Copy pnpm switch commands</button>` : ''}`
     : '<span>No package version is stored in more than one project.</span>';
 }
-async function loadSessions() {
-  const list = await (await fetch('/api/sessions')).json();
-  window._sess = list;
-  $('sessions').innerHTML = list.length ? list.map((s, i) => `<tr><td class="sub" style="white-space:nowrap">${ago(s.mtime)}</td>
-    <td class="cmd fit part" title="${esc(s.cwd)}">${esc(home(s.cwd))}</td>
-    <td class="fit half"><div class="q" title="${esc(s.first)}"><span class="sub">started:</span> ${esc(s.first || '—')}</div>${s.last && s.last !== s.first ? `<div class="q" title="${esc(s.last)}"><span class="sub">last:</span> ${esc(s.last)}</div>` : ''}</td>
-    <td class="n sub">${fmt(s.size)}</td>
-    <td class="n"><button onclick="copy(_sess[${i}].cmd)">Copy resume command</button></td></tr>`).join('')
-    : '<tr><td colspan="5" class="sub">No sessions found in ~/.claude/projects</td></tr>';
-}
+async function loadSessions() { window._sess = await (await fetch('/api/sessions')).json(); drawSessions(); }
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
   const pg = d.postgres, rd = d.redis;
@@ -3124,6 +3378,7 @@ if ('Notification' in window && Notification.permission === 'default') Notificat
 applyTheme(theme());
 renderSide(null); route();
 tick(); setInterval(tick, 5000);
+{ const v = sessionStorage.getItem('brynfort-updated'); if (v) { sessionStorage.removeItem('brynfort-updated'); setTimeout(() => toast(`Updated to Brynfort ${v}.`), 600); } }
 if (PAGE !== 'security') loadSecurity().catch(() => {}); // an earlier scan or anything in quarantine (the Security page loads it itself)
 if (location.hash === '#settings') openSettings();
 loadCaches(); setInterval(loadCaches, 120000);

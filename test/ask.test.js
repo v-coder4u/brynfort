@@ -77,6 +77,12 @@ test('a cache by name: what clearing costs, and a Clear button for that one', ()
   assert.match(answer('caches', { d: snap(), caches: null }).say, /still measuring/);
 });
 
+test('a cache with advice: Ask says the same as the cache list', () => {
+  const list = [{ ...caches[0], kind: 'Maven repository', path: '/m2', advice: { verdict: 'keep', label: 'Keep', why: 'It can hold your own libraries.' } }, { ...caches[1], advice: { verdict: 'clear', label: 'OK to clear', why: 'Comes back on its own.' } }];
+  assert.match(ask('is it safe to clear maven?', {}, { caches: list }).say, /^Maven repository: Keep\. It can hold/);
+  assert.match(ask('which caches can I clear?', {}, { caches: list }).lines[0].text, /^OK to clear: Vite dependency cache/);
+});
+
 test('leaks name the leaking server with its reason; levelled-off servers are not leaks', () => {
   const r = ask('anything leaking?');
   assert.match(r.say, /shop-web \(Next\.js\) is leaking/);
