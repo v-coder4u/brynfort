@@ -26,6 +26,23 @@
   .up-steps{list-style:none;margin:4px 0 16px;padding:0;display:grid;gap:12px;font-size:14px}.up-steps li{display:flex;align-items:center;gap:12px;color:var(--mut)}.up-steps li.on,.up-steps li.ok{color:var(--tx)}.up-steps li.on{font-weight:600}
   .up-steps i{flex:none;box-sizing:border-box;width:18px;height:18px;border-radius:50%;border:2px solid var(--btn-line);display:grid;place-items:center}.up-steps .on i{border-color:var(--acc);border-right-color:transparent;animation:upspin .9s linear infinite}.up-steps .ok i{background:var(--ok);border-color:var(--ok)}.up-steps .ok i::after{content:"";width:4px;height:7px;border:solid var(--bg);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
   @keyframes upspin{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.up-steps .on i{animation:none}}
+  /* Coding agents page */
+  .ag-row{display:flex;align-items:center;gap:12px 20px;padding:14px 0;border-top:1px solid var(--sep);position:relative}.ag-row:first-child,h3+.ag-row{border-top:0}
+  .ag-main{flex:1 1 0;min-width:0;line-height:1.45}.ag-main p{margin:3px 0 0;font-size:13px;color:var(--soft-tx)}.ag-main small{font-size:12.5px;color:var(--mut)}
+  .ag-name,.ag-main>b{all:unset;box-sizing:border-box;font-size:14px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}.ag-name{cursor:pointer;margin-right:10px}.ag-name:hover{color:var(--acc)}.ag-name:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
+  .ag-act{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px}.ag-run .ag-act{min-width:190px}#claude>.ag-row:first-child,#events>.ag-row:first-child{padding-top:2px}
+  .ag-dot{flex:none;align-self:flex-start;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--off-dot)}.ag-run.ok .ag-dot{background:var(--ok)}.ag-run.warn .ag-dot{background:var(--warn)}.ag-crash.bad .ag-dot{background:var(--bad)}.ag-crash.bad .ag-name{color:var(--bad-tx)}
+  .ag-run.warn .ag-main p{color:var(--warn)}
+  .ag-mem{flex:0 0 130px;display:grid;gap:6px;text-align:right}.ag-mem b{font:600 14px var(--mono);color:var(--tx)}.ag-bar{height:6px;border-radius:3px;background:var(--inset);overflow:hidden}.ag-bar i{display:block;height:100%;border-radius:3px;background:var(--acc)}.ag-run.warn .ag-bar i{background:var(--warn)}
+  .ag-two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 44px}
+  .ag-two h3{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--mut)}.ag-two .ag-row+h3{margin-top:20px}.ag-two .ag-row{padding:11px 0}
+  .ag-on{font-size:13px;font-weight:600;color:var(--ok)}
+  .ag-log{align-items:flex-start}.ag-log code{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;padding:0;color:var(--tx)}
+  .ag-how{margin-top:10px;font-size:13px;color:var(--soft-tx)}.ag-how summary{cursor:pointer;color:var(--acc);font-weight:500;padding:4px 0}.ag-how p{margin:10px 0 8px}.ag-cmds{display:flex;flex-wrap:wrap;gap:8px}
+  .ag-more{margin-top:6px}.ag-none{margin:8px 0;font-size:13px;color:var(--mut)}.ag-lead{margin:-4px 0 6px;font-size:13px;color:var(--soft-tx)}
+  .ag-sess .ag-main>b,.ag-sess p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag-path{overflow-wrap:anywhere}
+  @media (max-width:1080px){.ag-two{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:640px){.ag-run .ag-act{min-width:0}.ag-run,.ag-crash,.ag-sess{flex-wrap:wrap}.ag-run .ag-main,.ag-crash .ag-main{flex-basis:calc(100% - 28px)}.ag-sess .ag-main{flex-basis:100%}.ag-run .ag-mem{flex:1 1 90px;margin-left:28px;text-align:left}.ag-crash .ag-act{margin-left:28px}.ag-sess .ag-main>b,.ag-sess p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
   .up-news{color:var(--acc);font-size:13px;text-decoration:none;border-radius:4px}.up-news:hover{text-decoration:underline}.up-news:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
   .up-cmd{display:block;margin:12px 0;padding:10px 12px;border-radius:var(--r-sm);background:var(--inset);font:12.5px/1.5 var(--mono);overflow-wrap:anywhere;user-select:all}
   .pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}.pill.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
@@ -84,12 +101,12 @@
   .rp-r[aria-pressed=true] i::after{content:"";width:4px;height:8px;border:solid var(--on-acc);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
   .rp-sum{display:grid;gap:2px;align-content:start;min-height:78px;box-sizing:border-box;margin:18px 0 14px;padding:10px 14px;border-radius:var(--r);background:var(--inset);font-size:13px;line-height:1.45;color:var(--soft-tx)}.rp-sum b{color:var(--tx);font-weight:600}
   @media (max-width:820px){.rp{grid-template-columns:1fr;gap:14px;min-height:0}.rp-groups{flex-direction:row;flex-wrap:wrap}.rp-g{padding:7px 11px;border-color:var(--line)}.rp-g small{display:none}.rp-g b{font-size:13px}}
-  .side-links a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--soft-tx);text-decoration:none;font-size:13.5px;position:relative}
+  .side-links a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;color:var(--soft-tx);text-decoration:none;font-size:13.5px;position:relative}
   .side-links a:hover{background:var(--hover);color:var(--tx)}
   .side-links a.on{background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--tx)}
   .side-links a.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);box-shadow:0 0 calc(10px * var(--glow)) var(--acc)}
   .side svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-  .side-links a b{margin-left:auto;font:600 11px var(--mono);font-variant-numeric:tabular-nums;color:var(--soft-tx);background:var(--chip);padding:1px 7px;border-radius:999px;min-width:20px;text-align:center}
+  .side-links a span{white-space:nowrap}.side-links a b{margin-left:auto;font:600 11px var(--sans);font-variant-numeric:tabular-nums;color:var(--soft-tx);background:var(--chip);padding:1px 6px;border-radius:999px;min-width:20px;box-sizing:border-box;text-align:center;white-space:nowrap;flex:none}
   .side-links a b.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}.side-links a b.bad{color:var(--bad-tx);background:color-mix(in srgb,var(--bad) 16%,transparent)}
   .side-foot{margin-top:auto;display:grid;gap:2px}
   .side-foot button{display:flex;align-items:center;gap:11px;justify-content:flex-start;background:none;border:0;height:34px;padding:0 10px;color:var(--mut);font-size:13px}
@@ -188,7 +205,7 @@
      left (its width is the share it may have), and what's in it doesn't count towards the table's own width */
   td.fit{width:99%;max-width:0;min-width:110px}td.fit.cmd{max-width:0}td.fit.half{width:45%}td.fit.part{width:22%}
   td>.cmd,td>.q{contain:inline-size}
-  td .sub{overflow-wrap:anywhere}.ev-why{margin-top:3px;max-width:90ch;line-height:1.45}
+  td .sub{overflow-wrap:anywhere}
   .cmd{color:var(--mut);font-size:11px;max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
   details.explain{margin-top:10px;font-size:12px;color:var(--mut)}details.explain summary{cursor:pointer;color:var(--mut);list-style:none;width:max-content;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin-left:-4px}
   details.explain summary::before{content:"i";display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font:600 10px/1 var(--mono);opacity:.8}
@@ -245,7 +262,7 @@
   .hap{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--row)}
   .hap-when{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.hap-when b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px}
   .hap ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--soft-tx)}
-  .hap-next{margin-top:6px;font-size:12.5px;color:var(--soft-tx)}.hap-next b,.ev-why b{color:var(--tx);font-weight:600}
+  .hap-next{margin-top:6px;font-size:12.5px;color:var(--soft-tx)}.hap-next b{color:var(--tx);font-weight:600}
   .sug-list{display:grid;gap:8px}
   .sug{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r,9px);background:var(--row)}
   .sug>div{min-width:0}.sug b{color:var(--tx);font-weight:600}.sug .sub{margin-top:2px}
@@ -339,14 +356,12 @@
   .modal{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
   .modal.wide .card{width:min(1080px,95vw)}
   pre{background:var(--inset);padding:12px;border-radius:8px;font-size:11px;white-space:pre-wrap;max-height:60vh;overflow:auto;margin:0}
-  .sess td{vertical-align:top}
   .q{font-size:12px;color:var(--soft-tx);max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px}
   .kv span:nth-child(odd){color:var(--mut)}
   .seg{display:inline-flex;margin-left:10px;text-transform:none;letter-spacing:0}
   .seg button{border-radius:0;padding:3px 9px}.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0}
   .seg button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
-  .ev-likely{color:var(--bad-tx)}
   .set{display:grid;grid-template-columns:184px minmax(0,1fr);gap:0 22px;align-items:start}
   .set-nav{position:sticky;top:0;display:grid;gap:2px;padding:2px 0}
   .set-nav button{display:flex;align-items:center;gap:8px;justify-content:space-between;height:34px;padding:0 11px;background:none;border:0;border-radius:8px;color:var(--soft-tx);font-size:13px;text-align:left}
@@ -792,24 +807,22 @@
 </div>
 <div class="page" data-page="agents" hidden>
   <div class="blk" data-blk="agents">
-  <section class="card c7" id="sec-agents">
-    <h2>Coding agent sessions running <span class="sp"></span><span class="sub" id="claudeTot" style="text-transform:none;letter-spacing:0"></span></h2>
-    <table><thead><tr><th title="Process id: the number the system uses for this session">PID</th><th title="The folder the session was started in">Folder</th><th class="n" title="Memory of the session and the tools it runs">Memory</th><th class="n" title="How fast its memory is rising, in MB per minute">Growth</th><th class="n" title="How long since the session last did anything">Idle</th><th class="n" title="How long it has been open">Running</th><th></th></tr></thead><tbody id="claude"></tbody></table>
-    <p class="sub" style="margin:10px 0 0">Big session → type <code>/compact</code> in it: the agent summarises the conversation so far and lets go of the rest. Sessions idle for a long time still hold memory; Stop ends one, and you can resume it later from the list below.</p>
+  <section class="card c12" id="sec-agents">
+    <h2>Running now <span class="sp"></span><span class="sub" id="claudeTot"></span></h2>
+    <div id="claude"></div>
   </section>
 
-  <section class="card c5" id="sec-guard">
+  <section class="card c12" id="sec-guard">
     <h2>Guard for coding agents</h2>
-    <div id="claudeInt" class="sub"></div>
+    <div id="claudeInt"></div>
   </section>
   </div>
   <div class="blk" data-blk="crashes">
   <section class="card c12" id="sec-crashes">
     <h2>What crashed <span class="sp"></span><button onclick="clearEvents()">Clear list</button></h2>
-    <div class="scroll" style="max-height:420px"><table><tbody id="events"></tbody></table></div>
-    <p class="sub" style="margin:10px 0 0">Recorded when a Claude session or dev server disappears while memory is tight, or when <span class="osname">macOS</span> kills something for memory. Click one for the full picture at that moment.</p>
+    <div id="events"></div>
     <details class="words"><summary>What do these words mean?</summary><dl class="key">
-      <div><dt>⚠ red title</dt><dd>Most likely ended because memory ran out: the system killed it, or memory was critically low.</dd></div>
+      <div><dt>Red title</dt><dd>Most likely ended because memory ran out: the system killed it, or memory was critically low.</dd></div>
       <div><dt>Restarted</dt><dd>Brynfort restarted a dev server that kept growing past its limit.</dd></div>
       <div><dt>Copy resume command</dt><dd>Reopens that Claude session with its whole conversation. Paste it in a terminal.</dd></div>
     </dl></details>
@@ -817,8 +830,9 @@
   </div>
   <div class="blk" data-blk="sessions">
   <section class="card c12" id="sec-sessions">
-    <h2>Recent Claude sessions <span class="sp"></span><span class="sub" style="text-transform:none;letter-spacing:0">Crashed or closed? Copy the command, paste it in a terminal, and you're back with full context.</span></h2>
-    <div class="scroll" style="max-height:420px"><table class="sess"><thead><tr><th>Last active</th><th>Folder</th><th title="The first and the latest thing you asked in that session">Conversation</th><th class="n" title="Size of the saved conversation. Bigger sessions use more memory when resumed">Size</th><th></th></tr></thead><tbody id="sessions"></tbody></table></div>
+    <h2>Recent Claude sessions</h2>
+    <p class="ag-lead">Closed or crashed? Copy its command and paste it in a terminal to carry on with the whole conversation.</p>
+    <div id="sessions"><p class="sub">Loading…</p></div>
   </section>
   </div>
 </div>
@@ -1232,32 +1246,8 @@ function render(d) {
   $('profiles').innerHTML = d.profiles.map((p) => `<button class="${[...p.services].sort().join(',') === runningIds ? 'primary' : ''}" title="${esc(p.services.join(', ') || 'nothing')}" onclick="applyProfile('${p.id}','${nq(p.name)}')">${esc(p.name)}</button>`).join(' ');
   $('profileJob').textContent = d.profileJob ? (d.profileJob.running ? `⏳ ${d.profileJob.name}: ${d.profileJob.step}…` : d.profileJob.step === 'Done' ? '' : d.profileJob.step) : '';
   window._events = d.events;
-  $('events').innerHTML = d.events.length ? d.events.map((e, i) => `<tr class="clickable" onclick="showEvent(${i})"><td class="sub" style="white-space:nowrap">${ago(e.t)}</td>
-    <td><div class="${e.likely ? 'ev-likely' : ''}">${e.likely ? '⚠ ' : ''}${esc(e.title)}</div><div class="sub">${esc(e.reason || '')}</div>${e.why?.summary ? `<div class="sub ev-why">Likely: ${esc(e.why.summary)}${e.why.advice?.[0] ? ` · <b>Next time:</b> ${esc(e.why.advice[0])}` : ''}</div>` : ''}</td>
-    <td class="n">${e.resume ? `<button onclick="event.stopPropagation();copy(_events[${i}].resume)">Copy resume command</button>` : ''}</td></tr>`).join('')
-    : '<tr><td class="sub empty">No crashes recorded. Brynfort notes here when something ends because memory ran out.</td></tr>';
-  const h = d.claudeHooks || {}, hc = d.hookCalls || {};
-  const okb = (v) => v ? '<span class="tag ok">on</span>' : '<span class="tag warn">not installed</span>';
-  const sw2 = (id, on) => `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} onchange="post('/api/settings',{${id}:this.checked})"> On</label>`;
-  const filesOld = h.guard && (d.agentHooks?.claude || {}).files === false; // installed before file tools were watched
-  $('claudeInt').innerHTML = `<div class="kv"><span>Security check</span><span>${d.guardSecurity ? '<span class="tag ok">on</span>' : sw2('guardSecurity', false)} asks before risky actions: running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections${d.guardSecurity ? '. <span class="sub">To turn it off, run <code>npx brynfort protection off</code> in your own terminal: it asks for your password</span>' : ''}</span>
-    <span>Low-memory guard</span><span>${sw2('guardClaude', d.guardClaude)} holds back builds, test suites and dev servers that wouldn't fit, going by what each needed here before</span>
-    <span>Claude Code hooks</span><span>${okb(h.guard)} ${hc.lastPretool ? `last checked ${ago(hc.lastPretool)} · ${hc.pretool} checks since restart` : 'not called yet'}</span>
-    <span>Status line</span><span>${okb(h.statusLine)} memory % and this chat's size under the prompt</span>
-    <span>Low-memory note</span><span>${okb(h.prompt)} added to your message when memory is low</span></div>
-    ${h.statusLine && h.guard && h.prompt && !filesOld ? '' : `<p style="margin:10px 0 0">${filesOld ? '<span class="sub">Connected before Brynfort checked file reads and edits. </span>' : ''}<button class="primary" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${filesOld ? 'Connect again' : 'Connect Claude Code'}</button></p>`}
-    ${otherAgentsHtml(d.agentHooks || {})}
-    <ul class="plain-list">
-      <li><b>Risky action</b> (downloaded code, keys, wiping folders…): Claude Code asks you first. Codex and Gemini CLI can't ask, so they're stopped and told to leave it to you.</li>
-      <li><b>Heavy command that wouldn't fit</b>: it waits until memory is freed. Brynfort goes by what the command needed here before (History → What commands cost).</li>
-      <li><b>To run it anyway</b>, tell the agent so. That skips the memory check, never the security one.</li>
-    </ul>
-    ${d.blocked.length ? '<div style="margin-top:8px"><b style="color:var(--tx)">Recently stopped or asked about</b>' + d.blocked.map((b) => {
-      const who = b.agent && b.agent !== 'Claude' ? esc(b.agent) + ' · ' : '';
-      return b.kind === 'security'
-        ? `<div style="margin-top:6px">${ago(b.t)} · <span class="tag ${b.asked ? 'warn' : 'bad'}">${b.asked ? 'asked you' : 'refused'}</span> ${who}${esc(b.reason[0].toUpperCase() + b.reason.slice(1))}</div><div class="cmd" title="${esc(b.cmd)}" style="margin-bottom:4px">${esc(b.cmd)}</div>`
-        : `<div class="cmd" title="${esc(b.cmd)}">${ago(b.t)} · ${b.asked ? '<span class="tag warn">asked you</span> ' : ''}${b.freePct >= 0 ? `${b.freePct}% free · ` : ''}${who}${esc(b.cmd)}</div>`;
-    }).join('') + '</div>' : '<div>Nothing stopped yet.</div>'}`;
+  drawCrashes(d.events);
+  drawGuard(d);
   const tm = f.minutesLeft ?? f.trendMinutes;
   const fc = tm != null ? `At this rate memory runs out in about ${Math.round(tm)} min${f.minutesLeft == null ? ' (plenty free for now)' : ''}` : f.availSlopeMbMin == null ? 'Collecting a trend (2 min)…' : 'Memory use is steady';
 
@@ -1331,13 +1321,7 @@ function render(d) {
 
   // claude
   const sessions = [...d.claude, ...(d.agents || [])];
-  $('claudeTot').textContent = `${sessions.length} running · ${fmt(sessions.reduce((s, c) => s + c.rss, 0))}`;
-  $('claude').innerHTML = sessions.length ? sessions.sort((a, b) => b.rss - a.rss).map((c) => `<tr class="clickable" onclick="showHist(${c.pid})">
-    <td class="mono sub">${c.pid}</td><td class="cmd fit" title="${esc(c.cwd)}">${c.agent ? `<span class="tag">${esc(c.agent)}</span> ` : ''}${esc(home(c.cwd))}</td>
-    <td class="n" style="color:${c.rss > 1.5 * GB ? 'var(--bad)' : c.rss > GB ? 'var(--warn)' : ''}">${fmt(c.rss)}</td>
-    <td class="n">${growthTag(c.growth, agentTrend(c.trend))}</td><td class="n sub">${c.idleMin >= 1 ? c.idleMin + ' min' : 'active'}</td><td class="n sub" title="${esc(c.etime)}">${esc(upFor(c.etime))}</td>
-    <td class="n"><button class="danger" onclick="event.stopPropagation();kill(${c.pid},'${nq(c.agent || 'Claude')} session in ${nq(home(c.cwd))}',false)">Stop</button></td></tr>`).join('')
-    : '<tr><td colspan="7" class="sub empty">No coding agents running. Claude Code, Codex, Gemini CLI and others show up here when you start one.</td></tr>';
+  drawAgents(d, sessions);
 
   // leaks + orphans: the card is there only when something is
   $('sec-growing').hidden = !d.leaks.length && !d.orphans.length;
@@ -2425,7 +2409,7 @@ const BLOCKS = { // [name, what it holds, page]
   jvm: ['Java', 'Heap, garbage collection and threads of each Java app', 'servers'],
   growing: ['Growing fast', 'Possible memory leaks, and leftovers', 'servers'],
 
-  agents: ['Sessions and the guard', 'Running agent sessions, next to the guard for coding agents', 'agents'],
+  agents: ['Sessions and the guard', 'Running agent sessions, and the guard that checks what they do', 'agents'],
 
   crashes: ['What crashed', 'Sessions and servers that ended because memory ran out', 'agents'],
   sessions: ['Recent Claude sessions', 'Resume commands for closed sessions', 'agents'],
@@ -2586,12 +2570,88 @@ function groupInfo(name, d) {
 
 // ---------- other coding agents (Codex, Gemini CLI) ----------
 const AGENT_FILES = { codex: '~/.codex/hooks.json', gemini: '~/.gemini/settings.json' };
-function otherAgentsHtml(all) {
-  const rows = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt));
-  if (!rows.length) return '';
-  return `<div class="kv" style="margin-top:10px">${rows.map(([id, a]) => `<span>${esc(a.name)}</span><span>${a.guard && a.prompt
-    ? `<span class="tag ok">on</span> guard and low-memory note${id === 'codex' ? ' <span class="sub">(trust them once in Codex: /hooks)</span>' : ''} <button title="Turning protection off asks for your password, so it is done in your own terminal" onclick="copy('npx brynfort hooks ${id} --remove')">Copy disconnect command</button>`
-    : `<span class="tag warn">not connected</span> <button onclick="connectAgent('${id}','${nq(a.name)}','${AGENT_FILES[id]}')">Connect</button>`}</span>`).join('')}</div>`;
+// ---------- the Coding agents page: every list is rows (.ag-row) that wrap on a phone ----------
+// Redrawn every 5 s: untouched when nothing changed; otherwise what was open and focused stays so (data-k).
+function putHtml(el, html) {
+  if (el._h === html) return;
+  const f = el.contains(document.activeElement) ? document.activeElement.closest('[data-k]')?.dataset.k : null, open = new Set([...el.querySelectorAll('details[open][data-k]')].map((x) => x.dataset.k));
+  el.innerHTML = html; el._h = html;
+  for (const x of el.querySelectorAll('[data-k]')) { if (open.has(x.dataset.k)) x.open = true; if (f && x.dataset.k === f) x.focus({ preventScroll: true }); }
+}
+const AG_ALL = new Set(); // the lists shown in full
+function agMore(k) { AG_ALL.has(k) ? AG_ALL.delete(k) : AG_ALL.add(k); if (k === 'sess') drawSessions(); else render(last); }
+const agCut = (k, list, n) => (AG_ALL.has(k) || list.length <= n + 1 ? list : list.slice(0, n)); // never hides a single one
+const agMoreBtn = (k, list, n) => (list.length <= n + 1 ? '' : `<button type="button" class="ag-more" data-k="more-${k}" onclick="agMore('${k}')">${AG_ALL.has(k) ? 'Show fewer' : `Show all ${list.length}`}</button>`);
+const minsFor = (m) => (m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.floor(m / 1440)} d`);
+// one plain sentence per session, and the command that helps it (each agent has its own word for it)
+function agentSay(c) {
+  const shrink = !c.agent || c.agent === 'Codex' ? '/compact' : /^Gemini/.test(c.agent) ? '/compress' : '', t = agentTrend(c.trend);
+  const tip = shrink ? `Type ${shrink} in it to shrink it.` : 'A fresh conversation starts small again.';
+  if (t?.kind === 'rising') return { lv: 'warn', say: `Growing about ${Math.round(t.slope)} MB a minute. ${tip}`, cmd: shrink };
+  if (c.rss > 1.5 * GB) return { lv: 'warn', say: `A big conversation. ${tip}`, cmd: shrink };
+  if (c.idleMin >= 30) return { lv: 'idle', say: `Idle for ${minsFor(c.idleMin)} and still holding this memory. ${c.agent ? "Stop it if you're done with it." : 'You can stop it and resume it later.'}` };
+  return { lv: 'ok', say: c.idleMin >= 1 ? `Last active ${minsFor(c.idleMin)} ago` : 'Working now' };
+}
+function drawAgents(d, list) {
+  list.sort((a, b) => b.rss - a.rss);
+  const max = list[0]?.rss || 1;
+  $('claudeTot').textContent = list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}, ${fmt(list.reduce((s, c) => s + c.rss, 0))}` : '';
+  putHtml($('claude'), list.length ? list.map((c) => {
+    const s = agentSay(c), who = c.agent || 'Claude Code', up = upFor(c.etime);
+    return `<div class="ag-row ag-run ${s.lv}"><i class="ag-dot" aria-hidden="true"></i>
+      <div class="ag-main"><button type="button" class="ag-name" data-k="s${c.pid}" title="Its memory over time (process ${c.pid})" onclick="showHist(${c.pid})">${esc(home(c.cwd) || 'Unknown folder')}</button><small>${esc(who)}${up ? `, open for ${esc(up)}` : ''}</small><p>${esc(s.say)}</p></div>
+      <div class="ag-mem"><b>${fmt(c.rss)}</b><span class="ag-bar"><i style="width:${Math.max(3, Math.round(100 * c.rss / max))}%"></i></span></div>
+      <div class="ag-act">${s.cmd ? `<button type="button" data-k="c${c.pid}" onclick="copy('${s.cmd}')">Copy ${s.cmd}</button>` : ''}<button type="button" class="danger" data-k="x${c.pid}" onclick="kill(${c.pid},'${nq(who)} session in ${nq(home(c.cwd))}',false)">Stop</button></div></div>`;
+  }).join('') : '<p class="ag-none">No coding agents running. Claude Code, Codex, Gemini CLI and others show up here when you start one.</p>');
+}
+function drawGuard(d) {
+  const h = d.claudeHooks || {}, hc = d.hookCalls || {}, all = d.agentHooks || {}, on = '<span class="ag-on">On</span>';
+  const filesOld = h.guard && (all.claude || {}).files === false; // installed before file tools were watched
+  const set = (id, v, label) => `<input type="checkbox" class="toggle" data-k="${id}" aria-label="${label}" ${v ? 'checked' : ''} onchange="$('claudeInt')._h = ''; post('/api/settings',{${id}:this.checked})">`;
+  const row = (name, say, right) => `<div class="ag-row"><div class="ag-main"><b>${name}</b><p>${say}</p></div><div class="ag-act">${right}</div></div>`;
+  const parts = [[h.guard, 'guard'], [h.statusLine, 'status line'], [h.prompt, 'low-memory note']], has = parts.filter(([x]) => x).map(([, n]) => n), not = parts.filter(([x]) => !x).map(([, n]) => n);
+  const words = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`), cap = (t) => t[0].toUpperCase() + t.slice(1);
+  const full = !not.length && !filesOld;
+  const claude = row('Claude Code', !has.length ? 'Not checked: Brynfort can\'t see what it is about to do.'
+    : `${filesOld ? 'Connected before Brynfort checked file reads and edits. Connect again to add that.' : `${cap(words(has))}${not.length ? `. Missing: ${words(not)}` : ''}.`} ${hc.lastPretool ? `${Number(hc.pretool)} checks since Brynfort started, the last ${ago(hc.lastPretool)}.` : 'No checks yet since Brynfort started.'}`,
+    full ? '<span class="ag-on">Connected</span>' : `<button type="button" class="primary" data-k="con-claude" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${has.length ? 'Connect again' : 'Connect'}</button>`);
+  const others = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt)).map(([id, a]) => (a.guard && a.prompt
+    ? row(esc(a.name), `Guard and low-memory note.${id === 'codex' ? ' Codex asks you to trust them once: type /hooks in it.' : ''}`, `<span class="ag-on">Connected</span>`)
+    : row(esc(a.name), "Not checked: Brynfort can't see what it is about to do.", `<button type="button" class="primary" data-k="con-${id}" onclick="connectAgent('${id}','${nq(a.name)}','${AGENT_FILES[id]}')">Connect</button>`))).join('');
+  const linked = Object.entries({ ...all, claude: { ...all.claude, guard: h.guard, name: 'Claude Code' } }).filter(([, a]) => a.guard);
+  const log = agCut('log', d.blocked, 5).map((b) => {
+    const sec = b.kind === 'security', what = sec ? cap(b.reason || 'risky') : `Would not fit${b.freePct >= 0 ? `: ${b.freePct}% of memory was free` : ''}`;
+    return `<div class="ag-row ag-log"><div class="ag-main"><code title="${esc(b.cmd)}">${esc(b.cmd)}</code><p>${esc(what)}</p><small>${esc(b.agent === 'Claude' || !b.agent ? 'Claude Code' : b.agent)}, ${ago(b.t)}</small></div><span class="tag ${b.asked ? 'warn' : sec ? 'bad' : ''}">${b.asked ? 'asked you' : sec ? 'refused' : 'held back'}</span></div>`;
+  }).join('');
+  putHtml($('claudeInt'), `<div class="ag-two"><div>
+      <h3>What it checks</h3>
+      ${row('Risky actions', `Running downloaded code, reading keys, sending files away, wiping folders.${d.guardSecurity ? '' : ' <b>Nothing is checked while this is off.</b>'}`, d.guardSecurity ? on : set('guardSecurity', false, 'Check risky actions'))}
+      ${row('Commands that need too much memory', 'Builds, test suites and dev servers wait until there is room.', set('guardClaude', d.guardClaude, 'Hold back commands that need too much memory'))}
+      <h3>Your agents</h3>
+      ${claude}${others}
+      <details class="ag-how" data-k="how"><summary>How it works, and how to turn it off</summary>
+        <ul class="plain-list">
+          <li><b>Risky action:</b> Claude Code asks you first. Codex and Gemini CLI can't ask, so the action is stopped and left to you.</li>
+          <li><b>Too little memory:</b> the command waits. Brynfort goes by what it needed here before (History, "What commands cost").</li>
+          <li><b>To run it anyway,</b> tell the agent so. That skips the memory check, never the security one.</li>
+        </ul>
+        <p>Turning protection off asks for your password, so it is done in your own terminal:</p>
+        <div class="ag-cmds">${d.guardSecurity ? `<button type="button" onclick="copy('npx brynfort protection off')">Copy: turn off risky-action checks</button>` : ''}${linked.map(([id, a]) => `<button type="button" onclick="copy('npx brynfort hooks ${id} --remove')">Copy: disconnect ${esc(a.name)}</button>`).join('')}</div>
+      </details></div>
+    <div><h3>Recently stopped or asked about</h3>${log || '<p class="ag-none">Nothing yet. Commands the guard stops or asks you about show up here.</p>'}${agMoreBtn('log', d.blocked, 5)}</div></div>`);
+}
+function drawCrashes(list) {
+  putHtml($('events'), agCut('crash', list, 4).map((e, i) => `<div class="ag-row ag-crash${e.likely ? ' bad' : ''}"><i class="ag-dot" aria-hidden="true"></i>
+    <div class="ag-main"><button type="button" class="ag-name" data-k="e${e.t}" title="Everything that was running at that moment" onclick="showEvent(${i})">${esc(e.title)}</button><small>${ago(e.t)}</small>
+      ${e.reason ? `<p>${esc(cap1(e.reason))}</p>` : ''}${e.why?.summary ? `<p>Likely cause: ${esc(e.why.summary)}</p>` : ''}${e.why?.advice?.[0] ? `<p><b>Next time:</b> ${esc(e.why.advice[0])}</p>` : ''}</div>
+    ${e.resume ? `<div class="ag-act"><button type="button" data-k="er${e.t}" onclick="copy(_events[${i}].resume)">Copy resume command</button></div>` : ''}</div>`).join('') + agMoreBtn('crash', list, 4));
+}
+const cap1 = (t) => (/^macOS\b/.test(t) ? String(t) : String(t).charAt(0).toUpperCase() + String(t).slice(1));
+function drawSessions() {
+  const list = window._sess || [];
+  putHtml($('sessions'), list.length ? agCut('sess', list, 6).map((s, i) => `<div class="ag-row ag-sess"><div class="ag-main"><b title="${esc(s.first)}">${esc(s.first || 'No message yet')}</b>${s.last && s.last !== s.first ? `<p title="${esc(s.last)}">Last: ${esc(s.last)}</p>` : ''}<small><span class="ag-path">${esc(home(s.cwd))}</span>, ${ago(s.mtime)}, ${fmt(s.size)}</small></div>
+    <div class="ag-act"><button type="button" data-k="r${i}" onclick="copy(_sess[${i}].cmd)">Copy resume command</button></div></div>`).join('') + agMoreBtn('sess', list, 6)
+    : '<p class="ag-none">No saved Claude Code conversations found on this computer.</p>');
 }
 function connectAgent(agent, name, file) {
   if (!confirm(`Add Brynfort's hooks to ${file}? A backup is saved next to it.`)) return;
@@ -3209,16 +3269,7 @@ async function pkgDuplicates() {
       ${active.length ? `<button onclick="copy(_pnpmCmd)">Copy pnpm switch commands</button>` : ''}`
     : '<span>No package version is stored in more than one project.</span>';
 }
-async function loadSessions() {
-  const list = await (await fetch('/api/sessions')).json();
-  window._sess = list;
-  $('sessions').innerHTML = list.length ? list.map((s, i) => `<tr><td class="sub" style="white-space:nowrap">${ago(s.mtime)}</td>
-    <td class="cmd fit part" title="${esc(s.cwd)}">${esc(home(s.cwd))}</td>
-    <td class="fit half"><div class="q" title="${esc(s.first)}"><span class="sub">started:</span> ${esc(s.first || '—')}</div>${s.last && s.last !== s.first ? `<div class="q" title="${esc(s.last)}"><span class="sub">last:</span> ${esc(s.last)}</div>` : ''}</td>
-    <td class="n sub">${fmt(s.size)}</td>
-    <td class="n"><button onclick="copy(_sess[${i}].cmd)">Copy resume command</button></td></tr>`).join('')
-    : '<tr><td colspan="5" class="sub">No sessions found in ~/.claude/projects</td></tr>';
-}
+async function loadSessions() { window._sess = await (await fetch('/api/sessions')).json(); drawSessions(); }
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
   const pg = d.postgres, rd = d.redis;

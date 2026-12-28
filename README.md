@@ -280,7 +280,7 @@ The **What commands cost** card on the History page lists every command Brynfort
 
 <img src="docs/learned.png?v=2026-12-24" alt="What commands cost, on the History page: npx next build needs up to 2.1 GB and won't fit now, mvnw verify 1.7 GB won't fit, while playwright, npm run dev, pnpm test and pytest fit" width="720">
 
-![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused](docs/claude-guard.png?v=2026-12-24)
+![The Coding agents page: running sessions with their memory, the guard for coding agents with a download it asked about and a credentials read it refused](docs/claude-guard.png?v=2026-12-28)
 
 ### Any other tool
 
