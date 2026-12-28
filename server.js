@@ -948,7 +948,7 @@ async function clearCache(p) {
   // async: gigabytes of small files must not stall the hooks
   try { await fs.promises.rm(p, { recursive: true, force: true }); } catch (e) { return { ok: false, msg: `Couldn't clear all of ${hit.kind} (${e.code || e.message}): some files are read-only or in use.` }; }
   finally { cacheCache.t = 0; }
-  return { ok: true, msg: `Cleared ${hit.kind} (${hit.project}).` };
+  return { ok: true, msg: `Cleared ${hit.kind}${hit.project === '~' ? '' : ` (${hit.project})`}, ${mbOrGb(hit.size)}.` };
 }
 
 // ---------- disk map ----------
