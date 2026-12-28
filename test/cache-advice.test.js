@@ -131,3 +131,13 @@ test('an unreadable disk is not a full disk', async () => {
   big('.npm/_cacache/b.bin', 110); avail = NaN; procs = idle;
   assert.equal((await S.cachesAdvised(true)).find((c) => c.kind === 'npm download cache').advice.verdict, 'maybe');
 });
+
+test('in use: a few words say what to do first', () => {
+  const first = (kind, command, ctx) => adv(kind, {}, { procs: [{ command }], ...ctx }).first;
+  assert.equal(first('Chrome cache', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'), 'Quit Chrome first');
+  assert.equal(first('npm download cache', 'npm install'), 'Wait for npm to finish');
+  assert.equal(first('iOS Simulator caches', '/x/Simulator.app/y'), 'Close the iOS Simulator first');
+  assert.equal(first('npx downloads', 'npm exec x'), 'Close what npx started first');
+  assert.equal(first('Next.js build cache', 'x', { server: 'shop-web' }), 'Stop shop-web first');
+  assert.equal(adv('Chrome cache').first, undefined);
+});
