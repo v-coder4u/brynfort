@@ -350,11 +350,11 @@ const fixed = {
       U.addApps(st, now, [['Chrome', 884e6 + live * 160e3, 61e6 + live * 9e3], ['Claude Code', 173e6 + live * 22e3, 52e6 + live * 6e3], ['Slack', 64e6, 14e6], ['Docker / VMs', 48e6, 11e6], ['Spotify', 41e6, 1e6], ['Node (other)', 26e6, 3e6]].map(([name, down, up]) => ({ name, down, up })));
       U.addTotal(st, now, 1.29e9 + live * 184e3, 149e6 + live * 15.5e3);
       return U.view(st, now); })(),
-    apps: [{ name: 'Chrome', pids: [1201], down: 2410e3, up: 96e3, totalIn: 1.9e9, totalOut: 120e6, measured: true, conns: 38, internet: 21, hosts: ['142.250.183.14', '2606:4700::6810:84e5', '151.101.1.69', '140.82.113.26'], lan: 0, local: 4 },
-      { name: 'Claude Code', pids: [41210], down: 64e3, up: 22e3, totalIn: 310e6, totalOut: 48e6, measured: true, conns: 6, internet: 2, hosts: ['160.79.104.10', '34.36.57.103'], lan: 0, local: 2 },
-      { name: 'Slack', pids: [2201], down: 12e3, up: 3e3, totalIn: 220e6, totalOut: 30e6, measured: true, conns: 5, internet: 4, hosts: ['3.123.45.67'], lan: 0, local: 0 },
-      { name: 'Docker / VMs', pids: [1904], down: 4e3, up: 1e3, totalIn: 2.4e9, totalOut: 90e6, measured: true, conns: 3, internet: 1, hosts: ['54.198.86.24'], lan: 0, local: 2 },
-      { name: 'Java / Spring', pids: [41210], down: 1e3, up: 2e3, totalIn: 14e6, totalOut: 22e6, measured: true, conns: 4, internet: 0, hosts: [], lan: 0, local: 4 },
+    apps: [{ name: 'Chrome', pids: [1201], down: 2410e3, up: 96e3, totalIn: 1.1e9, totalOut: 73e6, measured: true, conns: 38, internet: 21, hosts: ['142.250.183.14', '2606:4700::6810:84e5', '151.101.1.69', '140.82.113.26'], lan: 0, local: 4 },
+      { name: 'Claude Code', pids: [41210], down: 64e3, up: 22e3, totalIn: 202e6, totalOut: 60e6, measured: true, conns: 6, internet: 2, hosts: ['160.79.104.10', '34.36.57.103'], lan: 0, local: 2 },
+      { name: 'Slack', pids: [2201], down: 12e3, up: 3e3, totalIn: 64e6, totalOut: 14e6, measured: true, conns: 5, internet: 4, hosts: ['3.123.45.67'], lan: 0, local: 0 },
+      { name: 'Docker / VMs', pids: [1904], down: 4e3, up: 1e3, totalIn: 48e6, totalOut: 11e6, measured: true, conns: 3, internet: 1, hosts: ['54.198.86.24'], lan: 0, local: 2 },
+      { name: 'Java / Spring', pids: [4120], down: 1e3, up: 2e3, totalIn: 14e6, totalOut: 22e6, measured: true, conns: 4, internet: 0, hosts: [], lan: 0, local: 4 },
       { name: 'Next.js', pids: [41877], down: 0, up: 0, totalIn: 3e6, totalOut: 41e6, measured: true, conns: 2, internet: 0, hosts: [], lan: 0, local: 2 }],
     servers: [{ id: 'web', name: 'shop-web (Next.js)', ports: [3000], visitors: 2, rss: 1310 * MB }, { id: 'api', name: 'shop-api (Spring Boot)', ports: [8080], visitors: 4, rss: 1480 * MB },
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),

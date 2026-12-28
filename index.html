@@ -150,10 +150,9 @@
   .tile{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);text-decoration:none;transition:border-color .15s,transform .15s}
   .tile:hover{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
   .tile .t{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12.5px}.tile .t svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .tile .v{font:600 20px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .v{font-size:19px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tile .s{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tile.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}.tile.warn .v{color:var(--warn)}
-  .tile.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}.tile.bad .v{color:var(--bad)}
+  .tile.warn .v{color:var(--warn)}.tile.bad .v{color:var(--bad)}
   #sec-diskmap .dm-map{aspect-ratio:auto;height:max(320px,min(62vw,calc(100vh - 420px)))}
   /* the memory runway: how much is left, where the trouble starts, and what to do about it */
   .runway{grid-column:span 12;min-width:0;border:1px solid var(--line);border-radius:14px;padding:22px 24px 20px;position:relative;overflow:hidden;
@@ -175,7 +174,7 @@
   .rw-do{margin-top:16px;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
   .rw-do h3{grid-column:1/-1}
   .rw-do .item{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:9px;background:var(--row)}
-  .rw-do .item div{flex:1;min-width:0}.rw-do .item .sub{display:block}
+  .rw-do .item div{flex:1;min-width:0}.rw-do .item .sub{display:block}.rw-do .item .rw-mb{font-size:12.5px;color:var(--mut);white-space:nowrap}.rw-do .item button{min-width:92px}
   .rw-do h3{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--mut)}
   /* narrower: the sidebar becomes a rail of icons, then a row of tabs across the top */
   @media (max-width:1180px){header{flex-wrap:wrap;row-gap:6px}}
@@ -200,7 +199,7 @@
     header{gap:8px 12px;padding:10px 14px}
     main{padding:12px 10px;gap:12px}
     .runway{padding:16px 14px}.rw-num{font-size:38px}
-    .rw-do .item{flex-wrap:wrap}
+    .rw-do .item{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;padding:10px 12px}.rw-do .item div{grid-column:2/-1}.rw-do .item .mi{align-self:start;margin-top:2px}.rw-do .item .rw-mb{grid-column:2}
     .card{overflow-x:auto}
   }
   @media (prefers-reduced-motion:reduce){.rw-cells i,.rw-cells.boot i,.card[data-fold] h2::before{transition:none!important;transition-delay:0s!important}.page.enter>*{animation:none}}
@@ -588,8 +587,8 @@
   @media (min-width:1000px){
     .page[data-page=overview] .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.page[data-page=overview] .tiles:not(:has(>:nth-child(6))){grid-template-columns:repeat(5,minmax(0,1fr))}
     .page[data-page=overview] .tile{padding:7px 12px;gap:1px;border-radius:10px}
-    .page[data-page=overview] .tile .v{font-size:15px;-webkit-line-clamp:1;white-space:nowrap}
-    .page[data-page=overview] .tile .s{font-size:11.5px}
+    .page[data-page=overview] .tile .v{font-family:inherit;font-size:15px;line-height:1.35;letter-spacing:-.01em;-webkit-line-clamp:1;white-space:nowrap}
+    .page[data-page=overview] .tile .s{font-size:11.5px;white-space:normal}
   }
   /* a short laptop window: the second lines go (they stay on hover) so the Overview still fits */
   @media (min-width:1000px) and (max-height:820px){
@@ -1397,7 +1396,7 @@ function drawApps(d) {
 function drawChart(c, rows, colors, order, maxV = 100, labels, times, from, to, events) {
   const dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
-  g.strokeStyle = cssVar('--grid'); g.lineWidth = 1; g.fillStyle = cssVar('--mut'); g.font = '10px -apple-system';
+  g.strokeStyle = cssVar('--grid'); g.lineWidth = 1; g.fillStyle = cssVar('--mut'); g.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
   for (let i = 0; i <= 4; i++) { const yy = h - 4 - (h - 8) * i / 4; g.beginPath(); g.moveTo(0, yy); g.lineTo(w, yy); g.stroke(); if (labels && i) g.fillText(labels(maxV * i / 4), 4, i === 4 ? yy + 11 : yy - 3); } // the top label under its line (above it is off the canvas); no 0 label on the line
   const n = Math.max(rows.length - 1, 1);
   const X = (i) => times ? w * (times[i] - from) / (to - from) : w * i / n;
@@ -1777,7 +1776,8 @@ function renderRunway(d, lv, fc) {
   const todo = doList(d, lv);
   // three fit beside the gauge on a laptop screen; the rest are one click away in Ask Brynfort
   const more = todo.length - 3;
-  $('rwDo').innerHTML = todo.length ? `<h3>${lv === 'ok' ? 'Worth a look' : 'Do this now'}${more > 0 ? ` <button class="linkish" onclick="openAsk('What can I close?')">and ${more} more</button>` : ''}</h3>` + todo.slice(0, 3).map((t, i) => `<div class="item"${t.detail ? ` title="${esc(String(t.detail).replace(/<[^>]*>/g, ''))}"` : ''}><div>${t.text}${t.detail ? `<span class="sub">${t.detail}</span>` : ''}</div>${t.btn ? `<button class="${t.danger ? 'danger' : ''}" onclick="_todo[${i}].run()">${t.btn}</button>` : ''}</div>`).join('') : '';
+  const plain = (h) => String(h).replace(/<[^>]*>/g, '');
+  $('rwDo').innerHTML = todo.length ? `<h3>${lv === 'ok' ? 'Worth a look' : 'Do this now'}${more > 0 ? ` <button class="linkish" onclick="openAsk('What can I close?')">and ${more} more</button>` : ''}</h3>` + todo.slice(0, 3).map((t, i) => `<div class="item" title="${esc(plain(t.why))}">${mini(t.server ? brands()?.ofServer(t.icon, t.kind) : brands()?.of(t.icon), t.server ? 'code' : t.key === 'browser' ? 'web' : 'box')}<div>${t.do}<span class="sub">${t.why}</span></div><span class="rw-mb mono" title="Memory it uses now">${fmt(t.rss)}</span>${t.btn ? `<button class="${t.danger ? 'danger' : ''}" onclick="_todo[${i}].run()">${t.btn}</button>` : ''}</div>`).join('') : '';
   window._todo = todo;
 }
 // what agents' commands really needed (snap.costs), and which wouldn't fit right now
@@ -1795,54 +1795,50 @@ function renderCosts(d) {
     : '<p class="sub">Nothing measured yet. When a coding agent next runs a build, a test run or a server, Brynfort notes what it needed here.</p>';
 }
 // The fixes that would help most right now, biggest first, each with the button that does it
+// Each: do = the action in plain words (HTML), why = the reason, key = what it is about (one row each), icon = the name to find its product icon by (lib/brands.js)
 function doList(d, lv) {
-  const out = [], name = (s) => esc(s), tight = lv !== 'ok';
-  const sessions = [...d.claude, ...(d.agents || [])], seen = new Set();
-  const grows = (l) => l.trend?.kind === 'leak' ? `is leaking memory (+${Math.round(l.trend.slope)} MB/min for ${l.trend.span} min, now ${fmt(l.rss)})` : `keeps growing (+${(l.trend?.slope ?? l.growth ?? 0).toFixed(0)} MB/min, now ${fmt(l.rss)})`;
-  const toCap = (l) => l.trend?.toCapMin != null ? (l.trend.toCapMin === 0 ? 'It is already past its limit. ' : `It reaches its limit in about ${l.trend.toCapMin} min. `) : '';
-  const svcs = [...d.services, ...(d.detected || [])];
-  for (const l of d.leaks.slice(0, 2)) {
-    const sess = sessions.find((c) => c.pid === l.pid);
-    if (sess) { // a growing agent session: compact it
-      seen.add(l.pid);
-      out.push({ mb: l.rss, text: `The ${esc(sess.agent || 'Claude')} session in ${esc(home(sess.cwd))} keeps growing (+${(l.trend?.slope ?? l.growth ?? 0).toFixed(0)} MB/min, now ${fmt(l.rss)})`,
-        detail: sess.agent ? 'Start a fresh session when you can.' : 'Type /compact in it: it summarises the conversation and lets go of the rest.', btn: sess.agent ? null : 'Copy /compact', run: () => copy('/compact') });
-      continue;
-    }
-    const svcOf = svcs.find((s) => (s.pids || []).includes(l.pid) || s.pid === l.pid);
-    if (svcOf) seen.add(svcOf.id);
-    const g = svcOf?.trend?.kind === 'leak' ? svcOf : l; // the server as a whole says more than one of its processes
-    if (svcOf && svcOf.managed) out.push({ mb: l.rss, text: `<b>${name(svcOf.name)}</b> ${grows(g)}`, detail: `${toCap(g)}Restarting gives the memory back.`, btn: 'Restart', run: () => svc('restart', svcOf.id, svcOf.name) });
-    else if (tight || l.trend?.kind === 'leak' || (l.growth || 0) > 30) out.push({ mb: l.rss, text: `<b>${name(l.name)}</b> ${grows(l)}`, detail: l.trend?.kind === 'leak' ? 'Most likely a memory leak. Stopping or restarting it gives the memory back.' : 'It may have a memory leak.', btn: 'Stop', danger: true, run: () => kill(l.pid, l.name, false) });
+  const out = [], tight = lv !== 'ok', b = (s) => `<b>${esc(s)}</b>`;
+  const sessions = [...d.claude, ...(d.agents || [])], svcs = [...d.services, ...(d.detected || [])];
+  const add = (x) => { if (!out.some((o) => o.key === x.key)) out.push(x); };
+  const rate = (l) => `+${Math.round(l.trend?.slope ?? l.growth ?? 0)} MB a minute`;
+  const toCap = (l) => (l.trend?.toCapMin == null ? '' : l.trend.toCapMin === 0 ? ' It is already past its limit.' : ` At its limit in about ${l.trend.toCapMin} min.`);
+  const leaks = (l) => (l.trend?.kind === 'leak' ? `Growing for ${l.trend.span} min (${rate(l)}), most likely a memory leak.` : `It keeps growing (${rate(l)}).`);
+  const agent = (c) => c.agent || 'Claude', at = (c) => `session in ${b(home(c.cwd))}`;
+  const session = (c, why, mb) => add({ key: `pid:${c.pid}`, mb, rss: c.rss, icon: agent(c), ...(c.agent
+    ? { do: `Start a fresh ${esc(agent(c))} ${at(c)}`, why }
+    : { do: `Shrink the Claude ${at(c)}`, why: `${why} Paste <code>/compact</code> into it: Claude shortens the conversation.`, btn: 'Copy /compact', run: () => copy('/compact') }) });
+  const restart = (sv, why, mb) => add({ key: `svc:${sv.id}`, mb, rss: sv.rss, server: true, kind: sv.kind, icon: sv.name || sv.label, do: `Restart ${b(sv.name || sv.label)}`, why, btn: 'Restart', run: () => svc('restart', sv.id, sv.name || sv.label) });
+  const stop = (sv, why, mb) => add({ key: `svc:${sv.id}`, mb, rss: sv.rss, server: true, kind: sv.kind, icon: sv.name || sv.label, do: `Stop ${b(sv.name || sv.label)}${why ? '' : " if you aren't using it"}`, why: why || 'You can start it again any time.', btn: 'Stop', danger: true, run: () => svc('stop', sv.id, sv.name || sv.label) });
+  for (const l of d.leaks) {
+    const sess = sessions.find((c) => c.pid === l.pid), sv = svcs.find((s) => (s.pids || []).includes(l.pid) || s.pid === l.pid);
+    if (sess) session({ ...sess, rss: l.rss }, `It keeps growing (${rate(l)}).`, l.rss);
+    else if (sv && sv.managed) { const g = sv.trend?.kind === 'leak' ? sv : l; restart(sv, `${leaks(g)}${toCap(g)}`, l.rss); } // the server as a whole says more than one of its processes
+    else if (tight || l.trend?.kind === 'leak' || (l.growth || 0) > 30) add({ key: sv ? `svc:${sv.id}` : `pid:${l.pid}`, mb: l.rss, rss: l.rss, icon: l.name, do: `Stop ${b(l.name)}`, why: leaks(l), btn: 'Stop', danger: true, run: () => kill(l.pid, l.name, false) });
   }
   // a server leaking as a whole, though none of its processes is big enough to list on its own
-  for (const sv of svcs.filter((x) => x.trend?.kind === 'leak' && x.managed && !seen.has(x.id)).slice(0, 1))
-    out.push({ mb: sv.rss, text: `<b>${name(sv.name)}</b> ${grows(sv)}`, detail: `${toCap(sv)}Restarting gives the memory back.`, btn: 'Restart', run: () => svc('restart', sv.id, sv.name) });
+  for (const sv of svcs.filter((x) => x.trend?.kind === 'leak' && x.managed)) restart(sv, `${leaks(sv)}${toCap(sv)}`, sv.rss);
   // unusual for you: well above what this server normally uses (learned over days, not a fixed number)
-  for (const u of (d.patterns?.unusual || []).slice(0, 2)) {
-    const sv = [...d.services, ...(d.detected || [])].find((x) => x.id === u.id);
-    if (!sv || out.some((o) => o.text.includes(`<b>${name(sv.name || sv.label)}</b>`))) continue;
-    out.push({ mb: u.rss - u.normal, text: `<b>${name(sv.name || sv.label)}</b> is at ${fmt(u.rss)}: unusual for it`, detail: `On the ${u.days} days it ran lately, it usually stayed under ${fmt(u.normal)}. Restarting usually gives the memory back.`,
-      btn: sv.managed ? 'Restart' : 'Stop', danger: !sv.managed, run: () => svc(sv.managed ? 'restart' : 'stop', sv.id, sv.name || sv.label) });
+  for (const u of d.patterns?.unusual || []) {
+    const sv = svcs.find((x) => x.id === u.id); if (!sv) continue;
+    (sv.managed ? restart : stop)({ ...sv, rss: u.rss }, `That's more than usual: on the ${u.days} days it ran lately it mostly stayed under ${fmt(u.normal)}.`, u.rss - u.normal);
   }
-  const orphanMb = d.orphans.reduce((a, p) => a + p.rss, 0);
-  if (orphanMb > 150 * MB) out.push({ mb: orphanMb, text: `Stop ${d.orphans.length} leftover test or browser process${d.orphans.length > 1 ? 'es' : ''} (${fmt(orphanMb)})`, detail: 'Their parent has ended; nothing uses them.', btn: 'Stop leftovers', run: freeMem });
-  const daemons = d.groups.find((g) => g.name === 'Build daemons');
-  if (daemons && daemons.rss > 400 * MB && (tight || daemons.rss > GB)) out.push({ mb: daemons.rss, text: `Stop idle Gradle/Kotlin build daemons (${fmt(daemons.rss)})`, detail: 'The next build starts them again, a little slower.', btn: 'Stop daemons', run: () => killGroup('Build daemons') });
-  for (const c of [...d.claude, ...(d.agents || [])].filter((c) => c.idleMin >= 20 && c.rss > 300 * MB).sort((a, b) => b.rss - a.rss).slice(0, 2))
-    out.push({ mb: c.rss, text: `Close the idle ${esc(c.agent || 'Claude')} session in ${esc(home(c.cwd))} (${fmt(c.rss)}, idle ${c.idleMin} min)`, detail: c.agent ? '' : 'Resume it later from Recent Claude sessions.', btn: 'Stop', danger: true, run: () => kill(c.pid, `${c.agent || 'Claude'} session in ${home(c.cwd)}`, false) });
-  const big = [...d.claude].filter((c) => c.idleMin < 20 && !seen.has(c.pid)).sort((a, b) => b.rss - a.rss)[0];
-  if (big && big.rss > (tight ? 700 : 1500) * MB) out.push({ mb: big.rss / 2, text: `Type <code>/compact</code> in the Claude session in ${esc(home(big.cwd))} (${fmt(big.rss)})`, detail: 'It summarises the conversation so far and lets go of the rest.', btn: 'Copy /compact', run: () => copy('/compact') });
-  if (tight) for (const sv of [...d.services, ...(d.detected || [])].filter((s) => s.running).sort((a, b) => b.rss - a.rss).slice(0, 2))
-    out.push({ mb: sv.rss * .8, text: `Stop <b>${name(sv.name)}</b> if you aren't using it (${fmt(sv.rss)})`, btn: 'Stop', danger: true, run: () => svc('stop', sv.id, sv.name) });
-  const browser = d.groups.filter((g) => /^(Chrome|Brave|Edge|Arc|Chromium|Safari|Firefox)$/.test(g.name)).sort((a, b) => b.rss - a.rss)[0];
-  if (browser && browser.rss > (tight ? 1.2 : 2.5) * GB) out.push({ mb: browser.rss * .5, text: `Close tabs in ${esc(browser.name)} (${fmt(browser.rss)})`, detail: 'Each tab holds its own memory.',
-    btn: d.platform !== 'linux' && browser.name !== 'Safari' && browser.name !== 'Firefox' ? 'Show tabs' : null, run: () => { go('processes'); unfold('tabsCard'); $('tabsCard').scrollIntoView({ behavior: 'smooth' }); loadTabs(); } });
   // a Java app out of heap (lib/jvm.js): it will soon crawl or fail with OutOfMemoryError
   for (const j of (d.jvms || []).filter((j) => j.lv === 'bad'))
-    out.push({ mb: j.rss, text: `<b>${esc(j.name)}</b> is running out of Java heap (garbage collection ${Math.round(j.gc.pct || 0)}% of the time)`, detail: j.tips[0] || '',
+    add({ key: j.server ? `svc:${j.server}` : `pid:${j.pid}`, mb: j.rss, rss: j.rss, icon: 'Java', do: `${j.saved ? 'Restart' : 'Look at'} ${b(j.name)}`, why: `It is running out of Java memory (heap) and spends ${Math.round(j.gc.pct || 0)}% of its time cleaning up.`,
       btn: j.saved ? 'Restart' : 'Show', run: () => (j.saved ? svc('restart', j.server, j.name) : go('servers')) });
-  return out.sort((a, b) => b.mb - a.mb).slice(0, 4);
+  const orphanMb = d.orphans.reduce((a, p) => a + p.rss, 0), n = d.orphans.length;
+  if (orphanMb > 150 * MB) add({ key: 'orphans', mb: orphanMb, rss: orphanMb, do: `Stop ${n} leftover test or browser process${n > 1 ? 'es' : ''}`, why: `What started ${n > 1 ? 'them' : 'it'} has ended, so nothing uses ${n > 1 ? 'them' : 'it'} any more.`, btn: 'Stop leftovers', run: freeMem });
+  const daemons = d.groups.find((g) => g.name === 'Build daemons');
+  if (daemons && daemons.rss > 400 * MB && (tight || daemons.rss > GB)) add({ key: 'daemons', mb: daemons.rss, rss: daemons.rss, icon: 'Gradle', do: 'Stop the Gradle/Kotlin build helpers', why: 'They wait in the background. The next build starts them again, a little slower.', btn: 'Stop them', run: () => killGroup('Build daemons') });
+  for (const c of sessions.filter((c) => c.idleMin >= 20 && c.rss > 300 * MB))
+    add({ key: `pid:${c.pid}`, mb: c.rss, rss: c.rss, icon: agent(c), do: `Close the ${esc(agent(c))} ${at(c)}`, why: `Nothing has happened in it for ${c.idleMin} min.${c.agent ? '' : ' You can go back to it later from Coding agents.'}`, btn: 'Stop', danger: true, run: () => kill(c.pid, `${agent(c)} session in ${home(c.cwd)}`, false) });
+  const big = d.claude.filter((c) => c.idleMin < 20).sort((x, y) => y.rss - x.rss)[0];
+  if (big && big.rss > (tight ? 700 : 1500) * MB) session(big, 'It is your biggest one.', big.rss / 2);
+  if (tight) for (const sv of svcs.filter((s) => s.running && !out.some((o) => o.key === `svc:${s.id}`)).sort((x, y) => y.rss - x.rss).slice(0, 2)) stop(sv, '', sv.rss * .8);
+  const browser = d.groups.filter((g) => /^(Chrome|Brave|Edge|Arc|Chromium|Safari|Firefox)$/.test(g.name)).sort((x, y) => y.rss - x.rss)[0];
+  if (browser && browser.rss > (tight ? 1.2 : 2.5) * GB) add({ key: 'browser', mb: browser.rss * .5, rss: browser.rss, icon: browser.name, do: `Close tabs you don't need in ${b(browser.name)}`, why: 'Every open tab takes its own memory.',
+    btn: d.platform !== 'linux' && browser.name !== 'Safari' && browser.name !== 'Firefox' ? 'Show tabs' : null, run: () => { go('processes'); unfold('tabsCard'); $('tabsCard').scrollIntoView({ behavior: 'smooth' }); loadTabs(); } });
+  return out.sort((x, y) => y.mb - x.mb);
 }
 
 // ---------- section bar ----------
@@ -2426,18 +2422,18 @@ function renderTiles(d) {
   const servers = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
   const agents = [...d.claude, ...(d.agents || [])], crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length;
   const top = d.groups.find((g) => !/ \+ other apps$/.test(g.name)) || d.groups[0], guard = d.claudeHooks?.guard && d.guardSecurity !== false;
-  const tile = (k, v, sub, cls = '') => `<a class="tile ${cls}" href="#/${k}" title="${esc(String(sub))}"><span class="t">${svg(k)}${esc(PAGES[k])}</span><span class="v">${esc(String(v))}</span><span class="s">${esc(String(sub))}</span></a>`; // plain text only: names in it are never HTML
-  const sum = (l) => l.reduce((a, x) => a + (x.rss || 0), 0);
+  const tile = (k, v, sub, cls = '') => `<a class="tile ${cls}" href="#/${k}" title="${esc(`${v}: ${sub}`)}"><span class="t">${svg(k)}${esc(PAGES[k])}</span><span class="v">${esc(String(v))}</span><span class="s">${esc(String(sub))}</span></a>`; // plain text only: names in it are never HTML
+  const sum = (l) => l.reduce((a, x) => a + (x.rss || 0), 0), few = (l) => (l.length > 2 ? `${l[0]} and ${l.length - 1} more` : l.join(', '));
   const T = {
-    servers: () => tile('servers', servers.length ? `${servers.length} running` : 'none running', servers.length ? `${fmt(sum(servers))}${need.servers[1] ? ' · one keeps growing' : ''}` : 'start one from Servers', need.servers[1]),
+    servers: () => tile('servers', servers.length ? `${servers.length} running` : 'none running', servers.length ? `${fmt(sum(servers))}${need.servers[1] ? ' · one growing' : ''}` : 'start one from Servers', need.servers[1]),
     agents: () => tile('agents', agents.length ? `${agents.length} session${agents.length > 1 ? 's' : ''}` : 'no sessions', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : `${agents.length ? fmt(sum(agents)) + ' · ' : ''}guard ${guard ? 'on' : 'off'}`, crashes ? 'bad' : ''),
-    disk: () => tile('disk', `${fmt(d.disk.avail)} free`, `of ${fmt(d.disk.total)}${cacheTotal() > GB ? ` · ${fmt(cacheTotal())} in caches` : ' · see what uses it'}`, need.disk[1]),
-    security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'all clear', SEC_TOTAL == null ? 'scan what starts by itself, programs, secrets' : SEC_TOTAL ? 'open to see what and why' : 'nothing suspicious found', SEC_TOTAL ? 'warn' : ''),
-    processes: () => tile('processes', top ? (top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `biggest: ${fmt(top.rss)} · ${d.groups.length} apps` : '', ''),
+    disk: () => tile('disk', `${fmt(d.disk.avail)} free`, cacheTotal() > GB ? `${fmt(cacheTotal())} in caches` : 'see what uses it', need.disk[1]),
+    security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'all clear', SEC_TOTAL == null ? 'open to scan' : SEC_TOTAL ? 'see what and why' : 'nothing suspicious', SEC_TOTAL ? 'warn' : ''),
+    processes: () => tile('processes', top ? (top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `uses the most: ${fmt(top.rss)}` : '', ''),
     // tiles a role can ask for (lib/roles.js)
-    stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (n.length ? n.map((c) => c.name).join(', ') : v.cards.map((c) => c.name).join(', ')) : 'Docker, Kubernetes, Python, mobile, Go & Rust', n.length ? 'warn' : ''); },
+    stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (few((n.length ? n : v.cards).map((c) => c.name))) : 'Docker, Python and more', n.length ? 'warn' : ''); },
     network: () => tile('network', `${rateFmt(d.net?.down || 0)} down`, `${rateFmt(d.net?.up || 0)} up`),
-    history: () => { const c = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length; return tile('history', d.week?.days ? (d.week.tightMin ? `${d.week.tightMin >= 90 ? (d.week.tightMin / 60).toFixed(1) + ' h' : d.week.tightMin + ' min'} tight` : 'calm week') : `${TL_EP.length} tight spells`, c ? `${c} crash${c > 1 ? 'es' : ''} today` : 'this week, next to the last', c ? 'bad' : ''); },
+    history: () => { const c = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length; return tile('history', d.week?.days ? (d.week.tightMin ? `${d.week.tightMin >= 90 ? (d.week.tightMin / 60).toFixed(1) + ' h' : d.week.tightMin + ' min'} tight` : 'calm week') : `${TL_EP.length} tight spells`, c ? `${c} crash${c > 1 ? 'es' : ''} today` : 'this week', c ? 'bad' : ''); },
   };
   const html = roleView().tiles.filter((k) => T[k]).map((k) => T[k]()).join('');
   if ($('tiles').innerHTML !== html) $('tiles').innerHTML = html; // unchanged tiles keep keyboard focus
