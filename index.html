@@ -62,6 +62,10 @@
   .ap-in{margin:0 0 14px 54px;padding:4px 14px;border-radius:var(--r);background:var(--inset)}.ap-p{display:flex;align-items:center;gap:8px 14px;padding:9px 0;border-top:1px solid var(--sep)}.ap-p:first-child{border-top:0}.ap-p .ag-name{font-size:13px;margin:0}.ap-p small{flex:1;min-width:0;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}.ap-p>b{font:600 13px var(--mono);color:var(--tx);white-space:nowrap}
   .ap-p .mi{margin-right:-4px}
   .ap-all{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--sep);font-size:13px;color:var(--soft-tx)}
+  /* What Brynfort did for you */
+  .hp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px 28px;margin:4px 0 14px}.hp div{display:grid;gap:1px;align-content:start}.hp b{font:600 26px var(--mono);letter-spacing:-.03em;color:var(--tx)}.hp span{font-size:13.5px;font-weight:600;color:var(--tx)}.hp small{font-size:12.5px;color:var(--mut)}
+  .hp-week{margin:0 0 8px;font-size:13px;color:var(--soft-tx)}.hp-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.hp-list li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;padding:8px 0;border-bottom:1px solid var(--sep);font-size:13px}.hp-list li:last-child{border-bottom:0}.hp-list .mono{font-size:12px;color:var(--mut)}.hp-list li>span+span{overflow-wrap:anywhere}.hp-list i{font-style:normal;color:var(--mut);margin-right:4px}@media (max-width:640px){.hp{grid-template-columns:1fr 1fr;gap:16px}.hp b{font-size:21px}.hp-list li{grid-template-columns:76px minmax(0,1fr) auto;gap:10px}}.hp-list b{font:600 13px var(--mono);color:var(--tx)}
+  .netline+.netline{margin-top:0}#helpLineSub{font-family:inherit}
   /* Servers page */
   .sv .ag-main>b{display:inline;margin-right:10px}.sv-port{color:var(--acc);text-decoration:none;font-size:13px;margin-right:10px;white-space:nowrap}.sv.off .ag-main>b{color:var(--soft-tx)}.sv.bad .ag-main>p{color:var(--bad-tx)}.sv.warn .ag-main>p{color:var(--warn)}
   .sv{align-items:flex-start}.sv-mem{flex:none;width:130px;text-align:right}.sv-mem b{display:block;font:600 14px var(--mono);color:var(--tx)}.sv-mem small{font-size:12px;color:var(--mut)}.sv-mem .ap-bar{display:block;margin:5px 0 3px}.sv.warn .ap-bar i{background:var(--warn)}.sv.bad .ap-bar i{background:var(--bad)}.sv .ag-act{width:232px}
@@ -771,6 +775,7 @@
 
   <a class="card c12 netline" id="netLine" href="#/network" title="What each app downloaded and uploaded, while Brynfort was running. Click for the Network page" hidden>
     <span id="netLineSay"></span><span class="netline-now mono"><span id="netLineDown"></span><span id="netLineUp"></span></span></a>
+  <a class="card c12 netline" id="helpLine" href="#/history" onclick="event.preventDefault();go('helped')" title="Only what really happened is counted. Click to see how" hidden><span id="helpLineSay"></span><span class="netline-now" id="helpLineSub"></span></a>
   </div>
   <div class="blk" data-blk="tiles">
   <nav class="tiles" id="tiles" aria-label="Pages at a glance"></nav>
@@ -906,6 +911,18 @@
   </div>
 </div>
 <div class="page" data-page="history" hidden>
+  <div class="blk" data-blk="helped">
+  <section class="card c12" id="sec-helped">
+    <h2>What Brynfort did for you <span class="sub" id="helpedSub"></span><span class="sp"></span><button type="button" id="helpedCopy" onclick="copyHelped()">Copy as text</button></h2>
+    <div id="helped"></div>
+    <details class="words"><summary>How is this counted?</summary><dl>
+      <div><dt>Disk space cleared</dt><dd>The size of the caches, packages and files you deleted with Brynfort, and of the Trash when you emptied it here. Moving something to the Trash doesn't count.</dd></div>
+      <div><dt>Memory given back</dt><dd>What programs held when you stopped them with Brynfort, counted only once they had really ended, and added up over time. A restart doesn't count.</dd></div>
+      <div><dt>Heavy commands</dt><dd>Heavy commands from coding agents that Brynfort stopped or asked you about because memory was short.</dd></div>
+      <div><dt>Risky commands</dt><dd>Commands the security guard stopped or asked you about. Some turn out to be harmless. The same one tried again within 10 minutes counts once.</dd></div>
+    </dl></details>
+  </section>
+  </div>
   <div class="blk" data-blk="week">
   <section class="card c12" id="sec-week">
     <h2>This week <span class="sub" id="weekSub"></span></h2>
@@ -1264,6 +1281,7 @@ function render(d) {
   if (PAGE === 'stacks') renderVm(d);
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
   if (PAGE === 'stacks' || (PAGE === 'overview' && roleView().tiles.includes('stacks'))) loadStacks();
+  if (PAGE === 'history' || PAGE === 'overview') renderHelped(d);
   if (PAGE === 'history') renderTimeline(d);
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}Brynfort · ${100 - usedPct}% available`;
   $('autoRestart').checked = d.autoRestart; 
@@ -1930,6 +1948,31 @@ function renderTraffic(d) {
   if (h.length > 1) drawChart($('netChart'), h.map((x) => [x.down, x.up]), ['#5b9dff', '#c77dff'], [0, 1], max, (v) => rateFmt(v), h.map((x) => x.t), h[0].t, h[h.length - 1].t, []);
 }
 // the Overview's network line: today so far, who used the most, and the speed now
+// ---------- what Brynfort did for you (snap.helped, lib/helped.js) ----------
+const times = (n, one, many) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+// the non-zero things, biggest claim first: [number, label, detail]
+function helpedParts(x) {
+  return [x.disk && [fmt(x.disk), 'of disk space cleared', `in ${times(x.clears, 'clean-up', 'clean-ups')}`], x.mem && [fmt(x.mem), 'of memory given back', `from ${times(x.stops, 'stop', 'stops')}`],
+    x.restarts && [String(x.restarts), x.restarts === 1 ? 'runaway server restarted' : 'runaway servers restarted', 'for growing far past the limit'], x.held && [String(x.held), x.held === 1 ? 'heavy command caught' : 'heavy commands caught', 'while memory was short'],
+    x.security && [String(x.security), x.security === 1 ? 'risky command checked' : 'risky commands checked', 'stopped, or you were asked']].filter(Boolean);
+}
+const helpedSince = (h) => new Date(h.since).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+function renderHelped(d) {
+  const h = d.helped, parts = h ? helpedParts(h.total) : [];
+  $('helpLine').hidden = !parts.length; $('sec-helped').hidden = !h; if (!h) return;
+  putHtml($('helpLineSay'), parts.length ? `<b>Brynfort so far:</b> ${esc(parts.slice(0, 3).map(([n, l]) => `${n} ${l}`).join(', '))}` : ''); $('helpLineSub').textContent = `since ${helpedSince(h)}`;
+  if (PAGE !== 'history') return;
+  $('helpedSub').textContent = `since ${helpedSince(h)}`; $('helpedCopy').hidden = !parts.length;
+  const week = helpedParts(h.week).map(([n, l]) => `${n} ${l}`).join(', ');
+  const rec = agCut('helped', h.recent, 5).map((x) => `<li><span class="mono">${esc(ago(x.t))}</span><span>${x.kind === 'held' ? '<i>Heavy command</i> ' : x.kind === 'security' ? '<i>Risky command</i> ' : ''}${esc(x.what)}</span><b>${x.bytes ? esc(fmt(x.bytes)) : ''}</b></li>`).join('');
+  putHtml($('helped'), parts.length ? `<div class="hp">${parts.map(([n, l, sub]) => `<div><b>${esc(n)}</b><span>${esc(l)}</span><small>${esc(sub)}</small></div>`).join('')}</div>
+      <p class="hp-week">${week ? `In the last 7 days: ${esc(week)}.` : 'Nothing new in the last 7 days.'}</p><ul class="hp-list">${rec}</ul>${agMoreBtn('helped', h.recent, 5)}`
+    : `<p class="ag-none">Nothing to show yet. Brynfort started keeping count on ${esc(helpedSince(h))}: <a href="#/disk">clear a cache</a>, or press Free memory now, and it shows up here with its real size.</p>`);
+}
+function copyHelped() {
+  const h = last?.helped; if (!h) return;
+  copy(`Brynfort on my computer since ${helpedSince(h)}:\n${helpedParts(h.total).map(([n, l]) => `- ${n} ${l}`).join('\n')}\nhttps://brynfort.com`);
+}
 function renderNetLine(d) {
   const n = d.net, t = n && n.today; $('netLine').hidden = !n; if (!n) return;
   const total = t ? t.down + t.up : 0, top = t && t.top && t.top.bytes >= 1e6 ? ` · ${esc(t.top.name)} used the most (${useBytes(t.top.bytes)})` : '';
@@ -2245,7 +2288,7 @@ const PAGES = { overview: 'Overview', servers: 'Servers & ports', network: 'Netw
 const svg = (k) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 let PAGE = 'overview';
 // pages that became part of another one in 0.10, and the card to show there: old links, and Ask Brynfort, still use the names
-const MOVED = { learned: ['history', 'sec-costs'], data: ['stacks', 'sec-dbs'], ports: ['servers', 'sec-ports'], caches: ['disk', 'sec-caches'] };
+const MOVED = { learned: ['history', 'sec-costs'], helped: ['history', 'sec-helped'], data: ['stacks', 'sec-dbs'], ports: ['servers', 'sec-ports'], caches: ['disk', 'sec-caches'] };
 const toCard = (id) => { if ($(id)?.dataset.fold) unfold(id); $(id)?.scrollIntoView({ block: 'start' }); }; // a folded card opens when a link leads to it
 const pageFromHash = () => {
   const m = location.hash.match(/^#\/([a-z]+)/); if (m && Object.hasOwn(PAGES, m[1])) return m[1];
@@ -2529,6 +2572,7 @@ const BLOCKS = { // [name, what it holds, page]
   netuse: ['Data used by app', 'How much each app downloaded and uploaded today, yesterday and in the last 7 days', 'network'],
   netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
   dbs: ['Databases', 'Postgres and Redis (and containers, when the Docker stack is hidden)', 'stacks'],
+  helped: ['What Brynfort did for you', 'Disk space cleared, memory given back, heavy commands caught: only what really happened', 'history'],
   week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
   events: ['What happened', 'Slowdowns, crashes, guard stops and notifications', 'history'],
   suggest: ['Suggestions', 'Limits and profiles learned from how you use your servers', 'history'],

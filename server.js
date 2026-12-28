@@ -539,11 +539,12 @@ async function startService(id, opts = {}) {
   return { ok: true, msg: `Starting ${s.name} with a ${s.capMb} MB limit. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
 }
 const recentStops = {}; const recentKills = new Map();
-async function stopService(id) {
+async function stopService(id, { restart = false } = {}) { // a restart takes its memory again, so it isn't counted as given back
   const d = (snap?.detected || []).find((x) => x.id === id);
   if (d) {
     const mine = new Set((await psList()).filter((p) => p.mine).map((p) => p.pid));
     const pids = d.pids.filter((pid) => mine.has(pid) && !PROTECTED.has(pid));
+    if (!restart) helpedStop(`Stopped ${d.name}`, pids);
     for (const pid of pids) { recentKills.set(pid, Date.now()); try { process.kill(pid, 'SIGTERM'); } catch {} }
     setTimeout(() => { for (const pid of pids) { try { if (alive(pid)) process.kill(pid, 'SIGKILL'); } catch {} } }, 8000);
     portCache.t = 0;
@@ -558,6 +559,7 @@ async function stopService(id) {
   const byPid = new Map(list.map((p) => [p.pid, p]));
   const pids = st.pids.filter((pid) => byPid.get(pid)?.mine);
   if (!pids.length && !groups.size) return { ok: false, msg: `${s.name} isn't running` };
+  if (!restart) helpedStop(`Stopped ${s.name}`, pids);
   for (const g of groups) { try { process.kill(-g, 'SIGTERM'); } catch {} }
   for (const pid of pids) { try { process.kill(pid, 'SIGTERM'); } catch {} }
   setTimeout(() => {
@@ -570,7 +572,7 @@ async function stopService(id) {
   return { ok: true, msg: `Stopping ${s.name}` };
 }
 async function restartService(id) {
-  const r = await stopService(id);
+  const r = await stopService(id, { restart: true });
   if (!r.ok) return startService(id, { force: true });
   const s = config.services.find((x) => x.id === id);
   for (let i = 0; i < 20; i++) {
@@ -705,6 +707,7 @@ async function sample() {
   snap.patterns = safePatterns(snap, now); // unusual for you, and how many suggestions are waiting
   snap.costs = safeCosts(list, now); // what agents' commands really needed (lib/costs.js)
   snap.jvms = await safeJvms(list, [...snap.services, ...snap.detected], now); // heap, GC, threads per JVM (lib/jvm.js)
+  try { snap.helped = HELPED.view(loadHelped(), now); } catch { snap.helped = null; } // what Brynfort did for you (lib/helped.js)
   snap.week = safeWeek(snap, now); // the last 7 days next to the 7 before (lib/weekly.js)
   for (const x of snap.services) if (x.running && x.rss > 0) LAST_SEEN[x.id] = Math.round(x.rss / MB);
   const prev = prevSnap; prevSnap = snap;
@@ -783,6 +786,30 @@ async function noticeAction(id, actionId) {
   return r;
 }
 
+// ---------- what Brynfort did for you (lib/helped.js), in data/helped.json: only what really happened ----------
+const HELPED = require('./lib/helped.js');
+const helpedFile = () => path.join(DATA_DIR, 'helped.json');
+let HSTORE = null;
+const loadHelped = () => { if (!HSTORE) { try { HSTORE = HELPED.clean(JSON.parse(fs.readFileSync(helpedFile(), 'utf8'))); } catch { HSTORE = HELPED.empty(Date.now()); } } return HSTORE; };
+const resetHelped = () => { HSTORE = null; try { fs.rmSync(helpedFile(), { force: true }); } catch {} };
+// a problem here (a full disk) never gets in the way of the action itself
+function helped(kind, what, bytes) {
+  try {
+    if (!HELPED.add(loadHelped(), Date.now(), kind, what, bytes)) return;
+    const tmp = `${helpedFile()}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(HSTORE), { mode: 0o600 }); fs.renameSync(tmp, helpedFile());
+  } catch (e) { console.error('helped:', e.message); }
+}
+// after a stop: what the processes held, for those that have really ended by then (a server gets 8 s to close by itself)
+const _helpedHooks = { wait: 10000 }, HELP_WAITING = new Set(); // pids waiting to be counted: pressing Stop twice counts once
+function helpedStop(what, pids) {
+  const held = new Map(LAST_PS.map((p) => [p.pid, p.rss])), procs = [...new Set(pids)].filter((pid) => held.has(pid) && !HELP_WAITING.has(pid) && alive(pid));
+  for (const pid of procs) HELP_WAITING.add(pid);
+  if (procs.length) setTimeout(() => {
+    for (const pid of procs) HELP_WAITING.delete(pid);
+    helped('mem', what, procs.filter((pid) => !alive(pid)).reduce((a, pid) => a + held.get(pid), 0));
+  }, _helpedHooks.wait).unref();
+}
+
 // ---------- actions ----------
 const PROTECTED = new Set([0, 1, process.pid]);
 async function kill(pid, force) {
@@ -791,6 +818,7 @@ async function kill(pid, force) {
   if (!Number.isInteger(pid) || pid <= 0 || pid > 2 ** 31 - 1) return { ok: false, msg: 'Not a process id.' };
   if (PROTECTED.has(pid)) return { ok: false, msg: 'That process is protected.' };
   recentKills.set(pid, Date.now());
+  { const p = LAST_PS.find((x) => x.pid === pid); if (p?.mine) helpedStop(`Stopped ${NET.appName(p, p.name)}`, [pid]); }
   try { process.kill(pid, force ? 'SIGKILL' : 'SIGTERM'); return { ok: true, msg: `Sent ${force ? 'SIGKILL' : 'SIGTERM'} to ${pid}` }; }
   catch (e) { return { ok: false, msg: e.code === 'EPERM' ? 'Not your process (needs sudo).' : e.message }; }
 }
@@ -798,6 +826,7 @@ async function killGroup(group) {
   const allowed = STOPPABLE_GROUPS;
   if (!allowed.includes(group)) return { ok: false, msg: 'Group stop only allowed for: ' + allowed.join(', ') };
   const list = await psList(); let n = 0;
+  helpedStop(`Stopped ${group}`, list.filter((p) => p.mine && p.group === group && p.pid !== process.pid).map((p) => p.pid));
   for (const p of list) if (p.mine && p.group === group && p.pid !== process.pid) { try { process.kill(p.pid, 'SIGTERM'); n++; } catch {} }
   return { ok: true, msg: `Stopped ${n} ${group.toLowerCase()} process(es).` };
 }
@@ -806,7 +835,9 @@ async function killGroup(group) {
 const leftovers = (list, only) => list.filter((p) => p.mine && p.ppid === 1 && ORPHAN_GROUPS.includes(p.group) && (!Array.isArray(only) || only.includes(p.pid)));
 async function freeMemory(silent, only) {
   let count = 0;
-  for (const p of leftovers(await psList(), only)) { try { process.kill(p.pid, 'SIGTERM'); count++; } catch {} }
+  const left = leftovers(await psList(), only);
+  helpedStop('Stopped leftover test and browser processes', left.map((p) => p.pid));
+  for (const p of left) { try { process.kill(p.pid, 'SIGTERM'); count++; } catch {} }
   const pg = IS_LINUX ? { ok: false } : await run('sudo', ['-n', '/usr/sbin/purge'], 60000);
   const msg = `Stopped ${count} leftover process(es).` + (pg.ok ? ' Purged cached memory.' : '');
   return { ok: true, count, msg: silent || count ? msg : msg + ' Nothing leftover. To free more, stop a dev server or an old Claude session.' };
@@ -969,6 +1000,7 @@ async function clearCache(p) {
   // async: gigabytes of small files must not stall the hooks
   try { await fs.promises.rm(p, { recursive: true, force: true }); } catch (e) { return { ok: false, msg: `Couldn't clear all of ${hit.kind} (${e.code || e.message}): some files are read-only or in use.` }; }
   finally { cacheCache.t = 0; }
+  helped('disk', `Cleared ${hit.kind}${hit.project === '~' ? '' : ` (${hit.project})`}`, hit.size);
   return { ok: true, msg: `Cleared ${hit.kind}${hit.project === '~' ? '' : ` (${hit.project})`}, ${mbOrGb(hit.size)}.` };
 }
 
@@ -1259,6 +1291,7 @@ async function removeDiskItem(p, action) {
     }
     if (left) { DISK_SCAN.view = null; return { ok: false, msg: `Emptied most of the Trash; ${left} of ${entries} item${entries > 1 ? 's' : ''} couldn't be removed. Empty the rest in Finder.` }; }
     shrinkMap(TRASH, null, { keep: true });
+    helped('disk', 'Emptied the Trash', freed);
     return { ok: true, msg: `Emptied the Trash (${mbOrGb(freed)}).`, freed };
   }
   try { fs.lstatSync(p); } catch { shrinkMap(p, null); return { ok: true, msg: 'Already gone.' }; }
@@ -1291,6 +1324,7 @@ async function removeDiskItem(p, action) {
     }
   }
   shrinkMap(p, freed);
+  if (action === 'delete') helped('disk', `Deleted ${shortHome(p)}`, freed);
   return { ok: true, msg: `${action === 'delete' ? 'Deleted' : 'Moved to the Trash:'} ${shortHome(p)} (${mbOrGb(freed)}).`, freed };
 }
 async function revealDiskItem(p) {
@@ -2930,6 +2964,7 @@ function safeWeek(s, now) {
 const weekNote = (fn) => { try { fn(loadDays(), Date.now()); WCACHE = null; } catch {} };
 function recordBlocked(e) {
   BLOCKED.push(e);
+  helped(e.kind === 'security' ? 'security' : 'held', `${e.agent || 'An agent'}: ${e.kind === 'security' ? e.reason : e.what || 'a heavy command'}`);
   weekNote((st, t) => (e.kind === 'security' ? WEEK.count(st, t, 'security') : WEEK.held(st, t, COSTS.keyOf(e.cmd)?.key, !!e.asked)));
 }
 function patternsSummary(s, now = Date.now()) {
@@ -3207,7 +3242,7 @@ async function autoRestartCheck(s) {
       addEvent({ t: Date.now(), kind: 'restart', title: `Restarted ${svc.name}`, likely: false,
         reason: `it was at ${mbOrGb(svc.rss)} (limit ${svc.capMb} MB) and growing ${Math.round(svc.growth)} MB/min` });
       notify(`Restarted ${svc.name}: ${mbOrGb(svc.rss)} and still growing.`);
-      restartService(svc.id);
+      restartService(svc.id).then((r) => { if (r?.ok) helped('restarts', `Restarted ${svc.name} at ${mbOrGb(svc.rss)}, before it took more`); }).catch(() => {});
     }
   }
 }
@@ -4015,6 +4050,7 @@ if (require.main === module) start();
 
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
+  helped, helpedStop, loadHelped, resetHelped, _helpedHooks, _setLastPs: (l) => { LAST_PS = l; },
   leftovers,
   notify, noticeAction, NOTICES, guard,
   parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,

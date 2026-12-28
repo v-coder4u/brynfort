@@ -270,6 +270,8 @@ function stats() {
         lv: 'ok', say: 'Healthy: heap 286 MB of 2 GB, garbage collection under 1% of the time.', usedPct: 14, oldPct: 9, offHeap: 0.48 * GB,
         notes: [], tips: ['Its heap never went above 402 MB in 10 minutes, but it may grow to 2 GB. -Xmx896m would leave the rest for other apps.'] },
     ],
+    helped: { since: now - 26 * 864e5, total: { disk: 48.3 * GB, clears: 14, mem: 21.6 * GB, stops: 23, restarts: 2, held: 9, security: 6 }, week: { disk: 6.9 * GB, clears: 3, mem: 4.2 * GB, stops: 5, restarts: 1, held: 2, security: 1 },
+      recent: [[22 * MIN, 'held', 'Claude: a production build'], [3 * 60 * MIN, 'restarts', 'Restarted shop-web (Next.js) at 2.9 GB, before it took more'], [5 * 60 * MIN, 'mem', 'Stopped build daemons', 1.3 * GB], [26 * 60 * MIN, 'disk', 'Cleared Xcode DerivedData', 5.1 * GB], [28 * 60 * MIN, 'security', 'Codex: reads a file that holds keys or logins'], [50 * 60 * MIN, 'disk', 'Cleared npm download cache', 1.2 * GB], [52 * 60 * MIN, 'mem', 'Stopped leftover test and browser processes', 0.8 * GB]].map(([a, kind, what, bytes]) => ({ t: now - a, kind, what, ...(bytes ? { bytes } : {}) })) },
     week: (() => { // the weekly report (lib/weekly.js), from a made-up week
       const day = (k) => { const d = new Date(Date.now() - k * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
       const byHour = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6, 4, 3, 9, 31, 38, 22, 7, 2, 0, 0, 0, 0];
