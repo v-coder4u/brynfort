@@ -677,7 +677,7 @@ async function sample() {
     agents: mine.filter((p) => p.group === 'Other AI agents' && !mine.some((q) => q.pid === p.ppid && q.group === 'Other AI agents')),
     // a steady climb, or one still too new to judge that grows fast; not one that has levelled off or comes and goes
     leaks: mine.filter((p) => p.rss > 250 * MB && isGrowing(p)).sort((a, b) => leakRank(b) - leakRank(a)).slice(0, 8),
-    orphans: mine.filter((p) => p.ppid === 1 && ORPHAN_GROUPS.includes(p.group)),
+    orphans: leftovers(mine),
     groups: Object.values(groups).sort((a, b) => b.rss - a.rss),
     services, detected,
     ports: listening(list, pm, services, detected), // every port something of yours listens on (on the Servers page)
@@ -790,11 +790,11 @@ async function killGroup(group) {
   return { ok: true, msg: `Stopped ${n} ${group.toLowerCase()} process(es).` };
 }
 // Safe cleanup: only orphaned (parent died) Playwright browsers + test workers, then try purge.
-async function freeMemory(silent) {
-  const list = await psList(); let count = 0;
-  for (const p of list) {
-    if (p.mine && p.ppid === 1 && ORPHAN_GROUPS.includes(p.group)) { try { process.kill(p.pid, 'SIGTERM'); count++; } catch {} }
-  }
+// only: the pids someone was shown and agreed to; without it, every leftover. Each is checked again: it must still be one.
+const leftovers = (list, only) => list.filter((p) => p.mine && p.ppid === 1 && ORPHAN_GROUPS.includes(p.group) && (!Array.isArray(only) || only.includes(p.pid)));
+async function freeMemory(silent, only) {
+  let count = 0;
+  for (const p of leftovers(await psList(), only)) { try { process.kill(p.pid, 'SIGTERM'); count++; } catch {} }
   const pg = IS_LINUX ? { ok: false } : await run('sudo', ['-n', '/usr/sbin/purge'], 60000);
   const msg = `Stopped ${count} leftover process(es).` + (pg.ok ? ' Purged cached memory.' : '');
   return { ok: true, count, msg: silent || count ? msg : msg + ' Nothing leftover. To free more, stop a dev server or an old Claude session.' };
@@ -3914,7 +3914,7 @@ const server = http.createServer(async (req, res) => {
         '/api/clear-cache': () => clearCache(b.path),
         '/api/clear-recommended': () => clearRecommended(b.paths),
         '/api/purge': () => purge(),
-        '/api/free-memory': () => freeMemory(false),
+        '/api/free-memory': () => freeMemory(false, b.pids),
         '/api/service/start': () => startService(b.id, { force: b.force === true, stopFirst: Array.isArray(b.stopFirst) ? b.stopFirst : null }),
         '/api/service/stop': () => stopService(b.id),
         '/api/service/restart': () => restartService(b.id),
@@ -4003,6 +4003,7 @@ if (require.main === module) start();
 
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
+  leftovers,
   notify, noticeAction, NOTICES, guard,
   parseFootprint, isVmProcess,
   stacksView, stackFix, STACK_FIXES, bin,

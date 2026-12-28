@@ -512,6 +512,7 @@
   .cc-foot a{color:var(--acc)}
   .cc-note{margin:9px 8px 0}.cc-note+.cc-row{border-top:0}.cc-tiny>summary .cc-why{margin:0}.cc-tiny>summary .cc-size{color:var(--mut);font-weight:500}.cc-tiny .cc-row{margin-left:16px}
   .cc-done{margin:0 0 12px;padding:10px 14px;border-radius:var(--r-sm);line-height:1.5;color:var(--tx);background:color-mix(in srgb,var(--ok) 10%,var(--card))}.cc-done.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card))}
+  .fm-h{margin:14px 0 2px;font-size:13px;font-weight:600;color:var(--tx)}.fm-h+.cd-list .cd-row:first-child{border-top:0}.fm-name .mi{margin-right:8px;vertical-align:-3px}.fm-h+.cd-list{margin-bottom:6px}#modal .cd-foot a{color:var(--acc)}
   /* the dialog before clearing */
   .cd-note{margin:0 0 12px;line-height:1.5;color:var(--soft-tx)}.cd-note b{color:var(--tx)}
   .cd-row{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--sep);color:var(--mut);font-size:13px}.cd-row>span:nth-last-child(2){flex:1;min-width:0}label.cd-row{cursor:pointer}label.cd-row:hover{background:var(--hover)}
@@ -705,7 +706,7 @@
   <button type="button" id="update" class="up-btn" onclick="startUpdate()" hidden></button>
   <span class="sp"></span>
   <button class="ask-btn" onclick="openAsk()" title="Ask Brynfort (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2"/></svg><span>Ask Brynfort</span><kbd>⌘K</kbd></button>
-  <button class="primary" onclick="freeMem()" title="Stop leftover test browsers and workers, and give back memory macOS is only caching">Free memory now</button>
+  <button class="primary" onclick="askFree()" title="See what can be stopped and how much that frees. You choose.">Free memory now</button>
   <button id="pause" title="Stop refreshing the numbers (P)">Pause updates</button>
   <button id="themeBtn" onclick="cycleTheme()" title="Switch between light and dark (T)">Dark mode</button>
 </header>
@@ -2381,6 +2382,53 @@ async function clearPicked() {
   recBusy = false; toast(cacheDone.ok ? 'Done clearing.' : 'Not everything was cleared.', cacheDone.ok);
   await loadCaches(); setTimeout(tick, 1200);
 }
+// ---------- Free memory now: what can be stopped, chosen before anything happens ----------
+// on: ticked from the start, because nothing uses it. Everything else is somebody's work, so it waits for a tick.
+function freePlan(d) {
+  const out = [], n = d.orphans.length, names = [...new Set(d.orphans.map((p) => p.name))];
+  if (n) out.push({ key: 'orphans', on: true, name: `${n} leftover test or browser process${n > 1 ? 'es' : ''}`, icon: null, rss: d.orphans.reduce((a, p) => a + p.rss, 0), why: `What started ${n > 1 ? 'them' : 'it'} has ended (${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''}).`, url: '/api/free-memory', body: { pids: d.orphans.map((p) => p.pid) } });
+  const g = d.groups.find((x) => x.name === 'Build daemons'), busy = g && g.cpu >= 5;
+  if (g && g.rss > 100 * MB) out.push({ key: 'daemons', on: !busy, name: 'Gradle and Kotlin build helpers', icon: 'Gradle', rss: g.rss, why: busy ? 'Busy right now, so a build is probably running. Stopping them would break it.' : 'Waiting for the next build, which starts them again, a little slower.', url: '/api/kill-group', body: { group: g.name } });
+  const mine = [...d.services.map((s) => [s, true]), ...(d.detected || []).map((s) => [s, false])].filter(([s]) => s.running).map(([s, saved]) => ({ key: `svc:${s.id}`, on: false, server: true, name: s.name, kind: s.kind, rss: s.rss, why: saved ? 'Dev server. You can start it again from Servers & ports.' : 'Dev server you started yourself, so you would start it again yourself.', url: '/api/service/stop', body: { id: s.id } }));
+  for (const c of [...d.claude, ...(d.agents || [])]) if (c.idleMin >= 20) mine.push({ key: `pid:${c.pid}`, on: false, pid: c.pid, name: `${c.agent || 'Claude'} session in ${home(c.cwd)}`, icon: c.agent || 'Claude', rss: c.rss, why: `Nothing has happened in it for ${c.idleMin} min.${c.agent ? '' : ' You can go back to it later from Coding agents.'}`, url: '/api/kill', body: { pid: c.pid } });
+  return [...out.sort((a, b) => b.on - a.on), ...mine.sort((a, b) => b.rss - a.rss)];
+}
+const availBytes = (d) => (d.mem.freePct >= 0 ? d.mem.total * d.mem.freePct / 100 : d.mem.total - d.mem.used);
+let FREE = null; // the list on screen
+function askFree() {
+  if (!last) return;
+  const list = freePlan(last), safe = list.filter((x) => x.on), rest = list.filter((x) => !x.on); FREE = { list };
+  const row = (x) => `<label class="cd-row"><input type="checkbox"${x.on ? ' checked' : ''} data-f="${esc(x.key)}" onchange="freeSum()"><span><span class="cc-name fm-name">${mini(x.server ? brands()?.ofServer(x.name, x.kind) : x.icon ? brands()?.of(x.icon) : null, x.server ? 'code' : 'gear')}${esc(x.name)}</span><span class="cc-why">${esc(x.why)}</span></span><span class="cc-size">${fmt(x.rss)}</span></label>`;
+  const group = (title, l) => (l.length ? `<h3 class="fm-h">${title}</h3><div class="cd-list">${l.map(row).join('')}</div>` : '');
+  upDialog('Free memory', `<p class="cd-note"><b>${fmt(availBytes(last))}</b> of ${fmt(last.mem.total)} is available now. ${safe.length ? 'Nothing stops until you press the button.' : rest.length ? 'Nothing is left over, so what remains is your own work. Tick only what you aren\'t using.' : 'There is nothing here to stop: no leftovers, dev servers or idle agent sessions.'}</p>
+    ${group('Safe to stop', safe)}${group('Only if you aren\'t using it', rest)}
+    <div class="cd-foot"><span class="sub">Need more? <a href="#/processes" onclick="closeModal()">See what every app uses</a>.</span><button onclick="closeModal()" id="cdNo">${list.length ? 'Cancel' : 'Close'}</button>${list.length ? '<button class="primary" id="fmGo" onclick="freePicked()"></button>' : ''}</div>`);
+  if (list.length) freeSum(); $('cdNo').focus();
+}
+const freePick = () => { const on = new Set([...$('mBody').querySelectorAll('[data-f]:checked')].map((b) => b.dataset.f)); return FREE.list.filter((x) => on.has(x.key)); };
+function freeSum() { const p = freePick(); $('fmGo').disabled = !p.length; $('fmGo').textContent = p.length ? `Stop ${p.length === 1 ? 'it' : `these ${p.length}`}, free about ${fmt(p.reduce((a, x) => a + x.rss, 0))}` : 'Nothing chosen'; }
+async function freePicked() {
+  // the list may have been open for a while: a session that ended meanwhile is left out, its number could be someone else's now
+  // (read afresh: with updates paused, the page's own numbers are old)
+  const read = async () => { try { const v = await (await fetch('/api/stats')).json(); return v.mem ? v : null; } catch { return null; } };
+  const want = freePick(); $('fmGo').disabled = true;
+  const now0 = await read(); if (!now0) return void upDialog('Free memory', '<p class="cd-note" role="status"><b>Brynfort didn\'t answer, so nothing was stopped.</b></p><div class="cd-foot"><span class="sub"></span><button onclick="closeModal()">Close</button></div>');
+  const alive = new Set([...now0.claude, ...(now0.agents || [])].map((c) => c.pid)), picked = want.filter((x) => !x.pid || alive.has(x.pid)), run = FREE = { list: FREE.list }, was = availBytes(now0), bad = [];
+  if (!picked.length) { last = now0; return void askFree(); }
+  const say = (h) => { if (FREE === run && $('modal').classList.contains('on') && $('fmSay')) { $('fmSay').innerHTML = h; return true; } return false; };
+  upDialog('Free memory', '<p class="cd-note" id="fmSay" role="status">Stopping…</p><div class="cd-foot"><span class="sub"></span><button onclick="closeModal()">Close</button></div>');
+  for (const x of picked) {
+    try { const res = await fetch(x.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify(x.body) }), j = await res.json(); if (!j.ok) bad.push(`${x.name}: ${j.msg}`); }
+    catch { bad.push(`${x.name}: Brynfort didn't answer.`); }
+  }
+  const done = picked.length - bad.length, fail = bad.length ? `<br><b>Not stopped:</b> ${esc(bad.join(' '))}` : '';
+  say(`${done ? 'Stopped. Measuring what that gave back…' : 'Nothing was stopped.'}${fail}`);
+  if (done) await new Promise((ok) => setTimeout(ok, picked.some((x) => x.server) ? 10000 : 5000)); // a server gets 8 s to close by itself
+  const after = await read(); if (after) { last = after; render(last); }
+  const now = after ? availBytes(after) : was;
+  const res = !done ? 'Nothing was stopped.' : now - was > 50 * MB ? `<b>${fmt(now)} is available now</b>, up from ${fmt(was)}.` : `Stopped. <b>${fmt(now)}</b> is available. Other programs may have taken the memory meanwhile, or it takes a little longer to show.`;
+  if (!say(res + fail)) toast(done ? `${fmt(now)} of memory is available now.` : 'Nothing was stopped.', !bad.length);
+}
 const cacheTotal = () => (window._caches || []).reduce((a, c) => a + c.size, 0);
 function pageNeeds(d) {
   const servers = [...d.services, ...(d.detected || [])].filter((s) => s.running);
@@ -3261,7 +3309,7 @@ function askRun(a) {
     case 'restart': case 'stop': case 'start': return void (Promise.resolve(svc(x.do, x.id, x.name)).then(later));
     case 'profile': return void (Promise.resolve(applyProfile(x.id, x.name)).then(later));
     case 'kill': return void (Promise.resolve(kill(x.pid, x.name, false)).then(later));
-    case 'free': return void (Promise.resolve(freeMem()).then(() => { toast('Stopping leftovers and freeing memory…'); later(); }));
+    case 'free': return away(askFree); // shows what it would stop first
     case 'clear': return away(() => { go('caches'); clearCache((window._caches || [])[x.i]); });
   }
 }
