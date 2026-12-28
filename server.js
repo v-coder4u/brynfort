@@ -48,7 +48,7 @@ const DEFAULT_CONFIG = {
   backgroundChecks: true,      // every hour: tell you about new startup items and key files others can read (needs notify)
   weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
-  checkUpdates: true,          // once a day, ask GitHub whether a newer Brynfort release exists (the only request Brynfort makes to the internet)
+  checkUpdates: true,          // once a day, ask GitHub whether a newer Brynfort release exists (the only request Brynfort makes to the internet on its own)
   // Servers Brynfort can start for you. Running dev servers are also found automatically; "Save" one in the page to add it here.
   // { id, name, cwd (absolute, ~/..., or relative to "root"), port, capMb, kind: 'node'|'java'|'other', cmd ({cap} = capMb), env }
   services: [],
@@ -676,7 +676,7 @@ async function sample() {
     autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
     roles: config.roles ?? null, // lib/roles.js: what kind of developer; null = not asked yet
     notices: NOTICES, quietUntil: quietUntil > Date.now() ? quietUntil : 0, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
-    profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateInfo, port: PORT,
+    profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateView(), port: PORT,
     hist: SYS_HIST.slice(-120),
     events: EVENTS.slice(-30).reverse(),
     claudeHooks: claudeHooksInstalled(), agentHooks: agentHooks(), hookCalls: HOOK_CALLS, blocked: blockedList(),
@@ -3630,7 +3630,7 @@ function restartSelf() {
 
 // ---------- update check (once a day, GitHub releases; off with "checkUpdates": false) ----------
 let updateInfo = null;
-const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const UPDATER = require('./lib/updater.js'), { newer } = UPDATER;
 function checkForUpdate() {
   if (config.checkUpdates === false) { updateInfo = null; return; }
   let repo; try { repo = (require('./package.json').repository.url.match(/github\.com\/([^/]+\/[^/.]+)/) || [])[1]; } catch {}
@@ -3640,6 +3640,33 @@ function checkForUpdate() {
       try { const r = JSON.parse(body); const v = String(r.tag_name || '').replace(/^v/, ''); updateInfo = /^\d+\.\d+\.\d+$/.test(v) && newer(v, VERSION) ? { version: v, url: r.html_url } : null; } catch {}
     });
   }).on('error', () => {}).on('timeout', function () { this.destroy(); });
+}
+const repoName = () => { try { return (require('./package.json').repository.url.match(/github\.com\/([^/]+\/[^/.]+)/) || [])[1]; } catch { return null; } };
+// what the button in the header offers. ready: the newer version is in this folder already, only a restart is missing
+let ON_DISK = { t: 0, v: null };
+function updateView(now = Date.now()) {
+  if (now - ON_DISK.t > 60e3) ON_DISK = { t: now, v: UPDATER.versionIn(__dirname) };
+  const d = ON_DISK.v;
+  if (d && newer(d, VERSION) && !(updateInfo && newer(updateInfo.version, d))) return { version: d, url: `https://github.com/${repoName()}/releases`, ready: true };
+  return updateInfo;
+}
+// one click: the version comes from the update check, never from the request (lib/updater.js does the work)
+const _updateHooks = { spawn, restart: () => restartSelf(), git: (args) => { const r = require('child_process').spawnSync('git', ['-C', __dirname, ...args], { encoding: 'utf8', timeout: 8000 }); return { ok: r.status === 0, out: r.stdout || '' }; } };
+let UPDATING = false;
+function startUpdate() {
+  if (UPDATING || UPDATER.lastRun(STATE_DIR)?.state === 'running') return { ok: true, msg: 'Already updating…' };
+  const env = { ...process.env, PATH: `${path.dirname(process.execPath)}:${process.env.PATH || '/usr/bin:/bin'}`, DEVMON_NO_OPEN: '1', GIT_TERMINAL_PROMPT: '0' };
+  for (const k of ['XPC_SERVICE_NAME', 'DEVMON_SUPERVISED', 'DEVMON_RESTARTED']) delete env[k];
+  const p = UPDATER.plan({ app: __dirname, state: STATE_DIR, home: os.homedir(), platform: process.platform, running: VERSION, latest: updateInfo?.version || null, path: env.PATH, git: _updateHooks.git });
+  if (!p.ok) return { ok: false, msg: p.why, command: p.command, version: p.version };
+  const job = { how: p.how, version: p.version, login: p.login, app: __dirname, state: STATE_DIR, repo: repoName() };
+  const child = _updateHooks.spawn(process.execPath, [path.join(__dirname, 'lib', 'updater.js'), JSON.stringify(job)], { detached: true, stdio: 'ignore', cwd: os.homedir(), env });
+  UPDATING = true;
+  UPDATER.save(STATE_DIR, { state: 'running', step: p.how === 'restart' ? 'restart' : 'get', version: p.version, pid: child.pid, at: Date.now() });
+  child.on('error', (e) => { UPDATING = false; UPDATER.save(STATE_DIR, { state: 'failed', version: p.version, at: Date.now(), changed: false, why: e.message }); });
+  child.on('exit', (code) => { UPDATING = false; ON_DISK.t = 0; if (code === 10) _updateHooks.restart(); });
+  child.unref();
+  return { ok: true, msg: `Updating to Brynfort ${p.version}…`, version: p.version, how: p.how };
 }
 
 // ---------- http ----------
@@ -3689,7 +3716,7 @@ const CALLER = require('./lib/security/caller.js');
 const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
-  '/api/security/scan-skip', '/api/security/incident', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit']);
+  '/api/security/scan-skip', '/api/security/incident', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update']);
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -3809,6 +3836,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/roles.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/favicon.ico') return send(res, 204, '');
       if (url.pathname === '/api/config') return send(res, 200, settingsView());
+      if (url.pathname === '/api/update') return send(res, 200, { version: VERSION, run: UPDATER.lastRun(STATE_DIR), log: UPDATER.logFile(STATE_DIR) });
       if (url.pathname === '/api/stats') {
         if (url.searchParams.get('client') === 'bar') Object.assign(BAR, { t: Date.now(), notify: url.searchParams.get('notify') || 'unknown' });
         if (!snap) await sample();
@@ -3932,6 +3960,7 @@ const server = http.createServer(async (req, res) => {
         '/api/chrome/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/events/clear': async () => { EVENTS = []; fs.writeFileSync(EVENTS_FILE, ''); return { ok: true, msg: 'Cleared' }; },
         '/api/settings': async () => applyQuickSettings(b),
+        '/api/update': async () => startUpdate(),
       };
       if (routes[url.pathname]) { const r = await routes[url.pathname](); setTimeout(() => sample().catch(() => {}), 500); return send(res, 200, r); }
     }
@@ -3979,6 +4008,7 @@ module.exports = {
   afterLinkScan, trashLinkItem, _linkHooks,
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
+  startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
   startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   setProtection, guardWatch, _callerHooks, _guardReset: () => { GUARD_MISSED = 0; }, _setGuardRules: (on) => { config.guardSecurity = on; },

@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = +process.env.PORT || 7790;
+let DEMO_VERSION = require('../../package.json').version, DEMO_RUN = null; // DEMO_UPDATE=0.11.0 shows the Update button and plays an update (DEMO_UPDATE_FAIL=1: one that fails)
 let DEMO_ROLES = process.env.DEMO_FIRST ? null : []; // the one choice the demo remembers, until it stops
 const PAGE = path.join(__dirname, '..', '..', 'index.html');
 const GB = 2 ** 30, MB = 2 ** 20, MIN = 60000;
@@ -214,7 +215,7 @@ function stats() {
     .map(([name, rss, cpu, count]) => ({ name, rss: rss * MB, cpu, count })).sort((a, b) => b.rss - a.rss);
   const used = total * 0.86;
   return {
-    t: now, host: 'demo-mac', platform: 'darwin', osName: 'macOS', demo: true, version: require('../../package.json').version, port: 7777,
+    t: now, host: 'demo-mac', platform: 'darwin', osName: 'macOS', demo: true, version: DEMO_VERSION, update: process.env.DEMO_UPDATE && DEMO_VERSION !== process.env.DEMO_UPDATE ? { version: process.env.DEMO_UPDATE, url: 'https://github.com/v-coder4u/brynfort/releases' } : null, port: 7777,
     mem: { total, used, app: 8.9 * GB, wired: 2.4 * GB, compressed: 2.5 * GB, cached: 1.6 * GB, compressedStored: 6.8 * GB, swapTotal: 3 * GB, swapUsed: 1.9 * GB, freePct: 21 },
     cpu: { cores: [62, 48, 71, 35, 29, 22, 18, 12, 40, 33], avg: 37, load: [4.12, 3.6, 3.01] },
     disk: process.env.DEMO_LOW_DISK ? { total: 494 * GB, used: 482 * GB, avail: 12 * GB } : { total: 494 * GB, used: 391 * GB, avail: 103 * GB },
@@ -388,6 +389,14 @@ http.createServer((req, res) => {
     if (b.tool === 'threads') return send(200, { ok: true, msg: '87 threads.', threads: { total: 87, deadlock: false, states: { RUNNABLE: 14, WAITING: 31, TIMED_WAITING: 42 }, groups: [{ name: 'http-nio-N-exec-N', n: 40 }, { name: 'HikariPool-N housekeeper', n: 1 }, { name: 'lettuce-nioEventLoop-N-N', n: 8 }, { name: 'GC Thread#N', n: 8 }, { name: 'C2 CompilerThreadN', n: 3 }] }, text: '(demo) "main" #1 prio=5\n   java.lang.Thread.State: WAITING\n' });
     if (b.tool === 'histogram') return send(200, { ok: true, msg: 'Class histogram taken (it ran a full garbage collection first).', classes: [{ instances: 210400, bytes: 96 * MB, cls: 'byte[]' }, { instances: 640000, bytes: 15 * MB, cls: 'java.lang.String' }, { instances: 88000, bytes: 7 * MB, cls: 'java.util.HashMap$Node' }, { instances: 24310, bytes: 3 * MB, cls: 'java.lang.Class' }], text: '(demo)' });
     send(200, { ok: true, msg: 'Demo mode: nothing was changed.' }); }); return; }
+  if (url.pathname === '/api/update') {
+    const v = process.env.DEMO_UPDATE; if (!v) return send(200, { ok: false, msg: 'You already have the newest version.', command: '' });
+    if (req.method !== 'POST') return send(200, { version: DEMO_VERSION, run: DEMO_RUN, log: '~/.devmon/logs/update.log' });
+    DEMO_RUN = { state: 'running', step: 'get', version: v };
+    setTimeout(() => { DEMO_RUN = process.env.DEMO_UPDATE_FAIL ? { state: 'failed', version: v, changed: false, why: "The download didn't get through. Check your internet connection and try again." } : { state: 'running', step: 'restart', version: v }; }, 3000);
+    if (!process.env.DEMO_UPDATE_FAIL) setTimeout(() => { DEMO_VERSION = v; }, 6000);
+    return send(200, { ok: true, version: v, msg: 'Updating…' });
+  }
   if (req.method === 'POST' && url.pathname === '/api/config') { let raw = ''; req.on('data', (c) => { raw += c; }); req.on('end', () => {
     let roles = null; try { roles = require('../../lib/roles.js').clean(JSON.parse(raw).roles); } catch {}
     if (roles) DEMO_ROLES = roles;

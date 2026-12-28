@@ -62,6 +62,15 @@ echo "== 2. a plain restart leaves the dev server alone too"
 systemctl --user restart devmon.service; wait_version "$NEW"
 [ "$(listener $WEB)" = "$BEFORE" ] || fail "a restart stopped the dev server"
 
+echo "== 2b. the Update button finishes an update whose files are already here"
+NEW=99.0.1; (cd "$W/new" && npm version "$NEW" --no-git-tag-version --silent >/dev/null)
+api POST /api/update '{}' | grep -q '"ok":true' || fail "the update didn't start"
+wait_version "$NEW"
+for _ in $(seq 60); do grep -q '"state":"done"' "$DEVMON_HOME/update.json" && break; sleep 0.5; done
+grep -q '"state":"done"' "$DEVMON_HOME/update.json" || { cat "$DEVMON_HOME/logs/update.log"; fail "the update didn't finish"; }
+[ "$(listener $PORT)" = "$(service_pid)" ] || fail "the service isn't what answers on $PORT"
+[ "$(listener $WEB)" = "$BEFORE" ] || fail "the update stopped the dev server"
+
 echo "== 3. dev servers start on a machine without zsh"
 api POST /api/service/stop '{"id":"web"}'
 for _ in $(seq 60); do [ -z "$(listener $WEB)" ] && break; sleep 0.25; done

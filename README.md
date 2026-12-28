@@ -207,6 +207,8 @@ If another program is using Brynfort's port, install says so and stops. It never
 - **macOS:** the menu-bar icon is built during install and needs `swiftc` (`xcode-select --install`).
 - **Linux:** install sets up a systemd user service. Running it again after an update restarts Brynfort on the new version; dev servers it started keep running. Notifications use `notify-send`. Crash explanations read the kernel log (`journalctl -k`), which may need your user in the `systemd-journal` or `adm` group. The menu-bar icon, the browser tabs panel and "purge cached memory" are macOS-only.
 
+**Updating:** when a newer version is out, an Update button appears at the top of the dashboard. One click installs that version and restarts Brynfort; your dev servers, settings and history stay. If it can't do it by itself (npm's folder needs an administrator, or your git clone has changes of its own), it changes nothing and shows the command to run. By hand: `npx brynfort@latest install`.
+
 Something not working? `npx brynfort doctor` checks everything Brynfort depends on and prints the command that fixes each problem.
 
 To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings, and anything in quarantine, stay in `~/.devmon`.
@@ -316,7 +318,7 @@ A trend only counts once free memory is already getting low, so a short spike wh
 40–60 MB for the server (the number Activity Monitor shows), with a dashboard open, measured after hours of running. It takes a reading every 5 seconds and uses around 2% of one CPU core. The macOS menu-bar icon adds about 12 MB.
 
 **Does it send anything anywhere?**
-Nothing about you. It only listens on `127.0.0.1`. Its one internet request is a once-a-day check for a newer release on GitHub, which sends nothing about you or your machine. Turn it off in Settings.
+Nothing about you. It only listens on `127.0.0.1`. Its one internet request is a once-a-day check for a newer release on GitHub, which sends nothing about you or your machine. Turn it off in Settings. When you click Update, it downloads that version from npm (or from GitHub, if you run a git clone).
 
 **Will it stop something I care about?**
 Only when you click Stop, or confirm a bulk action. The one exception is the optional auto-cleanup, which stops leftover Playwright browsers and test workers whose parent has already exited, and never touches your dev servers or agent sessions.
@@ -349,7 +351,7 @@ Settings live in `~/.devmon/config.json` (move them with `DEVMON_HOME`). You can
 | `backgroundChecks` | Every hour, look again at what starts by itself and at your key files, and notify about anything new (default `true`) |
 | `weeklyReport` | One notification on Monday morning summing up the week (default `true`) |
 | `port` | Dashboard and API port (default `7777`). Changing it in Settings restarts Brynfort on the new port and updates the agent hooks; the menu-bar icon follows on its own |
-| `checkUpdates` | Daily check for a newer release on GitHub (default `true`) |
+| `checkUpdates` | Daily check for a newer release on GitHub, shown as an Update button (default `true`; nothing installs until you click) |
 | `autoCleanup` | When memory is critical, stop leftover Playwright browsers and test workers (default `false`) |
 | `autoRestart` | Restart a server that is well over its limit and still growing (default `false`) |
 | `postgres` | Optional `user`, `db`, `password`, `port`, `psql` for the Postgres panel. `psql` is found automatically. `false` hides the panel |

@@ -22,6 +22,12 @@
   header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);z-index:5}
   header h1{font-size:16px;margin:0;font-weight:650}
   .pill{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .up-btn{height:26px;padding:0 12px;border-radius:999px;border:0;font-size:12px;font-weight:600;white-space:nowrap;background:var(--acc);color:var(--on-acc)}.up-btn:hover{filter:brightness(1.08);background:var(--acc)}.up-btn[hidden]{display:none}
+  .up-steps{list-style:none;margin:4px 0 16px;padding:0;display:grid;gap:12px;font-size:14px}.up-steps li{display:flex;align-items:center;gap:12px;color:var(--mut)}.up-steps li.on,.up-steps li.ok{color:var(--tx)}.up-steps li.on{font-weight:600}
+  .up-steps i{flex:none;box-sizing:border-box;width:18px;height:18px;border-radius:50%;border:2px solid var(--btn-line);display:grid;place-items:center}.up-steps .on i{border-color:var(--acc);border-right-color:transparent;animation:upspin .9s linear infinite}.up-steps .ok i{background:var(--ok);border-color:var(--ok)}.up-steps .ok i::after{content:"";width:4px;height:7px;border:solid var(--bg);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+  @keyframes upspin{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){.up-steps .on i{animation:none}}
+  .up-news{color:var(--acc);font-size:13px;text-decoration:none;border-radius:4px}.up-news:hover{text-decoration:underline}.up-news:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+  .up-cmd{display:block;margin:12px 0;padding:10px 12px;border-radius:var(--r-sm);background:var(--inset);font:12.5px/1.5 var(--mono);overflow-wrap:anywhere;user-select:all}
   .pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}.pill.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
   .sp{flex:1}
   .mut,.sub{color:var(--mut);font-size:12px}
@@ -652,7 +658,7 @@
 <header>
   <h1 id="pageTitle">Overview</h1>
   <span id="statusTop" class="pill ok">—</span>
-  <a id="update" class="pill warn" style="display:none;text-decoration:none" target="_blank" rel="noopener"></a>
+  <button type="button" id="update" class="up-btn" onclick="startUpdate()" hidden></button>
   <span class="sp"></span>
   <button class="ask-btn" onclick="openAsk()" title="Ask Brynfort (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2"/></svg><span>Ask Brynfort</span><kbd>⌘K</kbd></button>
   <button class="primary" onclick="freeMem()" title="Stop leftover test browsers and workers, and give back memory macOS is only caching">Free memory now</button>
@@ -1123,6 +1129,44 @@ async function post(url, body) {
 const kill = (pid, name, force) => confirm(`${force ? 'Force-stop' : 'Stop'} ${name} (PID ${pid})?`) && post('/api/kill', { pid, force });
 const killGroup = (group) => confirm(`Stop all your "${group}" processes?`) && post('/api/kill-group', { group });
 const freeMem = () => post('/api/free-memory');
+// one-click update: the server starts lib/updater.js, this follows it through the restart and loads the new page
+let UP = null; // { version, url, from, step, t0 }
+function upDialog(title, body) { modalPid = null; $('modal').classList.add('on'); $('modal').classList.remove('wide'); $('mTitle').textContent = title; $('mBody').innerHTML = body; }
+const upNews = (u) => (u ? `<a class="up-news" href="${esc(u)}" target="_blank" rel="noopener">What's new</a>` : '');
+function drawUpdate() {
+  const list = [...(UP.ready ? [] : [['get', `Getting Brynfort ${UP.version}`]]), ['restart', 'Restarting Brynfort']], at = list.findIndex(([k]) => k === UP.step);
+  upDialog(`Updating to Brynfort ${UP.version}`, `<ul class="up-steps" aria-live="polite">${list.map(([, t], i) => `<li class="${i < at ? 'ok' : i === at ? 'on' : ''}"><i aria-hidden="true"></i>${esc(t)}</li>`).join('')}</ul>
+    <div class="cd-foot"><span class="sub">This page reloads when it's done. Your dev servers and settings stay as they are.</span>${upNews(UP.url)}</div>`);
+}
+function upStopped(why, note, command) {
+  const v = UP.version, url = UP.url; UP = null;
+  upDialog(`Brynfort wasn't updated to ${v}`, `<p><b>${esc(why)}</b> ${esc(note)}</p>${command ? `<p class="sub">To update by hand, run this in a terminal:</p><code class="up-cmd">${esc(command)}</code>` : ''}
+    <div class="cd-foot"><span class="sub">${upNews(url)}</span>${command ? `<button data-cmd="${esc(command)}" onclick="copy(this.dataset.cmd)">Copy command</button>` : ''}<button class="primary" onclick="startUpdate()">Try again</button></div>`);
+}
+async function startUpdate() {
+  if (UP) return drawUpdate();
+  const u = last?.update; if (!u) return;
+  UP = { version: u.version, url: u.url, ready: u.ready, from: last.version, step: u.ready ? 'restart' : 'get', t0: Date.now() }; drawUpdate();
+  let j; try { j = await (await fetch('/api/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: '{}' })).json(); } catch (e) { j = { ok: false, msg: "Brynfort didn't answer." }; }
+  if (!j.ok) return upStopped(j.msg, '', j.command);
+  if (j.version) UP.version = j.version;
+  followUpdate();
+}
+async function followUpdate() {
+  while (UP) {
+    await new Promise((r) => setTimeout(r, 1000));
+    const ask = new AbortController(), t = setTimeout(() => ask.abort(), 4000);
+    let s = null; try { s = await (await fetch('/api/update', { signal: ask.signal })).json(); } catch {} clearTimeout(t);
+    if (!UP) return;
+    if (s?.version === UP.version) { sessionStorage.setItem('brynfort-updated', UP.version); location.reload(); return; }
+    const step = !s ? 'restart' : s.run?.step || UP.step;
+    if (step !== UP.step) { UP.step = step; if ($('modal').classList.contains('on')) drawUpdate(); }
+    if (s?.run?.state === 'failed') return upStopped(s.run.why, s.run.changed === false ? `Nothing was changed: you still have ${s.version}.` : `Details are in ${s.log}`, '');
+    if (s) UP.seen = Date.now();
+    if (Date.now() - (UP.seen || UP.t0) > 120e3) return upStopped("Brynfort hasn't come back after two minutes.", 'This command puts it in place again.', `npx brynfort@${UP.version} install`);
+  }
+}
+
 const svc = (action, id, name) => action === 'start' ? startChecked('/api/service/start', { id }) : confirm(`${action === 'stop' ? 'Stop' : 'Restart'} ${name}?`) && post('/api/service/' + action, { id });
 // starting asks first when memory would end up tight (step 3): stop what it names and start, start anyway, or cancel
 let startBusy = false;
@@ -1167,8 +1211,8 @@ function render(d) {
   if (d.thresholds) TH = d.thresholds;
   if (d.osName) document.querySelectorAll('.osname').forEach((el) => (el.textContent = d.osName));
   $('tabsCard').style.display = d.platform === 'linux' ? 'none' : '';
-  $('update').style.display = d.update ? '' : 'none';
-  if (d.update) { $('update').textContent = `Brynfort ${d.update.version} is out`; $('update').href = d.update.url; $('update').title = `You have ${d.version}. Click for what's new and how to update.`; }
+  $('update').hidden = !d.update;
+  if (d.update) { $('update').textContent = d.update.ready ? `Restart to finish ${d.update.version}` : `Update to ${d.update.version}`; $('update').title = d.update.ready ? `Brynfort ${d.update.version} is already on this computer. ${d.version} is still running.` : `You have Brynfort ${d.version}. One click updates and restarts it.`; }
   const m = d.mem, f = d.forecast, lv = level(m, f);
   const usedPct = m.freePct >= 0 ? 100 - m.freePct : Math.round(100 * m.used / m.total); // the gauge's number, everywhere
   setStatus(lv, lv === 'ok' ? 'Healthy' : lv === 'warn' ? 'Getting tight' : 'Critical');
@@ -2596,7 +2640,7 @@ function drawSettings() {
       ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers Brynfort started, when they are well over their limit and still growing.')}
       ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}
       <div class="opt-h">Privacy</div>
-      ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub whether a newer release exists. Nothing about you or your computer is sent.')}
+      ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub whether a newer release exists and shows an Update button. Nothing about you or your computer is sent, and nothing installs until you click.')}
     </div>
     <p class="sub" style="margin:-4px 0 10px">Notifications are sent via <b style="color:var(--tx)">${esc(last?.notifyVia || '…')}</b>${last?.notifyVia === 'osascript'
       ? '. Clicking one opens Script Editor (a macOS limitation). Install the menu-bar icon (<code>brynfort install</code>) or <code>brew install terminal-notifier</code>, and clicking opens Brynfort instead.' : '; clicking one opens this dashboard.'}
@@ -3207,6 +3251,7 @@ if ('Notification' in window && Notification.permission === 'default') Notificat
 applyTheme(theme());
 renderSide(null); route();
 tick(); setInterval(tick, 5000);
+{ const v = sessionStorage.getItem('brynfort-updated'); if (v) { sessionStorage.removeItem('brynfort-updated'); setTimeout(() => toast(`Updated to Brynfort ${v}.`), 600); } }
 if (PAGE !== 'security') loadSecurity().catch(() => {}); // an earlier scan or anything in quarantine (the Security page loads it itself)
 if (location.hash === '#settings') openSettings();
 loadCaches(); setInterval(loadCaches, 120000);
