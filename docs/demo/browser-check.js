@@ -144,6 +144,7 @@ async function main() {
         for (const t of r.loose) problem(`text outside its place: "${t}"`);
         if (r.bad) problem(`a value is missing: "${r.bad}"`);
         if (r.wide > 1) problem(`${r.wide}px wider than the screen`);
+        if (p === 'overview' && device !== 'phone') { const over = await ev('document.documentElement.scrollHeight - innerHeight'); if (over > 4) problem(`${over}px too tall for one screen`); }
         for (const x of await ev(LAYOUT)) problem(x);
         await shot(`${device}-${p}`);
       }

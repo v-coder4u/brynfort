@@ -74,6 +74,7 @@
   .hp div.none b{color:var(--mut)}.hp div.none span{color:var(--soft-tx)}.hp.now b{font-size:20px}.hp.now{gap:10px 28px}.hp.now span{font-size:13px;font-weight:500;color:var(--soft-tx)}.page[data-page=overview] #helpCard{padding:12px 16px}.page[data-page=overview] #helpCard h2{margin-bottom:6px}.hp a,#helpCard h2 a{color:var(--acc);text-decoration:none}.hp a:hover,#helpCard h2 a:hover{text-decoration:underline}#helpCard h2 a{font-size:12.5px;font-weight:500}
   .page[data-page=overview] .help-last{margin:12px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--mut);overflow-wrap:anywhere}.help-last b{color:var(--tx);font-weight:600}
   .help-last ul{list-style:none;margin:0;padding:0}.help-last li{padding:3px 0}.help-last li span{color:var(--soft-tx)}.help-last small{font-size:12px;white-space:nowrap}.help-last p{margin:4px 0 0;font-size:12px}
+  @media (min-width:1000px) and (max-height:880px){#helpSince{display:none}}
   @media (max-height:940px),(max-width:999px){.help-last li+li{display:none}} /* the others only where the chart beside it leaves room */
   /* the chart: a scale, where "tight" begins, and the numbers of the moment under the pointer */
   .ov-plot{position:relative}.ov-plot canvas{display:block}.ov-tight{position:absolute;left:0;right:0;height:0;border-top:1px dashed color-mix(in srgb,var(--warn) 60%,transparent);pointer-events:none}.ov-tight span{position:absolute;left:32px;top:-15px;line-height:14px;font-size:11px;color:var(--warn)}
@@ -469,8 +470,6 @@
   .core-mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
   .core-mid .rw-num{font-size:46px}.core-mid .rw-num small{display:block;margin:2px 0 0;font-size:13px}
   .core-mid .sub{margin-top:4px}
-  .core-key{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;font-size:11.5px;color:var(--mut);margin-top:8px}
-  .core-key span{display:inline-flex;align-items:center;gap:5px}.core-key b{width:8px;height:8px;border-radius:50%}
   .rw-main{min-width:0}
   .rw-title{font-size:22px;min-height:1.3em}
   .rw-title .caret{display:inline-block;width:.5ch;height:1em;vertical-align:-.12em;margin-left:2px;background:var(--hud);animation:caret 1s steps(1) infinite}
@@ -615,7 +614,6 @@
   .runway{grid-template-columns:minmax(150px,180px) minmax(0,1fr);padding:14px 22px;gap:4px 26px}
   .core{max-width:180px}
   .core-mid .rw-num{font-size:38px}.core-mid .rw-num small{font-size:12px}.core-mid .sub{font-size:11.5px}
-  .core-key{margin-top:0;font-size:11.5px}
   .rw-title{font-size:20px}.rw-do{margin-top:8px;gap:5px}.rw-do .item{padding:5px 12px}.rw-do h3{font-size:12.5px}
   .page[data-page=overview] .card{padding:12px 16px 12px}
   .page[data-page=overview] .card h2{margin-bottom:4px;min-height:24px}
@@ -632,7 +630,7 @@
   .why{margin-left:auto;width:20px;height:20px;min-height:0;padding:0;border-radius:50%;display:inline-grid;place-items:center;font:600 11px var(--mono);color:var(--mut);background:none;border:1px solid color-mix(in srgb,var(--hud) 25%,var(--btn-line))}
   .why:hover{color:var(--tx);border-color:var(--hud)}
   main:has(> .page[data-page=overview]:not([hidden])){gap:12px;padding-top:14px;padding-bottom:12px}
-  .core{max-width:168px}.core-key{display:grid;gap:2px;justify-content:center;white-space:nowrap;margin-top:2px}
+  .core{max-width:168px}
   .rw-do .item{padding:4px 12px}.rw-do .item .sub{font-size:11.5px}
   .page[data-page=overview] #sec-history{padding-bottom:10px}
   /* page tiles: one slim row on the Overview, so it still fits one screen */
@@ -644,20 +642,21 @@
   }
   /* a short laptop window: the second lines go (they stay on hover) so the Overview still fits */
   @media (min-width:1000px) and (max-height:820px){
-    .page[data-page=overview] .tile .s,.rw-do .item .sub{display:none}
+    .rw-do .item .sub{display:none}.page[data-page=overview] .tile .s{white-space:nowrap}
     .rw-do .item{padding:3px 12px;min-height:36px}.rw-do .item button{padding-block:4px;min-height:0}
     .parts.compact{gap:0 14px}.parts.compact div{line-height:18px}.parts.compact span,.parts.compact em{font-size:12px}
     .runway{padding-block:10px}.page[data-page=overview] .card h2{min-height:22px;margin-bottom:2px}
   }
   /* Overview and Apps, simpler: one card for the four readings, one for the two lines, one line per app */
-  .page[data-page=overview] .vit{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr))}.vit-p{min-width:0;padding:0 18px;border-left:1px solid var(--sep)}.vit-p:first-child{padding-left:0;border-left:0}.vit-p:last-child{padding-right:0}
+  .page[data-page=overview] .vit{display:grid;grid-template-columns:minmax(0,1.95fr) repeat(3,minmax(0,1fr))}.vit-p{min-width:0;padding:0 18px;border-left:1px solid var(--sep)}.vit-p:first-child{padding-left:0;border-left:0}.vit-p:last-child{padding-right:0}
   .vit-p h2{flex-wrap:nowrap;gap:6px;white-space:nowrap}.vit-p h2 .sub{min-width:0;overflow:hidden;text-overflow:ellipsis}.vit-p h2 .why{flex:none}
   .vit-p .parts.compact{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 22px}#sec-disk:hover h2,#sec-disk:hover .more{color:var(--acc)}
   #groups .ap>summary{padding-top:7px;padding-bottom:7px}#groups .ap>summary .ag-main{align-self:center}.ap-what{margin:6px 0;font-size:13px;color:var(--soft-tx)}
   #procs td{padding-top:7px;padding-bottom:7px}
   .runway .rw-do{grid-template-columns:minmax(0,1fr)}
   @media (min-width:1250px){.rw-do .item .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-  @media (max-width:1249px){.vit-p .parts.compact{display:flex;gap:4px 14px}}
+  @media (max-width:1249px){.vit-p .parts.compact{gap:4px 12px}.vit-p .parts.compact div{gap:5px}}
+  @media (max-width:1320px){.vit-p h2 .aka{display:none}}
   @media (max-width:1100px){.page[data-page=overview] .vit{grid-template-columns:1fr 1fr;gap:16px 0}.vit-p:nth-child(odd){padding-left:0;border-left:0}.vit-p:nth-child(even){padding-right:0}}
   @media (max-width:640px){.page[data-page=overview] .vit{grid-template-columns:1fr;gap:12px}.page[data-page=overview] .vit-p{padding:12px 0 0;border-left:0;border-top:1px solid var(--sep)}.page[data-page=overview] .vit-p:first-child{padding-top:0;border-top:0}.vit-p .parts.compact{gap:4px 14px}#groups .ap>summary .ap-bar{display:none}#sec-procs table{min-width:0;width:100%}#sec-procs :is(th,td):is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(6),:nth-child(7)){display:none}#sec-procs td.half{width:auto;max-width:none}}
   .linkish{all:unset;cursor:pointer;color:var(--acc);font-size:12.5px;font-weight:500}.linkish:hover{text-decoration:underline}
@@ -794,7 +793,6 @@
         </svg>
         <div class="core-mid"><div class="rw-num" id="rwFree">—</div><div class="sub" id="rwAvail"></div></div>
       </div>
-      <div class="core-key" id="coreKey"></div>
     </div>
     <div class="rw-main" aria-live="polite">
       <div class="rw-title" id="rwTitle">Reading memory…</div>
@@ -812,14 +810,14 @@
   </div>
 
   <div class="vit-p">
-    <h2>Moved to disk <span class="sub">(swap)</span><button class="why" title="What does this mean?" aria-label="What does this mean?" onclick="event.stopPropagation();openAsk('What is swap?')">?</button></h2>
+    <h2>Moved to disk <span class="sub aka">(swap)</span><button class="why" title="What does this mean?" aria-label="What does this mean?" onclick="event.stopPropagation();openAsk('What is swap?')">?</button></h2>
     <div class="big" id="pressBig">—</div>
     <div class="bar"><i id="swapBar"></i></div>
     <p class="verdict" id="swapVerdict"></p>
   </div>
 
   <div class="vit-p">
-    <h2>Processor <span class="sub">(CPU)</span><button class="why" title="What does this mean?" aria-label="What does this mean?" onclick="event.stopPropagation();openAsk('What is the processor?')">?</button></h2>
+    <h2>Processor <span class="sub aka">(CPU)</span><button class="why" title="What does this mean?" aria-label="What does this mean?" onclick="event.stopPropagation();openAsk('What is the processor?')">?</button></h2>
     <div class="big" id="cpuBig">—</div>
     <div class="cores" id="cores" title="One bar per processor core"></div>
     <p class="verdict" id="cpuPlain"></p>
@@ -1178,6 +1176,7 @@ const R = (t) => t.replace(/^([\d.]+) (\w+)$/, '$1<small>$2</small>');
 const fmt = (b) => b >= GB ? trim0((b / GB).toFixed(b >= 10 * GB ? 1 : 2)) + ' GB' : (b / MB).toFixed(0) + ' MB';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nq = (s) => esc(String(s ?? '').replace(/['"\\]/g, ''));
+const near = (p) => { const h = home(p), s = h.split('/'); return h.length > 34 && s.length > 3 ? `…/${s.slice(-2).join('/')}` : h; }; // the end of a long path says which project it is
 const home = (p) => (p || '').replace(/^\/Users\/[^/]+/, '~');
 // with a 30-min trend (lib/trend.js), say what the growth is: a leak, still rising, levelled off, or up and down
 const TREND_TAG = { leak: ['up', 'leak'], rising: ['warn', 'rising'], settled: ['', 'levelled off'], bursty: ['', 'up and down'] };
@@ -1365,14 +1364,14 @@ function render(d) {
   drawCrashes(d.events);
   drawGuard(d);
   const tm = f.minutesLeft ?? f.trendMinutes;
-  const fc = tm != null ? `At this rate memory runs out in about ${Math.round(tm)} min${f.minutesLeft == null ? ' (plenty free for now)' : ''}` : f.availSlopeMbMin == null ? 'Collecting a trend (2 min)…' : 'Memory use is steady';
+  const fc = f.minutesLeft != null ? `At this rate memory runs out in about ${Math.round(tm)} min` : tm != null ? (lv === 'ok' ? 'Use is going up, with plenty of room left' : 'Use is going up') : f.availSlopeMbMin == null ? 'Collecting a trend (2 min)…' : 'Memory use is steady';
 
   const os = d.osName || 'macOS';
   $('memTotal').textContent = fmt(m.total);
   const parts = memParts(m, os);
-  $('memBar').innerHTML = parts.map((x) => `<i style="width:${100 * x.v / m.total}%;background:${x.c}"></i>`).join('');
-  // names and sizes only, so it fits one screen; what each part is: hover it, or the ? (Ask Brynfort)
-  $('memParts').innerHTML = parts.map((x) => `<div title="${esc(x.what)}"><b style="background:${x.c}"></b><span>${x.n}</span><em>${fmt(x.v)}</em></div>`).join('');
+  $('memBar').innerHTML = parts.map((x) => `<i style="width:${100 * x.v / m.total}%;background:${x.c}" title="${x.n}, ${fmt(x.v)}: ${esc(x.what)}"></i>`).join('');
+  // names and sizes only, so it fits one screen (the empty part shows as empty in the bar); what each part is: hover it, or the ? (Ask Brynfort)
+  $('memParts').innerHTML = parts.filter((x) => x.n !== 'Empty').map((x) => `<div title="${esc(x.what)}"><b style="background:${x.c}"></b><span>${x.n}</span><em>${fmt(x.v)}</em></div>`).join('');
 
   // swap only goes down when apps come back or quit, so a lot of it with plenty available was parked earlier:
   // worth knowing, not an alarm. Red only when memory is short as well.
@@ -1385,7 +1384,7 @@ function render(d) {
     : swapNow ? '<b>This much makes everything slow.</b> Close something big.'
     : swapHeavy ? '<b>Parked there earlier.</b> Apps you haven\'t used for a while will be slow to come back.'
     : swapSome ? '<b>Apps you haven\'t used for a while</b> will be slow to come back.'
-    : '<b>A little is normal.</b> You won\'t notice it.';
+    : '<b>A little is normal.</b>';
 
   $('cpuBig').innerHTML = `${d.cpu.avg}<small>% busy</small>`;
   const nc = d.cpu.cores.length, waiting = d.cpu.load[0];
@@ -1398,7 +1397,7 @@ function render(d) {
   $('diskBig').style.color = dk.avail < 10 * GB ? 'var(--bad)' : dk.avail < 25 * GB ? 'var(--warn)' : '';
   $('diskSub').textContent = `of ${fmt(dk.total)}`;
   $('diskBar').style.width = (100 * dk.used / dk.total) + '%';
-  $('diskPlain').innerHTML = dk.avail < 10 * GB ? `<b>Low:</b> apps get closed sooner when memory runs out. <span class="more">See what uses it ›</span>` : `<b>Enough room</b> to move memory onto. <span class="more">See what uses it ›</span>`;
+  $('diskPlain').innerHTML = dk.avail < 10 * GB ? `<b>Low:</b> apps get closed sooner when memory runs out. <span class="more">See what uses it ›</span>` : `<b>Enough room.</b> <span class="more">See the map ›</span>`;
 
   // banner
   const bigClaude = [...d.claude].sort((a, b) => b.rss - a.rss)[0];
@@ -1865,8 +1864,7 @@ function renderRunway(d, lv, fc) {
   $('core').style.setProperty('--lv', `var(--${lv})`);
   const ticks = $('coreTicks');
   if (!ticks.children.length) ticks.innerHTML = Array.from({ length: 72 }, (_, i) => { const a = i * 5 * Math.PI / 180, r1 = i % 6 ? 104 : 101, r2 = 107; return `<line class="${i % 6 ? '' : 'maj'}" x1="${110 + r1 * Math.cos(a)}" y1="${110 + r1 * Math.sin(a)}" x2="${110 + r2 * Math.cos(a)}" y2="${110 + r2 * Math.sin(a)}"/>`; }).join('');
-  // what the marks on the ring mean: the same thresholds the warnings use
-  $('coreKey').innerHTML = `<span><b style="background:var(--warn)"></b>tight below ${Number(warn)}%</span><span><b style="background:var(--bad)"></b>critical below ${Number(crit)}%</span>`;
+  $('core').title = `The orange mark is where memory counts as tight (below ${Number(warn)}%), the red one critical (below ${Number(crit)}%). Settings changes both.`;
   const todo = doList(d, lv);
   // three fit beside the gauge on a laptop screen; the rest are one click away in Ask Brynfort
   const more = todo.length - 3;
@@ -1897,7 +1895,7 @@ function doList(d, lv) {
   const rate = (l) => `+${Math.round(l.trend?.slope ?? l.growth ?? 0)} MB a minute`;
   const toCap = (l) => (l.trend?.toCapMin == null ? '' : l.trend.toCapMin === 0 ? ' It is already past its limit.' : ` At its limit in about ${l.trend.toCapMin} min.`);
   const leaks = (l) => (l.trend?.kind === 'leak' ? `Growing for ${l.trend.span} min (${rate(l)}), most likely a memory leak.` : `It keeps growing (${rate(l)}).`);
-  const agent = (c) => c.agent || 'Claude', at = (c) => `session in ${b(home(c.cwd))}`;
+  const agent = (c) => c.agent || 'Claude', at = (c) => `session in <b title="${esc(home(c.cwd))}">${esc(near(c.cwd))}</b>`;
   const session = (c, why, mb) => add({ key: `pid:${c.pid}`, mb, rss: c.rss, icon: agent(c), ...(c.agent
     ? { do: `Start a fresh ${esc(agent(c))} ${at(c)}`, why }
     : { do: `Shrink the Claude ${at(c)}`, why: `${why} Paste <code>/compact</code> into it to shorten it.`, btn: 'Copy /compact', run: () => copy('/compact') }) });
@@ -2033,7 +2031,7 @@ function helpedTiles(h, full) {
     [T.mem, fmt, 'of memory given back', W.mem, `from ${times(T.stops, 'stop', 'stops')}`, 'Counts when you stop something here'],
     [T.restarts, n, one(T.restarts, 'runaway server restarted', 'runaway servers restarted'), W.restarts, 'for growing far past the limit', 'None has needed it'],
     [caught(T), n, one(caught(T), 'heavy or risky command caught', 'heavy or risky commands caught'), caught(W), 'stopped, or you were asked', 'None so far'],
-  ].map(([v, f, label, w, how, none]) => `<div class="${v ? '' : 'none'}"><b>${v ? esc(f(v)) : '0'}</b><span>${esc(label)}</span>${v && !full ? '' : `<small>${!v ? none : esc(!older ? how : w ? `${f(w)} in the last 7 days` : 'none in the last 7 days')}</small>`}</div>`).join('')}</div>`;
+  ].map(([v, f, label, w, how, none]) => `<div class="${v ? '' : 'none'}"><b>${v ? esc(f(v)) : '0'}</b><span>${esc(full ? label : label.replace(/^of /, ''))}</span>${v && !full ? '' : `<small>${!v ? none : esc(!older ? how : w ? `${f(w)} in the last 7 days` : 'none in the last 7 days')}</small>`}</div>`).join('')}</div>`;
 }
 let HELP_SEEN = null; // the newest thing already told
 function renderHelped(d) {
@@ -2650,14 +2648,14 @@ function renderTiles(d) {
   const servers = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
   const agents = [...d.claude, ...(d.agents || [])], crashes = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length;
   const top = d.groups.find((g) => !/ \+ other apps$/.test(g.name)) || d.groups[0], guard = d.claudeHooks?.guard && d.guardSecurity !== false;
-  const tile = (k, v, sub, cls = '') => `<a class="tile ${cls}" href="#/${k}" title="${esc(`${v}: ${sub}`)}"><span class="t">${svg(k)}${esc(PAGES[k])}</span><span class="v">${esc(String(v))}</span><span class="s">${esc(String(sub))}</span></a>`; // plain text only: names in it are never HTML
+  const tile = (k, v, sub, cls = '') => `<a class="tile ${cls}" href="#/${k}" title="${esc(`${v}: ${sub}`)}"><span class="t">${svg(k)}${esc(k === 'processes' ? 'Apps' : PAGES[k])}</span><span class="v">${esc(String(v))}</span><span class="s">${esc(String(sub))}</span></a>`; // plain text only: names in it are never HTML
   const sum = (l) => l.reduce((a, x) => a + (x.rss || 0), 0), few = (l) => (l.length > 2 ? `${l[0]} and ${l.length - 1} more` : l.join(', '));
   const T = {
     servers: () => tile('servers', servers.length ? `${servers.length} running` : 'none running', servers.length ? `${fmt(sum(servers))}${need.servers[1] ? ' · one growing' : ''}` : 'start one from Servers', need.servers[1]),
     agents: () => tile('agents', agents.length ? `${agents.length} session${agents.length > 1 ? 's' : ''}` : 'no sessions', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : `${agents.length ? fmt(sum(agents)) + ' · ' : ''}guard ${guard ? 'on' : 'off'}`, crashes ? 'bad' : ''),
     disk: () => cacheTotal() > GB ? tile('disk', fmt(cacheTotal()), 'in caches', need.disk[1]) : tile('disk', 'what fills it', 'open the disk map', need.disk[1]),
     security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'all clear', SEC_TOTAL == null ? 'open to scan' : SEC_TOTAL ? 'see what and why' : 'nothing suspicious', SEC_TOTAL ? 'warn' : ''),
-    processes: () => tile('processes', top ? (top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `uses the most: ${fmt(top.rss)}` : '', ''),
+    processes: () => tile('processes', top ? (top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `${fmt(top.rss)}, the most` : '', ''),
     // tiles a role can ask for (lib/roles.js)
     stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (few((n.length ? n : v.cards).map((c) => c.name))) : 'Docker, Python and more', n.length ? 'warn' : ''); },
     network: () => { const n = d.net?.today, all = n ? n.down + n.up : 0, most = n?.top?.bytes >= 1e6 ? n.top : null; return tile('network', all ? `${useBytes(all)} today` : 'nothing yet', most ? `${most.name}: ${useBytes(most.bytes)}` : 'measured while Brynfort runs'); },

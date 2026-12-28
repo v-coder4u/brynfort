@@ -3,7 +3,8 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), at = page.indexOf('function doList(d, lv) {');
 const src = page.slice(at, page.indexOf('\n}\n', at) + 2), MB = 2 ** 20, GB = 2 ** 30, ran = [];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), note = (n) => (...a) => ran.push([n, ...a]);
-const doList = new Function('esc', 'home', 'fmt', 'MB', 'GB', 'copy', 'svc', 'kill', 'killGroup', 'freeMem', 'go', `${src}; return doList;`)(esc, (p) => p || '', (n) => `${Math.round(n / MB)} MB`, MB, GB, note('copy'), note('svc'), note('kill'), note('killGroup'), note('freeMem'), note('go'));
+const near = new Function('home', `${/^const near = .*$/m.exec(page)[0]}\n return near;`)((p) => p || '');
+const doList = new Function('esc', 'home', 'near', 'fmt', 'MB', 'GB', 'copy', 'svc', 'kill', 'killGroup', 'freeMem', 'go', `${src}; return doList;`)(esc, (p) => p || '', near, (n) => `${Math.round(n / MB)} MB`, MB, GB, note('copy'), note('svc'), note('kill'), note('killGroup'), note('freeMem'), note('go'));
 const snap = (x) => ({ claude: [], services: [], leaks: [], orphans: [], groups: [], platform: 'darwin', ...x });
 const server = (id, mb, x) => ({ id, name: `${id} (Next.js)`, managed: true, running: true, rss: mb * MB, pids: [], ...x });
 
@@ -28,4 +29,9 @@ test('names and folders are text, not markup', () => {
   const l = doList(snap({ services: [server('a', 900, { name: x })], detected: [server('b', 800, { name: x, managed: false })], claude: [{ pid: 1, cwd: x, rss: 900 * MB, idleMin: 30 }], agents: [{ pid: 3, agent: x, cwd: x, rss: 900 * MB, idleMin: 30 }],
     leaks: [{ pid: 9, name: x, rss: GB, growth: 50 }, { pid: 3, name: 'x', rss: GB, growth: 50 }], jvms: [{ lv: 'bad', pid: 5, name: x, rss: GB, gc: { pct: 50 }, tips: [] }] }), 'bad');
   assert.ok(l.length >= 5); for (const t of l) assert.doesNotMatch(t.do + t.why, /<img/);
+});
+
+test('a long folder is shown by its end, a short one as it is', () => {
+  assert.equal(near('~/code/shop'), '~/code/shop'); assert.equal(near(null), '');
+  assert.equal(near('/private/tmp/some-daemon/spare/a-project-with-a-long-name/packages/dashboard'), '…/packages/dashboard');
 });
