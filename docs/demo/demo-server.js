@@ -317,7 +317,8 @@ const fixed = {
     { path: `${H}/Library/Caches/ms-playwright-mcp`, kind: 'Playwright MCP profiles', project: '~', size: 240 * MB },
     { path: `${H}/Library/Caches/Google/Chrome`, kind: 'Chrome cache', project: '~', size: 1.02 * GB },
     { path: `${H}/code/shop/android/.gradle`, kind: 'Gradle project cache', project: 'shop/android', size: 32 * MB },
-  ].map((c) => ({ ...require('../../lib/cache-info.js').cacheInfo(c.kind), ...c })),
+  ].map((c) => ({ ...require('../../lib/cache-info.js').cacheInfo(c.kind), ...c }))
+    .map((c) => ({ ...c, advice: require('../../lib/cache-advice.js').advise(c, { lowDisk: false, server: c.kind.includes('dev-server') || c.kind.startsWith('Vite') ? 'shop-web' : null, procs: [{ command: '/Applications/Slack.app/Contents/MacOS/Slack' }] }) })),
   '/api/sessions': () => {
     const now = Date.now();
     return [

@@ -892,9 +892,11 @@
   <div class="blk" data-blk="caches">
   <section class="card c12" id="sec-caches">
     <h2>Caches you can clear <span class="sp"></span><button onclick="loadCaches(true)">Rescan</button></h2>
+    <p class="plain" style="margin:0 0 12px">This frees <b>disk space, not memory</b>. If your computer is slow because memory is full, see <a href="#/overview">what to stop on the Overview page</a>.</p>
+    <div id="cacheRec"></div>
     <div class="mix" id="cacheMix"></div>
     <table><thead><tr><th>Cache</th><th>Used by</th><th class="n">Size</th><th></th></tr></thead><tbody id="caches"><tr><td class="sub" colspan="4">Scanning…</td></tr></tbody></table>
-    <p class="plain">Clearing a cache frees disk space, not memory: the tool makes it again when it needs it. A project's cache is never cleared while its dev server is running.</p>
+    <p class="plain">The advice comes from fixed rules on your computer: what kind of cache it is, its size, your free disk space and which programs are running. A project's dev-server cache is never cleared while its dev server is running.</p>
   </section>
   </div>
   <div class="blk" data-blk="packages">
@@ -1118,7 +1120,7 @@ async function startAskGo(how) {
   return startChecked(a.url, { ...a.body, ...(how === 'stop' ? { stopFirst: a.stop } : { force: true }) });
 }
 const setCap = (id, v) => post('/api/service/cap', { id, capMb: +v });
-async function clearCache(c) { if (confirm(`Clear ${c.kind} (${fmt(c.size)})?\n\n${c.after || ''}\n\nDeletes: ${c.path}`)) { await post('/api/clear-cache', { path: c.path }); loadCaches(); } }
+async function clearCache(c) { if (confirm(`Clear ${c.kind} (${fmt(c.size)})?\n\n${c.advice ? `${c.advice.label}: ${c.advice.why}\n\n` : ''}${c.after || ''}\n\nDeletes: ${c.path}`)) { await post('/api/clear-cache', { path: c.path }); loadCaches(); } }
 const COST = { safe: ['ok', 'Safe'], rebuild: ['', 'Slower next build'], download: ['warn', 'Re-downloads'], custom: ['', 'Your folder'] };
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a terminal.'); }
@@ -2198,8 +2200,8 @@ const BRIEF = {
   disk(d) {
     const k = d.disk, lv = k.avail < 10 * GB ? 'bad' : k.avail < 25 * GB ? 'warn' : 'ok';
     return {
-      lv, say: lv !== 'ok' && cacheTotal() > GB ? `${lv === 'bad' ? 'Your disk is nearly full' : 'Disk space is getting low'}; clearing caches would free ${fmt(cacheTotal())}.` : lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
-      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches'], [window._caches ? fmt(cacheBy('safe')) : '…', 'safe to clear', 'ok']],
+      lv, say: lv !== 'ok' && recTotal() > GB ? `${lv === 'bad' ? 'Your disk is nearly full' : 'Disk space is getting low'}; about ${fmt(recTotal())} of caches is OK to clear.` : lv === 'bad' ? 'Your disk is nearly full.' : lv === 'warn' ? 'Disk space is getting low.' : 'You have plenty of disk space.',
+      ro: [[fmt(k.avail), 'free', lv === 'ok' ? '' : lv], [d.mem.swapUsed > 0 ? fmt(d.mem.swapUsed) : '0', 'memory moved here'], [window._caches ? fmt(cacheTotal()) : '…', 'in caches'], [window._caches ? fmt(recTotal()) : '…', 'OK to clear', 'ok']],
       what: `Disk is storage, not memory, but the two meet: when memory runs short, ${esc(d.osName || 'the system')} moves some of it onto the disk (swap), and that needs free space. Click a block to look inside it; what you can clear is under the map.`,
     };
   },
@@ -2237,6 +2239,17 @@ function renderBrief(d) {
 }
 // what each page needs from you right now: [count or text, level]
 const svGrowing = (s) => { const k = s.trend?.kind; return k === 'leak' || k === 'rising' || ((!k || k === 'new') && (s.growth || 0) > 15); };
+// the caches Brynfort advises to clear (lib/cache-advice.js decides, on the server)
+const cacheRec = () => (window._caches || []).filter((c) => c.advice?.verdict === 'clear');
+const recTotal = () => cacheRec().reduce((a, c) => a + c.size, 0);
+const ADVICE_TAG = { clear: 'ok', maybe: 'warn', keep: '', busy: 'warn', none: '' };
+let recBusy = false;
+async function clearRecommended() {
+  const list = cacheRec(); if (!list.length || recBusy) return;
+  if (!confirm(`Clear these ${list.length === 1 ? 'files' : `${list.length} caches`} (${fmt(recTotal())})?\n\n${list.map((c) => `${c.kind}${c.project === '~' ? '' : ` (${c.project})`}, ${fmt(c.size)}: ${c.after}`).join('\n\n')}\n\nBrynfort checks each one again just before clearing it.`)) return;
+  recBusy = true; const b = $('recBtn'); if (b) { b.disabled = true; b.textContent = 'Clearing…'; }
+  try { await post('/api/clear-recommended', { paths: list.map((c) => c.path) }); } finally { recBusy = false; loadCaches(); }
+}
 const cacheTotal = () => (window._caches || []).reduce((a, c) => a + c.size, 0);
 function pageNeeds(d) {
   const servers = [...d.services, ...(d.detected || [])].filter((s) => s.running);
@@ -3011,8 +3024,13 @@ async function loadCaches(refresh) {
   const list = await (await fetch('/api/caches' + (refresh ? '?refresh=1' : ''))).json();
   window._caches = list; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   renderCacheMix(list);
+  const rec = cacheRec();
+  $('cacheRec').innerHTML = rec.length ? `<div class="pkg-idle"><div><b>${fmt(recTotal())}</b> is OK to clear now: ${rec.map((c) => esc(c.kind) + (c.project === '~' ? '' : ` (${esc(c.project)})`)).join(', ')}.
+      <div class="sub">You see the full list before anything is deleted.</div></div><button class="primary" id="recBtn" onclick="clearRecommended()">Clear ${rec.length === 1 ? 'it' : `these ${rec.length}`}</button></div>`
+    : list.length ? '<p class="sub" style="margin:0 0 12px">Nothing here needs clearing right now. The reason is next to each cache.</p>' : '';
   $('caches').innerHTML = list.length ? list.map((c, i) => { const [cls, label] = COST[c.cost] || COST.custom; return `<tr><td style="padding-top:8px;padding-bottom:8px">
       <div>${esc(c.kind)} <span class="tag ${cls}">${label}</span></div>
+      ${c.advice ? `<div style="margin-top:4px"><span class="tag ${ADVICE_TAG[c.advice.verdict] || ''}">${esc(c.advice.label)}</span> <span class="sub">${esc(c.advice.why)}</span></div>` : ''}
       ${c.what ? `<div class="sub" style="margin-top:2px">${esc(c.what)}</div>` : ''}
       ${c.after ? `<div class="sub"><b style="color:var(--tx);font-weight:500">If you clear it:</b> ${esc(c.after)}</div>` : ''}
       <div class="cmd" title="${esc(c.path)}">${esc(home(c.path))}</div></td>

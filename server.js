@@ -11,6 +11,7 @@ const IS_LINUX = process.platform === 'linux';
 // Linux counterparts of the macOS readings below
 const LINUX = require('./lib/linux.js');
 const { cacheInfo } = require('./lib/cache-info.js');
+const ADVICE = require('./lib/cache-advice.js');
 const TREND = require('./lib/trend.js');
 const DM = require('./lib/disk-map.js');
 const OS_NAME = IS_LINUX ? 'Linux' : 'macOS';
@@ -808,12 +809,12 @@ const PROJECT_CACHES = [
 ];
 // Shared caches in your home folder: everything here is re-downloaded or rebuilt when needed
 const HOME_CACHES = [
-  ['.npm/_cacache', 'npm download cache'], ['Library/Caches/Yarn', 'Yarn cache'], ['Library/pnpm/store', 'pnpm store'], ['.bun/install/cache', 'Bun cache'],
+  ['.npm/_cacache', 'npm download cache'], ['.npm/_npx', 'npx downloads'], ['Library/Caches/Yarn', 'Yarn cache'], ['Library/pnpm/store', 'pnpm store'], ['.bun/install/cache', 'Bun cache'],
   ['Library/Caches/pip', 'pip cache'], ['.cache/uv', 'uv cache'], ['Library/Caches/go-build', 'Go build cache'],
   ['.gradle/caches', 'Gradle caches'], ['Library/Developer/Xcode/DerivedData', 'Xcode DerivedData'], ['Library/Developer/CoreSimulator/Caches', 'iOS Simulator caches'],
   ['Library/Caches/Homebrew', 'Homebrew downloads'], ['.nuget/packages', 'NuGet packages'], ['.cargo/registry', 'Cargo registry'],
   ['.m2/repository', 'Maven repository'], ['.gradle/wrapper/dists', 'Gradle versions'], ['.pub-cache', 'Dart/Flutter packages'],
-  ['Library/Caches/CocoaPods', 'CocoaPods cache'], ['Library/Caches/composer', 'Composer cache'], ['Library/Caches/deno', 'Deno cache'], ['.cache/huggingface', 'Hugging Face models'], ['Library/Caches/ms-playwright-mcp', 'Playwright MCP profiles'],
+  ['Library/Caches/CocoaPods', 'CocoaPods cache'], ['Library/Caches/composer', 'Composer cache'], ['Library/Caches/deno', 'Deno cache'], ['.cache/huggingface/hub', 'Hugging Face models'], ['Library/Caches/ms-playwright', 'Playwright browsers'], ['Library/Caches/ms-playwright-mcp', 'Playwright MCP profiles'],
   ['Library/Caches/Google/Chrome', 'Chrome cache'], ['Library/Caches/BraveSoftware/Brave-Browser', 'Brave cache'], ['Library/Caches/Microsoft Edge', 'Edge cache'], ['Library/Caches/Arc', 'Arc cache'],
 ];
 // config.extraCaches split into shared paths and per-project folders. Project folders count as "live"
@@ -898,23 +899,55 @@ async function caches(force) {
   cacheCache = { t: Date.now(), list: found.filter((f) => f.size >= MB).sort((a, b) => b.size - a.size) };
   return cacheCache.list;
 }
+// the running dev server a project's cache belongs to, for caches that are unsafe to delete meanwhile
+function serverOn(hit) {
+  if (!hit.live) return null;
+  const inside = (a, b) => a === b || a.startsWith(b + path.sep);
+  return [...(snap?.services || []), ...(snap?.detected || [])].find((s) => {
+    const d = s.project || svcDir(s);
+    return (s.running || s.starting) && (inside(d, hit.dir) || inside(hit.dir, d));
+  }) || null;
+}
+// Seams for tests: which programs run, and the disk's free space.
+const _cacheHooks = { procs: () => psList().catch(() => []), disk: () => disk().catch(() => ({ avail: NaN })) };
+const lowDisk = (d) => d.avail > 0 && d.avail < ADVICE.LOW_DISK; // unreadable: not "low", so nothing extra is recommended
+const adviceFor = (c, procs, low) => ADVICE.advise(c, { procs, lowDisk: low, server: serverOn(c)?.name || null });
+// the caches with advice from right now: sizes may be a minute old, what's running never is
+async function cachesAdvised(force) {
+  const [list, procs, d] = await Promise.all([caches(force), _cacheHooks.procs(), _cacheHooks.disk()]);
+  return list.map((c) => ({ ...c, advice: adviceFor(c, procs, lowDisk(d)) }));
+}
+// Clears the caches the user confirmed, each checked again just before: one that is no longer "OK to clear" is left alone.
+async function clearRecommended(paths) {
+  if (!Array.isArray(paths) || !paths.length || paths.length > 500) return { ok: false, msg: 'Nothing to clear.' };
+  const before = await _cacheHooks.disk(), low = lowDisk(before), list = await caches(), done = [], left = [];
+  for (const p of new Set(paths)) {
+    const c = list.find((x) => x.path === p);
+    if (!c) { left.push('one is no longer in the list'); continue; }
+    const a = adviceFor(c, await _cacheHooks.procs(), low);
+    if (a.verdict !== 'clear') { left.push(`${c.kind}: ${a.why}`); continue; }
+    const r = await clearCache(p);
+    if (r.ok) done.push(c); else left.push(r.msg);
+  }
+  const after = await _cacheHooks.disk(), size = done.reduce((s, c) => s + c.size, 0);
+  const space = before.avail > 0 && after.avail > 0 ? ` Free space: ${mbOrGb(before.avail)} before, ${mbOrGb(after.avail)} now.${after.avail - before.avail < size / 2 ? ' The rest can take a while to show up.' : ''}` : '';
+  return { ok: !left.length, cleared: done.map((c) => c.path), size, msg: `${done.length ? `Cleared ${done.length} cache${done.length > 1 ? 's' : ''} (${mbOrGb(size)}).${space}` : 'Nothing was cleared.'}${left.length ? ` Left alone: ${left.join(' ')}` : ''}` };
+}
 async function clearCache(p) {
   const hit = (await caches()).find((c) => c.path === p);
   if (!hit) return { ok: false, msg: 'Unknown cache path.' };
-  if (hit.live) {
-    const inside = (a, b) => a === b || a.startsWith(b + path.sep);
-    const svc = [...(snap?.services || []), ...(snap?.detected || [])].find((s) => {
-      const d = s.project || svcDir(s);
-      return (s.running || s.starting) && (inside(d, hit.dir) || inside(hit.dir, d));
-    });
-    if (svc) return { ok: false, msg: `Stop ${svc.name} first; deleting its cache while it runs can break it.` };
-  }
+  const procs = await _cacheHooks.procs(), user = ADVICE.userOf(hit.kind, procs);
+  if (!procs.length && ADVICE.USERS[hit.kind]?.[2]) return { ok: false, msg: `Brynfort couldn't check whether something is using ${hit.kind}, so it left them alone.` };
+  if (user?.hard) return { ok: false, msg: `${user.who} is using ${hit.kind}. Close it first; deleting them while it runs can break it.` };
+  const svc = serverOn(hit);
+  if (svc) return { ok: false, msg: `Stop ${svc.name} first; deleting its cache while it runs can break it.` };
   if (hit.dir) { // a project's cache: no link on the way (a cloned repo can ship ".next" as a link to ../.., making ".next/dev" ~/dev)
     let real = null; try { real = fs.realpathSync(path.dirname(p)) === path.join(fs.realpathSync(hit.dir), path.relative(hit.dir, path.dirname(p))); } catch (e) { real = e.code === 'ENOENT'; } // gone: nothing to delete
     if (!real) return { ok: false, msg: `${hit.kind} (${hit.project}) goes through a link to another folder, so Brynfort won't delete it.` };
   }
-  fs.rmSync(p, { recursive: true, force: true });
-  cacheCache.t = 0;
+  // async: gigabytes of small files must not stall the hooks
+  try { await fs.promises.rm(p, { recursive: true, force: true }); } catch (e) { return { ok: false, msg: `Couldn't clear all of ${hit.kind} (${e.code || e.message}): some files are read-only or in use.` }; }
+  finally { cacheCache.t = 0; }
   return { ok: true, msg: `Cleared ${hit.kind} (${hit.project}).` };
 }
 
@@ -936,7 +969,7 @@ function runningDirs() {
 function diskCtx() {
   const shared = IS_LINUX ? [...HOME_CACHES.filter(([r]) => !r.startsWith('Library/')), ...LINUX.HOME_CACHES] : HOME_CACHES;
   return {
-    home: DISK_HOME, trash: TRASH,
+    home: DISK_HOME, trash: TRASH, sharedKinds: shared.map(([rel, kind]) => [path.join(DISK_HOME, rel), kind]),
     safe: [...shared.map(([rel]) => path.join(DISK_HOME, rel)), ...userCaches().shared.map(([p]) => p)],
     // only caches that need no marker file: "target" or "build" alone could be anyone's folder
     projectCaches: PROJECT_CACHES.filter((c) => !c[3]).map(([rel]) => rel),
@@ -1209,6 +1242,11 @@ async function removeDiskItem(p, action) {
   }
   try { fs.lstatSync(p); } catch { shrinkMap(p, null); return { ok: true, msg: 'Already gone.' }; }
   const freed = await duBytes(p);
+  // a program running from npx's folder or a Playwright browser would break: the same refusal as in the cache list
+  const within = (a, b) => a === b || a.startsWith(b + path.sep);
+  const kinds = diskCtx().sharedKinds.filter(([dir]) => within(p, dir) || within(dir, p)).map(([, kind]) => kind);
+  const user = kinds.length ? (await _cacheHooks.procs().then((procs) => kinds.map((k) => ADVICE.userOf(k, procs)))).find((u) => u?.hard) : null;
+  if (user) return { ok: false, msg: `${user.who} is using this folder. Close it first.` };
   const late = recheck();
   if (late) return { ok: false, msg: late };
   if (action === 'delete') { // async: a big node_modules must not stall the hooks
@@ -3777,7 +3815,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, snap);
       }
       if (url.pathname === '/api/packages') return send(res, 200, await packagesView(url.searchParams.has('refresh')));
-      if (url.pathname === '/api/caches') return send(res, 200, await caches(url.searchParams.has('refresh')));
+      if (url.pathname === '/api/caches') return send(res, 200, await cachesAdvised(url.searchParams.has('refresh')));
       if (url.pathname === '/api/security') return send(res, 200, securityView());
       if (url.pathname === '/api/security/scan-files') return send(res, 200, fileScanView());
       if (url.pathname === '/api/security/incidents') return send(res, 200, incidentsView());
@@ -3836,6 +3874,7 @@ const server = http.createServer(async (req, res) => {
         '/api/kill': () => kill(b.pid, b.force),
         '/api/kill-group': () => killGroup(b.group),
         '/api/clear-cache': () => clearCache(b.path),
+        '/api/clear-recommended': () => clearRecommended(b.paths),
         '/api/purge': () => purge(),
         '/api/free-memory': () => freeMemory(false),
         '/api/service/start': () => startService(b.id, { force: b.force === true, stopFirst: Array.isArray(b.stopFirst) ? b.stopFirst : null }),
@@ -3936,7 +3975,7 @@ module.exports = {
   historyExtras, explainView, whyAt, rangeHistory,
   listening, networkView, netSample, watchApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
-  start, clearCache, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
+  start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
