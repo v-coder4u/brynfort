@@ -259,7 +259,7 @@ function stats() {
     ],
     // what agents' commands really needed (lib/costs.js top()); `where` is the short project folder
     jvms: [ // Java apps (lib/jvm.js): a Spring Boot API with most of its memory outside the heap, and a Gradle daemon with a big heap limit
-      { pid: 4120, name: 'shop-api (Spring Boot)', app: 'JarLauncher', server: 'shop-api', saved: true, port: 8080, rss: 1.45 * GB, version: '21.0.5', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
+      { pid: 4120, name: 'shop-api (Spring Boot)', app: 'JarLauncher', server: 'api', saved: true, port: 8080, rss: 1.45 * GB, version: '21.0.5', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
         heap: { used: 312 * MB, committed: 640 * MB, max: 1024 * MB }, old: { used: 251 * MB, max: 1024 * MB }, meta: { used: 151 * MB, committed: 158 * MB }, threads: { live: 87, daemon: 71, peak: 94, started: 312 }, classes: 24310,
         gc: { young: 412, full: 0, pauseMs: 3810, pct: 1.4, youngPerMin: 9, fullPerMin: 0 }, oldFloor: 238 * MB, heapPeak: 498 * MB,
         lv: 'ok', say: 'Healthy: heap 312 MB of 1 GB, garbage collection 1% of the time.', usedPct: 30, oldPct: 23, offHeap: 0.83 * GB,

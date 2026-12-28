@@ -23,3 +23,11 @@ test('stopped, starting, a missing folder and no history yet', () => {
   assert.strictEqual(say(srv({ running: false, exists: false }))[1], 'warn');
   assert.match(say(srv({ trend: null, etime: '7 d' }))[0], /^Running for 7 d\. Still learning/);
 });
+
+test('the closed row says the same in a few words, short enough for a laptop', () => {
+  const short = new Function('MB', 'upFor', `${src}; return serverShort;`)(MB, (e) => e);
+  const said = [{ kind: 'leak', slope: 28.6, span: 30, toCapMin: 25 }, { kind: 'rising', slope: 9 }, { kind: 'settled' }, { kind: 'bursty' }, { kind: 'flat' }].map((trend) => short(srv({ trend })));
+  assert.deepStrictEqual(said, ['Likely a leak, at its limit in 25 min', 'Growing, may level off', 'Normal, grew while starting', 'Normal, goes up and down', 'Steady']);
+  assert.strictEqual(short(srv({ rss: 1500 * MB, trend: { kind: 'leak', slope: 9, span: 9, toCapMin: 0 } })), 'Likely a leak, over its limit');
+  assert.strictEqual(short(srv({ running: false })), 'Not running'); assert.ok(said.every((x) => x.length < 40));
+});

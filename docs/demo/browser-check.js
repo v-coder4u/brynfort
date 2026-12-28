@@ -161,6 +161,9 @@ async function main() {
     await ev("document.querySelector('#tiles a[href=\"#/network\"]').click()"); await sleep(500);
     if (await ev('PAGE') !== 'network') problem("clicking the tile doesn't open the Network page");
 
+    where = 'servers, one Java server'; await ev("go('servers')"); await sleep(300); // its heap is in its own row, the Java card has only the others
+    const jv = await ev("(() => { const row = document.querySelector('[data-k=\"sv-api\"]'); row.open = true; const t = row.innerText; row.open = false; return { heap: /Java inside it/.test(t) && /Heap/.test(t) && /Thread dump/.test(t), others: [...document.querySelectorAll('#jvms details b:first-child')].map((b) => b.textContent).join(), act: document.getElementById('briefAct').innerText.trim() }; })()");
+    if (!jv.heap || /shop-api/.test(jv.others) || !/GradleDaemon/.test(jv.others) || jv.act !== 'Restart it') problem(`shows ${JSON.stringify(jv)}`);
     // nothing growing and no Java: those cards go away instead of standing there empty
     where = 'servers, quiet'; await ev("go('servers')"); await sleep(300);
     const cards = await ev("(() => { const d = { ...last, leaks: [], orphans: [], jvms: [], events: [] }; render(d); const on = (i) => !!document.getElementById(i).getClientRects().length; return [on('sec-servers'), on('sec-ports'), on('sec-growing'), on('sec-jvm')].join(); })()");

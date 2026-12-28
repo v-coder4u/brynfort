@@ -99,7 +99,11 @@
   #sec-secrets,#sec-files{font-size:13px}#secrets,#fileScan{color:var(--soft-tx);font-size:13px}.sc-folds:last-child{margin-bottom:0}.sc-folds:last-child .sc-fold:last-child{border-bottom:0}
   @media (max-width:640px){.sr>summary{grid-template-columns:30px minmax(0,1fr) auto 10px;gap:2px 12px}.sr>summary>:first-child,.sr-act,.sr>summary::after{grid-row:1/3}.sr>summary::after{grid-column:4}.sr>summary>b{grid-column:2}.sr-act{grid-column:3;grid-row:1/3}.sr-why{grid-column:2;grid-row:2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.sr[open] .sr-why{display:none}.sr-in{margin:0 0 14px 42px}}
   /* Servers & Network: one line each, on the shared .sr row */
-  .sr.sv>summary{grid-template-columns:30px minmax(0,270px) minmax(0,1fr) 92px 150px 10px}.sr.jv>summary{grid-template-columns:30px minmax(0,270px) minmax(0,1fr) 92px 10px}.sv-id{min-width:0}.sv-id b{display:block;font-size:13.5px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}.sv-id>span{display:block;font-size:12.5px}.sv-id small{color:var(--mut);overflow-wrap:anywhere}.sv-id .sv-port{font-size:12.5px}.sv.off .sv-id b{color:var(--soft-tx)}.sv .sr-act{display:flex;justify-content:flex-end;gap:8px}.sv.bad .sr-why,.sv.bad .sr-in>p:first-child{color:var(--bad-tx)}.sv.warn .sr-why,.sv.warn .sr-in>p:first-child{color:var(--warn)}.sv .sv-dl{margin:4px 0 0}
+  #profileRow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}#profileRow[hidden],#autoRow[hidden]{display:none}#profiles{display:flex;flex-wrap:wrap;gap:6px}#profileJob:empty{display:none}
+  .sv-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-top:8px;padding-top:10px;border-top:1px solid var(--sep)}.sv-foot .words{margin:0}.sv-foot .words[open]{flex:1 0 100%}.sv-foot .sw{font-size:12.5px;font-weight:500;color:var(--soft-tx)}
+  .sv-mem b small{font:500 12px var(--mono);letter-spacing:0;white-space:nowrap}@media (min-width:1000px){.sv .sv-dl{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}}.sv-java{margin:16px 0 0;font-size:13px;font-weight:600;color:var(--tx)}.sv .sr-in .jvm{padding:4px 0 0;border:0}
+  .page[data-page=servers] .card>h2{margin-bottom:6px}.pt td:first-child{padding-left:0}.pt td:last-child{padding-right:0}.pt .pt-up{font-family:inherit}
+  .sr.sv>summary{grid-template-columns:30px minmax(0,270px) minmax(0,1fr) 130px 150px 10px}.sr.jv>summary{grid-template-columns:30px minmax(0,270px) minmax(0,1fr) 130px 10px}.sv-id{min-width:0}.sv-id b{display:block;font-size:13.5px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}.sv-id>span{display:block;font-size:12.5px}.sv-id small{color:var(--mut);overflow-wrap:anywhere}.sv-id .sv-port{font-size:12.5px}.sv.off .sv-id b{color:var(--soft-tx)}.sv .sr-act{display:flex;justify-content:flex-end;gap:8px}.sv.bad .sr-why,.sv.bad .sr-in>p:first-child{color:var(--bad-tx)}.sv.warn .sr-why,.sv.warn .sr-in>p:first-child{color:var(--warn)}.sv .sv-dl{margin:4px 0 0}
   #portsSv:empty,#useMore:empty{display:none}#portsSv:has([open]),#useMore:has([open]){flex:1 0 100%}#portsSv .pt,#useMore .sr:first-of-type{margin-top:4px}:is([data-page=servers],[data-page=network]) .sc-fold>p{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--soft-tx)}.words summary::before{content:"";display:inline-block;width:0;height:0;border:4px solid transparent;border-left:5px solid currentColor;border-right:0;margin-right:7px;transition:transform .15s}.words[open] summary::before{transform:rotate(90deg)}
   .sr.nt>summary{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 92px 10px}.sr.nt>summary>:first-child{width:auto;height:auto}.nt-name{font-size:13.5px;overflow-wrap:anywhere}.nt-sum1{display:grid;gap:4px;line-height:1.2;text-align:right}.nt-sum1 .use-bar{margin:0}.nt-sum1 b{font-size:13px;color:var(--tx)}.nt .sr-in{margin-left:26px}.nt-sum{margin:0 0 8px;color:var(--mut);font-size:13px}.nt-sum b{font:600 22px var(--mono);letter-spacing:-.03em;color:var(--tx);margin-right:6px}#visitors{color:var(--soft-tx)}
   .vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 60px;gap:14px;align-items:center;min-height:46px;padding:6px 0;border-top:1px solid var(--sep);font-size:13px}.vs:first-child{border-top:0}.vs b{color:var(--tx);font-size:13.5px}.vs>span{min-width:0;overflow-wrap:anywhere}
@@ -854,15 +858,17 @@
 <div class="page" data-page="servers" hidden>
   <div class="blk" data-blk="servers">
   <section class="card c12" id="sec-servers">
-    <h2>Dev servers <span class="sub" id="svSub"></span><span class="sp"></span><label class="sw" style="text-transform:none;letter-spacing:0" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, Brynfort restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label></h2>
-    <div id="profileRow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><span class="sub">Work profile:</span><span id="profiles"></span><span class="sub" id="profileJob"></span></div>
+    <h2>Dev servers <span class="sub" id="svSub"></span><span class="sp"></span><span id="profileRow"><span class="sub" title="A named set of servers. Picking one stops the others, then starts these one at a time.">Work profile</span><span id="profiles"></span><span class="sub" id="profileJob"></span></span></h2>
     <div id="services"></div>
+    <div class="sv-foot">
     <details class="words"><summary>What do these words mean?</summary><dl class="key">
       <div><dt>Save</dt><dd>You started this server yourself. Saving it lets Brynfort start it next time, with a memory limit.</dd></div>
       <div><dt>Limit</dt><dd>The most memory one server may use. The bar fills up towards it and turns orange when it is over.</dd></div>
       <div><dt>Memory leak</dt><dd>Memory climbs in a steady line and isn't slowing down. Restarting the server gives it back.</dd></div>
       <div><dt>Work profile</dt><dd>A named set of servers. Picking one stops the others, then starts these one at a time.</dd></div>
     </dl></details>
+    <label class="sw" id="autoRow" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, Brynfort restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label>
+    </div>
   </section>
   </div>
   <div class="blk" data-blk="ports">
@@ -880,7 +886,7 @@
   </div>
   <div class="blk" data-blk="jvm">
   <section class="card c12" id="sec-jvm" hidden>
-    <h2>Java <span class="sub" id="jvmSub"></span></h2>
+    <h2>Other Java programs <span class="sub" id="jvmSub"></span></h2>
     <div id="jvms"></div>
     <details class="words"><summary>What do these words mean?</summary><dl class="key">
       <div><dt>Heap</dt><dd>Where Java keeps your app's objects. In use now, then what the JVM has taken from macOS, up to its limit (-Xmx).</dd></div>
@@ -1356,7 +1362,7 @@ function render(d) {
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}Brynfort · ${100 - usedPct}% available`;
   $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
-  $('profileRow').style.display = d.services.length ? 'flex' : 'none';
+  $('profileRow').hidden = $('autoRow').hidden = !d.services.length;
   $('profiles').innerHTML = d.profiles.map((p) => { const none = !p.services.length, on = !none && [...p.services].sort().join(',') === runningIds;
     return `<button class="${on ? 'primary' : ''}" aria-pressed="${on}"${none && !runningIds ? ' disabled' : ''} title="${esc(none ? 'Stops the servers you saved. Ones you started yourself keep running.' : p.services.join(', '))}" onclick="applyProfile('${p.id}','${nq(p.name)}')">${esc(p.name)}</button>`; }).join(' ');
   $('profileJob').textContent = d.profileJob ? (d.profileJob.running ? `⏳ ${d.profileJob.name}: ${d.profileJob.step}…` : d.profileJob.step === 'Done' ? '' : d.profileJob.step) : '';
@@ -1466,19 +1472,30 @@ function serverSay(s) {
   if (over) return ['Over its limit, but not growing.', 'warn'];
   return [{ settled: 'Grew while starting, then levelled off. Normal.', bursty: 'Goes up and down with its work. Normal.', flat: 'Steady.' }[t?.kind] || `Running${s.etime ? ` for ${upFor(s.etime)}` : ''}. Still learning how its memory behaves.`, 'ok'];
 }
+// the same in a few words, for the closed row: the part that decides something is never cut off
+function serverShort(s) {
+  const t = s.trend, over = s.capMb && s.rss > s.capMb * MB * 1.1;
+  if (s.exists === false || s.starting || !s.running) return serverSay(s)[0].replace(/\.$/, '');
+  if (t?.kind === 'leak') return `Likely a leak${over ? ', over its limit' : t.toCapMin > 0 ? `, at its limit in ${t.toCapMin} min` : ''}`;
+  if (t?.kind === 'rising') return over ? 'Growing, over its limit' : 'Growing, may level off';
+  if (over) return 'Over its limit, not growing';
+  return { settled: 'Normal, grew while starting', bursty: 'Normal, goes up and down', flat: 'Steady' }[t?.kind] || (s.etime ? `Running for ${upFor(s.etime)}` : 'Running');
+}
 function drawServers(d) {
   const el = $('services'); if (el.contains(document.activeElement) && document.activeElement.matches('input') && document.activeElement.value !== document.activeElement.defaultValue) return; // someone is typing a limit
   const q = (x) => esc(JSON.stringify(String(x)));
   const same = {}; for (const s of [...d.services, ...(d.detected || [])]) same[s.name] = (same[s.name] || 0) + 1; // the same name twice: the folder and process tell them apart
-  const row = (s, saved) => { const [say, lv] = serverSay(s), on = s.running || s.starting, ports = s.ports || (on && s.port ? [s.port] : []), pct = saved && s.capMb ? Math.min(100, 100 * s.rss / (s.capMb * MB)) : null, call = `${q(s.id)},${q(s.name)}`;
+  const row = (s, saved) => { let [say, lv] = serverSay(s), brief = serverShort(s); const on = s.running || s.starting, java = on && (d.jvms || []).find((j) => j.server === s.id);
+    if (java && java.lv !== 'ok' && lv === 'ok') { say = brief = java.say; lv = java.lv; } // its heap is in trouble while its memory looks calm
+    const ports = s.ports || (on && s.port ? [s.port] : []), pct = saved && s.capMb ? Math.min(100, 100 * s.rss / (s.capMb * MB)) : null, call = `${q(s.id)},${q(s.name)}`;
     const act = (k, cls, title, label, run, off) => `<button type="button" class="${cls}" data-k="${k}-${esc(s.id)}" title="${title}" ${off ? 'disabled' : ''} onclick="${run}">${label}</button>`, fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const stop = act('stop', 'danger', "Asks it to quit; forced after 8 s if it doesn't", 'Stop', `svc('stop',${call})`);
-    return `<details class="sr sv ${lv}" data-k="sv-${esc(s.id)}"><summary>${tile('code', '', brands()?.ofServer(s.name, s.kind, s.fw))}<span class="sv-id"><b>${esc(s.name)}</b><span>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}${same[s.name] > 1 ? `<small>${esc(home(s.cwd))}${s.id.startsWith('auto-') ? `, process ${esc(s.id.slice(5))}` : ''}</small>` : ''}</span></span><span class="sr-why">${esc(say)}</span>
-      <span class="sv-mem"${on && pct != null ? ` title="${fmt(s.rss)} of its ${fmt(s.capMb * MB)} limit"` : ''}>${on ? `<b>${fmt(s.rss)}</b>${pct == null ? '' : `<span class="ap-bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span>`}` : ''}</span>
+    return `<details class="sr sv ${lv}" data-k="sv-${esc(s.id)}"><summary>${tile('code', '', brands()?.ofServer(s.name, s.kind, s.fw))}<span class="sv-id"><b>${esc(s.name)}</b><span>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}${same[s.name] > 1 ? `<small>${esc(home(s.cwd))}${s.id.startsWith('auto-') ? `, process ${esc(s.id.slice(5))}` : ''}</small>` : ''}</span></span><span class="sr-why" title="${esc(say)}">${esc(brief)}</span>
+      <span class="sv-mem"${on && pct != null ? ` title="${fmt(s.rss)} of its ${fmt(s.capMb * MB)} limit"` : ''}>${on ? `<b>${fmt(s.rss)}${pct == null ? '' : `<small> of ${fmt(s.capMb * MB)}</small>`}</b>${pct == null ? '' : `<span class="ap-bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span>`}` : ''}</span>
       <span class="sr-act">${!saved ? act('save', '', 'Lets Brynfort start it next time, with a memory limit', 'Save', `post('/api/service/adopt',{id:${q(s.id)}})`) + (on ? stop : '') : on ? act('re', '', 'Stop it, then start it again with its limit', 'Restart', `svc('restart',${call})`) + stop : act('go', 'primary', 'Starts it with its memory limit', 'Start', `svc('start',${call})`, !s.exists)}</span></summary>
-      <div class="sr-in"><p>${esc(say)}</p><dl class="sv-dl">${fact('Folder', esc(home(s.cwd)))}${on ? fact('Memory', `${fmt(s.rss)}${pct == null ? ', no limit' : ` of ${fmt(s.capMb * MB)}`}`) + fact('Processor', `${s.cpu.toFixed(0)}% of one core`) : ''}${fact('Started by', saved ? (s.managed ? 'Brynfort' : on ? 'you, outside Brynfort' : '—') : 'you, for example in a terminal')}
+      <div class="sr-in"><p>${esc(say)}</p><dl class="sv-dl">${fact('Folder', esc(home(s.cwd)))}${on ? (pct == null ? fact('Memory', `${fmt(s.rss)}, no limit`) : '') + fact('Processor', `${s.cpu.toFixed(0)}% of one core`) : ''}${fact('Started by', saved ? (s.managed ? 'Brynfort' : on ? 'you, outside Brynfort' : '—') : 'you, for example in a terminal')}
         ${saved ? `<div><dt><label for="cap-${esc(s.id)}">Memory limit</label></dt><dd><input id="cap-${esc(s.id)}" data-k="cap-${esc(s.id)}" type="number" min="256" max="8192" step="256" value="${Number(s.capMb)}" onchange="this.defaultValue=this.value;setCap(${q(s.id)},this.value)"> MB <span class="sub">used from its next start</span></dd></div>` : fact('Command', `<span class="cmd">${esc(s.cmd || '')}</span>`)}</dl>
-        ${saved ? `<div class="sr-btns">${act('log', '', 'Its latest output (errors show up here)', 'Show log', `showLog(${call})`)}</div>` : ''}</div></details>`; };
+        ${saved ? `<div class="sr-btns">${act('log', '', 'Its latest output (errors show up here)', 'Show log', `showLog(${call})`)}</div>` : ''}${java ? `<h3 class="sv-java">Java inside it</h3><div class="jvm">${java.say === say ? '' : `<p>${esc(java.say)}</p>`}${jvmIn(java, true)}</div>` : ''}</div></details>`; };
   const rank = { bad: 0, warn: 1, '': 2, ok: 2, off: 3 }, all = [...d.services.map((s) => [s, true]), ...(d.detected || []).map((s) => [s, false])].map((x, i) => [...x, rank[serverSay(x[0])[1]], i]).sort((a, b) => a[2] - b[2] || a[3] - b[3]);
   const up = all.filter(([s]) => s.running); $('svSub').textContent = up.length ? `${up.length} running, ${fmt(up.reduce((a, [s]) => a + (s.rss || 0), 0))} in all` : '';
   putHtml(el, all.map(([s, saved]) => row(s, saved)).join('') || '<p class="ag-none">No dev servers running. Start one as usual (npm run dev, ./mvnw spring-boot:run, …) and it shows up here.</p>');
@@ -1988,14 +2005,15 @@ function renderPorts(d) {
   const row = (p, i) => {
     // the name once: "Postgres", not "Postgres postgres Postgres"; a port Docker forwards says so
     const known = p.self ? 'Brynfort' : p.sys && /ControlCenter/.test(p.name) ? KNOWN_PORTS[p.port] : !p.sys && p.port !== 5000 && p.port !== 7000 ? KNOWN_PORTS[p.port] : null, main = known || p.name, via = p.group === 'Docker / VMs' ? 'in Docker' : p.group;
-    const extra = [known && p.name.toLowerCase() !== known.toLowerCase() && p.group !== 'Docker / VMs' ? p.name : '', via && via.toLowerCase() !== main.toLowerCase() ? via : ''].filter(Boolean).join(' · ');
+    const same = (a, b) => a.toLowerCase().split(' ')[0] === b.toLowerCase().split(' ')[0];
+    const extra = [known && p.name.toLowerCase() !== known.toLowerCase() && p.group !== 'Docker / VMs' ? p.name : '', via && !same(via, main) ? via : ''].filter(Boolean).join(' · ');
     const tag = p.self ? '<span class="tag">this dashboard</span>' : p.sys ? '<span class="tag">part of macOS</span>' : '';
     const what = p.server ? `<b>${esc(p.server.name)}</b>${p.port === 9229 ? ' <span class="sub">Node debugger</span>' : ''}` : `<b>${esc(main)}</b> ${tag}${extra && !p.sys ? ` <span class="sub">${esc(extra)}</span>` : ''}`;
     const stop = p.server ? `<button class="danger" onclick="svc('stop', ${JSON.stringify(p.server.id).replace(/"/g, '&quot;')}, ${JSON.stringify(p.server.name).replace(/"/g, '&quot;')})">Stop</button>`
       // never macOS's own, Brynfort itself, a database, Docker, or an agent session (stopping that ends the session)
       : p.mine && !p.sys && !p.self && !/Postgres|Redis|Docker|Other databases|Claude Code|Other AI agents/.test(p.group) ? `<button class="danger" onclick="kill(${Number(p.pid)}, _ports[${i}].name)">Stop</button>` : '';
     const mark = p.server ? brands()?.ofServer(p.server.name, null, p.server.fw) || brands()?.of(p.group) : p.self ? null : brands()?.of(known) || brands()?.ofProcess(p.name, known ? null : p.group);
-    return `<tr><td class="mono pt-n"><b>${Number(p.port)}</b></td><td class="has-mi">${mini(mark, p.self ? 'shield' : p.server ? 'code' : 'plug')}${what}${p.dir && !p.server ? `<div class="sub">${esc(home(p.dir))}</div>` : ''}</td><td class="n sub pt-up">${p.etime ? `for ${esc(upFor(p.etime))}` : ''}</td>
+    return `<tr><td class="mono pt-n"><b>${Number(p.port)}</b></td><td class="has-mi">${mini(mark, p.self ? 'shield' : p.server ? 'code' : 'plug')}${what}${p.dir && !p.server ? `<div class="sub" title="${esc(home(p.dir))}">${esc(near(p.dir))}</div>` : ''}</td><td class="n sub pt-up">${p.etime ? `for ${esc(upFor(p.etime))}` : ''}</td>
       <td class="n pt-act">${NOT_WEB.has(p.port) ? '' : `<button onclick="window.open('http://localhost:${Number(p.port)}', '_blank', 'noopener')">Open</button> `}${stop}</td></tr>`;
   };
   const at = list.map((p, i) => [p, i]), own = at.filter(([p]) => p.server), other = at.filter(([p]) => !p.server);
@@ -2298,26 +2316,30 @@ function renderTimeline(d) {
 }
 // ---------- History: usual sizes and busy hours (from /api/patterns, with the suggestions) ----------
 // Java apps (snap.jvms, lib/jvm.js): heap, garbage collection, threads, and jcmd tools on demand
-function renderJvms(d) {
-  const list = d.jvms || []; $('sec-jvm').hidden = !list.length;
-  $('jvmSub').textContent = list.length ? `${list.length} running${list.some((j) => j.lv !== 'ok') ? ` · ${list.filter((j) => j.lv !== 'ok').length} need a look` : ''}` : '';
-  if (!list.length) return;
+// heap, garbage collection and threads of one JVM; a dev server shows them in its own row
+function jvmIn(j, inRow) {
   const per = (j, w) => j.heap.max ? Math.min(100, (100 * w) / j.heap.max).toFixed(1) : 0;
   const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
-  putHtml($('jvms'), list.map((j) => `<details class="sr sv jv ${j.lv === 'ok' ? '' : j.lv}" data-k="jv-${esc(j.name)}-${j.port || ''}"><summary>${tile('code', '', brands()?.of('java'))}<span class="sv-id"><b>${esc(j.name)}</b></span><span class="sr-why">${esc(j.say)}</span><span class="sv-mem"><b>${fmt(j.rss)}</b></span></summary><div class="sr-in jvm"><p>${esc(j.say)}</p>
-    <div class="jvm-head"><span class="sub">Java ${esc(j.version || '?')}${j.collector ? ` · ${esc(j.collector.replace('GarbageFirst', 'G1'))}` : ''} · PID ${j.pid}</span><span class="sp"></span>
+  return `<div class="jvm-head"><span class="sub">Java ${esc(j.version || '?')}${j.collector ? ` · ${esc(j.collector.replace('GarbageFirst', 'G1'))}` : ''} · PID ${j.pid}</span><span class="sp"></span>
       <button onclick="jvmTool(${j.pid}, 'threads', ${q(j.name)})" title="jcmd Thread.print: every thread, grouped by name">Thread dump</button>
       <button onclick="jvmTool(${j.pid}, 'histogram', ${q(j.name)})" title="jcmd GC.class_histogram: which classes fill the heap. Runs a full garbage collection first (a short pause)">Class histogram</button>
       <button onclick="jvmTool(${j.pid}, 'gc', ${q(j.name)})" title="jcmd GC.run: collect garbage now, to see what the app really keeps">Run GC</button>
-      ${j.saved ? `<button onclick="svc('restart', ${q(j.server)}, ${q(j.name)})">Restart</button>` : ''}</div>
+      ${j.saved && !inRow ? `<button onclick="svc('restart', ${q(j.server)}, ${q(j.name)})">Restart</button>` : ''}</div>
     <div class="jvm-grid">
-      <div><div class="k">Heap</div><div class="v mono">${fmt(j.heap.used)} <span class="sub">/ ${fmt(j.heap.max)}</span></div>
+      <div><div class="k" title="Where Java keeps your app's objects: in use now, and the most it may take (-Xmx)">Heap</div><div class="v mono">${fmt(j.heap.used)} <span class="sub">/ ${fmt(j.heap.max)}</span></div>
         <div class="heapbar" title="In use ${fmt(j.heap.used)} · taken from macOS ${fmt(j.heap.committed)} · limit ${fmt(j.heap.max)}${j.oldFloor != null ? ` · after GC ${fmt(j.oldFloor)}` : ''}"><i class="com" style="width:${per(j, j.heap.committed)}%"></i><i class="use" style="width:${per(j, j.heap.used)}%"></i>${j.oldFloor != null ? `<i class="flr" style="width:${per(j, j.oldFloor)}%"></i>` : ''}</div></div>
-      <div><div class="k">GC time</div><div class="v mono">${j.gc.pct == null ? '…' : j.gc.pct < 1 ? '&lt;1%' : Math.round(j.gc.pct) + '%'}</div><div class="sub">${j.gc.youngPerMin == null ? 'measuring' : `${Math.round(j.gc.youngPerMin)} young${j.gc.fullPerMin ? `, ${Math.round(j.gc.fullPerMin)} full` : ''} a minute`}</div></div>
+      <div><div class="k" title="Share of the last minute the app was paused for garbage collection. Above about 10% it needs more heap or has a leak">GC time</div><div class="v mono">${j.gc.pct == null ? '…' : j.gc.pct < 1 ? '&lt;1%' : Math.round(j.gc.pct) + '%'}</div><div class="sub">${j.gc.youngPerMin == null ? 'measuring' : `${Math.round(j.gc.youngPerMin)} young${j.gc.fullPerMin ? `, ${Math.round(j.gc.fullPerMin)} full` : ''} a minute`}</div></div>
       <div><div class="k">Threads</div><div class="v mono">${j.threads.live}</div><div class="sub">peak ${j.threads.peak}</div></div>
-      <div><div class="k">Whole process</div><div class="v mono">${fmt(j.rss)}</div><div class="sub">${j.offHeap != null ? `${fmt(j.offHeap)} outside the heap` : ''}</div></div>
+      <div><div class="k" title="The heap plus classes, thread stacks, compiled code and buffers, which -Xmx does not limit">Whole process</div><div class="v mono">${fmt(j.rss)}</div><div class="sub">${j.offHeap != null ? `${fmt(j.offHeap)} outside the heap` : ''}</div></div>
     </div>
-    ${j.notes.length || j.tips.length ? `<ul>${[...j.notes, ...j.tips].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    ${j.notes.length || j.tips.length ? `<ul>${[...j.notes, ...j.tips].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`;
+}
+function renderJvms(d) {
+  const up = new Set([...d.services, ...(d.detected || [])].filter((s) => s.running || s.starting).map((s) => s.id)), list = (d.jvms || []).filter((j) => !up.has(j.server)); $('sec-jvm').hidden = !list.length;
+  $('jvmSub').textContent = list.length ? `${list.length} running${list.some((j) => j.lv !== 'ok') ? ` · ${list.filter((j) => j.lv !== 'ok').length} need a look` : ''}` : '';
+  if (!list.length) return;
+  putHtml($('jvms'), list.map((j) => `<details class="sr sv jv ${j.lv === 'ok' ? '' : j.lv}" data-k="jv-${esc(j.name)}-${j.port || ''}"><summary>${tile('code', '', brands()?.of('java'))}<span class="sv-id"><b>${esc(j.name)}</b></span><span class="sr-why">${esc(j.say)}</span><span class="sv-mem"><b>${fmt(j.rss)}</b></span></summary><div class="sr-in jvm"><p>${esc(j.say)}</p>
+    ${jvmIn(j)}
   </div></details>`).join(''));
 }
 async function jvmTool(pid, tool, name) {
@@ -2462,12 +2484,13 @@ const BRIEF = {
   },
   servers(d) {
     const run = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
-    const left = (d.orphans || []).length, leak = run.find((s) => s.trend?.kind === 'leak'), warm = run.some((s) => s.trend?.kind === 'settled');
+    const left = (d.orphans || []).length, leak = run.find((s) => s.trend?.kind === 'leak'), up = run.find(svGrowing), mine = leak && d.services.some((s) => s.id === leak.id), qs = (x) => esc(JSON.stringify(String(x))), warm = run.some((s) => s.trend?.kind === 'settled');
     return {
       lv: leak ? 'bad' : need.servers[1] ? 'warn' : left ? 'warn' : run.length ? 'ok' : '',
-      say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? 'A server keeps growing. Brynfort is watching whether it levels off.' : left ? 'Leftover test browsers are holding memory.' : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
+      say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? `${up ? up.name : 'A server'} keeps growing. Brynfort is watching whether it levels off.` : left ? 'Leftover test browsers are holding memory.' : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
       ro: [],
-      what: 'Click a server for its folder, memory limit and log. "Port 3000 is already in use"? See <b>Ports in use</b>.',
+      what: leak ? `${esc(serverSay(leak)[0].replace(', most likely a memory leak', ''))} ${mine ? 'Restarting it gives the memory back.' : 'Stop it and start it again to get the memory back.'}` : 'Click a server for its folder, memory limit and log. "Port 3000 is already in use"? See <b>Ports in use</b>.',
+      act: leak ? `<button type="button" class="${mine ? 'primary' : 'danger'}" data-k="leak" onclick="svc('${mine ? 'restart' : 'stop'}',${qs(leak.id)},${qs(leak.name)})">${mine ? 'Restart it' : 'Stop it'}</button>` : '',
     };
   },
   agents(d) {
