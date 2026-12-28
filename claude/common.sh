@@ -16,12 +16,13 @@ DEVMON=${DEVMON:-http://127.0.0.1:7777}
 # accounts can list those). No key, no perl, no proof: the hook acts as if Brynfort were off, and checks the security
 # rules by itself (local_check).
 HOOK_DIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
-# the same places the server keeps its settings (DEVMON_HOME, next to the app for older installs, else ~/.devmon)
+# the same places the server keeps its settings (DEVMON_HOME, next to the app for older installs, else ~/.brynfort, or ~/.devmon from before 0.11)
+home_state() { if [ -e "$HOME/.brynfort/config.json" ] || [ -e "$HOME/.brynfort/token" ] || [ ! -e "$HOME/.devmon" ]; then echo "$HOME/.brynfort"; else echo "$HOME/.devmon"; fi; } # lib/state-dir.js
 devmon_key_file() {
   if [ -n "$DEVMON_HOOK_KEY_FILE" ]; then echo "$DEVMON_HOOK_KEY_FILE"
   elif [ -n "$DEVMON_HOME" ]; then echo "$DEVMON_HOME/hook-key"
   elif [ -f "$HOOK_DIR/../config.json" ]; then echo "$HOOK_DIR/../hook-key"
-  else echo "$HOME/.devmon/hook-key"; fi
+  else echo "$(home_state)/hook-key"; fi
 }
 # HMAC-SHA256 of $2 with the key in file $1, as hex
 devmon_hmac() {

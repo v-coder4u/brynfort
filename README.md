@@ -196,7 +196,7 @@ Or from a clone:
 
 ```sh
 git clone https://github.com/v-coder4u/brynfort.git && cd brynfort
-node bin/devmon.js         # run it now (opens the dashboard, signed in)
+node bin/brynfort.js       # run it now (opens the dashboard, signed in)
 ./install.sh               # start at login, then opens the dashboard
 ```
 
@@ -211,7 +211,7 @@ If another program is using Brynfort's port, install says so and stops. It never
 
 Something not working? `npx brynfort doctor` checks everything Brynfort depends on and prints the command that fixes each problem.
 
-To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings, and anything in quarantine, stay in `~/.devmon`.
+To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the login items and Brynfort's hooks from every coding agent. Your settings, and anything in quarantine, stay in `~/.brynfort`.
 
 ### Commands
 
@@ -231,7 +231,7 @@ To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the l
 
 ### Turning protection off
 
-Uninstalling, disconnecting an agent (`brynfort hooks claude --remove`) and `brynfort protection off` are for you, not for an AI agent. They need your own terminal and the password you log in to the computer with. The system checks the password; Brynfort doesn't see it. They refuse anything an AI agent started. Each try is written to `~/.devmon/protection.jsonl`, and if the guard disappears some other way, Brynfort tells you.
+Uninstalling, disconnecting an agent (`brynfort hooks claude --remove`) and `brynfort protection off` are for you, not for an AI agent. They need your own terminal and the password you log in to the computer with. The system checks the password; Brynfort doesn't see it. They refuse anything an AI agent started. Each try is written to `~/.brynfort/protection.jsonl`, and if the guard disappears some other way, Brynfort tells you.
 
 If that doesn't work for you (an account without a password, say), do it by hand. `npx brynfort uninstall --manual` prints these steps:
 
@@ -267,7 +267,7 @@ You can also connect and disconnect them from the dashboard.
 - **Codex** only runs new hooks after you trust them: open Codex and run `/hooks` once.
 - **It reads scripts before they run.** `bash setup.sh`, `npm run setup`, `npm install` (your project's own install scripts) and `make install` are judged by what's in them, including scripts they call, and the question shows you the line. It doesn't look into the packages npm downloads, or into compiled programs, and well-disguised code can still get past it: it's a safety net, not a sandbox.
 - When Brynfort isn't running, the hooks check the security rules by themselves, so a wipe or a downloaded script still needs your OK. Only the low-memory check stops, and Claude Code tells you so once an hour. What they catch meanwhile is added to the incident log when Brynfort is back.
-- To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `DEVMON_FORCE=1`.
+- To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `BRYNFORT_FORCE=1`.
 
 ### It learns what each command costs
 
@@ -276,7 +276,7 @@ The first time an agent runs a command, Brynfort goes by its name (a Next.js bui
 - `npm test` used 200 MB in this project, so it runs even when memory is tight.
 - `npx next build` used 2.1 GB. With 1.8 GB available, it's held back, or Claude asks you first, even though memory looks fine.
 
-The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.devmon/data/command-costs.json` on your computer.
+The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.brynfort/data/command-costs.json` on your computer.
 
 <img src="docs/learned.png?v=2026-12-24" alt="What commands cost, on the History page: npx next build needs up to 2.1 GB and won't fit now, mvnw verify 1.7 GB won't fit, while playwright, npm run dev, pnpm test and pytest fit" width="720">
 
@@ -330,13 +330,12 @@ No. Every action needs an `X-DevMon` header that other sites can't send, and req
 Not yet.
 
 **What happened to DevMon?**
-It is the same tool, renamed Brynfort in 0.9.0. The old `devmon-mac` package points here, the `devmon` command still works, and your settings in `~/.devmon` carry over. Some names you may come across still say devmon (the `~/.devmon` folder, `bin/devmon.js`, the `local.devmon.*` login items, `DEVMON_*` variables), so that existing installs keep working; a later release moves them over without breaking anything.
-
+It is the same tool, renamed Brynfort in 0.9.0. The old `devmon-mac` package points here and the `devmon` command still works. New installs keep their settings in `~/.brynfort`. If you installed before 0.11, yours stay in `~/.devmon` and nothing is moved: read `~/.devmon` wherever this page says `~/.brynfort`. A few inner names still say devmon (the login items `local.devmon.*`, the `DEVMON_*` variables, the `X-DevMon` header) so that existing setups keep working.
 ## Configuration
 
 Everything is editable in the dashboard under **Settings**: servers (with their environment variables), profiles, thresholds, guarded commands, app groups, caches, the port and the Postgres login. Invalid values are rejected with a message.
 
-Settings live in `~/.devmon/config.json` (move them with `DEVMON_HOME`). You can edit the file directly and restart Brynfort; see [`config.example.json`](config.example.json).
+Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You can edit the file directly and restart Brynfort; see [`config.example.json`](config.example.json).
 
 <details>
 <summary>All settings</summary>
@@ -372,13 +371,13 @@ Environment variables: `PORT` (overrides `port`), `DEVMON_HOME`, `DEVMON_ROOT`, 
 ## Good to know
 
 - **Only you can use Brynfort.** It listens on your own computer only, and every request must also prove it comes from your account:
-  - **The dashboard:** install opens it for you, and `brynfort` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `brynfort` instead, or paste the key from `~/.devmon/token`.
+  - **The dashboard:** install opens it for you, and `brynfort` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `brynfort` instead, or paste the key from `~/.brynfort/token`.
   - **Agent hooks, CLI and menu bar:** they sign every request, and they ignore an answer that doesn't prove it came from Brynfort. So a program that grabs Brynfort's port while it's off can't fake answers to your agents.
-  - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.devmon/token)"`.
-  - **If the key leaks:** delete `~/.devmon/token` and restart Brynfort to get a new one.
+  - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.brynfort/token)"`.
+  - **If the key leaks:** delete `~/.brynfort/token` and restart Brynfort to get a new one.
   - **After updating from 0.6 or earlier:** run `brynfort install` again, so the menu-bar icon is rebuilt with the key.
 
-- **Its files are yours only.** `~/.devmon` and the `data`, `logs` and quarantine folders in it can only be opened by your account, and the settings file and key only read by it. Brynfort fixes the permissions of folders older versions left open when it starts.
+- **Its files are yours only.** `~/.brynfort` and the `data`, `logs` and quarantine folders in it can only be opened by your account, and the settings file and key only read by it. Brynfort fixes the permissions of folders older versions left open when it starts.
 
 - "Purge cached memory" runs `sudo -n purge`, which only works if you've allowed that without a password. Brynfort never asks for your password for this.
 - The disk map measures your home folder with `du`, several folders at once, when you first open it (usually well under a minute; a whole disk can take several minutes). It keeps the last result, also across restarts, and shows it at once while a fresh one runs. On macOS, folders the system protects (Desktop, Documents, Downloads, iCloud Drive, and every app's own data) each need permission, and for app data macOS asks once per app. Rather than set off those prompts, Brynfort leaves them out until you give its Node **Full Disk Access** once: the map shows the steps (System Settings → Privacy & Security → Full Disk Access, add `/usr/local/bin/node` or wherever your Node is, restart Brynfort), and `brynfort doctor` says whether it's granted. "Move to Trash" moves the item into your Trash, where you can drag it back out (Finder's "Put Back" isn't available for it). "Delete" and "Empty Trash" can't be undone, and both ask first. Installed packages are only offered for deletion inside a project (next to its `package.json`, `Podfile` or Python venv), never inside apps, editors or Node version managers.
@@ -395,7 +394,7 @@ No dependencies and no build step. Edit `server.js` and restart it, or edit `ind
 - `npm test` runs the tests with Node's built-in runner. They use throwaway folders, so they never touch your Brynfort settings or your agents' settings files.
 - `npm run check` checks the syntax of every script.
 - `node docs/demo/demo-server.js` serves the dashboard with made-up data on port 7790, for UI work and screenshots. Nothing on your machine is read or changed.
-- `PORT=7788 DEVMON_HOME=/tmp/devmon-test node server.js` runs a second, separate copy. Add `DEVMON_SIMULATE_FREE=8` to fake low memory and make the hooks fire.
+- `PORT=7788 DEVMON_HOME=/tmp/brynfort-test node server.js` runs a second, separate copy. Add `DEVMON_SIMULATE_FREE=8` to fake low memory and make the hooks fire.
 
 Issues and pull requests are welcome. [CLAUDE.md](CLAUDE.md) describes how the code fits together.
 

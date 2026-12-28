@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Brynfort is a local macOS memory/CPU monitor and dev-server manager for an 8 GB Mac. It has **no dependencies and no build step**. It has no package.json, tests or linter. It has three parts:
 
-- State (config, logs, history) lives in `STATE_DIR`: `$DEVMON_HOME`, else next to `server.js` if a `config.json` is already there (older installs), else `~/.devmon`.
-- `bin/devmon.js`: the npm CLI (`devmon`, `run`, `install`, `uninstall`, `hooks`, `status`, `guard`, `doctor`). `doctor` lives in `lib/doctor.js` (read-only checks that take `home`/`stateDir`/`port` so tests use temp folders); add a check there when you add something users can misconfigure. `guard` posts to `/api/claude/pretool?agent=cli` (the same decision as the hooks, worded for a terminal), exits 2 on deny, and fails open when the server is down. An `install` run under npx first copies the app to `~/.devmon/app`, because the npx cache is temporary.
+- State (config, logs, history) lives in `STATE_DIR`: `$DEVMON_HOME`, else next to `server.js` if a `config.json` is already there (a clone), else `~/.brynfort`; installs from before 0.11 stay in `~/.devmon` and nothing is moved. The rule is `lib/state-dir.js`, repeated in shell as `home_state` in `install.sh`, `uninstall.sh` and `claude/common.sh`; `test/state-dir.test.js` compares them. The agent guard protects both folders whichever is in use.
+- `bin/brynfort.js` (`bin/devmon.js` only requires it, for old login items and updaters): the npm CLI (`devmon`, `run`, `install`, `uninstall`, `hooks`, `status`, `guard`, `doctor`). `doctor` lives in `lib/doctor.js` (read-only checks that take `home`/`stateDir`/`port` so tests use temp folders); add a check there when you add something users can misconfigure. `guard` posts to `/api/claude/pretool?agent=cli` (the same decision as the hooks, worded for a terminal), exits 2 on deny, and fails open when the server is down. An `install` run under npx first copies the app to `~/.devmon/app`, because the npx cache is temporary.
 - `server.js`: a single-file Node HTTP server on `127.0.0.1:7777`. It is the backend for everything else.
 - `index.html`: the dashboard. It is one file with inline JS/CSS, read from disk on every `GET /`, so you only need to reload the browser to see changes.
 - `menubar/DevMonBar.swift`: a menu-bar icon that polls `/api/stats` every 5 s.
@@ -135,7 +135,7 @@ Never add an environment variable or flag that skips the password: an agent woul
 `claude/statusline.sh`, `pretool.sh` and `prompt.sh` source `common.sh`. That script finds the calling Claude process's pid by walking up the parent chain, and the hooks pass it as `?pid=` to:
 
 - `/api/claude/statusline`: ANSI text for the status line.
-- `/api/claude/pretool` (`preToolDecision`): when memory is low, it denies Bash commands that match the `HEAVY` regex table (Maven/Gradle/Next builds, dev servers, test runners, Docker). The denial reason suggests ways to free memory. A command containing `DEVMON_FORCE=1` bypasses the check. This is controlled by `config.guardClaude`.
+- `/api/claude/pretool` (`preToolDecision`): when memory is low, it denies Bash commands that match the `HEAVY` regex table (Maven/Gradle/Next builds, dev servers, test runners, Docker). The denial reason suggests ways to free memory. A command containing `BRYNFORT_FORCE=1` bypasses the check. This is controlled by `config.guardClaude`.
 - `/api/claude/prompt` (`promptContext`): adds `additionalContext` that warns about low memory or a large session.
 
 `claude/install-hooks.js` adds the hooks to `~/.claude/settings.json` (`--remove` undoes it). It writes a `.bak` first, can be rerun safely, and keeps a status line the user already has. Run it from `install.sh` or the dashboard's "Connect Claude Code" button (`POST /api/claude/install`). To test it against a different file, set `CLAUDE_SETTINGS=/path/settings.json`.

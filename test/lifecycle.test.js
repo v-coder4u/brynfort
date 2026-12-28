@@ -10,8 +10,8 @@ const { tempDir, ROOT } = require('./helpers');
 
 const FILES = ['server.js', 'index.html', 'install.sh', 'uninstall.sh', 'start.sh', 'package.json', 'LICENSE', 'bin', 'lib', 'claude', 'menubar'];
 const mac = { skip: process.platform !== 'darwin' && 'the macOS scripts' };
-function mac0(name, port = 18000 + Math.floor(Math.random() * 4000)) {
-  const home = tempDir(name), bin = path.join(home, 'stubs'), calls = path.join(home, 'calls'), state = path.join(home, '.devmon');
+function mac0(name, port = 18000 + Math.floor(Math.random() * 4000), folder = '.devmon') {
+  const home = tempDir(name), bin = path.join(home, 'stubs'), calls = path.join(home, 'calls'), state = path.join(home, folder);
   fs.mkdirSync(bin); fs.writeFileSync(calls, '');
   for (const [n, body] of [['launchctl', '[ "$1" = print ] && exit 1; exit 0'], ['swiftc', 'while [ $# -gt 0 ]; do [ "$1" = -o ] && { echo x > "$2"; }; shift; done; exit 0'], ['codesign', 'exit 0'], ['open', 'exit 0']])
     fs.writeFileSync(path.join(bin, n), `#!/bin/sh\necho "${n} $*" >> "${calls}"\n${body}\n`, { mode: 0o755 });
@@ -35,6 +35,12 @@ test('install, install again, and what is left alone', mac, () => {
     assert.ok(!fs.existsSync(path.join(m.state, 'install.lock'))); assert.deepEqual(fs.readdirSync(m.state).filter((f) => /^app\./.test(f)), []);
   }
   assert.match(fs.readFileSync(path.join(m.home, 'Library/LaunchAgents/local.devmon.server.plist'), 'utf8'), /\.devmon\/app\/server\.js/);
+});
+test('a new install lives in ~/.brynfort, and never makes ~/.devmon', mac, () => {
+  const m = mac0('new-home', undefined, '.brynfort'), pkg = m.put(path.join(m.home, '_npx/a/node_modules/brynfort'));
+  const r = m.cli(pkg, 'install'); assert.equal(r.status, 0, r.stderr + r.stdout); kept(m);
+  assert.match(fs.readFileSync(path.join(m.home, 'Library/LaunchAgents/local.devmon.server.plist'), 'utf8'), /\.brynfort\/app\/server\.js/);
+  assert.ok(!fs.existsSync(path.join(m.home, '.devmon')));
 });
 test('another program on the port: install stops before changing anything, and the program lives', mac, async () => {
   const m = mac0('busy'), pkg = m.put(path.join(m.home, '_npx/a/node_modules/brynfort'));

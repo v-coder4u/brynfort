@@ -44,7 +44,7 @@ function duText(root, leaves) {
 }
 function demoDiskMap(root = H) {
   const text = duText(root, root === H ? DISK_LEAVES : DRIVE_LEAVES);
-  const ctx = { home: H, trash: `${H}/.Trash`, safe: [`${H}/.npm/_cacache`, `${H}/.gradle/caches`], projectCaches: ['.next/cache'], running: [`${H}/code/shop/web`, `${H}/code/shop/api`], own: [`${H}/.devmon`],
+  const ctx = { home: H, trash: `${H}/.Trash`, safe: [`${H}/.npm/_cacache`, `${H}/.gradle/caches`], projectCaches: ['.next/cache'], running: [`${H}/code/shop/web`, `${H}/code/shop/api`], own: [`${H}/.brynfort`],
     exists: (p) => p.startsWith(`${H}/code/`) && /\/(package\.json|pyvenv\.cfg)$/.test(p), // the made-up projects' marker files
     platform: 'darwin', userRules: [{ path: `${H}/work/datasets`, as: 'cache', label: 'Training data' }, { path: `${H}/Documents/taxes`, as: 'keep', label: '' }] };
   const kctx = root === H ? ctx : { ...ctx, home: root, userRules: [] };
@@ -108,7 +108,7 @@ function demoSecurity() {
       it({ id: 'f2'.repeat(20), kind: 'loaded', label: 'us.zoom.updater.login.check (part of zoom.us.app)', file: '/Applications/zoom.us.app/Contents/Library/LaunchAgents/us.zoom.updater.login.check.plist', command: '/Applications/zoom.us.app/Contents/Frameworks/ZoomUpdater.app/Contents/MacOS/ZoomUpdater', canQuarantine: false,
         signature: { signed: true, name: 'Zoom Video Communications, Inc.' }, fixWhy: 'It belongs to zoom.us.app: turn it off in System Settings → General → Login Items, or remove the app.' }),
       it({ id: 'c9'.repeat(20), kind: 'cron', label: '0 9 * * 1 /opt/homebrew/bin/brew update', file: 'crontab', line: 1, command: '/opt/homebrew/bin/brew update' }),
-      it({ id: 'd0'.repeat(20), kind: 'launchagent', label: 'local.devmon.server', file: `${A}/local.devmon.server.plist`, command: `/opt/homebrew/bin/node ${H}/.devmon/app/server.js`, own: true }),
+      it({ id: 'd0'.repeat(20), kind: 'launchagent', label: 'local.devmon.server', file: `${A}/local.devmon.server.plist`, command: `/opt/homebrew/bin/node ${H}/.brynfort/app/server.js`, own: true }),
     ],
     afterLink: { scannedAt: Date.now(), toLookAt: 3, failed: 0, notChecked: ['Safari and Firefox extensions', 'profiles installed for the whole Mac (listing them needs an administrator)'],
       groups: { extensions: 'Browser extensions', notifications: 'Notifications', downloads: 'Recent downloads', history: 'Commands you ran', network: 'Network settings', profiles: 'Configuration profiles' },
@@ -251,7 +251,7 @@ function stats() {
       { port: 4321, pid: 57001, name: 'node', group: 'Node (other)', rss: 220 * MB, mine: true, etime: '00:51:40', server: { id: 'auto-57001', name: 'docs-site (Node)', saved: false }, dir: `${H}/code/docs-site` },
       { port: 5432, pid: 812, name: 'postgres', group: 'Postgres', rss: 96 * MB, mine: true, etime: '3-04:10:00', server: null, dir: null },
       { port: 6379, pid: 1904, name: 'com.docker.backend', group: 'Docker / VMs', rss: 140 * MB, mine: true, etime: '3-04:09:12', server: null, dir: null },
-      { port: 7790, pid: 30111, name: 'node', group: 'Node (other)', rss: 48 * MB, mine: true, etime: '00:05:02', server: null, dir: `${H}/code/devmon` },
+      { port: 7790, pid: 30111, name: 'node', group: 'Node (other)', rss: 48 * MB, mine: true, etime: '00:05:02', server: null, dir: `${H}/code/brynfort` },
       { port: 8025, pid: 1904, name: 'com.docker.backend', group: 'Docker / VMs', rss: 140 * MB, mine: true, etime: '3-04:09:12', server: null, dir: null },
       { port: 8080, pid: 41210, name: 'java', group: 'Java', rss: 1480 * MB, mine: true, etime: '02:15:33', server: { id: 'api', name: 'shop-api (Spring Boot)', saved: true }, dir: `${H}/code/shop/api` },
       { port: 9229, pid: 41877, name: 'node', group: 'Node (other)', rss: 1310 * MB, mine: true, etime: '02:14:09', server: { id: 'web', name: 'shop-web (Next.js)', saved: true }, dir: `${H}/code/shop/web` },
@@ -371,7 +371,7 @@ const fixed = {
     { id: 4, title: 'Next.js Docs: Caching', url: 'https://nextjs.org/docs/app/building-your-application/caching', w: 1, local: false, dup: false },
   ] }),
   '/api/events': () => stats().events,
-  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.devmon/config.json', version: '0.9.1', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, checkUpdates: true, backgroundChecks: true, backgroundLast: { t: Date.now() - 41 * 60e3, found: 3, fresh: 0 }, weeklyReport: true, roles: [], stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
+  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.brynfort/config.json', version: '0.9.1', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, checkUpdates: true, backgroundChecks: true, backgroundLast: { t: Date.now() - 41 * 60e3, found: 3, fresh: 0 }, weeklyReport: true, roles: [], stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
     thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5, alertMinutes: 10 }, appGroups: [{ pattern: 'acme-agent', name: 'Acme tools' }], securityTrust: [], secretsRoot: '', diskRules: [{ path: '~/work/datasets', as: 'cache', label: 'Training data' }, { path: '~/Documents/taxes', as: 'keep', label: '' }], extraCaches: [{ path: '~/.cache/acme', label: 'Acme build cache' }], guardCommands: [{ pattern: '\\bmake release\\b', label: 'a release build', gb: 2 }], root: '',
     services: stats().services.map(({ id, name, port, capMb, cwd }) => ({ id, name, port, capMb, cwd, kind: id === 'api' ? 'java' : 'node', cmd: id === 'api' ? './mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx{cap}m"' : 'npm run dev', env: id === 'api' ? { SPRING_PROFILES_ACTIVE: 'local' } : {} })),
     profiles: stats().profiles, postgres: { user: '', db: 'shop', port: '', psql: '', hasPassword: false } }),
@@ -396,7 +396,7 @@ http.createServer((req, res) => {
     send(200, { ok: true, msg: 'Demo mode: nothing was changed.' }); }); return; }
   if (url.pathname === '/api/update') {
     const v = process.env.DEMO_UPDATE; if (!v) return send(200, { ok: false, msg: 'You already have the newest version.', command: '' });
-    if (req.method !== 'POST') return send(200, { version: DEMO_VERSION, run: DEMO_RUN, log: '~/.devmon/logs/update.log' });
+    if (req.method !== 'POST') return send(200, { version: DEMO_VERSION, run: DEMO_RUN, log: '~/.brynfort/logs/update.log' });
     DEMO_RUN = { state: 'running', step: 'get', version: v };
     setTimeout(() => { DEMO_RUN = process.env.DEMO_UPDATE_FAIL ? { state: 'failed', version: v, changed: false, why: "The download didn't get through. Check your internet connection and try again." } : { state: 'running', step: 'restart', version: v }; }, 3000);
     if (!process.env.DEMO_UPDATE_FAIL) setTimeout(() => { DEMO_VERSION = v; }, 6000);

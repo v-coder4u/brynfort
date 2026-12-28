@@ -60,7 +60,7 @@ test('it runs the exact version, without package scripts or git hooks', () => {
   h = machine(); assert.deepStrictEqual(U.perform(job('global', false), h), { ok: true, restart: true });
   assert.strictEqual(h.ran.length, 1); assert.match(h.ran[0], /^npm install -g --ignore-scripts .*--prefix \/p brynfort@1\.1\.0$/);
   h = machine(); U.perform(job('git', true), h);
-  assert.match(h.ran[0], /core\.hooksPath=\/dev\/null .* fetch --no-tags https:\/\/github\.com\/v-coder4u\/brynfort\.git refs\/tags\/v1\.1\.0$/); assert.match(h.ran[1], /merge --ff-only FETCH_HEAD$/); assert.match(h.ran[2], /devmon\.js install$/);
+  assert.match(h.ran[0], /core\.hooksPath=\/dev\/null .* fetch --no-tags https:\/\/github\.com\/v-coder4u\/brynfort\.git refs\/tags\/v1\.1\.0$/); assert.match(h.ran[1], /merge --ff-only FETCH_HEAD$/); assert.match(h.ran[2], /brynfort\.js install$/);
   h = machine(); U.perform(job('restart', false), h); assert.deepStrictEqual(h.ran, []);
 });
 test('a failed download changes nothing and never restarts', () => {
@@ -71,7 +71,7 @@ test('a failed download changes nothing and never restarts', () => {
   assert.strictEqual(U.perform(job('global', false), machine({ at: '1.0.0' })).ok, false); // npm said yes, but the old one is still there
 });
 test('an installer that stops halfway: Brynfort is started again', () => {
-  const h = machine({ fail: /devmon\.js install/ }), r = U.perform(job('global', true), h);
+  const h = machine({ fail: /brynfort\.js install/ }), r = U.perform(job('global', true), h);
   assert.deepStrictEqual([r.ok, r.changed, h.revived], [false, true, 1]);
 });
 test('an update whose process is gone counts as cut short', () => {

@@ -21,8 +21,8 @@ const ME = os.userInfo().username;
 const HOME = os.homedir();
 // where Claude Code keeps session transcripts (tests point this at a temp folder)
 const CLAUDE_PROJECTS = process.env.CLAUDE_PROJECTS || path.join(HOME, '.claude/projects');
-// Where settings, logs and history live: DEVMON_HOME, else next to server.js if a config.json is already there (older installs), else ~/.devmon
-const STATE_DIR = process.env.DEVMON_HOME || (fs.existsSync(path.join(__dirname, 'config.json')) ? __dirname : path.join(HOME, '.devmon'));
+// Where settings, logs and history live: DEVMON_HOME, else next to server.js if a config.json is already there (a clone), else ~/.brynfort (~/.devmon for installs from before 0.11): lib/state-dir.js
+const STATE_DIR = require('./lib/state-dir.js').stateDir(__dirname, process.env, HOME);
 fs.mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
 // Private to the user: history, logs, quarantine and incidents live here. Older installs keep state in Brynfort's own
 // folder (a git checkout): that folder keeps its mode, and only the private parts inside it are locked down.
@@ -258,6 +258,12 @@ function projectRoot(dir) {
   projCache.set(dir, found);
   return found;
 }
+// a server is named after its project's folder; Brynfort's own code by its name, whatever the clone's folder is called (it was devmon until 0.9)
+const ownCode = new Map();
+function projectName(dir) {
+  if (!ownCode.has(dir)) { let n = ''; try { n = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).name; } catch {} ownCode.set(dir, n === 'brynfort'); }
+  return ownCode.get(dir) ? 'Brynfort' : path.basename(dir);
+}
 const interactiveShell = (cmd) => /^-?\S*\b(zsh|bash|sh|fish|login|tmux)\s*(-l|-i|--login)?\s*$/.test(cmd.trim());
 const FRAMEWORKS = [
   [/next[- ]server|next dev|next\/dist/, 'Next.js'], [/nuxt/, 'Nuxt'], [/astro/, 'Astro'], [/remix|react-router dev/, 'Remix'], [/svelte-kit|sveltekit/, 'SvelteKit'],
@@ -305,7 +311,7 @@ async function detectServers(list, pm, known) {
     const port = Math.min(...ports);
     const fw = frameworkOf(tree.map((t) => t.command).join('\n'), listener.group, project);
     return {
-      id: 'auto-' + root.pid, name: `${path.basename(project)} (${fw})`, label: path.basename(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
+      id: 'auto-' + root.pid, name: `${projectName(project)} (${fw})`, label: projectName(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
       cwd: cwdMap[root.pid] || project, project, cmd: root.command, kind: kindOf(listener.group), detected: true,
       exists: true, running: true, starting: false, managed: false, capMb: null,
       rss: tree.reduce((a, t) => a + t.rss, 0), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
@@ -3350,7 +3356,7 @@ function customHeavy() {
   return (config.guardCommands || []).map((g) => { try { return [new RegExp(g.pattern), g.label || g.pattern, +g.gb || 1.5]; } catch { return null; } }).filter(Boolean);
 }
 // Security step 2: risky actions (lib/security/agent.js). Claude Code can ask the person; Codex, Gemini CLI and the
-// terminal can only refuse, so they are told to leave it to the person. DEVMON_FORCE=1 doesn't skip this: a tricked
+// terminal can only refuse, so they are told to leave it to the person. BRYNFORT_FORCE=1 doesn't skip this: a tricked
 // agent would add it itself. Only the command or the path is kept, never a file's contents.
 // a shell tool's command line; Codex may send it as a list of words (["bash", "-lc", "…"])
 // where a path really leads (a project can hold a link to ~/.ssh/id_rsa), written with SEC_HOME as the home folder;
@@ -3402,7 +3408,7 @@ function preToolDecision(body, pid, agent = 'claude') {
   const cmd = commandOf(body), hit = [...customHeavy(), ...HEAVY].find(([re]) => re.test(cmd));
   if (agent !== 'cli') { watchCommand(body, pid, cmd, !!hit); weekNote((st, t) => WEEK.count(st, t, 'commands')); } // learn what it costs, whatever is decided (the terminal's guard runs it itself)
   const s = snap; if (!s || !config.guardClaude) return null;
-  if (/DEVMON_FORCE=1/.test(cmd)) return null;
+  if (/\b(BRYNFORT|DEVMON)_FORCE=1/.test(cmd)) return null;
   // what it really needed here before beats a guess from its name
   const est = costOf(body, cmd);
   if (est) return learnedDecision(s, body, cmd, est, agent, pid);
@@ -3416,7 +3422,7 @@ function preToolDecision(body, pid, agent = 'claude') {
   const sug = suggestions(s, pid);
   const reason = `Brynfort blocked this: memory is low (${freePct >= 0 ? `${freePct}% free, ` : ''}about ${gb(availB)} available${mins != null ? `, running out in ~${Math.round(mins)} min` : ''}) and ${what} usually needs about ${needGb} GB. Running it now could crash the ${IS_LINUX ? 'computer' : 'Mac'}${agent === 'cli' ? '' : ` and this ${AGENT_NAMES[agent] || 'Claude'} session`}. ` +
     (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
-    (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : `Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.`);
+    (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : `Then try again. If the user says to run it anyway, prefix the command with BRYNFORT_FORCE=1.`);
   recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct, agent: AGENT_NAMES[agent] || 'Claude' });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }, systemMessage: `Brynfort: held back ${what}, memory is low (${freePct >= 0 ? `${freePct}% free` : `about ${gb(availB)} available`})` };
@@ -3436,7 +3442,7 @@ function learnedDecision(s, body, cmd, est, agent, pid) {
   const reason = ask
     ? `Brynfort: memory is fine now, but ${why}` + (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.'
     : `Brynfort blocked this: ${why} ` + (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
-      (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with DEVMON_FORCE=1.');
+      (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with BRYNFORT_FORCE=1.');
   recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what: `\`${est.key}\` (needed ${COSTS.fmt(est.mb)})`, freePct, agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude'), learned: true, ...(ask ? { asked: true } : {}) });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ask ? 'ask' : 'deny', permissionDecisionReason: reason },
@@ -3991,7 +3997,7 @@ function start() {
   });
   AUTHS.since = Infinity; // until it is known when this server began to listen, no signature counts
   server.on('listening', () => { AUTHS.since = AUTH.sinceFor(Date.now()); });
-  server.listen(PORT, '127.0.0.1', () => { console.log(`Brynfort → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: devmon  (from a clone: node bin/devmon.js)`); sample().catch(console.error); });
+  server.listen(PORT, '127.0.0.1', () => { console.log(`Brynfort → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: brynfort  (from a clone: node bin/brynfort.js)`); sample().catch(console.error); });
 }
 if (require.main === module) start();
 

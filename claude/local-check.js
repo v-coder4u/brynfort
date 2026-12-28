@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const { judgeTool, forAgent } = require('../lib/security/hook.js');
 
-const [agent = 'claude', stateDir = path.join(os.homedir(), '.devmon'), port = '7777'] = process.argv.slice(2);
+const [agent = 'claude', stateDir = require('../lib/state-dir.js').homeState(), port = '7777'] = process.argv.slice(2);
 const data = path.join(stateDir, 'data');
 let out = agent === 'gemini' ? '{}' : '';
 try {
