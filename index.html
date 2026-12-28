@@ -46,6 +46,8 @@
   @media (max-width:1080px){.ag-two{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:640px){.ag-run .ag-act{min-width:0}.ag-run,.ag-crash,.ag-sess{flex-wrap:wrap}.ag-run .ag-main,.ag-crash .ag-main{flex-basis:calc(100% - 60px)}.ag-sess .ag-main{flex-basis:100%}.ag-run .ag-mem{flex:1 1 100%;margin-left:54px}.ag-run .ag-act{flex:1;margin-left:54px;justify-content:flex-start}#sec-sessions h2{flex-wrap:wrap}#sessFind{width:100%}.ag-crash .ag-act{margin-left:28px}.ag-sess .ag-main>b,.ag-sess p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
   .ic{flex:none;align-self:flex-start;position:relative;width:34px;height:34px;box-sizing:border-box;border-radius:9px;display:grid;place-items:center;background:var(--inset);color:var(--soft-tx)}.ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .ag-line.wait{display:grid;place-items:center;border:0;font-size:12px;color:var(--mut)}
+  .ic.brand svg{fill:currentColor;stroke:none}.b-claude{color:#d97757}.b-codex{color:var(--tx)}.b-gemini{color:#4285f4}
   .ic.high,.ic.critical{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad-tx)}.ic.medium{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
   .ic.dotted::after{content:"";position:absolute;right:-3px;bottom:-3px;width:9px;height:9px;border-radius:50%;border:2px solid var(--card);background:var(--off-dot)}.ag-run.ok .ic::after{background:var(--ok)}.ag-run.warn .ic::after{background:var(--warn)}
   .rp-g .ic{align-self:center}.rp-g[aria-current=true] .ic{background:var(--acc);color:var(--on-acc)}
@@ -2195,7 +2197,7 @@ const ICON = {
   network: '<path d="M6.5 3.5v13M6.5 3.5 4 6M6.5 3.5 9 6M13.5 16.5v-13M13.5 16.5 11 14M13.5 16.5 16 14"/>',
   stacks: '<path d="M10 3 3 6.5 10 10l7-3.5zM3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5"/>',
 };
-// small icons for rows: what kind of thing it is, drawn here (no company logos)
+// small icons for rows: what kind of thing it is. Coding agents show their own mark (BRAND), so you can tell them apart
 const GLYPH = {
   term: '<rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m6 8 2.2 2L6 12M10.5 12.2h3.5"/>',
   code: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4M11.2 4.5l-2.4 11"/>',
@@ -2213,10 +2215,16 @@ const GLYPH = {
   down: '<path d="M10 3v9M6.500 8.800 10 12.300l3.500-3.500M4 16.500h12"/>', bell: '<path d="M5.500 13.500V9a4.500 4.500 0 0 1 9 0v4.500l1.300 1.500H4.200zM8.500 17.200h3"/>', lock: '<rect x="4.500" y="9" width="11" height="8" rx="1.800"/><path d="M7 9V6.500a3 3 0 0 1 6 0V9"/>',
   home: '<path d="M3 10 10 4l7 6M5 8.500V16.500h10V8.500M8.500 16.500V12h3v4.500"/>', work: '<rect x="2.500" y="6.500" width="15" height="10" rx="1.800"/><path d="M7 6.500V5a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 13 5v1.500M2.500 11h15"/>', image: '<rect x="2.500" y="4" width="15" height="12" rx="1.800"/><path d="m3 14 4-4 3 3 2.500-2.500L17 14.500"/><circle cx="12.800" cy="7.500" r="1.100"/>', chart: '<path d="M3 16.500h14M5.500 13.500V9M10 13.500V4.500M14.500 13.500V7"/>', shield: '<path d="M10 2.800 4 5v4.600c0 3.700 2.600 6.500 6 7.600 3.400-1.100 6-3.900 6-7.600V5z"/>',
 };
-const tile = (k, cls = '') => `<span class="ic ${cls}" aria-hidden="true"><svg viewBox="0 0 20 20">${GLYPH[k] || GLYPH.screen}</svg></span>`;
-const appGlyph = (n) => (/^Claude Code$/.test(n) ? 'term' : n === 'Other AI agents' ? 'chat' : n === 'MCP servers' ? 'plug' : /^(Chrome|Brave|Edge|Arc|Chromium|Safari|Firefox|Playwright browsers)$/.test(n) ? 'web' : n === 'Docker / VMs' ? 'box' : /^Editors/.test(n) ? 'edit'
+// marks from Simple Icons (CC0); the names and marks belong to their owners and are used only to point at their products
+const BRAND = {
+  claude: '<path d="M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z"/>',
+  codex: '<path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>',
+  gemini: '<path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/>',
+};
+const tile = (k, cls = '') => Object.hasOwn(BRAND, k) ? `<span class="ic brand b-${k} ${cls}" aria-hidden="true"><svg viewBox="0 0 24 24">${BRAND[k]}</svg></span>` : `<span class="ic ${cls}" aria-hidden="true"><svg viewBox="0 0 20 20">${GLYPH[k] || GLYPH.screen}</svg></span>`;
+const appGlyph = (n) => (n === 'Claude Code' ? 'claude' : n === 'Other AI agents' ? 'chat' : n === 'MCP servers' ? 'plug' : /^(Chrome|Brave|Edge|Arc|Chromium|Safari|Firefox|Playwright browsers)$/.test(n) ? 'web' : n === 'Docker / VMs' ? 'box' : /^Editors/.test(n) ? 'edit'
   : n === 'Build daemons' ? 'gear' : n === 'Test workers' ? 'check' : /^(Postgres|Redis|Other databases)$/.test(n) ? 'db' : /^Simulators/.test(n) ? 'phone' : n === 'Shells' ? 'term' : / \+ other apps$/.test(n) ? 'screen' : Object.hasOwn(GROUP_INFO, n) ? 'code' : 'box');
-const agentGlyph = (n) => (n === 'Claude Code' ? 'term' : n === 'Codex' ? 'code' : 'chat');
+const agentGlyph = (n) => (n === 'Claude Code' ? 'claude' : n === 'Codex' ? 'codex' : /^Gemini/.test(n) ? 'gemini' : 'chat');
 const PAGES = { overview: 'Overview', servers: 'Servers & ports', network: 'Network', stacks: 'Stacks', agents: 'Coding agents', processes: 'Apps & processes', disk: 'Disk & caches', security: 'Security', history: 'History' };
 const svg = (k) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 let PAGE = 'overview';
@@ -2624,11 +2632,12 @@ function agentSay(c) {
   if (t?.kind === 'rising') return { lv: 'warn', say: `Growing about ${Math.round(t.slope)} MB a minute. ${tip}`, cmd: shrink };
   if (c.rss > 1.5 * GB) return { lv: 'warn', say: `A big conversation. ${tip}`, cmd: shrink };
   if (c.idleMin >= 30) return { lv: 'idle', say: `Idle for ${minsFor(c.idleMin)} and still holding this memory. ${c.agent ? "Stop it if you're done with it." : 'You can stop it and resume it later.'}` };
+  if (c.quiet) return { lv: 'idle', say: 'Quiet since Brynfort started' };
   return { lv: 'ok', say: c.idleMin >= 1 ? `Last active ${minsFor(c.idleMin)} ago` : 'Working now' };
 }
 // the last half hour of a session's memory, from zero, so a steep line really is steep growth
 function memLine(l) {
-  if (!l || l.length < 4) return '<span class="ag-line" title="Its memory line starts after two minutes"></span>';
+  if (!l || l.length < 4) return '<span class="ag-line wait">Chart in 2 min</span>';
   const top = Math.max(...l.map((x) => x[1])) * 1.1 || 1, far = l[0][0] || 1, pts = l.map(([m, v]) => `${(100 - 100 * m / far).toFixed(1)},${(30 - 30 * v / top).toFixed(1)}`).join(' ');
   const say = `The last ${Math.round(far)} min: from ${fmt(l[0][1] * MB)} to ${fmt(l.at(-1)[1] * MB)}`;
   return `<svg class="ag-line" viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="${say}"><title>${say}</title><polygon points="0,30 ${pts} 100,30"/><polyline points="${pts}"/></svg>`;
@@ -2657,7 +2666,7 @@ function drawGuard(d) {
   const full = !not.length && !filesOld;
   const claude = row('Claude Code', !has.length ? 'Not checked: Brynfort can\'t see what it is about to do.'
     : `${filesOld ? 'Connected before Brynfort checked file reads and edits. Connect again to add that.' : `${cap(words(has))}${not.length ? `. Missing: ${words(not)}` : ''}.`} ${hc.lastPretool ? `${Number(hc.pretool)} checks since Brynfort started, the last ${ago(hc.lastPretool)}.` : 'No checks yet since Brynfort started.'}`,
-    full ? '<span class="ag-on">Connected</span>' : `<button type="button" class="primary" data-k="con-claude" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${has.length ? 'Connect again' : 'Connect'}</button>`, 'term');
+    full ? '<span class="ag-on">Connected</span>' : `<button type="button" class="primary" data-k="con-claude" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${has.length ? 'Connect again' : 'Connect'}</button>`, 'claude');
   const others = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt)).map(([id, a]) => (a.guard && a.prompt
     ? row(esc(a.name), `Guard and low-memory note.${id === 'codex' ? ' Codex asks you to trust them once: type /hooks in it.' : ''}`, `<span class="ag-on">Connected</span>`, agentGlyph(a.name))
     : row(esc(a.name), "Not checked: Brynfort can't see what it is about to do.", `<button type="button" class="primary" data-k="con-${id}" onclick="connectAgent('${id}','${nq(a.name)}','${AGENT_FILES[id]}')">Connect</button>`, agentGlyph(a.name)))).join('');

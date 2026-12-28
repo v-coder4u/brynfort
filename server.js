@@ -413,7 +413,8 @@ const SYS_HIST = [];               // 1 hour at 5 s
 const PROC_HIST = new Map();       // pid -> { name, group, samples: [[t, rss]] } (10 min)
 const LONG_HIST = new Map();       // pid -> [[t, rss]] every 30 s for 30 min: a leak or just warming up (lib/trend.js)
 const SVC_HIST = new Map();        // server id -> its whole process tree's memory, the same way
-const LAST_ACTIVE = new Map();     // pid -> last time cpu > 2%
+const LAST_ACTIVE = new Map();     // pid -> last time cpu > 2%, or when Brynfort first saw it
+const SEEN_ACTIVE = new Set();     // pids that really were active since then
 function slopeMbPerMin(samples, windowMs = 10 * 60000) {
   const now = Date.now();
   const s = samples.filter(([t]) => now - t <= windowMs);
@@ -610,12 +611,13 @@ async function sample() {
   // per-process history (top 80 + all of mine over 100 MB)
   const byRss = [...list].sort((a, b) => b.rss - a.rss);
   const track = new Set(byRss.slice(0, 80).map((p) => p.pid));
-  for (const p of list) if (p.mine && p.rss > 100 * MB) track.add(p.pid);
+  for (const p of list) if (p.mine && (p.rss > 100 * MB || p.group === 'Claude Code' || p.group === 'Other AI agents')) track.add(p.pid); // agents of any size: their page draws each one
   const livePids = new Set(list.map((p) => p.pid));
   for (const pid of PROC_HIST.keys()) if (!livePids.has(pid)) PROC_HIST.delete(pid);
   for (const pid of LONG_HIST.keys()) if (!livePids.has(pid) || !track.has(pid)) LONG_HIST.delete(pid);
-  for (const pid of LAST_ACTIVE.keys()) if (!livePids.has(pid)) LAST_ACTIVE.delete(pid);
+  for (const pid of LAST_ACTIVE.keys()) if (!livePids.has(pid)) { LAST_ACTIVE.delete(pid); SEEN_ACTIVE.delete(pid); }
   for (const p of list) {
+    if (p.cpu > 2) SEEN_ACTIVE.add(p.pid);
     if (p.cpu > 2 || !LAST_ACTIVE.has(p.pid)) LAST_ACTIVE.set(p.pid, now);
     if (!track.has(p.pid)) continue;
     const h = PROC_HIST.get(p.pid) || { samples: [] };
@@ -637,7 +639,7 @@ async function sample() {
       growth: h ? slopeMbPerMin(h.samples) : null,
       trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now }) : null,
       idleMin: Math.round((now - (LAST_ACTIVE.get(p.pid) ?? now)) / 60000),
-      ...(p.group === 'Claude Code' || p.group === 'Other AI agents' ? { line: TREND.line(LONG_HIST.get(p.pid), now) } : {}),
+      ...(p.group === 'Claude Code' || p.group === 'Other AI agents' ? { line: TREND.line(LONG_HIST.get(p.pid), now), quiet: !SEEN_ACTIVE.has(p.pid) } : {}),
       ...(p.group === 'Other AI agents' ? { agent: agentName(p.command) } : {}),
     };
   };
