@@ -67,7 +67,10 @@ test('the menu-bar icon is found by the exact program it runs, and only yours', 
   const home = tempDir('bar'), la = path.join(home, 'Library/LaunchAgents'); fs.mkdirSync(la, { recursive: true });
   assert.deepEqual(I.barPids(ps, 501, I.barApps(home, null)), [], 'another home: a real icon on this Mac is not this one');
   fs.writeFileSync(path.join(la, 'local.devmon.bar.plist'), '<string>/usr/bin/open</string><string>-W</string><string>-a</string><string>/Users/me/.devmon/app/menubar/DevMonBar.app</string>');
-  assert.deepEqual(I.barPids(ps, 501, I.barApps(home, '/x/menubar/DevMonBar.app')), [10]);
+  assert.deepEqual(I.barPids(ps, 501, I.barApps(home, '/x/menubar/Brynfort.app')), [10], 'an update stops the icon from before 0.11');
+  const now = ps.replace(/DevMonBar/g, 'Brynfort'); assert.deepEqual(I.barPids(now, 501, I.barApps(home, null)), [], 'only the program the login item names');
+  fs.writeFileSync(path.join(la, 'local.devmon.bar.plist'), '<string>/Users/me/.devmon/app/menubar/Brynfort.app</string>'); assert.deepEqual(I.barPids(now, 501, I.barApps(home, null)), [10]);
+  assert.deepEqual(I.barPids(ps, 501, I.barApps(tempDir('bar2'), '/Users/me/.devmon/app/menubar/Brynfort.app')), [10], 'also without a login item');
 });
 test('process details are read with their start time', () => {
   assert.deepEqual(I.parseWho(7, '  501 Mon Dec 21 10:00:00 2026     node /x/server.js --a b\n'), { pid: 7, uid: 501, started: 'Mon Dec 21 10:00:00 2026', command: 'node /x/server.js --a b' });

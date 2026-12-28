@@ -45,6 +45,8 @@ test('reads the script a LaunchAgent or systemd unit runs', () => {
   assert.equal(doctor.launchTarget('<string>/opt/node</string><string>/Users/me/devmon/server.js</string>'), '/Users/me/devmon/server.js');
   assert.equal(doctor.launchTarget('<string>/Users/me/devmon/menubar/DevMonBar.app/Contents/MacOS/DevMonBar</string>'), '/Users/me/devmon/menubar/DevMonBar.app/Contents/MacOS/DevMonBar');
   assert.equal(doctor.launchTarget('<string>/usr/bin/open</string><string>-W</string><string>-a</string><string>/Users/me/devmon/menubar/DevMonBar.app</string>'), '/Users/me/devmon/menubar/DevMonBar.app');
+  assert.equal(doctor.launchTarget('<string>/Users/me/devmon/menubar/Brynfort.app/Contents/MacOS/Brynfort</string>'), '/Users/me/devmon/menubar/Brynfort.app/Contents/MacOS/Brynfort');
+  assert.equal(doctor.launchTarget('<string>/usr/bin/open</string><string>-W</string><string>-a</string><string>/Users/me/devmon/menubar/Brynfort.app</string>'), '/Users/me/devmon/menubar/Brynfort.app');
   assert.equal(doctor.launchTarget('[Service]\nExecStart=/usr/bin/node /home/me/.devmon/app/server.js\n'), '/home/me/.devmon/app/server.js');
 });
 

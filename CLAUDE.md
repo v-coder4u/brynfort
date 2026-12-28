@@ -10,7 +10,7 @@ Brynfort is a local macOS memory/CPU monitor and dev-server manager for an 8 GB 
 - `bin/brynfort.js` (`bin/devmon.js` only requires it, for old login items and updaters): the npm CLI (`devmon`, `run`, `install`, `uninstall`, `hooks`, `status`, `guard`, `doctor`). `doctor` lives in `lib/doctor.js` (read-only checks that take `home`/`stateDir`/`port` so tests use temp folders); add a check there when you add something users can misconfigure. `guard` posts to `/api/claude/pretool?agent=cli` (the same decision as the hooks, worded for a terminal), exits 2 on deny, and fails open when the server is down. An `install` run under npx first copies the app to `~/.devmon/app`, because the npx cache is temporary.
 - `server.js`: a single-file Node HTTP server on `127.0.0.1:7777`. It is the backend for everything else.
 - `index.html`: the dashboard. It is one file with inline JS/CSS, read from disk on every `GET /`, so you only need to reload the browser to see changes.
-- `menubar/DevMonBar.swift`: a menu-bar icon that polls `/api/stats` every 5 s.
+- `menubar/Brynfort.swift` (built into `Brynfort.app`; `DevMonBar.app` before 0.11, which `lib/instance.js`, `lib/doctor.js` and `install.sh` still recognise to replace it): a menu-bar icon that polls `/api/stats` every 5 s.
 - `claude/*.sh`: Claude Code hooks and a status line that call the server.
 
 ## Commands

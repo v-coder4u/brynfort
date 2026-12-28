@@ -28,7 +28,7 @@
     "bin/",
     "lib/",
     "claude/",
-    "menubar/DevMonBar.swift",
+    "menubar/Brynfort.swift",
     "install.sh",
     "uninstall.sh",
     "start.sh",

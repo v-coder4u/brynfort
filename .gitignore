@@ -16,6 +16,7 @@ scan-cache.json
 scan-cache.json.tmp
 *.bak
 # built by install.sh
+menubar/Brynfort.app/
 menubar/DevMonBar.app/
 .DS_Store
 node_modules/

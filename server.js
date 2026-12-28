@@ -1339,7 +1339,7 @@ function finish(item, trusted) {
   // Brynfort's own login items (installed by install.sh / brynfort install) are not something to warn about
   const a = item.args || [], dirs = [__dirname, path.join(STATE_DIR, 'app')];
   const ownCmd = dirs.some((d) => (a.length === 2 && /\/node$/.test(a[0]) && a[1] === path.join(d, 'server.js'))
-    || (a[0] === '/usr/bin/open' && a.includes(path.join(d, 'menubar', 'DevMonBar.app')) && a.every((x) => !/[;|&`$]/.test(x))));
+    || (a[0] === '/usr/bin/open' && ['Brynfort.app', 'DevMonBar.app'].some((n) => a.includes(path.join(d, 'menubar', n))) && a.every((x) => !/[;|&`$]/.test(x))));
   if (/^local\.devmon\./.test(item.label || '') && ownCmd)
     return { ...item, level: null, reasons: [], own: true, trusted: false, shortFile: item.file.startsWith(SEC_HOME + '/') ? '~' + item.file.slice(SEC_HOME.length) : item.file };
   const j = item.level !== undefined ? { level: item.level, reasons: item.reasons } : SEC.judge({ ...item, home: SEC_HOME });

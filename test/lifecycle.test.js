@@ -19,7 +19,7 @@ function mac0(name, port = 18000 + Math.floor(Math.random() * 4000), folder = '.
   const mine = '{\n  "model": "opus",\n  "permissions": { "deny": ["Read(./.env)"] }\n}\n'; fs.writeFileSync(path.join(home, '.claude/settings.json'), mine);
   fs.mkdirSync(state, { mode: 0o700 }); fs.writeFileSync(path.join(state, 'config.json'), JSON.stringify({ port, notify: false, checkUpdates: false, services: [], mine: 'kept' })); fs.mkdirSync(path.join(state, 'quarantine')); fs.writeFileSync(path.join(state, 'quarantine/x'), 'kept');
   // the package as npx unpacks it
-  const put = (dir, from = ROOT) => { fs.mkdirSync(dir, { recursive: true }); for (const f of FILES) if (fs.existsSync(path.join(from, f))) fs.cpSync(path.join(from, f), path.join(dir, f), { recursive: true, filter: (p) => !/DevMonBar\.app/.test(p) }); return dir; };
+  const put = (dir, from = ROOT) => { fs.mkdirSync(dir, { recursive: true }); for (const f of FILES) if (fs.existsSync(path.join(from, f))) fs.cpSync(path.join(from, f), path.join(dir, f), { recursive: true, filter: (p) => !/(Brynfort|DevMonBar)\.app/.test(p) }); return dir; };
   const env = { PATH: `${bin}:${path.dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`, HOME: home, TMPDIR: process.env.TMPDIR || '/tmp', DEVMON_NO_OPEN: '1' };
   const cli = (pkg, ...a) => spawnSync(process.execPath, [path.join(pkg, 'bin/devmon.js'), ...a], { env, encoding: 'utf8', timeout: 60_000 });
   return { home, state, port, mine, env, put, cli, settings: () => fs.readFileSync(path.join(home, '.claude/settings.json'), 'utf8'), calls: () => fs.readFileSync(calls, 'utf8'), agents: () => { try { return fs.readdirSync(path.join(home, 'Library/LaunchAgents')).sort(); } catch { return []; } }, app: path.join(state, 'app') };
@@ -41,6 +41,13 @@ test('a new install lives in ~/.brynfort, and never makes ~/.devmon', mac, () =>
   const r = m.cli(pkg, 'install'); assert.equal(r.status, 0, r.stderr + r.stdout); kept(m);
   assert.match(fs.readFileSync(path.join(m.home, 'Library/LaunchAgents/local.devmon.server.plist'), 'utf8'), /\.brynfort\/app\/server\.js/);
   assert.ok(!fs.existsSync(path.join(m.home, '.devmon')));
+});
+test('the menu-bar app of an older version is replaced by Brynfort.app', mac, () => {
+  const m = mac0('old-icon'), clone = m.put(path.join(m.home, 'code/brynfort')), old = path.join(clone, 'menubar/DevMonBar.app'), la = path.join(m.home, 'Library/LaunchAgents'), item = path.join(la, 'local.devmon.bar.plist');
+  fs.mkdirSync(path.join(old, 'Contents/MacOS'), { recursive: true }); fs.writeFileSync(path.join(old, 'Contents/MacOS/DevMonBar'), 'x'); fs.mkdirSync(la, { recursive: true }); fs.writeFileSync(item, `<string>${old}</string>`);
+  const r = spawnSync('/bin/sh', [path.join(clone, 'install.sh')], { env: m.env, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.ok(!fs.existsSync(old)); assert.ok(fs.existsSync(path.join(clone, 'menubar/Brynfort.app/Contents/MacOS/Brynfort')));
+  const t = fs.readFileSync(item, 'utf8'); assert.match(t, /menubar\/Brynfort\.app</); assert.doesNotMatch(t, /DevMonBar/);
 });
 test('another program on the port: install stops before changing anything, and the program lives', mac, async () => {
   const m = mac0('busy'), pkg = m.put(path.join(m.home, '_npx/a/node_modules/brynfort'));

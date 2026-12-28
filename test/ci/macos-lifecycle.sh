@@ -19,6 +19,8 @@ job() { launchctl print "gui/$(id -u)/local.devmon.server" 2>/dev/null | sed -n 
 version() { node -e 'require(process.argv[1]+"/lib/auth.js").client(process.argv[2],7777)("/api/stats").then((r)=>r.json()).then((j)=>console.log(j.version||"")).catch(()=>console.log(""))' "$ROOT" "$STATE"; }
 wait_version() { for _ in $(seq 80); do [ "$(version)" = "$1" ] && return 0; sleep 0.5; done; fail "expected $1 to answer, got '$(version)'"; }
 free() { for _ in $(seq 60); do [ -z "$(listener)" ] && return 0; sleep 0.25; done; fail "the port stayed busy"; }
+icons() { ps -axww -o comm= | grep -cE "/menubar/$1\.app/Contents/MacOS/" || true; }
+wait_icons() { for _ in $(seq 40); do [ "$(icons "$1")" = "$2" ] && return 0; sleep 0.5; done; fail "expected $2 running $1 icon(s), found $(icons "$1")"; }
 person() { python3 "$ROOT/test/ci/as-person.py" "$@"; }
 prints() { (cd "$HOME" && find .ssh .aws .gitconfig .zshrc .zprofile .bash_profile -type f 2>/dev/null | sort | xargs shasum -a 256 2>/dev/null || true); }
 
@@ -76,11 +78,13 @@ for OLD in 0.9.0 0.9.1 0.9.2 0.10.2; do
   echo "== update from $OLD"; now "$OLD"
   run "$OLD" install < /dev/null > "$W/o-$OLD.log" 2>&1 || fail "$OLD install"; wait_version "$OLD"
   run "$OLD" hooks claude >/dev/null; mkdir -p "$STATE/quarantine"; echo kept > "$STATE/quarantine/x"; KEY=$(cat "$STATE/token")
+  for _ in $(seq 20); do [ "$(icons DevMonBar)" -gt 0 ] && break; sleep 0.5; done; HAD=$(icons DevMonBar)
   run new install < /dev/null > "$W/n-$OLD.log" 2>&1 || fail "update"; wait_version "$NEW"
+  wait_icons DevMonBar 0; grep -q "/menubar/Brynfort.app<" "$LA/local.devmon.bar.plist" || fail "the icon login item has the old name"; [ "$HAD" = 0 ] || wait_icons Brynfort 1; ok "icon: $HAD old before, now $(icons Brynfort) new and no old one"
   [ "$(cat "$STATE/token")" = "$KEY" ] && [ "$(cat "$STATE/quarantine/x")" = kept ] || fail "data lost"; [ "$(grep -c pretool.sh "$HOME/.claude/settings.json")" = 1 ] || fail "the guard isn't connected exactly once"; [ "$(listener)" = "$(job)" ] || fail "not launchd's process"
   [ ! -e "$HOME/.brynfort" ] || fail "a second settings folder was made"
   ok "$OLD to $NEW: key, data and the guard kept"
-  run yes uninstall < /dev/null >/dev/null 2>&1; free
+  run yes uninstall < /dev/null >/dev/null 2>&1; free; wait_icons "(Brynfort|DevMonBar)" 0
 done
 
 echo "== a copy started by hand is replaced"

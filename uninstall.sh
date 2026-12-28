@@ -10,7 +10,7 @@ if [ "$(uname)" = "Linux" ]; then exec "$NODE" "$DIR/bin/brynfort.js" uninstall;
 "$NODE" "$DIR/lib/security/authorize.js" "uninstall Brynfort" "$STATE" || exit 1
 launchctl bootout "gui/$(id -u)/local.devmon.server" 2>/dev/null
 launchctl bootout "gui/$(id -u)/local.devmon.bar" 2>/dev/null
-"$NODE" "$DIR/lib/instance.js" stop-bar "$DIR/menubar/DevMonBar.app" # started through open, so it outlives its login item; the item says which
+"$NODE" "$DIR/lib/instance.js" stop-bar "$DIR/menubar/Brynfort.app" # started through open, so it outlives its login item; the item says which
 rm -f "$HOME/Library/LaunchAgents/local.devmon.server.plist" "$HOME/Library/LaunchAgents/local.devmon.bar.plist"
 "$NODE" -e 'console.log(require(process.argv[1]).all(true).msg)' "$DIR/claude/install-hooks.js"
 echo "Brynfort will no longer start at login. Your settings and quarantine are still in $STATE."

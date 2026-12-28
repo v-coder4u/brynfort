@@ -45,7 +45,7 @@ jobs:
       - run: npm test
       - name: Menu-bar app compiles
         if: runner.os == 'macOS' && matrix.node == 24
-        run: swiftc -O menubar/DevMonBar.swift -o "$RUNNER_TEMP/DevMonBar"
+        run: swiftc -O menubar/Brynfort.swift -o "$RUNNER_TEMP/Brynfort"
 
   # a real systemd user service: a published version to this code, with a dev server running; real password prompts
   linux-update:
