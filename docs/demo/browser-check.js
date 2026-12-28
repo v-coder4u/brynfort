@@ -186,7 +186,7 @@ async function main() {
 
     // choosing a range has to last: the page refreshes itself every few seconds
     await size(1440, 1000); where = 'Network ranges';
-    await ev("go('network')"); await until('the app table', () => ev("document.querySelectorAll('#useApps tr td.n').length > 0"));
+    await ev("go('network')"); await until('the app table', () => ev("document.querySelectorAll('#useApps .sr').length > 0"));
     const total = () => ev("document.getElementById('useTotal').textContent"), today = await total();
     for (const range of ['week', 'yesterday']) {
       await ev(`document.querySelector('#useRange [data-r="${range}"]').click()`);

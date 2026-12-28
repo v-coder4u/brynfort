@@ -67,13 +67,11 @@
   .hp{margin-bottom:0}.hp-list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}.hp-list li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;padding:8px 0;border-bottom:1px solid var(--sep);font-size:13px}.hp-list li:last-child{border-bottom:0}.hp-list .mono{font-size:12px;color:var(--mut)}.hp-list li>span+span{overflow-wrap:anywhere}.hp-list i{font-style:normal;color:var(--mut);margin-right:4px}@media (max-width:640px){.hp{grid-template-columns:1fr 1fr;gap:16px}.hp b{font-size:21px}.hp-list li{grid-template-columns:76px minmax(0,1fr) auto;gap:10px}}.hp-list b{font:600 13px var(--mono);color:var(--tx)}
   .netline+.netline{margin-top:0}#helpLineSub{font-family:inherit}
   /* Servers page */
-  .sv .ag-main>b{display:inline;margin-right:10px}.sv-port{color:var(--acc);text-decoration:none;font-size:13px;margin-right:10px;white-space:nowrap}.sv.off .ag-main>b{color:var(--soft-tx)}.sv.bad .ag-main>p{color:var(--bad-tx)}.sv.warn .ag-main>p{color:var(--warn)}
-  .sv{align-items:flex-start}.sv-mem{flex:none;width:130px;text-align:right}.sv-mem b{display:block;font:600 14px var(--mono);color:var(--tx)}.sv-mem small{font-size:12px;color:var(--mut)}.sv-mem .ap-bar{display:block;margin:5px 0 3px}.sv.warn .ap-bar i{background:var(--warn)}.sv.bad .ap-bar i{background:var(--bad)}.sv .ag-act{width:232px}
-  .sv details{margin:3px 0 0;font-size:13px}.sv details>summary{display:inline-block;cursor:pointer;color:var(--acc);font-weight:500;list-style:none}.sv details>summary::-webkit-details-marker{display:none}.sv details>summary:hover{text-decoration:underline}
+  .sv-port{color:var(--acc);text-decoration:none;font-size:13px;margin-right:10px;white-space:nowrap}
+  .sv-mem{text-align:right}.sv-mem b{display:block;font:600 14px var(--mono);color:var(--tx)}.sv-mem small{font-size:12px;color:var(--mut)}.sv-mem .ap-bar{display:block;margin:5px 0 3px}.sv.warn .ap-bar i{background:var(--warn)}.sv.bad .ap-bar i{background:var(--bad)}
   .sv-dl{margin:8px 0 4px;padding:6px 14px;border-radius:var(--r);background:var(--inset)}.sv-dl>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:6px 0;align-items:center}.sv-dl dt{color:var(--mut)}.sv-dl dd{margin:0;overflow-wrap:anywhere;white-space:normal}.sv-dl input{width:90px}
-  .sv-mem:empty{display:none}.pt td{padding-block:8px}.pt-n{width:64px}.pt-up{white-space:nowrap}.pt-act{white-space:nowrap;width:150px}.jv p{margin:2px 0 0;font-size:13px}.jv .jvm{border-top:0;padding:12px 14px}
-  #orphans .ap-all{border-top:0}#leaks:not(:empty){border-bottom:1px solid var(--sep)}
-  @media (max-width:820px){.sv{flex-wrap:wrap}.sv .ag-main{flex:1 1 calc(100% - 60px)}.sv-mem{margin-left:54px;width:auto;text-align:left;flex:1 1 90px}.sv .ag-act{width:auto;margin-left:54px}}.sv-port:hover{text-decoration:underline}@media (max-width:640px){.pt-up{display:none}.pt-act{width:auto}}
+  .pt td{padding-block:8px}.pt-n{width:64px}.pt-up{white-space:nowrap}.pt-act{white-space:nowrap;width:150px}.jv p{margin:2px 0 0;font-size:13px}.jv .jvm{border-top:0;padding:0}
+  .sv-port:hover{text-decoration:underline}@media (max-width:640px){.pt-up{display:none}.pt-act{width:auto}}
   /* Security page */
   #security{font-size:13px;color:var(--soft-tx)}.sc-h{display:flex;align-items:center;gap:8px;margin:22px 0 2px;font-size:14px;font-weight:600;color:var(--tx)}.sc-h:first-child{margin-top:0}.sc-h span{font-size:12px;padding:0 7px;border-radius:999px;line-height:20px;background:var(--chip);color:var(--chip-tx)}.sc-h.bad span{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad-tx)}.sc-h.warn span{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
   .sc .ag-main>b{display:inline;margin-right:10px}.sc.high .ag-dot,.sc.critical .ag-dot{background:var(--bad)}.sc.medium .ag-dot{background:var(--warn)}.sc .sc-how{color:var(--mut)}
@@ -84,6 +82,13 @@
   .sc-folds{display:flex;flex-wrap:wrap;gap:0 28px;margin:10px 0 0;padding-top:4px}.sc-folds .sc-fold{border:0}.sc-folds .sc-fold[open]{flex:1 0 100%}.sc-folds .sc-fold>summary{font-size:13px;font-weight:500;padding:9px 0;color:var(--mut)}.sc-folds .sc-fold>summary:hover{color:var(--acc)}.sc-folds .sc-fold[open]>summary{color:var(--tx);font-weight:600}
   #sec-secrets,#sec-files{font-size:13px}#secrets,#fileScan{color:var(--soft-tx);font-size:13px}.sc-folds:last-child{margin-bottom:0}.sc-folds:last-child .sc-fold:last-child{border-bottom:0}
   @media (max-width:640px){.sr>summary{grid-template-columns:30px minmax(0,1fr) auto 10px;gap:2px 12px}.sr>summary>:first-child,.sr-act,.sr>summary::after{grid-row:1/3}.sr>summary::after{grid-column:4}.sr>summary>b{grid-column:2}.sr-act{grid-column:3;grid-row:1/3}.sr-why{grid-column:2;grid-row:2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.sr[open] .sr-why{display:none}.sr-in{margin:0 0 14px 42px}}
+  /* Servers & Network: one line each, on the shared .sr row */
+  .sr.sv>summary{grid-template-columns:30px minmax(0,270px) minmax(0,1fr) 92px 150px 10px}.sr.jv>summary{grid-template-columns:30px minmax(0,270px) minmax(0,1fr) 92px 10px}.sv-id{min-width:0}.sv-id b{display:block;font-size:13.5px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}.sv-id>span{display:block;font-size:12.5px}.sv-id small{color:var(--mut);overflow-wrap:anywhere}.sv-id .sv-port{font-size:12.5px}.sv.off .sv-id b{color:var(--soft-tx)}.sv .sr-act{display:flex;justify-content:flex-end;gap:8px}.sv.bad .sr-why,.sv.bad .sr-in>p:first-child{color:var(--bad-tx)}.sv.warn .sr-why,.sv.warn .sr-in>p:first-child{color:var(--warn)}.sv .sv-dl{margin:4px 0 0}
+  #portsSv:empty,#useMore:empty{display:none}#portsSv:has([open]),#useMore:has([open]){flex:1 0 100%}#portsSv .pt,#useMore .sr:first-of-type{margin-top:4px}:is([data-page=servers],[data-page=network]) .sc-fold>p{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--soft-tx)}[data-page=servers] .words summary::before{content:"";display:inline-block;width:0;height:0;border:4px solid transparent;border-left:5px solid currentColor;border-right:0;margin-right:7px;transition:transform .15s}[data-page=servers] .words[open] summary::before{transform:rotate(90deg)}
+  .sr.nt>summary{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 92px 10px}.sr.nt>summary>:first-child{width:auto;height:auto}.nt-name{font-size:13.5px;overflow-wrap:anywhere}.nt-sum1{display:grid;gap:4px;line-height:1.2;text-align:right}.nt-sum1 .use-bar{margin:0}.nt-sum1 b{font-size:13px;color:var(--tx)}.nt .sr-in{margin-left:26px}.nt-sum{margin:0 0 8px;color:var(--mut);font-size:13px}.nt-sum b{font:600 22px var(--mono);letter-spacing:-.03em;color:var(--tx);margin-right:6px}#visitors{color:var(--soft-tx)}
+  .vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 60px;gap:14px;align-items:center;min-height:46px;padding:6px 0;border-top:1px solid var(--sep);font-size:13px}.vs:first-child{border-top:0}.vs b{color:var(--tx);font-size:13.5px}.vs>span{min-width:0;overflow-wrap:anywhere}
+  @media (max-width:820px){.sr.sv>summary,.sr.jv>summary{grid-template-columns:30px minmax(0,1fr) auto 10px;gap:4px 12px}.sr.sv>summary>:first-child{grid-row:1}.sr.sv>summary::after{grid-column:4;grid-row:1}.sv .sv-mem{grid-column:3;grid-row:1}.sv .sr-why{grid-column:2/5;grid-row:2;white-space:normal}.sv[open] .sr-why{display:none}.sv .sr-act{grid-column:2/5;grid-row:3;justify-content:flex-start;margin-top:4px}}
+  @media (max-width:640px){.sr.nt>summary{grid-template-columns:minmax(0,1fr) auto 10px;gap:2px 12px}.sr.nt>summary>:first-child{grid-column:1;grid-row:1}.nt .sr-why{grid-column:1;grid-row:2;-webkit-line-clamp:1}.nt .nt-sum1{grid-column:2;grid-row:1/3}.sr.nt>summary::after{grid-column:3}.nt .sr-in{margin-left:0}.vs{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.vs>:nth-child(2){grid-column:1}.vs>:nth-child(3){grid-column:2;grid-row:1/3}}
   .sc-none{margin:4px 0 0;font-size:14px;color:var(--tx)}.sc-folds{margin:18px 0 22px;border-top:1px solid var(--line)}.sc-fold{border-bottom:1px solid var(--sep)}.sc-fold>summary{cursor:pointer;padding:11px 0;font-weight:600;color:var(--tx);font-size:13.5px}.sc-fold>p{margin:0 0 12px;line-height:1.5}
   .sc-ok{display:grid;grid-template-columns:minmax(140px,260px) minmax(0,1fr);gap:4px 20px;padding:7px 0;border-top:1px solid var(--sep)}.sc-ok b{font-weight:500;color:var(--tx);overflow-wrap:anywhere}
   @media (max-width:640px){.ap-in{margin-left:0}.ap summary .ag-main small{display:block;margin-top:1px}.ap>summary{grid-template-columns:34px minmax(0,1fr) 84px;gap:8px 14px}.ap-bar{grid-column:1/-1;grid-row:2}.ap-p{flex-wrap:wrap}.ap-p small{flex-basis:100%;order:5}.ap-p .ag-name{flex:1 1 40%}.ap-p .tag{order:6}.sc{flex-wrap:wrap}.sc .ag-main{flex-basis:calc(100% - 60px)}.sc .ag-act{margin-left:54px;flex-wrap:wrap}.sc-ok{grid-template-columns:1fr}}
@@ -829,7 +834,7 @@
 <div class="page" data-page="servers" hidden>
   <div class="blk" data-blk="servers">
   <section class="card c12" id="sec-servers">
-    <h2>Dev servers <span class="sp"></span><label class="sw" style="text-transform:none;letter-spacing:0" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, Brynfort restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label></h2>
+    <h2>Dev servers <span class="sub" id="svSub"></span><span class="sp"></span><label class="sw" style="text-transform:none;letter-spacing:0" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, Brynfort restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label></h2>
     <div id="profileRow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><span class="sub">Work profile:</span><span id="profiles"></span><span class="sub" id="profileJob"></span></div>
     <div id="services"></div>
     <details class="words"><summary>What do these words mean?</summary><dl class="key">
@@ -844,14 +849,13 @@
   <section class="card c12" id="sec-ports">
     <h2>Ports in use <span class="sub" id="portsSub"></span></h2>
     <div class="scroll"><table class="pt"><tbody id="ports"></tbody></table></div>
-    <p class="sub" style="margin:10px 0 0">Only your own programs. Ports held by the system or other users need an administrator to see.</p>
+    <div class="sc-folds"><div id="portsSv"></div><details class="sc-fold"><summary>Missing a port?</summary><p>Only your own programs are listed. Ports held by the system or other users need an administrator to see.</p></details></div>
   </section>
   </div>
   <div class="blk" data-blk="growing">
   <section class="card c12" id="sec-growing" hidden>
     <h2>Other programs to watch <span class="sub" style="text-transform:none;letter-spacing:0">growing over the last 30 min, or left over</span></h2>
-    <table><tbody id="leaks"></tbody></table>
-    <div id="orphans" style="margin-top:12px"></div>
+    <div id="leaks"></div>
   </section>
   </div>
   <div class="blk" data-blk="jvm">
@@ -903,30 +907,25 @@
   <section class="card c12" id="sec-traffic">
     <h2>Traffic <span class="sub">last 10 minutes</span><span class="sp"></span>
       <span class="legend" style="text-transform:none;letter-spacing:0"><span><b style="background:#5b9dff"></b>Download</span><span><b style="background:#c77dff"></b>Upload</span></span></h2>
-    <div class="net-now"><div><span>Download</span><b id="netDown">—</b></div><div><span>Upload</span><b id="netUp">—</b></div><div title="Traffic that never leaves this computer: your browser talking to a dev server, tools talking to each other"><span>Inside this computer</span><b id="netLocal">—</b></div></div>
+    <div class="net-now"><div><span>Download</span><b id="netDown">—</b></div><div><span>Upload</span><b id="netUp">—</b></div><div title="Traffic that never leaves this computer: your browser talking to a dev server, tools talking to each other"><span>Inside this computer</span><b id="netLocal">—</b></div><div title="Open connections right now"><span>Connections</span><b id="netConns">—</b></div></div>
     <canvas id="netChart" style="height:150px"></canvas>
   </section>
   </div>
   <div class="blk" data-blk="netuse">
   <section class="card c12" id="sec-netuse">
-    <h2>Data used by app <span class="seg" id="useRange"><button data-r="today" class="on" aria-pressed="true">Today</button><button data-r="yesterday" aria-pressed="false">Yesterday</button><button data-r="week" aria-pressed="false">Last 7 days</button></span><span class="sp"></span><span class="sub" id="useSince"></span></h2>
+    <h2>Apps <span class="seg" id="useRange"><button data-r="today" class="on" aria-pressed="true">Today</button><button data-r="yesterday" aria-pressed="false">Yesterday</button><button data-r="week" aria-pressed="false">Last 7 days</button></span><span class="sp"></span><span class="sub" id="useSince"></span></h2>
     <div class="use"><div>
-      <div class="net-now"><div><span>Total</span><b id="useTotal">—</b></div><div><span>Downloaded</span><b id="useDown">—</b></div><div><span>Uploaded</span><b id="useUp">—</b></div></div>
-      <table><thead><tr><th>App</th><th class="n">Downloaded</th><th class="n">Uploaded</th><th class="n">Total</th></tr></thead><tbody id="useApps"><tr><td colspan="4" class="sub">Measuring…</td></tr></tbody></table>
+      <p class="nt-sum"><b id="useTotal">—</b> <span><span id="useDown"></span> downloaded, <span id="useUp"></span> uploaded</span></p>
+      <div id="useApps"><p class="sub">Measuring…</p></div>
     </div><div><div class="use-days" id="useDays"></div>
-      <p class="plain" id="useEst" hidden>An older version counted some of these days far too high. They now show what your apps used, added up.</p>
-      <p class="plain">Everything sent over Wi-Fi and Ethernet while Brynfort is running, including to other devices on your network. App names and byte counts stay on this computer.</p></div></div>
+      <p class="plain" id="useEst" hidden>An older version counted some of these days far too high. They now show what your apps used, added up.</p></div></div>
+    <div class="sc-folds"><div id="useMore"></div><details class="sc-fold"><summary>What is counted?</summary><p>Everything sent over Wi-Fi and Ethernet while Brynfort is running, including to other devices on your network. App names and byte counts stay on this computer. Addresses are never looked up: Brynfort itself only asks GitHub once a day whether there is a newer version (Settings).</p></details></div>
   </section>
   </div>
   <div class="blk" data-blk="netapps">
-  <section class="card c8" id="sec-netapps">
-    <h2>Apps on the network <span class="sub" id="netAppsSub"></span></h2>
-    <table><thead><tr><th>App</th><th class="n">Download</th><th class="n">Upload</th><th class="n" title="Since midnight, while Brynfort was running">Today</th><th class="n" title="Open connections right now">Connections</th><th title="Internet addresses it's connected to right now (not looked up: Brynfort sends nothing)">Talking to</th></tr></thead><tbody id="netApps"><tr><td colspan="6" class="sub">Measuring…</td></tr></tbody></table>
-  </section>
-  <section class="card c4" id="sec-visitors">
-    <h2>Who's using your dev servers</h2>
+  <section class="card c12" id="sec-visitors">
+    <h2>Who's using your dev servers <span class="sub">one with nobody connected may be one you forgot</span></h2>
     <div id="visitors" class="sub">Measuring…</div>
-    <p class="plain">An open browser tab or app keeps a connection to the server. A server nobody is connected to may be one you forgot.</p>
   </section>
   </div>
 </div>
@@ -1392,12 +1391,11 @@ function render(d) {
   const listed = new Set([...d.services, ...(d.detected || [])].flatMap((s) => [s.pid, ...(s.pids || [])]).concat([...d.claude, ...(d.agents || [])].map((c) => c.pid))), others = d.leaks.filter((p) => !listed.has(p.pid));
   $('sec-growing').hidden = !others.length && !d.orphans.length;
   $('sec-crashes').hidden = !d.events.length;
-  $('leaks').innerHTML = others.length ? others.map((p) => `<tr class="clickable" onclick="showHist(${p.pid})"><td class="has-mi">${mini(brands()?.ofProcess(p.name, p.group), appGlyph(p.group))}${esc(p.name)} <span class="sub" style="padding:0">${p.pid} · ${esc(p.group)}</span>${(() => { const t = trendOf(p); return t?.say ? `<div class="sub" style="color:var(--soft-tx);margin-top:2px">${esc(t.say)}</div>` : ''; })()}</td>
-    <td class="n">${fmt(p.rss)}</td><td class="n">${growthTag(p.growth, trendOf(p))}</td>
-    <td class="n"><button class="danger" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></td></tr>`).join('')
-    : '';
-  $('orphans').innerHTML = d.orphans.length
-    ? `<div class="ap-all"><span>${d.orphans.length} leftover test or browser process${d.orphans.length > 1 ? 'es' : ''} (${fmt(d.orphans.reduce((a, p) => a + p.rss, 0))}). Nothing uses ${d.orphans.length > 1 ? 'them' : 'it'}, so stopping is safe.</span><button class="danger" onclick="freeMem()">Stop leftovers</button></div>` : '';
+  const nOr = d.orphans.length, orphans = nOr ? `<details class="sr sv" data-k="orphans"><summary>${tile('web')}<span class="sv-id"><b>${nOr} leftover test or browser process${nOr > 1 ? 'es' : ''}</b></span><span class="sr-why">Nothing uses ${nOr > 1 ? 'them' : 'it'}, so stopping is safe.</span><span class="sv-mem"><b>${fmt(d.orphans.reduce((a, p) => a + p.rss, 0))}</b></span><span class="sr-act"><button type="button" class="danger" onclick="freeMem()">Stop ${nOr > 1 ? 'them' : 'it'}</button></span></summary>
+    <div class="sr-in"><p>Nothing uses ${nOr > 1 ? 'them' : 'it'}, so stopping is safe.</p><ul>${d.orphans.map((p) => `<li>${esc(p.name)}, process ${Number(p.pid)}: ${fmt(p.rss)}</li>`).join('')}</ul></div></details>` : '';
+  putHtml($('leaks'), others.map((p) => { const t = trendOf(p), say = t?.say || 'Its memory keeps growing.';
+    return `<details class="sr sv warn" data-k="lk-${p.pid}"><summary>${tile(appGlyph(p.group), '', brands()?.ofProcess(p.name, p.group))}<span class="sv-id"><b>${esc(p.name)}</b></span><span class="sr-why">${esc(say)}</span><span class="sv-mem"><b>${fmt(p.rss)}</b></span><span class="sr-act"><button type="button" class="danger" onclick="kill(${p.pid},'${nq(p.name)}',false)">Stop</button></span></summary>
+      <div class="sr-in"><p>${esc(say)}</p><p>${esc(p.group)}, process ${p.pid} ${growthTag(p.growth, t)}</p><div class="sr-btns"><button type="button" onclick="showHist(${p.pid})">Its memory over time</button></div></div></details>`; }).join('') + orphans);
 
   // groups
   drawApps(d);
@@ -1438,12 +1436,16 @@ function drawServers(d) {
   const q = (x) => esc(JSON.stringify(String(x)));
   const same = {}; for (const s of [...d.services, ...(d.detected || [])]) same[s.name] = (same[s.name] || 0) + 1; // the same name twice: the folder and process tell them apart
   const row = (s, saved) => { const [say, lv] = serverSay(s), on = s.running || s.starting, ports = s.ports || (on && s.port ? [s.port] : []), pct = saved && s.capMb ? Math.min(100, 100 * s.rss / (s.capMb * MB)) : null, call = `${q(s.id)},${q(s.name)}`;
-    return `<div class="ag-row sv ${lv}">${tile('code', '', brands()?.ofServer(s.name, s.kind, s.fw))}<div class="ag-main"><b>${esc(s.name)}</b>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}${same[s.name] > 1 ? `<small>${esc(home(s.cwd))}${s.id.startsWith('auto-') ? `, process ${esc(s.id.slice(5))}` : ''}</small>` : ''}<p>${esc(say)}</p>
-      <details data-k="sv-${esc(s.id)}"><summary>Details</summary><dl class="sv-dl"><div><dt>Folder</dt><dd>${esc(home(s.cwd))}</dd></div>${on ? `<div><dt>Processor</dt><dd>${s.cpu.toFixed(0)}% of one core</dd></div>` : ''}<div><dt>Started by</dt><dd>${saved ? (s.managed ? 'Brynfort' : on ? 'you, outside Brynfort' : '—') : 'you, for example in a terminal'}</dd></div>
-        ${saved ? `<div><dt><label for="cap-${esc(s.id)}">Memory limit</label></dt><dd><input id="cap-${esc(s.id)}" data-k="cap-${esc(s.id)}" type="number" min="256" max="8192" step="256" value="${Number(s.capMb)}" onchange="this.defaultValue=this.value;setCap(${q(s.id)},this.value)"> MB <span class="sub">used from its next start</span></dd></div>` : `<div><dt>Command</dt><dd class="cmd">${esc(s.cmd || '')}</dd></div>`}</dl></details></div>
-      <div class="sv-mem">${on ? `<b>${fmt(s.rss)}</b>${pct == null ? '<small>no limit</small>' : `<span class="ap-bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span><small>of ${fmt(s.capMb * MB)}</small>`}` : ''}</div>
-      <div class="ag-act">${!saved ? `<button type="button" data-k="save-${esc(s.id)}" title="Lets Brynfort start it next time, with a memory limit" onclick="post('/api/service/adopt',{id:${q(s.id)}})">Save</button>` : on ? `<button type="button" data-k="log-${esc(s.id)}" title="Its latest output (errors show up here)" onclick="showLog(${call})">Log</button><button type="button" data-k="re-${esc(s.id)}" title="Stop it, then start it again with its limit" onclick="svc('restart',${call})">Restart</button>` : `<button type="button" data-k="log-${esc(s.id)}" title="Its latest output (errors show up here)" onclick="showLog(${call})">Log</button>`}${on ? `<button type="button" class="danger" data-k="stop-${esc(s.id)}" title="Asks it to quit; forced after 8 s if it doesn't" onclick="svc('stop',${call})">Stop</button>` : `<button type="button" class="primary" data-k="go-${esc(s.id)}" title="Starts it with its memory limit" ${s.exists ? '' : 'disabled'} onclick="svc('start',${call})">Start</button>`}</div></div>`; };
+    const act = (k, cls, title, label, run, off) => `<button type="button" class="${cls}" data-k="${k}-${esc(s.id)}" title="${title}" ${off ? 'disabled' : ''} onclick="${run}">${label}</button>`, fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const stop = act('stop', 'danger', "Asks it to quit; forced after 8 s if it doesn't", 'Stop', `svc('stop',${call})`);
+    return `<details class="sr sv ${lv}" data-k="sv-${esc(s.id)}"><summary>${tile('code', '', brands()?.ofServer(s.name, s.kind, s.fw))}<span class="sv-id"><b>${esc(s.name)}</b><span>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}${same[s.name] > 1 ? `<small>${esc(home(s.cwd))}${s.id.startsWith('auto-') ? `, process ${esc(s.id.slice(5))}` : ''}</small>` : ''}</span></span><span class="sr-why">${esc(say)}</span>
+      <span class="sv-mem"${on && pct != null ? ` title="${fmt(s.rss)} of its ${fmt(s.capMb * MB)} limit"` : ''}>${on ? `<b>${fmt(s.rss)}</b>${pct == null ? '' : `<span class="ap-bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span>`}` : ''}</span>
+      <span class="sr-act">${!saved ? act('save', '', 'Lets Brynfort start it next time, with a memory limit', 'Save', `post('/api/service/adopt',{id:${q(s.id)}})`) + (on ? stop : '') : on ? act('re', '', 'Stop it, then start it again with its limit', 'Restart', `svc('restart',${call})`) + stop : act('go', 'primary', 'Starts it with its memory limit', 'Start', `svc('start',${call})`, !s.exists)}</span></summary>
+      <div class="sr-in"><p>${esc(say)}</p><dl class="sv-dl">${fact('Folder', esc(home(s.cwd)))}${on ? fact('Memory', `${fmt(s.rss)}${pct == null ? ', no limit' : ` of ${fmt(s.capMb * MB)}`}`) + fact('Processor', `${s.cpu.toFixed(0)}% of one core`) : ''}${fact('Started by', saved ? (s.managed ? 'Brynfort' : on ? 'you, outside Brynfort' : '—') : 'you, for example in a terminal')}
+        ${saved ? `<div><dt><label for="cap-${esc(s.id)}">Memory limit</label></dt><dd><input id="cap-${esc(s.id)}" data-k="cap-${esc(s.id)}" type="number" min="256" max="8192" step="256" value="${Number(s.capMb)}" onchange="this.defaultValue=this.value;setCap(${q(s.id)},this.value)"> MB <span class="sub">used from its next start</span></dd></div>` : fact('Command', `<span class="cmd">${esc(s.cmd || '')}</span>`)}</dl>
+        ${saved ? `<div class="sr-btns">${act('log', '', 'Its latest output (errors show up here)', 'Show log', `showLog(${call})`)}</div>` : ''}</div></details>`; };
   const rank = { bad: 0, warn: 1, '': 2, ok: 2, off: 3 }, all = [...d.services.map((s) => [s, true]), ...(d.detected || []).map((s) => [s, false])].map((x, i) => [...x, rank[serverSay(x[0])[1]], i]).sort((a, b) => a[2] - b[2] || a[3] - b[3]);
+  const up = all.filter(([s]) => s.running); $('svSub').textContent = up.length ? `${up.length} running, ${fmt(up.reduce((a, [s]) => a + (s.rss || 0), 0))} in all` : '';
   putHtml(el, all.map(([s, saved]) => row(s, saved)).join('') || '<p class="ag-none">No dev servers running. Start one as usual (npm run dev, ./mvnw spring-boot:run, …) and it shows up here.</p>');
 }
 function drawApps(d) {
@@ -1948,8 +1950,8 @@ const NOT_WEB = new Set([5432, 3306, 6379, 27017, 9229, 1025, 5672, 9092]); // d
 const upFor = (e) => { const m = String(e || '').match(/^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/); if (!m) return ''; const d = +m[1] || 0, h = +m[2] || 0, mi = +m[3]; return d ? `${d} d ${h} h` : h ? `${h} h ${mi} min` : `${mi} min`; };
 function renderPorts(d) {
   const list = d.ports || []; window._ports = list;
-  $('portsSub').textContent = list.length ? `${new Set(list.map((p) => p.port)).size} ports · ${new Set(list.map((p) => p.pid)).size} programs` : '';
-  const html = list.length ? list.map((p, i) => {
+  $('portsSub').textContent = list.length ? `${new Set(list.map((p) => p.port)).size} in all` : '';
+  const row = (p, i) => {
     // the name once: "Postgres", not "Postgres postgres Postgres"; a port Docker forwards says so
     const known = p.self ? 'Brynfort' : p.sys && /ControlCenter/.test(p.name) ? KNOWN_PORTS[p.port] : !p.sys && p.port !== 5000 && p.port !== 7000 ? KNOWN_PORTS[p.port] : null, main = known || p.name, via = p.group === 'Docker / VMs' ? 'in Docker' : p.group;
     const extra = [known && p.name.toLowerCase() !== known.toLowerCase() && p.group !== 'Docker / VMs' ? p.name : '', via && via.toLowerCase() !== main.toLowerCase() ? via : ''].filter(Boolean).join(' · ');
@@ -1961,8 +1963,10 @@ function renderPorts(d) {
     const mark = p.server ? brands()?.ofServer(p.server.name, null, p.server.fw) || brands()?.of(p.group) : p.self ? null : brands()?.of(known) || brands()?.ofProcess(p.name, known ? null : p.group);
     return `<tr><td class="mono pt-n"><b>${Number(p.port)}</b></td><td class="has-mi">${mini(mark, p.self ? 'shield' : p.server ? 'code' : 'plug')}${what}${p.dir && !p.server ? `<div class="sub">${esc(home(p.dir))}</div>` : ''}</td><td class="n sub pt-up">${p.etime ? `for ${esc(upFor(p.etime))}` : ''}</td>
       <td class="n pt-act">${NOT_WEB.has(p.port) ? '' : `<button onclick="window.open('http://localhost:${Number(p.port)}', '_blank', 'noopener')">Open</button> `}${stop}</td></tr>`;
-  }).join('') : '<tr><td colspan="4" class="sub">Nothing of yours is listening on a port.</td></tr>';
-  if ($('ports').innerHTML !== html) $('ports').innerHTML = html;
+  };
+  const at = list.map((p, i) => [p, i]), own = at.filter(([p]) => p.server), other = at.filter(([p]) => !p.server);
+  putHtml($('ports'), other.map(([p, i]) => row(p, i)).join('') || `<tr><td colspan="4" class="sub">${own.length ? 'Only your dev servers are using ports.' : 'Nothing of yours is listening on a port.'}</td></tr>`);
+  putHtml($('portsSv'), own.length ? `<details class="sc-fold" data-k="pt-sv"><summary>Used by the dev servers above: ${[...new Set(own.map(([p]) => Number(p.port)))].join(', ')}</summary><div class="scroll"><table class="pt"><tbody>${own.map(([p, i]) => row(p, i)).join('')}</tbody></table></div></details>` : '');
 }
 
 // ---------- Network: traffic every sample (d.net), per app and dev-server visitors from /api/network while the page is open ----------
@@ -2136,40 +2140,40 @@ $('useRange').addEventListener('click', (e) => {
 const MAC_NET = { nsurlsessiond: 'macOS background downloads', mDNSResponder: 'Website and device lookup (DNS)', 'com.apple.geod': 'Maps and location', geod: 'Maps and location', syspolicyd: 'App safety checks', shazamd: 'Music recognition', trustd: 'Certificate checks', apsd: 'Push notifications', cloudd: 'iCloud', bird: 'iCloud Drive', softwareupdated: 'macOS updates', rapportd: 'Nearby Apple devices', identityservicesd: 'iMessage and FaceTime', appstoreagent: 'App Store', timed: 'Clock' };
 const netName = (n) => { const own = Object.hasOwn(MAC_NET, n), g = own ? 'gear' : n === 'Brynfort' ? 'shield' : appGlyph(n); return `${mini(own ? null : brands()?.of(n), g)}<b>${esc(own ? MAC_NET[n] : n)}</b>${own ? ` <span class="sub net-real">${esc(n)}</span>` : ''}`; };
 function renderUsage(v) {
-  const u = v.usage; if (!u) { $('useSince').textContent = ''; $('useApps').innerHTML = '<tr><td colspan="4" class="sub">Restart Brynfort to start measuring.</td></tr>'; return; }
+  const u = v.usage; if (!u) { $('useSince').textContent = ''; putHtml($('useApps'), '<p class="sub">Restart Brynfort to start measuring.</p>'); return; }
   const r = u[USE_R], tot = r.down + r.up, days = u.days, at = (k) => new Date(k + 'T12:00:00');
   $('useTotal').textContent = useBytes(tot); $('useDown').textContent = useBytes(r.down); $('useUp').textContent = useBytes(r.up);
   // the first days: say what the numbers cover instead of letting a short week look like a quiet one
   $('useSince').textContent = u.from > at(days[0].day).getTime() ? `measuring since ${new Date(u.from).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
   const top = Math.max(1, r.other.down + r.other.up, ...r.apps.map((a) => a.down + a.up)); // the bars compare with the biggest
-  const row = (name, x, note) => `<tr><td${note ? ` class="sub" title="${esc(note)}"` : ''}>${note ? esc(name) : netName(name)}${x.down + x.up >= top / 100 ? `<span class="use-bar" style="--w:${(100 * (x.down + x.up) / top).toFixed(1)}%"></span>` : ''}</td>
-      <td class="n mono">${useBytes(x.down)}</td><td class="n mono">${useBytes(x.up)}</td><td class="n mono"><b>${useBytes(x.down + x.up)}</b></td></tr>`;
-  const other = r.other.down + r.other.up;
-  const html = r.apps.slice(0, 12).map((a) => row(a.name, a)).join('')
-    + (r.apps.length > 12 ? row(`${r.apps.length - 12 + r.more} smaller apps`, { down: r.down - r.other.down - r.apps.slice(0, 12).reduce((s, a) => s + a.down, 0), up: r.up - r.other.up - r.apps.slice(0, 12).reduce((s, a) => s + a.up, 0) }, 'Everything below the first 12, added up') : '')
-    + (other > 0 && tot > 0 ? row(v.perApp ? 'Not matched to an app' : 'All apps', r.other, v.perApp ? 'Programs that ran for only a moment, and the overhead of sending data' : 'Traffic per app needs macOS') : '');
-  const out = html || `<tr><td colspan="4" class="sub">${USE_R === 'yesterday' && !days[5].known ? 'Brynfort was not measuring yesterday.' : 'Nothing measured yet. The first numbers take about a minute.'}</td></tr>`;
-  if ($('useApps').innerHTML !== out) $('useApps').innerHTML = out;
+  // one row per app: what it used in the chosen days, and what it does right now; the rest opens under it
+  const live = new Map((v.apps || []).map((a) => [a.name, a])), n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  const row = (name, x, note) => { const a = note ? null : live.get(name), sum = x ? x.down + x.up : 0, fact = (k, w) => `<div><dt>${k}</dt><dd>${w}</dd></div>`, moving = a?.measured && a.down + a.up > 0;
+    const to = a ? [a.internet && n(a.internet, 'internet address', 'internet addresses'), a.lan && `${a.lan} on your network`, a.local && !a.internet && !a.lan && 'only this computer'].filter(Boolean).join(', ') : '';
+    const now = note || (moving ? `now ↓ ${rateFmt(a.down)}, ↑ ${rateFmt(a.up)}` : a?.conns ? `${n(a.conns, 'open connection', 'open connections')}, quiet now` : '');
+    return `<details class="sr nt" data-k="nt-${esc(name)}"><summary><span class="nt-name${note ? ' sub' : ''}">${note ? esc(name) : netName(name)}</span><span class="sr-why">${esc(now)}</span><span class="nt-sum1 mono"><b>${x ? useBytes(sum) : '–'}</b>${x && sum >= top / 100 ? `<span class="use-bar" style="--w:${(100 * sum / top).toFixed(1)}%"></span>` : ''}</span></summary>
+      <div class="sr-in">${note ? `<p>${esc(note)}</p>` : ''}<dl class="sv-dl">${x ? fact('Downloaded', useBytes(x.down)) + fact('Uploaded', useBytes(x.up)) : fact('Used', 'nothing measured in these days')}${a ? `${fact('Right now', a.measured ? `↓ ${rateFmt(a.down)}, ↑ ${rateFmt(a.up)}` : v.perApp ? 'speeds appear in about 10 seconds' : 'speed per app needs macOS')}${fact('Connections', a.conns || 'none open')}${to ? fact('Talking to', `${to}${a.hosts?.length ? `<div class="sub">${a.hosts.slice(0, 12).map(esc).join(', ')}${a.hosts.length > 12 ? `, and ${a.hosts.length - 12} more` : ''}</div>` : ''}`) : ''}` : ''}</dl></div></details>`; };
+  const other = r.other.down + r.other.up, used = new Set(r.apps.map((a) => a.name));
+  const all = [...r.apps.map((a) => [a.name, a]), ...(v.apps || []).filter((a) => !used.has(a.name)).map((a) => [a.name, null])], SHOW = 7, cut = all.length > SHOW + 1 ? SHOW : all.length;
+  const small = { down: r.down - r.other.down - r.apps.reduce((s, a) => s + a.down, 0), up: r.up - r.other.up - r.apps.reduce((s, a) => s + a.up, 0) };
+  putHtml($('useApps'), all.slice(0, cut).map(([k, x]) => row(k, x)).join('')
+    + (other > 0 && tot > 0 ? row(v.perApp ? 'Not matched to an app' : 'All apps', r.other, v.perApp ? 'Programs that ran for only a moment, and the overhead of sending data' : 'Traffic per app needs macOS') : '')
+    || `<p class="sub">${USE_R === 'yesterday' && !days[5].known ? 'Brynfort was not measuring yesterday.' : 'Nothing measured yet. The first numbers take about a minute.'}</p>`);
+  const rest = all.length - cut + (r.more || 0);
+  putHtml($('useMore'), rest > 0 ? `<details class="sc-fold" data-k="nt-more"><summary>${n(rest, 'more app', 'more apps')}</summary>${all.slice(cut).map(([k, x]) => row(k, x)).join('')}${r.more > 0 && small.down + small.up > 0 ? row(n(r.more, 'smaller app', 'smaller apps'), small, 'The smallest ones, added up') : ''}</details>` : '');
   const max = Math.max(1, ...days.map((d) => d.down + d.up)), on = (i) => USE_R === 'week' || i === (USE_R === 'today' ? 6 : 5);
   $('useDays').innerHTML = days.map((d, i) => `<div class="${on(i) ? 'on' : ''}${d.known ? '' : ' none'}" title="${esc(at(d.day).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))}: ${d.known ? `${useBytes(d.down)} down, ${useBytes(d.up)} up${d.est ? ' (added up from the apps)' : ''}` : 'not measured'}"><i style="--h:${(100 * (d.down + d.up) / max).toFixed(1)}%"></i><span>${i === 6 ? 'Today' : esc(at(d.day).toLocaleDateString([], { weekday: 'short' }))}</span><span class="mono">${d.known ? (d.down + d.up >= 1e10 ? `${Math.round((d.down + d.up) / 1e9)} GB` : bytesDec(d.down + d.up)) : '–'}</span></div>`).join('');
   $('useEst').hidden = !days.some((d) => d.est);
 }
 function renderNetApps(v) {
   renderUsage(v);
-  const apps = v.apps || [], measured = apps.some((a) => a.measured);
-  $('netAppsSub').textContent = `${v.conns} open connection${v.conns === 1 ? '' : 's'}${!v.perApp ? ' · traffic per app needs macOS' : !measured ? ' · speeds in about 10 seconds' : ''}`;
-  const html = apps.length ? apps.slice(0, 15).map((a) => `<tr><td>${netName(a.name)}</td>
-      <td class="n mono">${a.measured ? rateFmt(a.down) : '<span class="sub">…</span>'}</td><td class="n mono">${a.measured ? rateFmt(a.up) : '<span class="sub">…</span>'}</td>
-      <td class="n mono sub" title="${bytesDec(a.totalIn)} in · ${bytesDec(a.totalOut)} out">${bytesDec(a.totalIn + a.totalOut)}</td><td class="n mono">${a.conns || ''}</td>
-      <td class="sub" title="${esc(a.hosts.join('\n'))}">${a.internet ? `${a.internet} internet address${a.internet === 1 ? '' : 'es'}` : ''}${a.lan ? `${a.internet ? ' · ' : ''}${a.lan} on your network` : ''}${a.local && !a.internet && !a.lan ? 'only this computer' : ''}</td></tr>`).join('')
-    : '<tr><td colspan="6" class="sub">No app is using the network.</td></tr>';
-  if ($('netApps').innerHTML !== html) $('netApps').innerHTML = html;
+  $('netConns').textContent = v.conns;
   const sv = v.servers || [];
   const twice = (n) => sv.filter((x) => x.name === n).length > 1;
-  $('visitors').innerHTML = sv.length ? `<div class="sug-list">${sv.map((x) => `<div class="sug"><div><b>${esc(x.name)}</b> <span class="sub">:${x.ports.map(Number).join(', :')}${twice(x.name) && x.cwd ? `, ${esc(home(x.cwd))}${x.id.startsWith('auto-') ? `, process ${esc(x.id.slice(5))}` : ''}` : ''}</span>
-      <div class="sub">${x.visitors ? `${x.visitors} open connection${x.visitors === 1 ? '' : 's'}: in use` : `No one is connected${x.rss ? `. Stopping it frees ${fmt(x.rss)}.` : '.'}`}</div></div>
-      ${x.visitors ? '<span class="tag ok">in use</span>' : `<button class="danger" onclick="svc('stop', ${JSON.stringify(x.id).replace(/"/g, '&quot;')}, ${JSON.stringify(x.name).replace(/"/g, '&quot;')})">Stop</button>`}</div>`).join('')}</div>`
-    : 'No dev servers are running.';
+  putHtml($('visitors'), sv.length ? sv.map((x) => `<div class="vs"><span><b>${esc(x.name)}</b> <span class="sub">:${x.ports.map(Number).join(', :')}${twice(x.name) && x.cwd ? `, ${esc(home(x.cwd))}${x.id.startsWith('auto-') ? `, process ${esc(x.id.slice(5))}` : ''}` : ''}</span></span>
+      <span>${x.visitors ? `In use, ${x.visitors} open connection${x.visitors === 1 ? '' : 's'}` : `No one is connected${x.rss ? `. Stopping it frees ${fmt(x.rss)}.` : '.'}`}</span>
+      ${x.visitors ? '<span></span>' : `<button type="button" class="danger" data-k="vs-${esc(x.id)}" onclick="svc('stop', ${JSON.stringify(x.id).replace(/"/g, '&quot;')}, ${JSON.stringify(x.name).replace(/"/g, '&quot;')})">Stop</button>`}</div>`).join('')
+    : 'No dev servers are running.');
 }
 // ---------- Docker & databases: the VM behind containers ----------
 function renderVm(d) {
@@ -2255,7 +2259,7 @@ function renderJvms(d) {
   if (!list.length) return;
   const per = (j, w) => j.heap.max ? Math.min(100, (100 * w) / j.heap.max).toFixed(1) : 0;
   const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
-  putHtml($('jvms'), list.map((j) => `<details class="ap jv ${j.lv === 'ok' ? '' : j.lv}" data-k="jv-${esc(j.name)}-${j.port || ''}"><summary>${tile('code', '', brands()?.of('java'))}<span class="ag-main"><b>${esc(j.name)}</b><p class="jvm-say ${j.lv === 'ok' ? '' : j.lv}">${esc(j.say)}</p></span><span class="ap-bar"><i style="width:${per(j, j.heap.used)}%"></i></span><span class="ap-mem"><b>${fmt(j.rss)}</b></span></summary><div class="ap-in jvm">
+  putHtml($('jvms'), list.map((j) => `<details class="sr sv jv ${j.lv === 'ok' ? '' : j.lv}" data-k="jv-${esc(j.name)}-${j.port || ''}"><summary>${tile('code', '', brands()?.of('java'))}<span class="sv-id"><b>${esc(j.name)}</b></span><span class="sr-why">${esc(j.say)}</span><span class="sv-mem"><b>${fmt(j.rss)}</b></span></summary><div class="sr-in jvm"><p>${esc(j.say)}</p>
     <div class="jvm-head"><span class="sub">Java ${esc(j.version || '?')}${j.collector ? ` · ${esc(j.collector.replace('GarbageFirst', 'G1'))}` : ''} · PID ${j.pid}</span><span class="sp"></span>
       <button onclick="jvmTool(${j.pid}, 'threads', ${q(j.name)})" title="jcmd Thread.print: every thread, grouped by name">Thread dump</button>
       <button onclick="jvmTool(${j.pid}, 'histogram', ${q(j.name)})" title="jcmd GC.class_histogram: which classes fill the heap. Runs a full garbage collection first (a short pause)">Class histogram</button>
@@ -2402,8 +2406,8 @@ const BRIEF = {
   network(d) {
     const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;
     return { lv: '', say: n.down > 2e6 ? `Downloading a lot right now${top ? `, mostly ${top.name}` : ''}.` : n.up > 1e6 ? `Uploading a lot right now${top ? `, mostly ${top.name}` : ''}.` : idle ? `The network is quiet. ${idle === 1 ? 'One dev server has' : `${idle} dev servers have`} no one connected.` : 'The network is quiet.',
-      ro: [[rateFmt(n.down), 'download'], [rateFmt(n.up), 'upload'], [v ? v.conns : '…', 'connections'], [v ? v.apps.filter((a) => a.conns).length : '…', 'apps online']],
-      what: 'Which apps use your internet connection, and who\'s using your dev servers. Addresses are never looked up. Brynfort itself only asks GitHub once a day whether there is a newer version (Settings).' };
+      ro: [],
+      what: 'What each app sends and receives, and who is using your dev servers. It all stays on this computer.' };
   },
   history(d) {
     const day = 24 * 3600e3, crashes = (d.events || []).filter((e) => d.t - e.t < day && e.likely).length, guard = (d.blocked || []).filter((b) => d.t - b.t < day).length;
@@ -2413,13 +2417,12 @@ const BRIEF = {
   },
   servers(d) {
     const run = [...d.services, ...(d.detected || [])].filter((s) => s.running), need = pageNeeds(d);
-    const mem = run.reduce((a, s) => a + (s.rss || 0), 0), fast = Math.max(0, ...run.map((s) => (['settled', 'bursty'].includes(s.trend?.kind) ? 0 : s.trend?.slope ?? s.growth) || 0));
     const left = (d.orphans || []).length, leak = run.find((s) => s.trend?.kind === 'leak'), warm = run.some((s) => s.trend?.kind === 'settled');
     return {
       lv: leak ? 'bad' : need.servers[1] ? 'warn' : left ? 'warn' : run.length ? 'ok' : '',
       say: leak ? `${leak.name} is leaking memory.` : need.servers[1] ? 'A server keeps growing. Brynfort is watching whether it levels off.' : left ? 'Leftover test browsers are holding memory.' : run.length && warm ? 'Your dev servers are steady. One grew while starting and has levelled off.' : run.length ? 'Your dev servers are steady.' : 'No dev servers running.',
-      ro: [[run.length, 'running'], [fmt(mem), 'their memory'], [fast > 1 ? `+${Math.round(fast)} MB/min` : 'flat', 'fastest growth', fast > 15 ? 'warn' : ''], left ? [left, 'leftovers', 'warn'] : [new Set((d.ports || []).map((p) => p.port)).size, 'ports open']],
-      what: 'Dev servers you start show up here on their own. <b>Save</b> one and Brynfort can start it with a memory limit, so one server can\'t take all your memory. "Port 3000 is already in use"? See what holds it under <b>Ports in use</b>.',
+      ro: [],
+      what: 'Click a server for its folder, memory limit and log. "Port 3000 is already in use"? See <b>Ports in use</b>.',
     };
   },
   agents(d) {
@@ -2642,8 +2645,8 @@ const BLOCKS = { // [name, what it holds, page]
   apps: ['Apps and browser tabs', 'Memory per app with what runs inside it, and browser tabs', 'processes'],
   procs: ['Every process', 'All processes in one table, for the details', 'processes'],
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
-  netuse: ['Data used by app', 'How much each app downloaded and uploaded today, yesterday and in the last 7 days', 'network'],
-  netapps: ['Apps on the network', 'Which apps use the network, and who uses your dev servers', 'network'],
+  netuse: ['Apps', 'What each app downloaded and uploaded, how fast now, and what it is connected to', 'network'],
+  netapps: ['Dev server visitors', 'Which dev servers have someone connected, and which may be forgotten', 'network'],
   dbs: ['Databases', 'Postgres and Redis (and containers, when the Docker stack is hidden)', 'stacks'],
   helped: ['What Brynfort did for you', 'Disk space cleared, memory given back, heavy commands caught: only what really happened', 'history'],
   events: ['What happened', 'Memory and processor up to 24 hours, with the slowdowns, crashes, guard stops and notifications under it', 'history'],
