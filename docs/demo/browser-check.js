@@ -171,6 +171,13 @@ async function main() {
       const side = document.querySelector('.dm-side'), over = side ? [...side.querySelectorAll('*')].some((x) => x.getBoundingClientRect().right > side.getBoundingClientRect().right + 2) : false;
       return { n, few, every, on, says: /If you clear it/.test(open), shut: !document.getElementById('cgOpen'), over }; })()`);
     if (cg.every !== cg.n || cg.few > cg.n || cg.on !== 1 || !cg.says || !cg.shut || cg.over) problem(`shows ${JSON.stringify(cg)}`);
+    where = 'disk, the map'; // what's inside a big block can be picked, says what it is, and there's a way back to the list
+    const dm = await ev(`(() => { const all = () => [...document.querySelectorAll('.dm-b')], list = () => /^Biggest you can free/.test(document.querySelector('.dm-side').innerText.trim()) && !document.querySelector('.dm-back');
+      const first = list(), nest = document.querySelector('.dm-b.nest'), box = document.getElementById('dmMap').getBoundingClientRect(), out = all().filter((b) => { const r = b.getBoundingClientRect(); return r.right > box.right + 1 || r.bottom > box.bottom + 1; }).length;
+      const i = all().findIndex((b) => b.classList.contains('in')); if (i < 0) return { first, nest: !!nest };
+      const name = all()[i].getAttribute('aria-label').split(',')[0]; all()[i].click(); const side = document.querySelector('.dm-side').innerText, sel = document.querySelectorAll('.dm-b.sel').length;
+      document.querySelector('.dm-back').click(); return { first, nest: !!nest, out, says: side.includes(name), sel, back: list() }; })()`);
+    if (!dm.first || !dm.nest || dm.out || !dm.says || dm.sel !== 1 || !dm.back) problem(`shows ${JSON.stringify(dm)}`);
     // nothing growing and no Java: those cards go away instead of standing there empty
     where = 'servers, quiet'; await ev("go('servers')"); await sleep(300);
     const cards = await ev("(() => { const d = { ...last, leaks: [], orphans: [], jvms: [], events: [] }; render(d); const on = (i) => !!document.getElementById(i).getClientRects().length; return [on('sec-servers'), on('sec-ports'), on('sec-growing'), on('sec-jvm')].join(); })()");
