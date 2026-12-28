@@ -121,7 +121,7 @@ Click the Disk card to see your home folder as coloured blocks, sized by the spa
 **Shows your ports and network.**
 The Servers page also lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS's own, like AirPlay on 5000 and 7000, are marked and never offered a Stop). The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot. **Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
 
-<img src="docs/network.png?v=2026-12-24" alt="The Network page: download and upload over 10 minutes, and data used by each app today (Chrome, Claude Code, Slack, Docker, Spotify) with the last 7 days" width="720">
+<img src="docs/network.png?v=2026-12-28" alt="The Network page: download and upload over 10 minutes, and data used by each app today (Chrome, Claude Code, Slack, Docker, Spotify) with the last 7 days" width="720">
 
 ### Everyday use
 
@@ -145,7 +145,7 @@ The Stacks page has a card for each kind of development Brynfort finds on your c
 - **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
 - **Java and Node**: a summary that points to their detail on the Servers page.
 
-<img src="docs/stacks.png?v=2026-12-24" alt="The Stacks page: Kubernetes open with a pod killed for running out of memory and a command to raise its limit, then Python &amp; ML, Docker, iOS &amp; Android, Go &amp; Rust, Java and JavaScript &amp; Node, most urgent first" width="720">
+<img src="docs/stacks.png?v=2026-12-28" alt="The Stacks page: Kubernetes open with a pod killed for running out of memory and a command to raise its limit, then Python &amp; ML, Docker, iOS &amp; Android, Go &amp; Rust, Java and JavaScript &amp; Node, most urgent first" width="720">
 
 **Java apps.** For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads. It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs. It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
 
@@ -402,3 +402,5 @@ Issues and pull requests are welcome. [CLAUDE.md](CLAUDE.md) describes how the c
 ## License
 
 [MIT](LICENSE)
+
+Product icons come from [Simple Icons](https://simpleicons.org); a few have their own licence, listed at the top of `lib/brands.js`. Names and logos belong to their owners, who don't endorse Brynfort.
