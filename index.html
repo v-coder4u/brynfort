@@ -60,13 +60,24 @@
   .plain-list{margin:10px 0 6px;padding-left:18px;line-height:1.55;color:var(--soft-tx)}.plain-list li{margin:3px 0}.plain-list b{color:var(--tx);font-weight:600}
   @media (prefers-reduced-motion: reduce){.toggle,.toggle::after{transition:none}}
   .side-more{all:unset;cursor:pointer;font-size:12px;color:var(--mut);padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}.side-more:hover{color:var(--tx)}.side-more:focus-visible{outline:2px solid var(--acc);border-radius:6px}
-  .role-chip{all:unset;cursor:pointer;font-size:12px;color:var(--hud);margin:2px 10px 8px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--hud) 40%,transparent);border-radius:999px;justify-self:start;align-self:flex-start;box-sizing:border-box;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .role-chip:hover{background:color-mix(in srgb,var(--hud) 12%,transparent)}.role-chip:focus-visible{outline:2px solid var(--acc)}
-  .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 14px}
-  .role{all:unset;cursor:pointer;display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--inset)}
-  .role b{font-size:14px}.role span{font-size:12.5px;color:var(--mut);line-height:1.45}.role:hover{border-color:var(--btn-line)}.role:focus-visible{outline:2px solid var(--acc)}
-  .role[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--inset))}.role[aria-pressed=true] b::after{content:" ✓";color:var(--acc)}
-  @media (max-width:820px){.roles{grid-template-columns:1fr}}
+  .role-chip{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft-tx);margin:0 4px 10px;padding:6px 8px;border-radius:var(--r-sm);box-sizing:border-box;max-width:calc(100% - 8px);align-self:flex-start}
+  .role-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.role-chip::after{content:"";flex:none;width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .role-chip:hover{background:var(--hover);color:var(--tx)}.role-chip:focus-visible{outline:2px solid var(--acc)}
+  /* the role picker: kinds of work on the left, the roles in one on the right */
+  .rp-lead{margin:0 0 16px;color:var(--soft-tx);font-size:13.5px;line-height:1.5}
+  .rp{display:grid;grid-template-columns:232px minmax(0,1fr);gap:20px;min-height:318px}
+  .rp-groups,.rp-roles{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .rp-g,.rp-r{height:auto;display:flex;align-items:center;gap:12px;text-align:left;white-space:normal;padding:10px 12px;border:1px solid transparent;border-radius:var(--r);background:none;font-weight:400}
+  .rp-g:hover,.rp-r:hover{background:var(--hover);border-color:transparent}.rp-g:focus-visible,.rp-r:focus-visible{outline:2px solid var(--acc);outline-offset:-1px}
+  .rp-g span,.rp-r span{flex:1;min-width:0;display:grid;gap:2px}.rp-g b,.rp-r b{font-size:14px;font-weight:600;color:var(--tx)}.rp-g small,.rp-r small{font-size:12.5px;line-height:1.4;color:var(--mut)}
+  .rp-g[aria-current=true]{background:var(--inset)}.rp-g[aria-current=true] b{color:var(--acc)}
+  .rp-g em{flex:none;min-width:20px;padding:1px 6px;box-sizing:border-box;border-radius:999px;background:var(--acc);color:var(--on-acc);font:600 11.5px/18px var(--sans);text-align:center}
+  .rp-r{border-color:var(--line)}.rp-r:hover{border-color:var(--btn-line)}
+  .rp-r i{flex:none;width:18px;height:18px;box-sizing:border-box;border:1.5px solid var(--btn-line);border-radius:5px;display:grid;place-items:center}
+  .rp-r[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}.rp-r[aria-pressed=true] i{background:var(--acc);border-color:var(--acc)}
+  .rp-r[aria-pressed=true] i::after{content:"";width:4px;height:8px;border:solid var(--on-acc);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+  .rp-sum{display:grid;gap:2px;align-content:start;min-height:78px;box-sizing:border-box;margin:18px 0 14px;padding:10px 14px;border-radius:var(--r);background:var(--inset);font-size:13px;line-height:1.45;color:var(--soft-tx)}.rp-sum b{color:var(--tx);font-weight:600}
+  @media (max-width:820px){.rp{grid-template-columns:1fr;gap:14px;min-height:0}.rp-groups{flex-direction:row;flex-wrap:wrap}.rp-g{padding:7px 11px;border-color:var(--line)}.rp-g small{display:none}.rp-g b{font-size:13px}}
   .side-links a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:9px;color:var(--soft-tx);text-decoration:none;font-size:13.5px;position:relative}
   .side-links a:hover{background:var(--hover);color:var(--tx)}
   .side-links a.on{background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--tx)}
@@ -533,7 +544,7 @@
   .page[data-page=overview] #sec-history{padding-bottom:10px}
   /* page tiles: one slim row on the Overview, so it still fits one screen */
   @media (min-width:1000px){
-    .page[data-page=overview] .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+    .page[data-page=overview] .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.page[data-page=overview] .tiles:not(:has(>:nth-child(6))){grid-template-columns:repeat(5,minmax(0,1fr))}
     .page[data-page=overview] .tile{padding:7px 12px;gap:1px;border-radius:10px}
     .page[data-page=overview] .tile .v{font-size:15px;-webkit-line-clamp:1;white-space:nowrap}
     .page[data-page=overview] .tile .s{font-size:11.5px}
@@ -629,7 +640,7 @@
 <nav class="side" id="side" aria-label="Pages">
   <a class="brand" href="#/" aria-label="Brynfort overview"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="logo-gate"><path d="M20 53V36a12 12 0 0 1 24 0v17Z"/></clipPath></defs><path fill="currentColor" fill-rule="evenodd" d="M6 6h12v8h8V6h12v8h8V6h12v28c0 13-11 21.5-26 25C17 55.5 6 47 6 34Z M20 53V36a12 12 0 0 1 24 0v17Z"/><g clip-path="url(#logo-gate)"><path fill="currentColor" d="M24 0h4v40l-2 4.5-2-4.5Z M30 0h4v40l-2 4.5-2-4.5Z M36 0h4v40l-2 4.5-2-4.5Z M20 31h24v4H20Z"/></g></svg><b>Brynfort</b></a>
   <span id="status" class="pill ok">—</span>
-  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="Every page is shown. Click to put the pages for what you build first (optional)">All pages</button>
+  <button type="button" class="role-chip" id="roleChip" onclick="openRoles()" title="Pick what you do most days to put its pages first"><span>Set up for me</span></button>
   <div class="side-links" id="sideLinks"></div>
   <button type="button" class="setup" id="setupBtn" onclick="openSetup()" hidden><span id="setupTxt">Finish setting up</span><i><b id="setupBar"></b></i></button>
   <div class="side-foot">
@@ -1251,7 +1262,7 @@ function render(d) {
     if (runningSvc.length > 1) msg += `Stop a dev server you aren't using (${runningSvc.map((s) => s.name).join(', ')}).`;
   } else if (bigClaude && bigClaude.rss > 1.5 * GB) msg = `A Claude session (${home(bigClaude.cwd)}) is using ${fmt(bigClaude.rss)}. Run /compact, or restart it with claude --continue.`;
   renderRunway(d, lv, fc);
-  renderSide(d); renderTiles(d); renderSetup(d);
+  renderSide(d); renderTiles(d); renderSetup(d); askRoleOnce(d);
   if (window._caches && !recBusy && !$('cacheRec').querySelector('[data-disk]')) renderCacheGain(); // the caches were measured before the first disk reading
   if (lv === 'bad' && 'Notification' in window && Notification.permission === 'granted' && Date.now() - notified > 300000) { notified = Date.now(); new Notification('Brynfort', { body: msg }); }
 
@@ -1902,20 +1913,31 @@ function openSetup() {
       ${x.done ? '<span class="tag ok">done</span>' : `<button onclick="SETUP[${i}].run()">${esc(x.btn)}</button>`}</li>`).join('')}</ol>
     <p style="margin:12px 0 0"><button class="linkish" onclick="localStorage.setItem('devmon-setup-hidden','1'); closeModal(); renderSetup(last)">Hide this list</button> <span class="sub">(it's also in Settings → General)</span></p>`;
 }
-// the role picker: asked once on first open, then from the chip under the status
-let ROLE_PICK = [];
+// the role picker: asked once, on the first open, then from the button under the status
+let ROLE_PICK = [], ROLE_GROUP = 'home', ROLE_FIRST = false;
+const roleOf = (id) => Roles.ROLES.find((r) => r.id === id);
 function openRoles(first) {
-  ROLE_PICK = (last?.roles || []).slice();
+  ROLE_FIRST = first === true; ROLE_PICK = (last?.roles || []).slice(); ROLE_GROUP = roleOf(ROLE_PICK[0])?.group || 'home';
   modalPid = null; $('modal').classList.add('on'); $('modal').classList.remove('wide');
-  $('mTitle').textContent = first ? 'Welcome to Brynfort' : 'Your role';
-  drawRoles(first);
+  $('mTitle').textContent = ROLE_FIRST ? 'Welcome to Brynfort. What do you use this computer for?' : 'What do you use this computer for?';
+  drawRoles();
 }
-function drawRoles(first) {
-  $('mBody').innerHTML = `<p>${first ? 'What do you build? Brynfort puts those pages first and shows the stacks that go with them. Pick one or more; every page stays one click away.' : 'Brynfort puts these pages first. Pick one or more, or show everything.'}</p>
-    <div class="roles">${Roles.ROLES.map((r) => `<button type="button" class="role" aria-pressed="${ROLE_PICK.includes(r.id)}" onclick="pickRole('${r.id}', ${!!first})"><b>${esc(r.name)}</b><span>${esc(r.blurb)}</span></button>`).join('')}</div>
-    <div class="row"><button class="primary" onclick="saveRoles(ROLE_PICK)"${ROLE_PICK.length ? '' : ' disabled'}>${ROLE_PICK.length ? `Show ${ROLE_PICK.length === 1 ? 'my pages' : 'these pages'}` : 'Pick at least one'}</button><button onclick="saveRoles([])">Show everything</button></div>`;
+// first open only: nothing saved yet, not asked in this browser, and no other dialog in the way
+function askRoleOnce(d) {
+  if (d.roles != null || !window.Roles || $('modal').classList.contains('on') || !$('ask').hidden || localStorage.getItem('devmon-roles-asked')) return;
+  localStorage.setItem('devmon-roles-asked', '1'); openRoles(true);
 }
-function pickRole(id, first) { ROLE_PICK = ROLE_PICK.includes(id) ? ROLE_PICK.filter((x) => x !== id) : [...ROLE_PICK, id]; drawRoles(first); }
+function drawRoles() {
+  const focus = document.activeElement?.dataset?.k, v = Roles.view(ROLE_PICK, Object.keys(PAGES)), n = ROLE_PICK.length;
+  const picked = (g) => ROLE_PICK.filter((id) => roleOf(id)?.group === g).length;
+  $('mBody').innerHTML = `<p class="rp-lead">Pick what you do most days, one or more. Brynfort puts the pages you need first.</p>
+    <div class="rp"><div class="rp-groups" role="group" aria-label="Kind of work">${Roles.GROUPS.map((g) => `<button type="button" class="rp-g" data-k="g-${g.id}" aria-current="${g.id === ROLE_GROUP}" onclick="ROLE_GROUP='${g.id}';drawRoles()"><span><b>${esc(g.name)}</b><small>${esc(g.blurb)}</small></span>${picked(g.id) ? `<em aria-label="${picked(g.id)} picked">${picked(g.id)}</em>` : ''}</button>`).join('')}</div>
+      <div class="rp-roles" role="group" aria-label="${esc(Roles.GROUPS.find((g) => g.id === ROLE_GROUP).name)}">${Roles.ROLES.filter((r) => r.group === ROLE_GROUP).map((r) => `<button type="button" class="rp-r" data-k="r-${r.id}" aria-pressed="${ROLE_PICK.includes(r.id)}" onclick="pickRole('${r.id}')"><i aria-hidden="true"></i><span><b>${esc(r.name)}</b><small>${esc(r.blurb)}</small></span></button>`).join('')}</div></div>
+    <div class="rp-sum" aria-live="polite">${n ? `<b>${esc(v.names.join(' + '))}</b><span>First in your sidebar: ${esc(v.main.map((p) => PAGES[p]).join(', '))}. ${v.more.length ? 'The rest stays under "More pages".' : ''}</span>` : '<b>Nothing picked</b><span>Every page shows, in the usual order.</span>'}</div>
+    <div class="cd-foot"><span class="sub">You can change this any time under the Brynfort logo.</span><button data-k="all" onclick="saveRoles([])">${ROLE_FIRST ? 'Skip, show everything' : 'Show everything'}</button><button class="primary" data-k="save" onclick="saveRoles(ROLE_PICK)"${n ? '' : ' disabled'}>Use ${n > 1 ? 'these' : 'this'}</button></div>`;
+  if (focus) $('mBody').querySelector(`[data-k="${focus}"]`)?.focus(); // drawn again: keep the keyboard where it was
+}
+function pickRole(id) { ROLE_PICK = ROLE_PICK.includes(id) ? ROLE_PICK.filter((x) => x !== id) : [...ROLE_PICK, id]; drawRoles(); }
 async function saveRoles(list) {
   localStorage.setItem('devmon-roles-asked', '1');
   const j = await post('/api/config', { roles: list });
@@ -2313,8 +2335,10 @@ function renderSide(d) {
     box.innerHTML = v.main.map(link).join('') + (v.more.length ? `<button type="button" class="side-more" onclick="toggleMore()" aria-expanded="${open}">${open ? 'Fewer' : `More pages (${v.more.length})`}</button>${open ? v.more.map(link).join('') : ''}` : '');
   }
   const chip = $('roleChip');
-  if (chip) chip.title = v.all ? 'Every page is shown. Click to put the pages for what you build first (optional)' : `${v.names.join(' + ')}: these pages come first. Click to change.`;
-  if (chip) chip.textContent = v.all ? 'All pages' : v.names.join(' + ');
+  if (chip) {
+    chip.title = v.all ? 'Every page is shown. Pick what you do most days to put its pages first' : `${v.names.join(' + ')}: these pages come first. Click to change.`;
+    chip.innerHTML = `<span>${v.all ? 'Set up for me' : esc(v.names.join(' + '))}</span>`;
+  }
   pageOrder().forEach((k, i) => {
     if (!box.querySelector(`a[data-p="${k}"]`)) return;
     const a = box.querySelector(`a[data-p="${k}"]`), [n, cls, why] = need[k] || ['', ''], b = a.querySelector('b');
@@ -2559,7 +2583,7 @@ function drawSettings() {
     <h3>General</h3>
     <div class="opts">
       <div class="opt-h">You</div>
-      <div class="opt"><span><b>Your role</b><span class="sub">${S.roles == null ? 'Not picked yet.' : S.roles.length ? esc(S.roles.map((id) => Roles.ROLES.find((r) => r.id === id)?.name).filter(Boolean).join(' + ')) + ': those pages come first.' : 'Everything shows, in the usual order.'}</span></span><button type="button" onclick="openRoles()">Change</button></div>
+      <div class="opt"><span><b>What you use it for</b><span class="sub">${S.roles == null ? 'Not picked yet.' : S.roles.length ? esc(S.roles.map((id) => Roles.ROLES.find((r) => r.id === id)?.name).filter(Boolean).join(' + ')) + ': those pages come first.' : 'Everything shows, in the usual order.'}</span></span><button type="button" onclick="openRoles()">Change</button></div>
       <div class="opt"><span><b>Setup checklist</b><span class="sub">The five steps that make Brynfort useful.</span></span><button type="button" onclick="localStorage.removeItem('devmon-setup-hidden'); openSetup()">Show</button></div>
       <div class="opt-h">Alerts</div>
       ${opt('notify', 'Notifications', 'A desktop notification before memory runs out or when something crashes, with a button that fixes it.')}

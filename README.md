@@ -131,7 +131,7 @@ Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "Wha
 <img src="docs/ask.png?v=2026-12-24" alt="Ask Brynfort answering &quot;What can I close?&quot;: five things, biggest win first, each with a button: restart the leaking shop-web, show Chrome tabs, copy /compact, stop leftovers, stop shop-api" width="720">
 
 **Works with whatever you build.**
-Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. Every page shows from the start, with no questions to answer first. If you'd rather have the pages for what you build come first, say so with the chip under the status.
+Nothing is set up per language. Brynfort finds your dev servers whatever they're written in, and the tools around them: containers, local Kubernetes, notebooks, simulators and emulators, language servers, build daemons, Java apps. For each it shows what it uses and how to get memory or disk back. Every page shows from the start. If you'd rather have the pages for what you build come first, say so when it asks on the first open, or any time under the logo.
 
 <details>
 <summary>What it knows about each stack</summary>
@@ -151,9 +151,9 @@ The Stacks page has a card for each kind of development Brynfort finds on your c
 
 <img src="docs/java.png?v=2026-12-24" alt="The Java card: a Spring Boot API and a Gradle daemon, each with heap in use against its limit, GC time, threads and memory outside the heap, plus Thread dump, Class histogram and Run GC buttons" width="720">
 
-**Roles (optional).** The chip under the status offers Frontend, Backend, Mobile, DevOps & platform, Data & ML, Systems (Go & Rust) and AI-agent heavy, one or several. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
+**Roles (optional).** The first time you open the dashboard it asks what you use the computer for: home and everyday (everyday use, a family computer, gaming), work and study, creative work (photo and design, video and music), software (Frontend, Backend, Full stack, Mobile, Systems), data and AI, or IT and security. Pick one or several, or skip it; change it any time under the logo. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
 
-<img src="docs/roles.png?v=2026-12-24" alt="The role picker: Frontend, Backend, Mobile, DevOps &amp; platform, Data &amp; ML, Systems and AI-agent heavy, nothing picked yet" width="720">
+<img src="docs/roles.png?v=2026-12-28" alt="The role picker: kinds of use on the left, such as Home &amp; everyday, Creative work and Software developer, and the roles in the chosen one on the right" width="720">
 
 </details>
 

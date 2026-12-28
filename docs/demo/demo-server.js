@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = +process.env.PORT || 7790;
+let DEMO_ROLES = process.env.DEMO_FIRST ? null : []; // the one choice the demo remembers, until it stops
 const PAGE = path.join(__dirname, '..', '..', 'index.html');
 const GB = 2 ** 30, MB = 2 ** 20, MIN = 60000;
 const H = '/Users/dev';
@@ -233,7 +234,7 @@ function stats() {
         top: [{ name: 'claude', group: 'Claude Code', rss: 2.1 * GB }, { name: 'java', group: 'Java / Spring', rss: 1.6 * GB }, { name: 'next-server (v15.1.0)', group: 'Next.js', rss: 1.4 * GB }] },
       { t: now - 3 * 60 * MIN, kind: 'restart', title: 'Restarted shop-web (Next.js)', likely: false, reason: 'it was at 2.9 GB (limit 2048 MB) and growing 38 MB/min' },
     ],
-    roles: [], notices: [], quietUntil: 0, notifyVia: 'menu-bar app',
+    roles: DEMO_ROLES, notices: [], quietUntil: 0, notifyVia: 'menu-bar app',
     claudeHooks: { statusLine: true, guard: true, prompt: true },
     agentHooks: { claude: { name: 'Claude Code', present: true, guard: true, files: true, prompt: true, statusLine: true }, codex: { name: 'Codex', present: true, guard: true, files: true, prompt: true }, gemini: { name: 'Gemini CLI', present: true, guard: false, prompt: false } },
     agents: [p(60211, 'codex', 'Other AI agents', 310, 1.2, { cwd: `${H}/code/shop/web`, idleMin: 3, etime: '00:41:12', command: 'codex', agent: 'Codex' })],
@@ -387,6 +388,10 @@ http.createServer((req, res) => {
     if (b.tool === 'threads') return send(200, { ok: true, msg: '87 threads.', threads: { total: 87, deadlock: false, states: { RUNNABLE: 14, WAITING: 31, TIMED_WAITING: 42 }, groups: [{ name: 'http-nio-N-exec-N', n: 40 }, { name: 'HikariPool-N housekeeper', n: 1 }, { name: 'lettuce-nioEventLoop-N-N', n: 8 }, { name: 'GC Thread#N', n: 8 }, { name: 'C2 CompilerThreadN', n: 3 }] }, text: '(demo) "main" #1 prio=5\n   java.lang.Thread.State: WAITING\n' });
     if (b.tool === 'histogram') return send(200, { ok: true, msg: 'Class histogram taken (it ran a full garbage collection first).', classes: [{ instances: 210400, bytes: 96 * MB, cls: 'byte[]' }, { instances: 640000, bytes: 15 * MB, cls: 'java.lang.String' }, { instances: 88000, bytes: 7 * MB, cls: 'java.util.HashMap$Node' }, { instances: 24310, bytes: 3 * MB, cls: 'java.lang.Class' }], text: '(demo)' });
     send(200, { ok: true, msg: 'Demo mode: nothing was changed.' }); }); return; }
+  if (req.method === 'POST' && url.pathname === '/api/config') { let raw = ''; req.on('data', (c) => { raw += c; }); req.on('end', () => {
+    let roles = null; try { roles = require('../../lib/roles.js').clean(JSON.parse(raw).roles); } catch {}
+    if (roles) DEMO_ROLES = roles;
+    send(200, { ok: true, msg: roles ? 'Saved for this demo.' : 'Demo mode: nothing was changed.' }); }); return; }
   if (req.method === 'POST') return send(200, { ok: true, msg: 'Demo mode: nothing was changed.' });
   if (url.pathname === '/') return send(200, fs.readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8');
   if (url.pathname === '/api/stats') return send(200, stats());
