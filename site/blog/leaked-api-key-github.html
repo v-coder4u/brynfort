@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API key leaked on GitHub? What to do, in order</title>
+<meta name="description" content="API key leaked on GitHub? Turn the key off first, then replace it and check what it was used for. When to clean the git history, and when you don’t need to.">
+<link rel="preload" href="../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<style data-from="site article blog diagram header footer">
+:root {
+--rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
+--white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
+--stopped: #C2392F; --passed: #3E8A63; --waiting: #C98A1B;
+--stopped-text: #B0322A; --passed-text: #2F7150; --waiting-text: #8A5A0C;
+--stopped-bg: #FBEAE8; --passed-bg: #E8F3EC; --waiting-bg: #FBF1E0;
+--font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+--font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+--font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+--t-xs: .8125rem; --t-sm: .9375rem; --t-base: 1.0625rem; --t-lg: 1.25rem; --t-xl: 1.6rem;
+--t-h2: clamp(2rem, 4.2vw, 3.2rem); --t-h1: clamp(2.25rem, 5vw, 4.25rem);
+--s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem; --s9: 7rem;
+--r-sm: 8px; --r: 12px; --r-lg: 20px; --r-pill: 999px;
+--ring: 0 0 0 1px var(--border); --shadow-1: 0 6px 16px -10px rgba(15, 24, 35, .3); --shadow-2: 0 40px 80px -50px rgba(15, 24, 35, .45);
+--content: 76rem; --measure: 40rem; --header-h: 64px;
+--ease: cubic-bezier(.2, .7, .2, 1); --t-fast: 150ms; --t-mid: 250ms; --t-slow: 400ms;
+--focus: 0 0 0 3px rgba(31, 95, 191, .35);
+color-scheme: light;
+}
+@font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+:where(a, button, [tabindex], input, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { :root { --t-fast: 0ms; --t-mid: 0ms; --t-slow: 0ms; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+body { margin: 0; background: #fff; color: var(--fg); font: 400 1.0625rem/1.65 var(--font-sans); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+a { color: var(--rampart); text-underline-offset: .2em; text-decoration-thickness: 1px; } a:hover { text-decoration-thickness: 2px; }
+code, pre { font-family: var(--font-mono); font-feature-settings: "calt" 0, "liga" 0; }
+code { font-size: .86em; background: var(--subtle); padding: .12em .35em; border-radius: 5px; overflow-wrap: anywhere; }
+.skip { position: absolute; left: -999px; top: 0; z-index: 99; background: #fff; padding: .5rem 1rem; } .skip:focus { left: 1rem; }
+.g-wrap { width: min(68rem, 100% - 3rem); margin-inline: auto; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.025em; line-height: 1.12; margin: 0; }
+p, ul, ol { margin: 0 0 1.1rem; }
+.g-head { background: var(--canvas); border-bottom: 1px solid var(--border); padding: clamp(2.2rem, 5vw, 3.6rem) 0 clamp(2.2rem, 5vw, 3.4rem); }
+.g-head h1 { font-size: clamp(2.1rem, 4.6vw, 3.3rem); max-width: 20em; text-wrap: balance; }
+.g-head .lede { max-width: 46rem; margin: 1.1rem 0 0; font-size: 1.18rem; line-height: 1.55; color: var(--fg-2); }
+.center { text-align: center; padding-block: clamp(3.5rem, 8vw, 6rem) clamp(2.5rem, 5vw, 3.8rem); } .center h1 { margin-inline: auto; font-size: clamp(2.6rem, 6vw, 4.2rem); } .center .lede { margin-inline: auto; max-width: 38rem; text-wrap: balance; }
+.crumbs { font-size: .92rem; color: var(--fg-2); margin-bottom: 1.2rem; } .crumbs a { color: inherit; }
+.g-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.4rem 0 0; } .g-meta span { font-size: .88rem; padding: .25rem .8rem; border-radius: 999px; background: #fff; box-shadow: var(--ring); }
+.g-body { display: grid; grid-template-columns: 13.5rem minmax(0, 44rem); gap: clamp(2rem, 6vw, 5rem); align-items: start; padding-block: 2.8rem 4.5rem; }
+.g-toc { position: sticky; top: 5.5rem; font-size: .94rem; line-height: 1.4; } .g-toc b { font-weight: 600; }
+.g-toc ol { list-style: none; margin: .7rem 0 0; padding: 0; border-left: 1px solid var(--border); }
+.g-toc a { display: block; padding: .4rem 0 .4rem 1rem; margin-left: -1px; border-left: 2px solid transparent; color: var(--fg-2); text-decoration: none; }
+.g-toc a:hover { color: var(--fg); } .g-toc a[aria-current] { color: var(--rampart); border-color: var(--rampart); font-weight: 600; }
+article { min-width: 0; } article h2 { display: flex; align-items: center; gap: .7rem; font-size: 1.65rem; margin: 3rem 0 1rem; }
+article h2 .n { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--rampart); color: #fff; font: 600 .95rem/1 var(--font-sans); letter-spacing: 0; }
+article ul, article ol { padding-left: 1.25rem; } article li { margin-bottom: .55rem; } article li::marker { color: var(--fg-2); }
+.answer { padding: 1.2rem 1.4rem; border-radius: 18px; background: var(--passed-bg); box-shadow: 0 0 0 1px #D2E7DA; } .answer b { display: block; margin-bottom: .25rem; color: var(--passed-text); }
+pre { margin: 0 0 1.3rem; padding: 1rem 1.15rem; overflow-x: auto; border-radius: 14px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border); font-size: .85rem; line-height: 1.65; } pre .c { color: var(--fg-2); }
+.cmd { position: relative; margin: 0 0 1.3rem; } .cmd pre { margin: 0; padding-right: 5.6rem; }
+.cmd button { position: absolute; top: .55rem; right: .55rem; font: 600 .85rem/1 var(--font-sans); color: var(--fg); background: #fff; border: 0; border-radius: 999px; box-shadow: var(--ring); padding: .5rem .85rem; cursor: pointer; } .cmd button:hover { box-shadow: 0 0 0 1px var(--rampart); }
+.screen { margin: 1.6rem 0; padding: 1rem 1.2rem; border-radius: 14px; background: #fff; box-shadow: var(--ring), 0 20px 40px -30px rgba(15, 23, 42, .4); font: .86rem/1.75 var(--font-mono); overflow-wrap: anywhere; } .screen .bad { color: var(--stopped-text); font-weight: 700; } .screen .dim { color: var(--fg-2); }
+.macdlg { max-width: 25rem; margin: 1.8rem auto; padding: 1.2rem 1.3rem; border-radius: 16px; background: #F6F6F8; box-shadow: 0 0 0 1px #DADDE3, 0 26px 50px -28px rgba(15, 23, 42, .45); font-size: .93rem; line-height: 1.45; } .macdlg p { margin: .3rem 0 .8rem; color: #566377; }
+.macdlg ul { list-style: none; margin: 0; padding: .2rem .8rem; border-radius: 10px; background: #fff; box-shadow: var(--ring); } .macdlg li { display: flex; justify-content: space-between; margin: 0; padding: .4rem 0; font-variant-numeric: tabular-nums; } .macdlg li + li { border-top: 1px solid var(--border); } .macdlg .paused { color: var(--stopped-text); }
+.note { padding: 1rem 1.2rem; border-radius: 14px; background: var(--canvas); font-size: .98rem; color: var(--fg-2); } .note code { color: var(--fg); background: #fff; }
+.tw { margin: 0 0 1.4rem; border-radius: 16px; box-shadow: var(--ring); overflow: hidden; } table { width: 100%; border-collapse: collapse; font-size: .98rem; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { font-weight: 500; font-size: .9rem; color: var(--fg-2); background: var(--canvas); } td { border-top: 1px solid var(--border); } td:first-child { font-weight: 600; width: 40%; }
+.g-faq details { margin-bottom: .6rem; border-radius: 14px; box-shadow: var(--ring); } .g-faq summary { position: relative; cursor: pointer; list-style: none; padding: .95rem 3rem .95rem 1.15rem; font-weight: 600; } .g-faq summary::-webkit-details-marker { display: none; }
+.g-faq summary::after { content: "+"; position: absolute; right: 1.1rem; top: 50%; margin-top: -.8rem; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .g-faq [open] summary::after { transform: rotate(45deg); } .g-faq details p { margin: 0; padding: 0 1.15rem 1.1rem; color: var(--fg-2); }
+.g-by { background: var(--canvas); border-block: 1px solid var(--border); padding: clamp(3.5rem, 7vw, 5.5rem) 0; text-align: center; } .g-by img { display: block; margin: 0 auto 1.2rem; }
+.g-by h2 { font-size: clamp(2rem, 4.4vw, 3rem); text-wrap: balance; } .g-by p { max-width: 42rem; margin: 1rem auto 0; color: var(--fg-2); } .g-by p b { color: var(--fg); }
+.run { display: inline-flex; align-items: center; gap: 1.4rem; margin-top: 1.7rem; padding: .5rem .5rem .5rem 1.5rem; border-radius: 999px; background: var(--rampart); } .run code { background: none; padding: 0; color: #fff; font-size: 1.05rem; } .run code::before { content: "$ "; opacity: .55; }
+.run button { font: 600 .95rem/1 var(--font-sans); border: 0; border-radius: 999px; background: #fff; color: var(--rampart); padding: .65rem 1.05rem; cursor: pointer; } .g-by .need { font-size: .95rem; } .go { display: inline-block; margin-top: 1.1rem; font-weight: 600; text-decoration: none; } .go:hover { text-decoration: underline; }
+.g-more { padding: clamp(3rem, 6vw, 4.5rem) 0; } .g-more h2 { font-size: 1.65rem; margin-bottom: 1.2rem; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards a { display: block; height: 100%; padding: 1.35rem 1.4rem; border-radius: 18px; background: #fff; box-shadow: var(--ring), 0 18px 36px -30px rgba(15, 23, 42, .3); color: var(--fg); text-decoration: none; transition: box-shadow .2s; } .cards a:hover { box-shadow: 0 0 0 2px var(--rampart); }
+.cards b { display: block; font-weight: 600; font-size: 1.12rem; line-height: 1.35; letter-spacing: -.015em; } .cards span { display: block; margin-top: .35rem; color: var(--fg-2); font-size: .98rem; line-height: 1.5; }
+.g-list { max-width: 56rem; padding-block: 1rem 5rem; } .g-list h2 { font-size: 1.25rem; margin: 2.2rem 0 1rem; } .g-list > .cards:first-child { margin-top: 1.8rem; } .g-tail { margin: 2.6rem 0 0; text-align: center; color: var(--fg-2); }
+.btn { display: inline-block; margin-top: 1.7rem; padding: .75rem 1.5rem; border-radius: 999px; background: var(--rampart); color: #fff; font-weight: 600; text-decoration: none; } .btn:hover { background: var(--rampart-hover); }
+@media (max-width: 900px) { .g-body { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-top: 1.8rem; } .g-toc { position: static; padding: 1rem 1.2rem; border-radius: 16px; background: var(--canvas); } .cards, .cards.two { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { th { display: none; } td, td:first-child { display: block; width: auto; border: 0; padding: .2rem 1.1rem; } tr { display: block; padding: .7rem 0; } tr + tr { border-top: 1px solid var(--border); } thead tr { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 700px) { article pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+.b-toc-m { display: none; }
+@media (max-width: 900px) {
+.b-body > .g-toc { display: none; }
+.b-toc-m { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); }
+.b-toc-m summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; padding: 0 1.15rem; font-weight: 600; cursor: pointer; list-style: none; } .b-toc-m summary::-webkit-details-marker { display: none; }
+.b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
+.b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
+}
+.b-cards { list-style: none; margin: 0; padding: 0; }
+.b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
+.b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
+.b-list { max-width: 60rem; }
+article h3 { margin: 2rem 0 .7rem; font-size: 1.22rem; line-height: 1.3; }
+article .answer { margin-bottom: 1.6rem; } article .note { margin: 0 0 1.4rem; }
+.b-src { margin-top: 3rem; } .b-src ul { font-size: .96rem; } .b-src li { overflow-wrap: anywhere; } .b-src p { color: var(--fg-2); font-size: .96rem; }
+article th:nth-child(3), article td:nth-child(3) { width: 38%; } article tr:has(> :nth-child(3)) > :first-child { width: 27%; }
+@media (max-width: 560px) { article td:nth-child(3), article tr:has(> :nth-child(3)) > td:first-child { width: auto; } article td:nth-child(3) { color: var(--fg-2); } }
+.b-home { padding-block: clamp(3rem, 6vw, 5rem); text-align: center; }
+.b-home h2 { margin: 0; font-size: clamp(2.1rem, 4.4vw, 3.2rem); }
+.b-home-lede { margin: .9rem auto 0; max-width: 40rem; color: var(--fg-2); font-size: 1.15rem; }
+.b-home .b-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2.2rem; text-align: left; }
+.b-home .b-cards li { margin: 0; }
+.b-home .b-cards a { height: 100%; padding: 1.35rem 1.4rem; border-radius: 18px; background: #fff; color: var(--fg); text-decoration: none; box-shadow: 0 0 0 1px var(--border), 0 18px 36px -30px rgba(15, 23, 42, .3); transition: box-shadow .2s; }
+.b-home .b-cards a:hover { box-shadow: 0 0 0 2px var(--rampart); }
+.b-home .b-cards b { font-size: 1.12rem; font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
+.b-home .b-cards span { margin-top: .35rem; color: var(--fg-2); font-size: .98rem; line-height: 1.5; }
+@media (max-width: 900px) { .b-home .b-cards { grid-template-columns: minmax(0, 1fr); } }
+code { color: var(--fg); }
+.run code { color: #fff; }
+.b-art { display: none; }
+@media (min-width: 1000px) {
+.b-head > .g-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 0 4rem; align-items: center; } .b-head h1 { font-size: clamp(2.1rem, 3.9vw, 3.05rem); }
+.b-art { display: grid; place-items: center; border-radius: 20px; background: #EDF2F9; color: var(--rampart); overflow: hidden; } .b-art svg { display: block; width: 100%; height: auto; } .b-art text { font-family: var(--font-mono); font-weight: 600; }
+}
+.b-how { max-width: 44rem; padding-block: 2.8rem 5rem; } .b-how article h2:first-child { margin-top: 0; }
+.dia { margin: 1.8rem 0 2rem; padding: 1.5rem; border-radius: 20px; background: var(--canvas); box-shadow: var(--ring); color: var(--fg); }
+.dia ul, .dia ol { list-style: none; margin: 0; padding: 0; } .dia li { margin: 0; }
+.dia .d-t { margin: 0 0 1.1rem; font-size: 1.06rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+.dia figcaption { margin-top: 1.1rem; font-size: .92rem; line-height: 1.5; color: #55657A; }
+.dia code { font-size: .84em; background: #EAEFF5; }
+.dia .d-l { margin: 1.2rem 0 .6rem; font-size: .9rem; font-weight: 600; color: var(--rampart); } .dia .d-t + .d-l { margin-top: 0; }
+.d-i { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: #E4EBF6; color: var(--rampart); }
+.d-i svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ok > .d-i { background: var(--passed-bg); color: var(--passed-text); } .warn > .d-i { background: var(--waiting-bg); color: var(--waiting-text); } .bad > .d-i { background: var(--stopped-bg); color: var(--stopped-text); }
+.d-flow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.5rem; }
+.d-flow > li { position: relative; padding: .95rem .9rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); }
+.d-flow b, .d-grid b, .d-box > b { display: block; font-size: .97rem; line-height: 1.3; } .d-flow b { margin-top: .6rem; }
+.d-flow li > span:last-child, .d-grid li > div > span { display: block; margin-top: .25rem; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.d-flow > li + li::before { content: ""; position: absolute; left: -1.08rem; top: 1.85rem; width: .5rem; height: .5rem; border: solid var(--fg-2); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.d-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.d-grid > li { display: flex; gap: .8rem; padding: .95rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); } .d-grid > li > div { min-width: 0; } .d-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dia .d-grid em, .dia .d-flow em { display: block; margin-top: .4rem; font-style: normal; font-size: .86rem; font-weight: 600; line-height: 1.4; }
+.ok em { color: var(--passed-text); } .warn em { color: var(--waiting-text); } .bad em { color: var(--stopped-text); }
+.d-box { padding: 1rem; border-radius: 16px; background: #fff; box-shadow: var(--ring); } .d-box + .d-box { margin-top: .8rem; } .d-box .d-box { margin-top: .8rem; background: #EDF2F9; box-shadow: none; }
+.d-box > small { display: block; margin-top: .15rem; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.dia .d-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: .8rem; } .d-parts.p4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .d-parts.p2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.d-parts > li { padding: .8rem; border-radius: 12px; background: #fff; box-shadow: var(--ring); font-size: .88rem; line-height: 1.42; color: #55657A; } .d-parts > li > b { display: block; color: var(--fg); font-size: .95rem; }
+.d-parts > .hot { box-shadow: 0 0 0 2px var(--rampart); } .d-parts em { display: block; margin-top: .35rem; font-style: normal; font-weight: 600; color: var(--fg); } .d-parts > .hot em { color: var(--rampart); }
+.d-bars { display: grid; gap: .85rem; } .d-bars li > div { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; line-height: 1.4; } .d-bars li > div > span:last-child { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.d-bars i { display: block; height: .8rem; margin-top: .35rem; border-radius: 99px; background: #E4E9F0; overflow: hidden; } .d-bars i > i { margin: 0; min-width: 4px; background: #7C93B8; } .d-bars .bad i > i { background: var(--stopped); } .d-bars .warn i > i { background: var(--waiting); } .d-bars .ok i > i { background: var(--passed); }
+.d-stack { display: flex; gap: 2px; height: 3rem; border-radius: 12px; overflow: hidden; } .d-stack > i { display: block; min-width: 4px; }
+.dia .d-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.4rem; margin-top: 1rem; font-size: .92rem; line-height: 1.4; } .d-key li { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: baseline; } .d-key i { width: .75rem; height: .75rem; border-radius: 4px; } .d-key b { font-variant-numeric: tabular-nums; }
+.c1 { background: #1F3C6B; } .c2 { background: #5B7FB9; } .c3 { background: #A9BFE0; } .c4 { background: #8A97A8; } .c5 { background: #D5DFEE; } .c6 { background: #C98A1B; }
+.d-scale { position: relative; display: grid; grid-template-columns: 34fr 16fr 10fr 40fr; gap: 2px; margin-top: 3.1rem; } .d-scale > span { padding: .7rem .3rem; text-align: center; font-size: .86rem; font-weight: 600; line-height: 1.25; } .d-scale > .bad { background: #F3CFCB; color: #8E241D; border-radius: 12px 0 0 12px; } .d-scale > .warn { background: #F6DFB4; color: #6F470A; } .d-scale > .mid { background: #E6E9EC; color: #46566A; } .d-scale > .ok { background: #CDE5D6; color: #23593F; border-radius: 0 12px 12px 0; }
+.d-scale > b { position: absolute; bottom: 100%; transform: translateX(-50%); padding-bottom: .7rem; font-size: .86rem; line-height: 1.25; text-align: center; white-space: nowrap; } .d-scale > b::after { content: ""; position: absolute; left: 50%; bottom: .1rem; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--fg); border-bottom: 0; }
+.d-scale > .m1 { left: 60%; transform: translateX(-12%); } .d-scale > .m1::after { left: 12%; } .d-scale > .m2 { left: 47%; transform: translateX(-85%); } .d-scale > .m2::after { left: 85%; }
+.d-ticks { position: relative; height: 1.5rem; margin-top: .35rem; font-size: .84rem; color: #55657A; } .d-ticks span { position: absolute; transform: translateX(-50%); } .d-ticks span:nth-child(1) { left: 34%; } .d-ticks span:nth-child(2) { left: 50%; } .d-ticks span:nth-child(3) { left: 60%; }
+.d-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } .d-charts > li { padding: 1rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); } .d-charts b { display: block; font-size: .97rem; line-height: 1.3; } .d-charts li > span { display: block; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.d-charts svg { display: block; width: 100%; height: auto; margin: .7rem 0; overflow: visible; } .d-charts .ax { stroke: #CBD5E1; stroke-width: 1.5; fill: none; } .d-charts .ln { stroke: var(--rampart); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; } .d-charts .gd { stroke: #8A97A8; stroke-width: 1.8; stroke-dasharray: 5 5; fill: none; } .d-charts .bad .gd { stroke: var(--stopped); } .d-charts text { font: 600 12.5px var(--font-sans); fill: #55657A; }
+.dia .d-line { margin: 0 0 1rem; padding: 1rem 1.1rem; border-radius: 12px; background: var(--night); color: #E6EDF6; font: 500 .9rem/2 var(--font-mono); overflow-wrap: anywhere; } .d-line mark { padding: .16em .4em; border-radius: 6px; background: #2C4368; color: #fff; } .d-line mark, .d-line span { white-space: nowrap; } .d-line sup { margin-left: .3em; font: 700 .72rem/1 var(--font-sans); color: #A9C6F6; }
+.dia .d-num { counter-reset: d; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1.4rem; } .d-num li { position: relative; padding-left: 2.1rem; font-size: .92rem; line-height: 1.45; counter-increment: d; } .d-num li::before { content: counter(d); position: absolute; left: 0; top: .05rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--rampart); color: #fff; font-size: .78rem; font-weight: 700; } .d-num b { display: block; }
+@media (max-width: 640px) {
+.dia { padding: 1.15rem 1rem; border-radius: 18px; }
+.d-flow { grid-auto-flow: row; gap: 1.35rem; } .d-flow > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .85rem; } .d-flow > li > .d-i { grid-row: 1 / 4; } .d-flow > li > :not(.d-i) { grid-column: 2; } .d-flow b { margin-top: 0; }
+.d-flow > li + li::before { left: 50%; top: -1.05rem; margin-left: -.25rem; transform: rotate(135deg); }
+.d-grid, .d-charts, .dia .d-num, .dia .d-key, .d-parts.p2 { grid-template-columns: minmax(0, 1fr); } .dia .d-parts, .dia .d-parts.p4 { grid-template-columns: minmax(0, 1fr); }
+.d-box { padding: .85rem; }
+}
+article details.more { margin: 0 0 1.4rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); }
+article details.more > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .95rem 1.15rem; border-radius: 14px; font-weight: 600; color: var(--rampart); cursor: pointer; list-style: none; } article details.more > summary::-webkit-details-marker { display: none; }
+article details.more > summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin-right: .25rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; } article details.more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+article details.more > summary:focus-visible { outline: none; box-shadow: var(--focus); }
+article details.more > :not(summary) { margin-left: 1.15rem; margin-right: 1.15rem; } article details.more > :last-child:not(summary) { margin-bottom: 1.15rem; } article details.more > ul, article details.more > ol { padding-left: 1.25rem; }
+header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
+header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
+header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
+header.site .brand .mark { display: block; width: 1.6rem !important; height: 1.6rem !important; }
+header.site nav { display: flex; align-items: center; gap: 1.8rem; margin: 0; font: 400 .9rem/1.4 var(--font-sans); letter-spacing: -.011em; }
+header.site nav a { color: var(--fg, #17212D); opacity: .8; text-decoration: none; border: 0; font-weight: 400; }
+header.site nav a:hover { opacity: 1; color: var(--fg, #17212D); text-decoration: none; }
+header.site nav a[aria-current] { opacity: 1; color: var(--rampart, #1F3C6B); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+header.site nav a.nav-cta { opacity: 1 !important; padding: .42rem .95rem; border-radius: 999px; background: var(--rampart, #1F3C6B); color: #fff !important; font-weight: 600; }
+header.site nav a.nav-cta:hover { background: #2A4E88; }
+header.site .theme { display: none !important; }
+header.site a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 860px) { header.site nav a.hide-sm { display: none !important; } }
+header.site .menu { display: none; }
+@media (max-width: 860px) {
+header.site nav { gap: .5rem; }
+header.site .menu { display: block; margin-right: -.6rem; }
+header.site .menu summary { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+header.site .menu summary::-webkit-details-marker { display: none; }
+header.site .menu summary:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: -2px; }
+header.site .menu svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--fg, #17212D); stroke-width: 1.8; stroke-linecap: round; }
+header.site .menu .m-shut, header.site .menu[open] .m-open { display: none; } header.site .menu[open] .m-shut { display: inline; }
+header.site .menu-list { position: absolute; top: 100%; left: 0; right: 0; display: grid; max-height: calc(100vh - 3.6rem); max-height: calc(100dvh - 3.6rem); overflow-y: auto; padding: .4rem 1.5rem 1rem; background: #fff; border-top: 1px solid var(--border, #E2E8F0); box-shadow: 0 30px 40px -30px rgba(15, 23, 42, .4); }
+header.site .menu-list a { padding: .85rem 0; font-size: 1.06rem; font-weight: 500; opacity: 1; border-bottom: 1px solid var(--border, #E2E8F0); }
+header.site .menu-list a:last-child { border-bottom: 0; }
+}
+footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !important; padding: 3.2rem 0 2.4rem !important; border-top: 1px solid var(--border, #E2E8F0) !important; background: #fff; color: var(--fg-2, #64748B); font-size: .95rem !important; text-align: left; }
+.sf-in, .sf .sf-legal { width: min(68rem, 100% - 3rem); margin: 0 auto; }
+.sf-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2.5rem; }
+.sf .sf-brand a { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.15rem; color: var(--fg, #17212D); text-decoration: none; }
+.sf .sf-brand img { width: 1.75rem; height: 1.75rem; } .sf .sf-brand p { margin: .6rem 0 0; font-size: .95rem; color: inherit; }
+.sf nav { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem !important; margin: 0 !important; }
+.sf nav h2 { margin: 0 0 .5rem; font: 600 .95rem/1.4 var(--font-sans); letter-spacing: 0; color: var(--fg, #17212D); }
+.sf nav ul { list-style: none; margin: 0; padding: 0; } .sf nav li { margin: 0; }
+.sf nav a { display: inline-block; padding: .32rem 0; color: inherit; text-decoration: none; border: 0; } .sf nav a:hover { color: var(--rampart, #1F3C6B); text-decoration: underline; }
+.sf .sf-legal { margin-top: 2.4rem; padding-top: 1.3rem; border-top: 1px solid var(--border, #E2E8F0); font-size: .88rem; color: inherit; } .sf .sf-legal a { color: inherit !important; text-decoration: underline !important; text-underline-offset: 3px; border: 0; }
+.sf a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 760px) { .sf-in { grid-template-columns: 1fr; gap: 2rem; } }
+@media (max-width: 460px) { .sf nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<link rel="canonical" href="https://brynfort.com/blog/leaked-api-key-github">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/leaked-api-key-github">
+<meta property="og:title" content="Leaked an API key on GitHub? What to do, in order">
+<meta property="og:description" content="API key leaked on GitHub? Turn the key off first, then replace it and check what it was used for. When to clean the git history, and when you don’t need to.">
+<meta property="og:image" content="https://brynfort.com/img/blog/leaked-api-key-github.png">
+<meta property="og:image:alt" content="Leaked an API key on GitHub? What to do, in order">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-30">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Leaked an API key on GitHub? What to do, in order", "description": "API key leaked on GitHub? Turn the key off first, then replace it and check what it was used for. When to clean the git history, and when you don’t need to.", "image": "https://brynfort.com/img/blog/leaked-api-key-github.png", "inLanguage": "en", "citation": ["https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret", "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository", "https://docs.github.com/en/code-security/concepts/secret-security/push-protection", "https://docs.github.com/en/code-security/how-tos/secure-your-secrets/work-with-leak-prevention/push-protection-on-the-command-line", "https://repost.aws/knowledge-center/potential-account-compromise", "https://docs.stripe.com/keys", "https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety", "https://support.claude.com/en/articles/9767949-api-key-best-practices-keep-your-keys-safe-and-secure"], "datePublished": "2026-12-30", "dateModified": "2026-12-30", "wordCount": 1048, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/leaked-api-key-github"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Leaked an API key on GitHub? What to do, in order", "item": "https://brynfort.com/blog/leaked-api-key-github"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it enough to delete the file or the repository?", "acceptedAnswer": {"@type": "Answer", "text": "No. GitHub says that neither stops the key from being used. Someone may already have a copy. Turn the key off at the service that made it."}}, {"@type": "Question", "name": "The repository is private. Do I still need to replace the key?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, but you have time to do it calmly. Everyone with access, and every copy of the repository, has the key."}}, {"@type": "Question", "name": "Does GitHub turn off leaked keys for me?", "acceptedAnswer": {"@type": "Answer", "text": "Only some. It revokes its own personal access tokens in public repositories. For other known types it tells the provider, who may or may not act. Don’t wait for it."}}, {"@type": "Question", "name": "The key was only public for a minute. Is that a problem?", "acceptedAnswer": {"@type": "Answer", "text": "Treat it as leaked. GitHub says automatic scanners can find public keys within minutes."}}]}]</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head b-head"><div class="g-wrap"><div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Leaked an API key on GitHub? What to do, in order</h1>
+  <p class="lede">Turn the key off at the service that made it. Everything else, including cleaning up git, can wait.</p>
+  <p class="g-meta"><span>Any system</span><span>Security</span><span>5 min read</span><span><time datetime="2026-12-30">30 December 2026</time></span></p></div>
+  <div class="b-art" aria-hidden="true"><svg viewBox="0 0 320 160" aria-hidden="true"><path d="M44 112h232" fill="none" stroke="#C6D4EA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="64" cy="112" r="11" fill="#7C93B8"/><circle cx="124" cy="112" r="11" fill="#7C93B8"/><circle cx="256" cy="112" r="11" fill="#7C93B8"/><circle cx="190" cy="112" r="13" fill="#C2392F"/><path d="M190 97v-12" fill="none" stroke="#C2392F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7"/><circle cx="164" cy="52" r="14" fill="none" stroke="#1F3C6B" stroke-width="6"/><path d="M179 52h38M204 52v10M215 52v8" fill="none" stroke="#1F3C6B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="236" cy="38" r="15" fill="#C2392F"/><path d="M231 33l10 10M241 33l-10 10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div></div>
+<div class="g-wrap g-body b-body">
+<details class="b-toc-m"><summary>On this page</summary><ol><li><a href="#revoke-now">Turn the key off</a></li><li><a href="#swap-first">When to swap first</a></li><li><a href="#check-use">Check what it was used for</a></li><li><a href="#new-key">Store the new key</a></li><li><a href="#git-history">Clean the git history?</a></li><li><a href="#prevent">Stop it happening again</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></details>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#revoke-now">Turn the key off</a></li><li><a href="#swap-first">When to swap first</a></li><li><a href="#check-use">Check what it was used for</a></li><li><a href="#new-key">Store the new key</a></li><li><a href="#git-history">Clean the git history?</a></li><li><a href="#prevent">Stop it happening again</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Turn the key off first, at the service that made it. If the repository is public, do that now, even if something breaks. Then make a new key, update your apps, and check the service’s logs and bill. Deleting the file or the commit doesn’t make the key safe.</div>
+
+<p>You pushed a quick fix. A minute later you notice the config file in it, with a real key inside. If your API key leaked on GitHub, your first thought may be to delete the file. Leave it for now. The key is the urgent part.</p>
+
+<h2 id="revoke-now"><span class="n" aria-hidden="true">1</span>API key leaked on GitHub: turn it off first</h2>
+<p>To <b>revoke</b> a key means to turn it off, so that no copy works any more. Do it now if the repository is public, or was public at any time since. GitHub says <a href="https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret">automatic scanners can find a public key in minutes</a>, and that it can be misused within hours.</p>
+<ol>
+  <li>Open the website of the service that made the key. Type the address yourself.</li>
+  <li>Find its page for API keys or tokens.</li>
+  <li>Find the leaked key. Compare its name, or its first and last characters.</li>
+  <li>Revoke, expire or deactivate it.</li>
+</ol>
+<p>These are the makers’ own instructions, read on 30 December 2026:</p>
+<div class="tw"><table><thead><tr><th>Key from</th><th>Good to know</th></tr></thead><tbody>
+<tr><td><a href="https://repost.aws/knowledge-center/potential-account-compromise">AWS</a></td><td>Deactivate first, delete later. You can turn a deactivated key back on.</td></tr>
+<tr><td><a href="https://docs.stripe.com/keys">Stripe</a></td><td>“Rotate” makes a new key. Choose <em>Now</em> to end the old one at once.</td></tr>
+<tr><td><a href="https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety">OpenAI</a></td><td>Replace it on the API Keys page. There’s a form to report use that isn’t yours.</td></tr>
+<tr><td><a href="https://support.claude.com/en/articles/9767949-api-key-best-practices-keep-your-keys-safe-and-secure">Anthropic</a></td><td>It says it deactivates Claude keys that GitHub finds in public repositories.</td></tr>
+<tr><td><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/token-expiration-and-revocation">GitHub</a></td><td>It revokes its own tokens when they’re pushed to a public repository.</td></tr>
+</tbody></table></div>
+<p>Don’t wait for an automatic system. Look at the key’s page and make sure it’s off.</p>
+<div class="note"><b>Is it a work key?</b> Tell your security team or the key’s owner now. If you can’t turn it off yourself, they can. And never paste a key into a website that offers to check whether it leaked.</div>
+
+<h2 id="swap-first"><span class="n" aria-hidden="true">2</span>When to make the new key first</h2>
+<figure class="dia"><p class="d-t">Which order is right for you?</p><p class="d-l">The repository is public</p><ol class="d-flow"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><b>Turn the key off</b><span>Now, even if an app breaks</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><b>Make a new key</b><span>With only the access it needs</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg></span><b>Update your apps</b><span>They work again</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><b>Check logs and bill</b><span>Look for use that isn’t yours</span></li></ol><p class="d-l">The repository has always been private</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><b>Make a new key</b><span>The old one still works</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg></span><b>Update your apps</b><span>Check that they work</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><b>Turn the old key off</b><span>The same day</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><b>Check logs and bill</b><span>Look for use that isn’t yours</span></li></ol><figcaption>In both cases the old key must end up off. Only the order changes.</figcaption></figure>
+<p>Turning off a key stops every app that uses it. For a key that was public, that’s usually the better problem to have.</p>
+<p>In a private repository, the risk is lower. You can swap first, and turn the old key off the same day. Do the same if a public key runs something that must not stop, but then do it within minutes.</p>
+
+<h2 id="check-use"><span class="n" aria-hidden="true">3</span>Check what the key was used for</h2>
+<p>Turning off the key doesn’t undo what someone did with it. Look at the time from the push until you turned it off:</p>
+<ul>
+  <li><b>Usage and logs.</b> Look for requests at strange times, from unknown places, or many more than usual.</li>
+  <li><b>The bill.</b> Look for a sudden rise. Check again in a few days, because some costs appear late.</li>
+  <li><b>New things in the account.</b> Look for keys, users or servers that you didn’t create. They can keep working after the old key is off.</li>
+</ul>
+<p>Found something? Contact the service’s support, and keep the logs. If the key gave access to other people’s data, tell whoever is responsible for that data today.</p>
+
+<h2 id="new-key"><span class="n" aria-hidden="true">4</span>Put the new key somewhere safe</h2>
+<ol>
+  <li>Give the new key only the access it needs. Set an end date and a spending limit, if the service has them.</li>
+  <li>Keep it out of your code. Use your host’s secret settings, a password manager, or a <code>.env</code> file that git ignores. AI coding agents may <a href="stop-ai-agents-reading-env-files">read that file</a> too.</li>
+  <li>Update every place that used the old key, including your build system and your colleagues’ computers.</li>
+  <li>Take the old key out of the code, and commit that change.</li>
+</ol>
+<p>Our post on <a href="secrets-on-your-dev-machine">secrets on your computer</a> shows how to find other copies.</p>
+
+<h2 id="git-history"><span class="n" aria-hidden="true">5</span>Do you need to clean the git history?</h2>
+<p>Usually not. Git keeps old versions, so the key stays in your old commits. But once it’s off, it opens nothing. <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository">GitHub says</a> you generally don’t need to rewrite history after that.</p>
+<p>We tried this on 29 December 2026 with a made-up key in a throwaway repository. We removed the key, and then deleted the file. The key was still in the old commit, and in a new copy of the repository.</p>
+<figure class="dia"><p class="d-t">You deleted the key from the file. Where is it still?</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>The newest version</b><span>The file you see on GitHub</span><em>Gone</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/></svg></span><div><b>Older commits</b><span>Anyone who can see the repository</span><em>Still there</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></span><div><b>Clones and forks</b><span>Copies on other computers and accounts</span><em>Still there</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg></span><div><b>After you revoke it</b><span>All of these copies</span><em>They open nothing</em></div></li></ul><figcaption>Deleting removes one copy. Turning the key off makes every copy useless.</figcaption></figure>
+<div class="tw"><table><thead><tr><th>Your case</th><th>Rewrite history?</th></tr></thead><tbody>
+<tr><td>The key is revoked</td><td>No. You can leave it there.</td></tr>
+<tr><td>You committed it, but never pushed</td><td>Fix your local commit before you push. See below.</td></tr>
+<tr><td>Data you can’t turn off, such as personal data or private documents</td><td>Yes. Follow GitHub’s steps.</td></tr>
+<tr><td>A company rule says so</td><td>Ask your security team first.</td></tr>
+</tbody></table></div>
+<p>If you do need it, plan it with everyone who uses the repository. Use <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository">GitHub’s own guide</a>, step by step. We don’t give a command to paste here, because a mistake can delete other people’s work. Know this first:</p>
+<ul>
+  <li>Commit IDs change, and signatures on commits are lost.</li>
+  <li>A colleague with an old copy can bring the data back with one pull and push.</li>
+  <li>Forks (other people’s copies on GitHub) keep it. So can old pull requests.</li>
+</ul>
+<details class="more"><summary>More detail: the key is in your last commit, and you haven’t pushed</summary>
+<p>First take the key out of the file. Then this command replaces your last commit with a corrected one. It includes all changes to files git already tracks, so check <code>git status</code> first:</p>
+<pre data-copy>git commit --amend --all</pre>
+<p>Don’t use it on a commit you’ve already pushed. In our test, a search of the branch’s history no longer found the key. Your computer can still keep the old commit for a while, but a normal push doesn’t send it.</p>
+<p>If the key is in an earlier commit, use <a href="https://docs.github.com/en/code-security/how-tos/secure-your-secrets/work-with-leak-prevention/push-protection-on-the-command-line">GitHub’s steps for earlier commits</a>.</p>
+</details>
+
+<h2 id="prevent"><span class="n" aria-hidden="true">6</span>Stop it happening again</h2>
+<ul>
+  <li><b>Look before you commit.</b> Add files by name, not with <code>git add .</code>. Then <code>git diff --cached</code> shows exactly what goes in.</li>
+  <li><b>Leave push protection on.</b> GitHub can stop a push that contains a key it recognises. For public repositories, <a href="https://docs.github.com/en/code-security/concepts/secret-security/push-protection">this is on by default</a>. For private ones, someone has to turn it on, and it needs a paid plan.</li>
+  <li><b>Read the warning.</b> If GitHub blocks your push, don’t click past it. It may have just saved you from all of this.</li>
+</ul>
+<p>Push protection only knows certain kinds of keys. A password you made up yourself can still get through.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Is it enough to delete the file or the repository?</summary><p>No. GitHub says that neither stops the key from being used. Someone may already have a copy. Turn the key off at the service that made it.</p></details><details><summary>The repository is private. Do I still need to replace the key?</summary><p>Yes, but you have time to do it calmly. Everyone with access, and every copy of the repository, has the key.</p></details><details><summary>Does GitHub turn off leaked keys for me?</summary><p>Only some. It revokes its own personal access tokens in public repositories. For other known types it tells the provider, who may or may not act. Don’t wait for it.</p></details><details><summary>The key was only public for a minute. Is that a problem?</summary><p>Treat it as leaked. GitHub says automatic scanners can find public keys within minutes.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><p>Checked on <time datetime="2026-12-30">30 December 2026</time>.</p><ul><li><a href="https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret" rel="noopener">GitHub Docs: Remediating a leaked secret</a></li><li><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository" rel="noopener">GitHub Docs: Removing sensitive data from a repository</a></li><li><a href="https://docs.github.com/en/code-security/concepts/secret-security/push-protection" rel="noopener">GitHub Docs: Push protection</a></li><li><a href="https://docs.github.com/en/code-security/how-tos/secure-your-secrets/work-with-leak-prevention/push-protection-on-the-command-line" rel="noopener">GitHub Docs: Push protection on the command line</a></li><li><a href="https://repost.aws/knowledge-center/potential-account-compromise" rel="noopener">AWS: What to do about a potential account compromise</a></li><li><a href="https://docs.stripe.com/keys" rel="noopener">Stripe: API keys</a></li><li><a href="https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety" rel="noopener">OpenAI: Best practices for API key safety</a></li><li><a href="https://support.claude.com/en/articles/9767949-api-key-best-practices-keep-your-keys-safe-and-secure" rel="noopener">Anthropic: API key best practices</a></li></ul><p>By the Brynfort project. See <a href="how-we-check">how we write and check our posts</a>. Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Find the keys you haven’t leaked yet</h2>
+  <p>Brynfort looks for keys in files git tracks and in your shell history. It <b>shows them masked</b>, with a link to replace a committed key. It doesn’t search old commits, turn keys off or watch GitHub, so follow the steps above first.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="stop-ai-agents-reading-env-files"><em>AI agents · Security · 5 min</em><b>Stop Claude Code, Codex and Cursor reading .env files and SSH keys</b><span>Deny rules that match, why yours may seem to do nothing, and how the sandbox covers scripts.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>
