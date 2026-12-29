@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to tell if a process is leaking memory</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="How to tell if a process is leaking memory or just filling a cache: sample RSS for 30 minutes, compare both halves and check the low points. Scripts included.">
+<link rel="canonical" href="https://brynfort.com/blog/memory-leak-or-warm-up">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/memory-leak-or-warm-up">
+<meta property="og:title" content="Memory leak or warm-up? How to tell from 30 minutes of readings">
+<meta property="og:description" content="How to tell if a process is leaking memory or just filling a cache: sample RSS for 30 minutes, compare both halves and check the low points. Scripts included.">
+<meta property="og:image" content="https://brynfort.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Memory leak or warm-up? How to tell from 30 minutes of readings", "description": "How to tell if a process is leaking memory or just filling a cache: sample RSS for 30 minutes, compare both halves and check the low points. Scripts included.", "image": "https://brynfort.com/img/og.png", "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 2058, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/memory-leak-or-warm-up"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Memory leak or warm-up? How to tell from 30 minutes of readings", "item": "https://brynfort.com/blog/memory-leak-or-warm-up"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it a memory leak if memory never goes back down?", "acceptedAnswer": {"@type": "Answer", "text": "Not necessarily. Many runtimes and allocators keep memory for reuse after the work is done. A high level that stays flat is not a leak; one that keeps climbing under the same work may be."}}, {"@type": "Question", "name": "How long should I watch a process for a memory leak?", "acceptedAnswer": {"@type": "Answer", "text": "Thirty minutes catches fast leaks of several megabytes a minute. For a slow leak, sample every few minutes over several hours or a full day of normal use."}}, {"@type": "Question", "name": "Why does my dev server’s memory keep growing?", "acceptedAnswer": {"@type": "Answer", "text": "Often because it compiles and caches more of your project as you open pages and edit files. If it still climbs while you repeat the same few actions, suspect a leak in the server, a plugin or your own code."}}, {"@type": "Question", "name": "Does restarting fix a memory leak?", "acceptedAnswer": {"@type": "Answer", "text": "It gives the memory back, but the growth starts again. It is a fair workaround for a dev server, and not a fix for code you own."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Memory leak or warm-up? How to tell from 30 minutes of readings</h1>
+  <p class="lede">Your dev server used 300 MB after it started and now uses 900 MB. That may be a leak, a cache or the last build. One number can’t say which. Half an hour of numbers usually can.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Memory</span><span>Dev servers</span><span>9 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#four-shapes">Four shapes of memory growth</a></li><li><a href="#take-readings">Take readings for 30 minutes</a></li><li><a href="#read-the-shape">Fit a line, compare the halves</a></li><li><a href="#verdict-script">A script that gives a verdict</a></li><li><a href="#limits-of-rss">What RSS can’t show</a></li><li><a href="#garbage-collected-languages">Garbage-collected languages</a></li><li><a href="#once-it-is-a-leak">Once it’s a leak</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Record the process’s memory every 30 seconds for 30 minutes while you use it normally. A leak climbs in a fairly straight line, and the second half climbs about as fast as the first. A warm-up climbs and then flattens. For work that comes in bursts, ignore the peaks and see whether the low points rise.</div>
+
+<p>It’s mid-afternoon, the fan is on, and <code>node</code> is at the top of the list with 1.4 GB. You restart it, it drops to 250 MB, and an hour later it’s back. That feels like proof, but a healthy server with a cache does the same thing after every restart. To tell if a process is leaking memory, you need the shape of the growth, not its size.</p>
+
+<h2 id="four-shapes"><span class="n" aria-hidden="true">1</span>Four shapes of memory growth</h2>
+<div class="tw"><table><thead><tr><th>Shape over 30 minutes</th><th>Usual cause</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Climbs, then levels off</td><td>Start-up, compiled code, caches filling</td><td>Nothing. This is its real working size</td></tr>
+<tr><td>Up and down, low points level</td><td>Builds, test runs, large requests</td><td>Nothing, unless the peaks don’t fit in RAM</td></tr>
+<tr><td>Up and down, low points rising</td><td>Possibly a leak hidden under the work</td><td>Keep watching, for longer</td></tr>
+<tr><td>Steady climb, no slowing</td><td>A leak, or a cache with no limit</td><td>Restart it, then find the cause</td></tr>
+</tbody></table></div>
+<p>A cache with no limit deserves its place in the last row. The program may still be able to reach every entry, so it isn’t a “lost memory” leak in the strict sense. For your machine, the result is the same.</p>
+
+<h2 id="take-readings"><span class="n" aria-hidden="true">2</span>Take readings for 30 minutes</h2>
+<p>First find the right process. <code>npm run dev</code> usually starts others, and the memory is often in a child. If your server listens on port 3000, this prints the PID that has the port:</p>
+<pre data-copy>lsof -t -iTCP:3000 -sTCP:LISTEN</pre>
+<p>Put it in the first line below. If the work is spread over several processes, list them all, separated by commas, and the script adds them up. It runs in bash and zsh, on macOS and Linux, and stops by itself after half an hour. It overwrites any <code>rss.log</code> in the current folder.</p>
+<pre data-copy>PIDS=12345            <span class="c"># one PID, or several: 12345,12346</span>
+for i in $(seq 61); do
+  kb=$(ps -o rss= -p "$PIDS" | awk '{ s += $1 } END { print s + 0 }')
+  [ "$kb" -gt 0 ] || { echo "process has gone" &gt;&amp;2; break; }
+  echo "$(date +%s) $kb"
+  sleep 30
+done | tee rss.log</pre>
+<p>Each line holds a time in seconds and the resident set size (RSS) in kilobytes: the memory the process has in RAM right now.</p>
+<p>What you do in those 30 minutes matters. Repeat the same ordinary actions: load the same few pages, save the same file, run the same request. New pages and new files give a healthy cache a reason to grow. Repeated work doesn’t, or not for long.</p>
+
+<h2 id="read-the-shape"><span class="n" aria-hidden="true">3</span>How to tell if a process is leaking memory from the readings</h2>
+<p>You could plot the file and trust your eye. The rules below are the ones Brynfort uses, written down so you can check them or disagree with them. The numbers are <b>rules of thumb</b>, chosen for dev servers on a laptop. They don’t come from a standard.</p>
+<ol>
+<li><b>Wait 8 minutes.</b> Before that, say nothing. Nearly every program grows as it starts.</li>
+<li><b>Fit a straight line to the whole window.</b> The slope is the growth in MB per minute. A second figure, r², says how much of the change the line explains, from 0 to 1. A steady climb scores high and a zigzag scores low.</li>
+<li><b>Fit a line to each half.</b> This is the test that separates a leak from a warm-up, because a warm-up slows down.</li>
+<li><b>Look at the last 10 minutes,</b> so that growth which has just stopped isn’t called a leak.</li>
+<li><b>For bursty work, compare low points.</b> Take the lowest reading in the first third and in the last third. Temporary work goes away between bursts. Leaked memory doesn’t, so it lifts the floor.</li>
+</ol>
+<div class="tw"><table><thead><tr><th>Verdict</th><th>Rule</th></tr></thead><tbody>
+<tr><td>Leak likely</td><td>At least 3 MB/min overall, r² of 0.75 or more, the second half at least half as steep as the first and at least 2 MB/min, and the last 10 minutes still growing by 1 MB/min or more</td></tr>
+<tr><td>Settled</td><td>First half at least 3 MB/min, second half under 35% of that and under 3 MB/min, last 10 minutes under 5 MB/min</td></tr>
+<tr><td>Bursty</td><td>r² under 0.5, a swing of more than 200 MB and more than a quarter of the peak, and low points rising by less than 3 MB/min</td></tr>
+<tr><td>Rising</td><td>Bursty, but with low points rising by 3 MB/min or more; or at least 3 MB/min overall with r² of 0.5 or more; or over 15 MB/min in the last 10 minutes</td></tr>
+<tr><td>Flat</td><td>None of the above</td></tr>
+</tbody></table></div>
+<p>The rules are tried in that order. “Rising” is there for honesty: something is going up, and the evidence isn’t good enough to call it a leak.</p>
+
+<h2 id="verdict-script"><span class="n" aria-hidden="true">4</span>A script that gives a verdict</h2>
+<p>Save this as <code>verdict.js</code>. It needs Node.js and no packages.</p>
+<pre data-copy>// node verdict.js rss.log    each line: &lt;unix seconds&gt; &lt;RSS in KB&gt;
+const fs = require('node:fs');
+
+const rows = fs.readFileSync(process.argv[2], 'utf8').trim().split('\n')
+  .map((l) =&gt; l.trim().split(/\s+/).map(Number))
+  .filter((p) =&gt; p.length === 2 &amp;&amp; p.every(Number.isFinite))
+  .map(([t, kb]) =&gt; [t / 60, kb / 1024]);           // minutes, MB
+const end = rows.length ? rows[rows.length - 1][0] : 0;
+const s = rows.filter(([t]) =&gt; end - t &lt;= 30);      // last 30 minutes
+
+// least-squares line: slope in MB/min; r2 = share of the change it explains
+function fit(p) {
+  if (p.length &lt; 3) return { slope: 0, r2: 0 };
+  const mx = p.reduce((a, [t]) =&gt; a + t, 0) / p.length;
+  const my = p.reduce((a, [, v]) =&gt; a + v, 0) / p.length;
+  let xy = 0, xx = 0, yy = 0;
+  for (const [t, v] of p) {
+    xy += (t - mx) * (v - my); xx += (t - mx) ** 2; yy += (v - my) ** 2;
+  }
+  return { slope: xx ? xy / xx : 0, r2: xx &amp;&amp; yy ? (xy * xy) / (xx * yy) : 1 };
+}
+
+function verdict() {
+  const span = s.length ? end - s[0][0] : 0;
+  if (s.length &lt; 6 || span &lt; 8) return 'TOO SOON: take at least 8 minutes of readings';
+  const start = s[0][0], mid = start + span / 2;
+  const all = fit(s);
+  const a = fit(s.filter(([t]) =&gt; t &lt;= mid)).slope;       // first half
+  const b = fit(s.filter(([t]) =&gt; t &gt; mid)).slope;        // second half
+  const recent = fit(s.filter(([t]) =&gt; end - t &lt;= 10)).slope;
+  const mb = s.map(([, v]) =&gt; v), lo = Math.min(...mb), hi = Math.max(...mb);
+  console.log(`${span.toFixed(0)} min, ${lo.toFixed(0)}-${hi.toFixed(0)} MB, ` +
+    `${all.slope.toFixed(1)} MB/min, r2 ${all.r2.toFixed(2)}, ` +
+    `halves ${a.toFixed(1)} then ${b.toFixed(1)}, last 10 min ${recent.toFixed(1)}`);
+
+  if (all.slope &gt;= 3 &amp;&amp; all.r2 &gt;= 0.75 &amp;&amp; b &gt;= 0.5 * a &amp;&amp; b &gt;= 2 &amp;&amp; recent &gt;= 1)
+    return 'LEAK LIKELY: a steady climb that is not slowing down';
+  if (a &gt;= 3 &amp;&amp; b &lt; 0.35 * a &amp;&amp; b &lt; 3 &amp;&amp; recent &lt; 5)
+    return 'SETTLED: it grew, then levelled off';
+  if (all.r2 &lt; 0.5 &amp;&amp; hi - lo &gt; 200 &amp;&amp; hi - lo &gt; 0.25 * hi) {
+    const low = (from, to) =&gt;
+      Math.min(...s.filter(([t]) =&gt; t &gt;= from &amp;&amp; t &lt;= to).map(([, v]) =&gt; v));
+    const third = span / 3;
+    const creep = (low(end - third, end) - low(start, start + third)) / (2 * third);
+    return creep &lt; 3 ? 'BURSTY: up and down, low points not climbing'
+      : `RISING: the low points climb ${creep.toFixed(1)} MB/min under the bursts`;
+  }
+  if ((all.slope &gt;= 3 &amp;&amp; all.r2 &gt;= 0.5) || recent &gt; 15)
+    return 'RISING: going up, but not steadily enough to call a leak';
+  return 'FLAT: too little change to call';
+}
+console.log(verdict());</pre>
+<p>Run it when the readings are done:</p>
+<pre data-copy>node verdict.js rss.log</pre>
+<p>We tested it on made-up readings of each shape, with some noise added. It gave the same verdict as the original code on those and on 150 random series. Two of the results, for a leak of 8 MB/min and a warm-up:</p>
+<pre>30 min, 301-541 MB, 8.0 MB/min, r2 1.00, halves 7.8 then 7.8, last 10 min 7.9
+LEAK LIKELY: a steady climb that is not slowing down
+
+30 min, 250-604 MB, 7.1 MB/min, r2 0.59, halves 19.2 then 0.6, last 10 min 0.5
+SETTLED: it grew, then levelled off</pre>
+<p>Both grow by about the same amount per minute overall. Only the halves tell them apart.</p>
+<p>The test also showed the main weakness. A leak of 1 MB/min came out as “flat”, although it would add about 1.4 GB in a day. If you suspect a slow one, sample every five minutes for a day, change the 30-minute window in the script, and lower the 3 MB/min limits. The opposite mistake happens too: a large cache that takes an hour to fill looks like a leak at 30 minutes. If you can, run it again for longer before you blame the code.</p>
+
+<h2 id="limits-of-rss"><span class="n" aria-hidden="true">5</span>What RSS can’t show</h2>
+<ul>
+<li><b>Compressed and swapped memory on macOS.</b> When RAM is short, macOS squeezes idle memory or moves it to disk, and it leaves RSS. A leaking process can look flat, or even shrink, while the Mac is <a href="macos-memory-pressure-explained">under memory pressure</a>. The <em>footprint</em> includes the compressed part. For your own processes, <code>footprint -p 12345</code> prints it.</li>
+<li><b>Swapped memory on Linux.</b> There, too, <code>ps</code> counts only memory that isn’t swapped. Check <code>VmSwap</code> in <code>/proc/&lt;pid&gt;/status</code>.</li>
+<li><b>Shared pages.</b> Libraries used by several processes are counted in each one, so a sum over many processes is too high. The growth is still useful. On Linux, <code>Pss</code> in <code>/proc/&lt;pid&gt;/smaps_rollup</code> divides shared pages fairly.</li>
+<li><b>Virtual machines.</b> On a Mac, containers run inside a virtual machine, and <code>ps</code> can show a small fraction of what it holds.</li>
+</ul>
+
+<h2 id="garbage-collected-languages"><span class="n" aria-hidden="true">6</span>Garbage-collected languages need more care</h2>
+<p>In JavaScript, Java, Go or Python, memory you have finished with isn’t always handed back at once. The runtime cleans up when it chooses to, and may keep the space for later. RSS that rises for a while and stays up can be normal.</p>
+<p>In Node.js, compare <code>rss</code> with <code>heapUsed</code>, both from <code>process.memoryUsage()</code>. If you own the code, log them once a minute:</p>
+<pre data-copy>setInterval(() =&gt; {
+  const { rss, heapUsed, external } = process.memoryUsage();
+  console.log([rss, heapUsed, external].map((b) =&gt; Math.round(b / 1048576)).join(' '));
+}, 60000).unref();</pre>
+<p><code>heapUsed</code> zigzags as the collector runs, so use the low-point test again. If its low points climb, your JavaScript is holding on to objects. If they are level while <code>rss</code> climbs, look outside the JavaScript heap: buffers (part of <code>external</code>), native add-ons, or the allocator. Node’s documentation notes that on Linux with glibc, fragmentation can make <code>rss</code> grow while the heap stays stable.</p>
+
+<h2 id="once-it-is-a-leak"><span class="n" aria-hidden="true">7</span>Once it’s a leak: compare two heap snapshots</h2>
+<p>If it isn’t your code, update the tool, search its issue tracker, and restart it when it grows. For Next.js, start with <a href="nextjs-node-high-memory-usage">the known causes of high memory use</a>. If it is your code, find out which objects are piling up:</p>
+<ol>
+<li>Start the server with <code>node --inspect</code>, open <code>chrome://inspect</code> in Chrome and go to the Memory tab.</li>
+<li>Use the app for a minute first, so that start-up and caches are out of the way. Take a snapshot.</li>
+<li>Repeat the one action you suspect, many times. Take another snapshot.</li>
+<li>Switch the second one from Summary to <b>Comparison</b>. Sort by what grew, then follow the references that keep those objects alive.</li>
+</ol>
+<p>Common finds are a listener added on every request, a <code>Map</code> that never removes entries, and a timer that is never cleared.</p>
+<div class="note">A snapshot pauses the program and needs about as much memory again as the heap itself, so don’t take one when the machine is nearly full. The file can contain anything the program held, including tokens and customer data. Don’t attach it to a public issue.</div>
+<p>In Python, <code>tracemalloc</code> compares two snapshots in much the same way. For C, C++ or Swift on a Mac, <code>leaks &lt;pid&gt;</code> finds memory that nothing points to any more. It won’t help with a growing cache, where something still does.</p>
+<p>After the fix, run the same 30 minutes with the same actions. A leak is fixed when the second half is flat, not when the first number looks smaller.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Is it a memory leak if memory never goes back down?</summary><p>Not necessarily. Many runtimes and allocators keep memory for reuse after the work is done. A high level that stays flat is not a leak; one that keeps climbing under the same work may be.</p></details><details><summary>How long should I watch a process for a memory leak?</summary><p>Thirty minutes catches fast leaks of several megabytes a minute. For a slow leak, sample every few minutes over several hours or a full day of normal use.</p></details><details><summary>Why does my dev server’s memory keep growing?</summary><p>Often because it compiles and caches more of your project as you open pages and edit files. If it still climbs while you repeat the same few actions, suspect a leak in the server, a plugin or your own code.</p></details><details><summary>Does restarting fix a memory leak?</summary><p>It gives the memory back, but the growth starts again. It is a fair workaround for a dev server, and not a fix for code you own.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://github.com/v-coder4u/brynfort/blob/main/lib/trend.js" rel="noopener">Brynfort source: lib/trend.js</a></li><li><a href="https://nodejs.org/learn/diagnostics/memory/using-heap-snapshot" rel="noopener">Node.js: Using Heap Snapshot</a></li><li><a href="https://nodejs.org/api/process.html#processmemoryusage" rel="noopener">Node.js: process.memoryUsage()</a></li><li><a href="https://nodejs.org/api/cli.html#--heapsnapshot-signalsignal" rel="noopener">Node.js: --heapsnapshot-signal</a></li><li><a href="https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/task.c" rel="noopener">XNU source: task.c, what a footprint contains</a></li><li><a href="https://man7.org/linux/man-pages/man1/ps.1.html" rel="noopener">Linux manual: ps(1)</a></li><li><a href="https://www.kernel.org/doc/html/latest/filesystems/proc.html" rel="noopener">Linux kernel: the /proc filesystem (PSS)</a></li><li><a href="https://docs.python.org/3/library/tracemalloc.html" rel="noopener">Python: tracemalloc</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Let it take the readings for you.</h2>
+  <p>Brynfort records memory every 30 seconds and labels each dev server you run: <b>leak, rising, settled, bursty or flat</b>, using the rules in this post. It points at the process to restart. It can’t show you the line of code.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="nextjs-node-high-memory-usage"><em>Memory · Dev servers · 7 min</em><b>Next.js dev server using too much memory: find the big part, then fix it</b><span>Heap, buffers, Turbopack or child processes: measure which part of next dev is big before you change a flag.</span></a></li><li><a href="macos-memory-pressure-explained"><em>Memory · 7 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Used, cached, compressed, swap: which numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="../fix/coding-agent-killed-out-of-memory"><b>“zsh: killed claude”</b><span>Why your AI agent was closed, and how to get the conversation back.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

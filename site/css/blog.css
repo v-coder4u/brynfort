@@ -1,0 +1,26 @@
+/* The blog (site/blog/*.html, on top of article.css) and its section on the home page */
+.b-cards { list-style: none; margin: 0; padding: 0; }
+.b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
+.b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
+.b-list { max-width: 60rem; }
+article h3 { margin: 2rem 0 .7rem; font-size: 1.22rem; line-height: 1.3; }
+article .answer { margin-bottom: 1.6rem; } article .note { margin: 0 0 1.4rem; }
+.b-src { margin-top: 3rem; } .b-src ul { font-size: .96rem; } .b-src li { overflow-wrap: anywhere; } .b-src p { color: var(--fg-2); font-size: .96rem; }
+/* three columns: the first a little narrower than in the two-column tables */
+article th:nth-child(3), article td:nth-child(3) { width: 38%; } article tr:has(> :nth-child(3)) > :first-child { width: 27%; }
+@media (max-width: 560px) { article td:nth-child(3), article tr:has(> :nth-child(3)) > td:first-child { width: auto; } article td:nth-child(3) { color: var(--fg-2); } }
+
+.b-home { padding-block: clamp(3rem, 6vw, 5rem); text-align: center; }
+.b-home h2 { margin: 0; font-size: clamp(2.1rem, 4.4vw, 3.2rem); }
+.b-home-lede { margin: .9rem auto 0; max-width: 40rem; color: var(--fg-2); font-size: 1.15rem; }
+.b-home .b-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2.2rem; text-align: left; }
+.b-home .b-cards li { margin: 0; }
+.b-home .b-cards a { height: 100%; padding: 1.35rem 1.4rem; border-radius: 18px; background: #fff; color: var(--fg); text-decoration: none; box-shadow: 0 0 0 1px var(--border), 0 18px 36px -30px rgba(15, 23, 42, .3); transition: box-shadow .2s; }
+.b-home .b-cards a:hover { box-shadow: 0 0 0 2px var(--rampart); }
+.b-home .b-cards b { font-size: 1.12rem; font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
+.b-home .b-cards span { margin-top: .35rem; color: var(--fg-2); font-size: .98rem; line-height: 1.5; }
+@media (max-width: 900px) { .b-home .b-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* code sits on a tinted chip, so it needs the darker text colour */
+code { color: var(--fg); }
+.run code { color: #fff; }
