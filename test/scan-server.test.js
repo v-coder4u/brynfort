@@ -534,12 +534,14 @@ test('every file is counted once, the first time and from the cache, and files c
   S.forgetScanCache(); S._scanHooks.timeoutMs = 1; const c = await scan('downloads'); sum(c); assert.ok(c.failed >= 1);
 });
 test('"Not checked" names what the scan met and left out, and nothing else', async () => {
+  S._scanHooks.extraRoots = () => []; // only the test's own home, never this computer's real folders
   freshDownloads({ 'a.sh': '#!/bin/sh\ntrue\n' });
   assert.strictEqual((await scan('downloads')).notChecked, null);
   fs.mkdirSync(path.join(DL, 'repo/.git'), { recursive: true }); fs.mkdirSync(path.join(HOME, 'Library/Containers'), { recursive: true });
   assert.match((await scan('downloads')).notChecked, /1 project's \.git folder/);
   const all = (await scan('full')).notChecked;
   assert.match(all, /apps' own data/); assert.doesNotMatch(all, /Desktop|Documents|Full Disk Access/);
+  S._scanHooks.extraRoots = null;
 });
 
 // ---- quarantine never loses anything
