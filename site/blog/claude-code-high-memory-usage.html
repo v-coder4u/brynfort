@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code high memory usage: fix the warning</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Claude Code shows a high memory usage warning? Restart it and keep your conversation, check what else uses memory, and learn what /heapdump really saves.">
+<link rel="canonical" href="https://brynfort.com/blog/claude-code-high-memory-usage">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/claude-code-high-memory-usage">
+<meta property="og:title" content="Claude Code high memory usage: the warning, the fix, and /heapdump">
+<meta property="og:description" content="Claude Code shows a high memory usage warning? Restart it and keep your conversation, check what else uses memory, and learn what /heapdump really saves.">
+<meta property="og:image" content="https://brynfort.com/img/blog/claude-code-high-memory-usage.png">
+<meta property="og:image:alt" content="Claude Code high memory usage: the warning, the fix, and /heapdump">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Claude Code high memory usage: the warning, the fix, and /heapdump", "description": "Claude Code shows a high memory usage warning? Restart it and keep your conversation, check what else uses memory, and learn what /heapdump really saves.", "image": "https://brynfort.com/img/blog/claude-code-high-memory-usage.png", "inLanguage": "en", "citation": ["https://code.claude.com/docs/en/troubleshooting", "https://code.claude.com/docs/en/commands", "https://code.claude.com/docs/en/fullscreen", "https://code.claude.com/docs/en/debug-your-config", "https://code.claude.com/docs/en/changelog", "https://support.apple.com/en-us/109344"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 903, "keywords": "Memory, AI agents", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/claude-code-high-memory-usage"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Claude Code high memory usage: the warning, the fix, and /heapdump", "item": "https://brynfort.com/blog/claude-code-high-memory-usage"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Will I lose my conversation if I restart Claude Code?", "acceptedAnswer": {"@type": "Answer", "text": "No. Run claude --continue in the same folder and the most recent conversation opens again. Commands that were still running in the session, such as a build, need to be started again."}}, {"@type": "Question", "name": "Is it safe to share a .heapsnapshot file?", "acceptedAnswer": {"@type": "Answer", "text": "No. It contains your full conversation and credentials. For a bug report, attach only the file that ends in -diagnostics.json."}}, {"@type": "Question", "name": "How much memory is too much for Claude Code?", "acceptedAnswer": {"@type": "Answer", "text": "The official docs say a critical warning appears when a session’s heap passes 2.5 GB. On a computer with 8 GB, you may feel a problem earlier, because other programs need memory too."}}, {"@type": "Question", "name": "Does high memory usage mean I use more tokens?", "acceptedAnswer": {"@type": "Answer", "text": "Not by itself. Memory is space on your computer. Tokens are the text sent to the model. A long conversation can increase both."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Claude Code high memory usage: the warning, the fix, and /heapdump</h1>
+  <p class="lede">The warning is about one running session. You can fix it in a minute and keep your conversation. Leave /heapdump for last, because its file holds private data.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Memory</span><span>AI agents</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#restart-and-continue">Restart and continue</a></li><li><a href="#claude-or-the-computer">Claude, or the computer?</a></li><li><a href="#does-compact-help">Does /compact help?</a></li><li><a href="#find-the-add-on">Find an add-on that causes it</a></li><li><a href="#what-heapdump-writes">What /heapdump writes</a></li><li><a href="#slow-but-memory-is-fine">Slow, but memory is fine</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>The warning means that this Claude Code session holds a lot of memory. Quit Claude Code, then run <code>claude --continue</code> in the same folder. You keep the conversation and get the memory back. Use <code>/heapdump</code> only if the problem returns, and never share its <code>.heapsnapshot</code> file.</div>
+
+<p>You’ve worked in one session since the morning. Typing feels slow, and now Claude Code shows a high memory usage warning. It’s still running, so you have time to fix this calmly.</p>
+<p>Did your terminal already print <code>zsh: killed</code>? Then the system has closed the program. Read <a href="../fix/coding-agent-killed-out-of-memory">what to do after an agent was killed</a> instead.</p>
+
+<h2 id="restart-and-continue"><span class="n" aria-hidden="true">1</span>Fix Claude Code high memory usage: restart and continue</h2>
+<ol>
+  <li>Wait for the current step to finish. A build or test that Claude started may stop when you quit.</li>
+  <li>Type <code>/exit</code> to leave Claude Code.</li>
+  <li>In the same folder, open your last conversation again:</li>
+</ol>
+<pre data-copy>claude --continue</pre>
+<p>Your messages should be back, and the warning should be gone. If the wrong conversation opens, use <code>claude --resume</code> and choose from the list.</p>
+<p>This works because the conversation is saved on disk. The new process loads it, and the old process gives all its memory back.</p>
+<p>The docs say the warning appears when the session’s <b>heap</b> passes 2.5 GB. The heap is the part of memory where a program keeps its working data. Older versions behaved differently: the visible warning with steps arrived in version 2.1.274, in September 2026.</p>
+
+<h2 id="claude-or-the-computer"><span class="n" aria-hidden="true">2</span>Is it Claude, or the whole computer?</h2>
+<figure class="dia"><p class="d-t">What the warning counts, and what it doesn’t</p><div class="d-box"><b>Your computer’s memory</b><small>Everything here shares the same space</small><ul class="d-parts p2"><li class="hot"><b>This Claude Code session</b>Its working data, the heap<em>The warning looks only at this</em></li><li class=""><b>Other Claude sessions</b>Each one has its own memory</li><li class=""><b>Local MCP servers</b>Separate programs</li><li class=""><b>Builds, tests, dev servers</b>Can be larger than Claude itself</li></ul></div><figcaption>No warning doesn’t mean enough memory. It means that this one session is below its limit.</figcaption></figure>
+<p>The warning counts one session only. Builds, dev servers and other open sessions are separate programs. They can fill your memory while Claude itself is small.</p>
+<p>This command lists running Claude Code processes. It changes nothing:</p>
+<pre data-copy>ps -axo pid,rss,etime,comm | grep '[c]laude'</pre>
+<p>The second column is memory in kilobytes, so 1,000,000 is about 1 GB. The third is how long it has run. Example output:</p>
+<pre>41207 2874112    06:12:40 claude
+39855  412608  2-03:20:11 claude</pre>
+<p>Here, one session is large. The other has been open for two days, and may be one you forgot. On a Mac, also open Activity Monitor and sort by Memory. <code>ps</code> can show less than the real size when macOS has compressed some of it.</p>
+<div class="tw"><table><thead><tr><th>What you see</th><th>What to do</th></tr></thead><tbody>
+<tr><td>One large Claude session</td><td>Restart it and continue</td></tr>
+<tr><td>Several idle sessions</td><td>Quit the ones you’ve finished with</td></tr>
+<tr><td>Many <code>node</code> or browser processes</td><td>Look for <a href="leftover-node-chrome-processes">leftover processes</a></td></tr>
+<tr><td>A large build or test run</td><td>Wait for it, or run fewer at once</td></tr>
+</tbody></table></div>
+
+<h2 id="does-compact-help"><span class="n" aria-hidden="true">3</span>Does /compact free memory?</h2>
+<p>Sometimes. <code>/compact</code> replaces a long conversation with a summary. The docs say it also frees memory, but <b>only outside fullscreen rendering</b>. That’s the display mode where the input box stays at the bottom of the screen.</p>
+<p>To see which mode you have, type this inside Claude Code:</p>
+<pre data-copy>/tui</pre>
+<p>It prints the active mode and changes nothing. If it says fullscreen, restart instead of compacting. If it’s the classic mode, <code>/compact</code> may be enough, and the warning goes away below 2.5 GB.</p>
+
+<h2 id="find-the-add-on"><span class="n" aria-hidden="true">4</span>If it comes back: find the add-on that causes it</h2>
+<p>Plugins, hooks (scripts that run at certain moments) and MCP servers (add-on tools) can cause high memory or CPU use. Safe mode starts Claude Code without them:</p>
+<pre data-copy>claude --safe-mode</pre>
+<p>Do a small piece of similar work. If memory stays low now, one of your add-ons is probably the cause. Start normally again and turn them off one at a time. <code>/mcp</code> lists the servers.</p>
+<div class="note"><b>Safe mode also turns off your own hooks</b>, including any that block risky commands. Your permission rules still work. Use it for a short test in a project you trust, not for normal work.</div>
+
+<h2 id="what-heapdump-writes"><span class="n" aria-hidden="true">5</span>What /heapdump writes, and what you can share</h2>
+<p><code>/heapdump</code> doesn’t free memory. It’s a tool for finding a bug. It writes two files to your Desktop, or to your home folder on Linux if there’s no Desktop:</p>
+<ul>
+  <li><b><code>…-diagnostics.json</code></b> holds numbers about memory. The docs say it has no conversation content or credentials. This is the one to attach to a bug report.</li>
+  <li><b><code>….heapsnapshot</code></b> holds every piece of text in the program, including your full conversation and credentials. Keep it private.</li>
+</ul>
+<p>If your Mac keeps its Desktop in iCloud Drive, the private file goes there too. Delete it when you’ve finished.</p>
+<figure class="dia"><p class="d-t">The two files from /heapdump</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>…-diagnostics.json</b><span>Numbers about memory</span><em>Attach this one to a bug report</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><div><b>….heapsnapshot</b><span>Your conversation and credentials</span><em>Never share it</em></div></li></ul><figcaption>Check the end of the file name before you attach anything.</figcaption></figure>
+<p>The command also prints a summary. It says whether most memory is in the JavaScript heap or outside it. If it’s outside (“native”), the snapshot can’t show the cause, so you don’t need it.</p>
+<details class="more"><summary>More detail: open the snapshot yourself</summary>
+<p>If the summary says most memory is in the heap, open Chrome’s developer tools and choose Memory, then Load. Pick the <code>.heapsnapshot</code> file and sort by retained size. The largest rows show what holds the memory. The file is read on your computer, so you don’t have to upload it to a website.</p>
+</details>
+
+<h2 id="slow-but-memory-is-fine"><span class="n" aria-hidden="true">6</span>Claude Code is slow, but memory is fine</h2>
+<ul>
+  <li><b>Answers start late, but typing is quick.</b> The service may be busy. Check <a href="https://status.claude.com">status.claude.com</a>.</li>
+  <li><b>The conversation is very long.</b> Run <code>/context</code>. If it’s nearly full, start the next task with <code>/clear</code>. This also <a href="claude-code-token-usage">uses fewer tokens</a>.</li>
+  <li><b>The project is very large.</b> The docs suggest adding large build folders to <code>.gitignore</code>.</li>
+  <li><b>Everything on the Mac is slow.</b> Look at <a href="macos-memory-pressure-explained">memory pressure</a> first.</li>
+</ul>
+<p>To keep sessions small, restart Claude Code between large tasks. If memory climbs again within minutes of a restart, run <code>claude update</code>, then report it with the diagnostics file.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Will I lose my conversation if I restart Claude Code?</summary><p>No. Run claude --continue in the same folder and the most recent conversation opens again. Commands that were still running in the session, such as a build, need to be started again.</p></details><details><summary>Is it safe to share a .heapsnapshot file?</summary><p>No. It contains your full conversation and credentials. For a bug report, attach only the file that ends in -diagnostics.json.</p></details><details><summary>How much memory is too much for Claude Code?</summary><p>The official docs say a critical warning appears when a session’s heap passes 2.5 GB. On a computer with 8 GB, you may feel a problem earlier, because other programs need memory too.</p></details><details><summary>Does high memory usage mean I use more tokens?</summary><p>Not by itself. Memory is space on your computer. Tokens are the text sent to the model. A long conversation can increase both.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://code.claude.com/docs/en/troubleshooting" rel="noopener">Claude Code Docs: Troubleshooting, high CPU or memory usage</a></li><li><a href="https://code.claude.com/docs/en/commands" rel="noopener">Claude Code Docs: Commands</a></li><li><a href="https://code.claude.com/docs/en/fullscreen" rel="noopener">Claude Code Docs: Fullscreen rendering</a></li><li><a href="https://code.claude.com/docs/en/debug-your-config" rel="noopener">Claude Code Docs: Debug your configuration</a></li><li><a href="https://code.claude.com/docs/en/changelog" rel="noopener">Claude Code changelog</a></li><li><a href="https://support.apple.com/en-us/109344" rel="noopener">Apple Support: Add your Desktop and Documents files to iCloud Drive</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See which session is the big one</h2>
+  <p>Brynfort shows <b>how much memory each running Claude Code session uses</b>, next to your dev servers and other apps. It can also hold back a heavy build that won’t fit in the memory that’s left. It can’t shrink a session for you: you still restart it yourself. It doesn’t read heap snapshots.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="../fix/coding-agent-killed-out-of-memory"><b>“zsh: killed claude”</b><span>Why your AI agent was closed, and how to get the conversation back.</span></a></li><li><a href="claude-code-token-usage"><em>AI agents · 4 min</em><b>Claude Code token usage: why your limit runs out fast, and what saves most</b><span>Why a long session uses more with every message, and the habits that save most, in order.</span></a></li><li><a href="leftover-node-chrome-processes"><em>Memory · Dev servers · 4 min</em><b>Too many Node processes or headless Chrome still running? Find the leftovers</b><span>How to find Node and headless Chrome processes that outlived their tests, and stop only those.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

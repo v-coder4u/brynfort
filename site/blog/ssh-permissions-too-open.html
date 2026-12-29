@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH permissions are too open: fix the private key error</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="SSH permissions are too open? Run chmod 600 on the key file named in the error. What to do if it ends in .pub, chmod fails, or others could read the key.">
+<link rel="canonical" href="https://brynfort.com/blog/ssh-permissions-too-open">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/ssh-permissions-too-open">
+<meta property="og:title" content="SSH says “permissions are too open”: fix the unprotected private key file error">
+<meta property="og:description" content="SSH permissions are too open? Run chmod 600 on the key file named in the error. What to do if it ends in .pub, chmod fails, or others could read the key.">
+<meta property="og:image" content="https://brynfort.com/img/blog/ssh-permissions-too-open.png">
+<meta property="og:image:alt" content="SSH says “permissions are too open”: fix the unprotected private key file error">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "SSH says “permissions are too open”: fix the unprotected private key file error", "description": "SSH permissions are too open? Run chmod 600 on the key file named in the error. What to do if it ends in .pub, chmod fails, or others could read the key.", "image": "https://brynfort.com/img/blog/ssh-permissions-too-open.png", "inLanguage": "en", "citation": ["https://man.openbsd.org/ssh", "https://github.com/openssh/openssh-portable/blob/master/authfile.c", "https://learn.microsoft.com/en-us/windows/wsl/file-permissions"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 926, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/ssh-permissions-too-open"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "SSH says “permissions are too open”: fix the unprotected private key file error", "item": "https://brynfort.com/blog/ssh-permissions-too-open"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Should I use chmod 600 or chmod 400?", "acceptedAnswer": {"@type": "Answer", "text": "Both work. 600 lets you read and change the file. 400 lets you only read it, which suits a downloaded key you never edit."}}, {"@type": "Question", "name": "Do I need sudo to fix it?", "acceptedAnswer": {"@type": "Answer", "text": "Not if the key belongs to you. If chmod says “Operation not permitted”, check who owns the file first."}}, {"@type": "Question", "name": "Why did this start after I copied the key?", "acceptedAnswer": {"@type": "Answer", "text": "A new file often gets permissions that let everyone on the computer read it. Pasting a key into a new file, or downloading it, can do this."}}, {"@type": "Question", "name": "Does chmod 600 keep my key safe from malware?", "acceptedAnswer": {"@type": "Answer", "text": "No. It keeps other accounts out. A program that runs as you can still read the file, so add a passphrase too."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>SSH says “permissions are too open”: fix the unprotected private key file error</h1>
+  <p class="lede">One command usually fixes it. If it doesn’t, you probably chose the wrong file, or the file belongs to another account.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Security</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#the-fix">The one-line fix</a></li><li><a href="#what-it-means">What the message means</a></li><li><a href="#pub-file">The name ends in .pub</a></li><li><a href="#chmod-fails">chmod didn’t help</a></li><li><a href="#whole-folder">The whole .ssh folder</a></li><li><a href="#replace-the-key">Should you replace the key?</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>SSH ignores your private key because other accounts on the computer can access it. Run <code>chmod 600</code> on the exact file named in the error, then connect again. If the name ends in <code>.pub</code>, you chose the public key by mistake. Use the file without <code>.pub</code>.</div>
+
+<p>You downloaded a key for a new server, or copied one from your old laptop. You try to connect, and get a wall of @ signs. SSH says the permissions are too open, and then it won’t use the key.</p>
+
+<h2 id="the-fix"><span class="n" aria-hidden="true">1</span>SSH permissions are too open: the one-line fix</h2>
+<p>Look for the file name in the error. It’s between the quotes:</p>
+<pre>Permissions 0644 for '/Users/you/.ssh/id_ed25519' are too open.</pre>
+<p>This command makes that file yours alone. It doesn’t change what’s inside. Use the name from your own error:</p>
+<pre data-copy>chmod 600 ~/.ssh/id_ed25519</pre>
+<p>No output means it worked. A downloaded key may be somewhere else, such as <code>~/Downloads/my-server.pem</code>. Use that path instead.</p>
+<p>Now connect again. The warning should be gone. You don’t need <code>sudo</code> for a file that belongs to you.</p>
+
+<h2 id="what-it-means"><span class="n" aria-hidden="true">2</span>What the message means</h2>
+<p>A private key is like a password in a file. If other accounts can open it, they can copy it. So SSH refuses to use it until you close it.</p>
+<p>This command shows the permissions of the file:</p>
+<pre data-copy>ls -l ~/.ssh/id_ed25519</pre>
+<p>Good output starts with <code>-rw-------</code>. If you see an <code>r</code> or <code>w</code> further right, others have access. In numbers, the last two digits must be zero.</p>
+<figure class="dia"><p class="d-t">How to read the permissions of a key</p><p class="d-line">-<mark>rw-</mark><sup>1</sup><mark>r--</mark><sup>2</sup><mark>r--</mark><sup>3</sup> &nbsp;you &nbsp;staff &nbsp;id_ed25519</p><ol class="d-num"><li><b>You</b>You can read and change it. This is the 6 in 644.</li><li><b>Your group</b>They can read it. This is the first 4. It must be 0.</li><li><b>Everyone else</b>They can read it too. This is the last 4. It must be 0.</li></ol><figcaption>After <code>chmod 600</code>, parts 2 and 3 are only dashes: <code>-rw-------</code>.</figcaption></figure>
+<p>We tested this on macOS 26.5 with OpenSSH 10.2 and a throwaway key, on 29 December 2026. We loaded the key with <code>ssh-keygen</code>, without connecting to a server:</p>
+<div class="tw"><table><thead><tr><th>Permissions</th><th>Who has access</th><th>Result</th></tr></thead><tbody>
+<tr><td>0644</td><td>Everyone can read</td><td>Refused</td></tr>
+<tr><td>0640</td><td>Your group can read</td><td>Refused</td></tr>
+<tr><td>0600</td><td>Only you: read and change</td><td>Works</td></tr>
+<tr><td>0400</td><td>Only you: read</td><td>Works</td></tr>
+</tbody></table></div>
+<p>We didn’t test Linux. The check is in OpenSSH’s shared source code, so expect the same there.</p>
+
+<h2 id="pub-file"><span class="n" aria-hidden="true">3</span>The name ends in .pub? That’s the wrong file</h2>
+<p>SSH keys come in pairs. The <b>public</b> key ends in <code>.pub</code>, and you give it to servers. The <b>private</b> key has the same name without <code>.pub</code>, and stays with you.</p>
+<p>If the error names a <code>.pub</code> file, changing its permissions won’t help. In our test, the warning went away, and the next error was <code>invalid format</code>. Point SSH at the private key:</p>
+<pre data-copy>ssh -i ~/.ssh/id_ed25519 you@server.example</pre>
+<p>Also check the <code>IdentityFile</code> line in <code>~/.ssh/config</code>, if you have one. It should name the private key too.</p>
+
+<h2 id="chmod-fails"><span class="n" aria-hidden="true">4</span>chmod didn’t help? Check the owner, or the drive</h2>
+<figure class="dia"><p class="d-t">Which case is yours?</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><div><b>The key is yours</b><span><code>ls -l</code> shows your name as owner</span><em><code>chmod 600</code> on that file</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>The name ends in .pub</b><span>You chose the public key</span><em>Use the file without .pub</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></span><div><b>Another owner</b><span><code>ls -l</code> shows root or someone else</span><em>Change the owner, if it’s your key</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><div><b>WSL, under /mnt/c</b><span>The key is on the Windows drive</span><em>Copy it into Linux first</em></div></li></ul><figcaption>Look at the file name and the owner first. Most people need only the first card.</figcaption></figure>
+<p><b>“Operation not permitted”.</b> The file probably belongs to another account. This happens when you copied it with <code>sudo</code>. Run <code>ls -l</code> as above. The third column is the owner.</p>
+<p>If it says <code>root</code> and the key is really yours, take the file back. The first command makes you its owner. The second closes it to others:</p>
+<pre data-copy>sudo chown "$USER" ~/.ssh/id_ed25519
+chmod 600 ~/.ssh/id_ed25519</pre>
+<p>Name one file only. Don’t run these on your whole home folder. If the key belongs to a colleague or a service, ask for your own key instead.</p>
+<p>A key owned by someone else can also give a different error, such as <code>Permission denied</code> when SSH loads it. The “too open” check only looks at files you own.</p>
+<p><b>Linux on Windows (WSL).</b> Is the key under <code>/mnt/c</code>? That’s your Windows drive. <a href="https://learn.microsoft.com/en-us/windows/wsl/file-permissions">Microsoft says</a> <code>chmod</code> has almost no effect there by default. Copy the key into <code>~/.ssh</code> inside Linux, then run <code>chmod 600</code> on the copy. We didn’t test this.</p>
+
+<h2 id="whole-folder"><span class="n" aria-hidden="true">5</span>The right permissions for the whole .ssh folder</h2>
+<p>The OpenSSH manual recommends these. You only need them for files you have:</p>
+<div class="tw"><table><thead><tr><th>File</th><th>Use</th><th>Why</th></tr></thead><tbody>
+<tr><td><code>~/.ssh</code></td><td>700</td><td>Only you can open the folder</td></tr>
+<tr><td>Private keys</td><td>600</td><td>SSH refuses them otherwise</td></tr>
+<tr><td><code>authorized_keys</code></td><td>600</td><td>It decides who can log in as you</td></tr>
+<tr><td><code>config</code></td><td>600</td><td>Others must not be able to change it</td></tr>
+<tr><td><code>.pub</code> files</td><td>644</td><td>They aren’t secret</td></tr>
+</tbody></table></div>
+<p>An open folder doesn’t cause this error. In our test, a 0600 key still loaded from a folder that everyone could open. It’s still worth closing:</p>
+<pre data-copy>chmod 700 ~/.ssh</pre>
+<details class="more"><summary>More detail: “Permission denied (publickey)” is another problem</summary>
+<p>That message comes after SSH has contacted the server. The server didn’t accept any key you offered. Perhaps your public key isn’t on the server, or you used the wrong user name.</p>
+<p>Permissions on the <em>server</em> can also cause it. By default, the server checks who owns your home folder and SSH files there, and who can change them.</p>
+</details>
+
+<h2 id="replace-the-key"><span class="n" aria-hidden="true">6</span>Could someone have copied the key?</h2>
+<p><code>chmod</code> closes the file from now on. It can’t undo a copy made earlier. So ask where the file was open:</p>
+<ul>
+  <li><b>Your own laptop, and only you use it:</b> the risk from other accounts is low. Fix the permissions and carry on.</li>
+  <li><b>A shared computer or server:</b> replace the key, unless the <code>.ssh</code> folder was closed. If the folder is 700, other ordinary accounts can’t reach the files in it.</li>
+  <li><b>It was in a git repository, a chat or a shared folder:</b> replace it now.</li>
+</ul>
+<p>To replace it, make a new key and add the new public key to your servers. Check that you can log in with it. Then remove the old public key from every server and from GitHub.</p>
+<div class="note"><b>What 600 doesn’t do.</b> It keeps out other accounts, not programs that run as you. A harmful install script can still read the file. A passphrase makes a copied file much less useful.</div>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Should I use chmod 600 or chmod 400?</summary><p>Both work. 600 lets you read and change the file. 400 lets you only read it, which suits a downloaded key you never edit.</p></details><details><summary>Do I need sudo to fix it?</summary><p>Not if the key belongs to you. If chmod says “Operation not permitted”, check who owns the file first.</p></details><details><summary>Why did this start after I copied the key?</summary><p>A new file often gets permissions that let everyone on the computer read it. Pasting a key into a new file, or downloading it, can do this.</p></details><details><summary>Does chmod 600 keep my key safe from malware?</summary><p>No. It keeps other accounts out. A program that runs as you can still read the file, so add a passphrase too.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://man.openbsd.org/ssh" rel="noopener">OpenBSD manual: ssh, the FILES section</a></li><li><a href="https://github.com/openssh/openssh-portable/blob/master/authfile.c" rel="noopener">OpenSSH source code: the permission check in authfile.c</a></li><li><a href="https://learn.microsoft.com/en-us/windows/wsl/file-permissions" rel="noopener">Microsoft: File permissions for WSL</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Find open key files before SSH does</h2>
+  <p>Brynfort finds private keys and login files that <b>other accounts can read</b>. Its Make private button sets 600, or 700 for the <code>.ssh</code> folder. It checks again every hour while it runs. It doesn’t check who owns a file, or tell you whether someone copied it.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li><li><a href="securing-a-localhost-server"><em>Security · Dev servers · 5 min</em><b>Is localhost secure? How to protect a local web server from websites</b><span>Who can reach a server on 127.0.0.1, and the few checks in Node that stop most of it.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Port 5432 already in use: which Postgres is answering?</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Port 5432 already in use on a Mac or Linux? See whether Homebrew, Docker or Postgres.app has it, stop it safely, or keep both and reach the right database.">
+<link rel="canonical" href="https://brynfort.com/blog/port-5432-already-in-use">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/port-5432-already-in-use">
+<meta property="og:title" content="Port 5432 already in use, or the wrong Postgres answers">
+<meta property="og:description" content="Port 5432 already in use on a Mac or Linux? See whether Homebrew, Docker or Postgres.app has it, stop it safely, or keep both and reach the right database.">
+<meta property="og:image" content="https://brynfort.com/img/blog/port-5432-already-in-use.png">
+<meta property="og:image:alt" content="Port 5432 already in use, or the wrong Postgres answers">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Port 5432 already in use, or the wrong Postgres answers", "description": "Port 5432 already in use on a Mac or Linux? See whether Homebrew, Docker or Postgres.app has it, stop it safely, or keep both and reach the right database.", "image": "https://brynfort.com/img/blog/port-5432-already-in-use.png", "inLanguage": "en", "citation": ["https://www.postgresql.org/docs/current/server-start.html", "https://www.postgresql.org/docs/current/runtime-config-connection.html", "https://www.postgresql.org/docs/current/server-shutdown.html", "https://www.postgresql.org/docs/current/app-psql.html", "https://docs.docker.com/desktop/features/networking/", "https://docs.docker.com/engine/containers/start-containers-automatically/", "https://github.com/Homebrew/homebrew-core/blob/HEAD/Formula/p/postgresql@18.rb", "https://man7.org/linux/man-pages/man7/socket.7.html"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 801, "keywords": "Dev servers, Network", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/port-5432-already-in-use"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Port 5432 already in use, or the wrong Postgres answers", "item": "https://brynfort.com/blog/port-5432-already-in-use"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I use kill -9 on Postgres?", "acceptedAnswer": {"@type": "Answer", "text": "Don’t. The PostgreSQL manual says it’s best not to. The server gets no chance to clean up or tell its helper processes to stop. Stop it through Homebrew, Docker, Postgres.app or systemd instead."}}, {"@type": "Question", "name": "Why does my Docker Postgres say password authentication failed?", "acceptedAnswer": {"@type": "Answer", "text": "The password may be wrong. But first check that you’re reaching the container. If another Postgres listens on localhost:5432, it may be the one refusing you."}}, {"@type": "Question", "name": "Do I have to change the port inside the container?", "acceptedAnswer": {"@type": "Answer", "text": "No. In 5433:5432, only the left number changes. Other containers in the same Compose project still use 5432."}}, {"@type": "Question", "name": "Should I delete postmaster.pid?", "acceptedAnswer": {"@type": "Answer", "text": "Not to free a port. The file belongs to a server that may still be running. Find the server and stop it properly."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Port 5432 already in use, or the wrong Postgres answers</h1>
+  <p class="lede">Two copies of Postgres want the same port. Sometimes you get an error. On a Mac you may get none, and your app talks to the wrong database.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Dev servers</span><span>Network</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#see-listeners">See who has the port</a></li><li><a href="#wrong-postgres">The wrong one answers</a></li><li><a href="#ask-postgres">Ask which one it is</a></li><li><a href="#stop-it">Stop one safely</a></li><li><a href="#keep-both">Keep both</a></li><li><a href="#comes-back">If it comes back</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>If port 5432 is already in use, another Postgres is probably running. Run <code>lsof -nP -iTCP:5432 -sTCP:LISTEN</code> to see it. Stop it with the tool that started it, such as <code>brew services stop</code> or <code>docker stop</code>. To keep both, publish the container on port 5433. Never use <code>kill -9</code> on a database.</div>
+
+<p>You start a project’s Postgres container. It runs without an error. Then your app says “password authentication failed”, although the password is right there in your Compose file. Your app may be talking to another Postgres, one you installed months ago.</p>
+
+<h2 id="see-listeners"><span class="n" aria-hidden="true">1</span>See who has port 5432</h2>
+<p>This lists every program that waits for connections on the port:</p>
+<pre data-copy>lsof -nP -iTCP:5432 -sTCP:LISTEN</pre>
+<p>Example output, with some columns left out:</p>
+<pre>COMMAND     PID  USER  TYPE  NAME
+postgres    664  you   IPv6  TCP [::1]:5432 (LISTEN)
+postgres    664  you   IPv4  TCP 127.0.0.1:5432 (LISTEN)
+com.docke  4490  you   IPv6  TCP *:5432 (LISTEN)</pre>
+<ul>
+<li><code>postgres</code> is a server on your computer itself, from Homebrew, Postgres.app or another installer.</li>
+<li><code>com.docke</code> is Docker Desktop, holding the port for a container.</li>
+</ul>
+<p>If you see nothing, put <code>sudo</code> in front. The server may belong to another account. On Linux, use <code>sudo ss -tlnp 'sport = :5432'</code>.</p>
+<p>To see which <code>postgres</code> it is, use its PID in place of 664. The path usually names Homebrew, Postgres.app or another folder:</p>
+<pre data-copy>ps -o pid,lstart,command -p 664</pre>
+
+<h2 id="wrong-postgres"><span class="n" aria-hidden="true">2</span>No error, but the wrong Postgres answers</h2>
+<p>In the example above, two servers share the port. That’s possible because they use different addresses:</p>
+<ul>
+<li>Postgres listens on <code>localhost</code> by default. That means your own computer only: <code>127.0.0.1</code> and its newer IPv6 form, <code>::1</code>.</li>
+<li>Docker Desktop listens on every address by default, shown as <code>*</code>.</li>
+</ul>
+<p>macOS can allow both. A connection to <code>localhost</code> then goes to the more exact address: the Postgres on your Mac, not the container.</p>
+<figure class="dia"><p class="d-t">One port, two servers, no error</p><p class="d-l">What your app reaches</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b>Your app</b><span>Connects to <code>localhost:5432</code></span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H5zM2.500 19h19"/></svg></span><b>Your Mac</b><span>Picks the most exact address</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><b>Postgres on the Mac</b><span>Not the one you wanted</span></li></ol><p class="d-l">Why</p><div class="d-box"><b>Port 5432 on your Mac</b><small>Both of these are listening</small><ul class="d-parts p2"><li class="hot"><b>Postgres on the Mac</b><code>127.0.0.1</code> and <code>::1</code><em>The exact address is used first</em></li><li class=""><b>Your container</b><code>*</code>, every address<em>Gets only what the other doesn’t take</em></li></ul></div><figcaption>The container works, but <code>localhost</code> never reaches it.</figcaption></figure>
+<p>We tested the principle on macOS 26.5 on 29 December 2026, with small Node.js servers in place of the databases. Both started, in either order, and the exact address won. We didn’t repeat it with Homebrew and Docker, but <a href="https://dev.to/rudolfolah/using-postgres-with-docker-on-a-mac-5633">a developer’s 2024 post</a> shows those two sharing 5432 on a Mac.</p>
+<p>On Linux, expect an error instead. Its rules for sharing one port between addresses are stricter. We didn’t test that.</p>
+
+<h2 id="ask-postgres"><span class="n" aria-hidden="true">3</span>Ask the database which one it is</h2>
+<p>If you can log in, let the server tell you. Use your own user name in place of <code>postgres</code>:</p>
+<pre data-copy>psql -h localhost -p 5432 -U postgres -d postgres -c 'select version()'</pre>
+<p>The answer names the system it was built for. On a Mac, <code>apple-darwin</code> means the server on your Mac. <code>linux</code> means a container.</p>
+<p>If you can’t log in, the error is a clue. <code>role "postgres" does not exist</code> often means Homebrew. Its setup names the first user after your Mac account, not <code>postgres</code>.</p>
+<div class="note"><b>Keep <code>-h localhost</code>.</b> Without it, <code>psql</code> on macOS and Linux doesn’t use the port in the same way. It connects through a local socket file, so it looks for a server on your computer and misses the container.</div>
+
+<h2 id="stop-it"><span class="n" aria-hidden="true">4</span>Stop one safely</h2>
+<p>Stopping a server cuts off every app that uses it. It doesn’t delete your data. Let imports and migrations finish first.</p>
+<div class="tw"><table>
+<thead><tr><th>Where it runs</th><th>Find it</th><th>Stop it</th></tr></thead>
+<tbody>
+<tr><td>Homebrew</td><td><code>brew services list</code></td><td><code>brew services stop postgresql@18</code></td></tr>
+<tr><td>Docker</td><td><code>docker ps --filter publish=5432</code></td><td><code>docker stop</code> and its name</td></tr>
+<tr><td>Postgres.app</td><td>Open the app</td><td>Stop the server in its window</td></tr>
+<tr><td>Linux service</td><td><code>systemctl status postgresql</code></td><td><code>sudo systemctl stop postgresql</code></td></tr>
+</tbody></table></div>
+<p>Use the exact name from the list, because yours may be <code>postgresql@16</code>. Then run the <code>lsof</code> command again. The server you stopped should be gone.</p>
+<p>A forgotten web server is a simpler case. The <a href="../fix/port-3000-already-in-use-mac">port 3000 guide</a> covers that.</p>
+
+<h2 id="keep-both"><span class="n" aria-hidden="true">5</span>Keep both: use port 5433</h2>
+<p>In your Compose file, change only the left number. It’s the port on your computer:</p>
+<pre data-copy>ports:
+  - "127.0.0.1:5433:5432"</pre>
+<p>The <code>127.0.0.1</code> part also keeps the database away from other devices on your network. <code>docker compose up -d</code> applies the change. It replaces the container, so make sure that your data is in a volume (storage that outlives the container).</p>
+<figure class="dia"><p class="d-t">With 5433, each server has its own door</p><p class="d-l">The Postgres on your Mac</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b><code>localhost:5432</code></b><span>The old address</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><b>Postgres on the Mac</b><span>Unchanged</span></li></ol><p class="d-l">The one in Docker</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b><code>localhost:5433</code></b><span>The new address for your app</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><b>Docker</b><span>Passes 5433 on to 5432</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><b>Your container</b><span>Still uses 5432 inside</span></li></ol><figcaption>Only the port on your computer changes. Inside the container, nothing does.</figcaption></figure>
+<p>Now connect to port 5433:</p>
+<pre data-copy>psql -h localhost -p 5433 -U postgres</pre>
+<p>Change the port in your app’s database address too. Apps inside the same Compose project keep using the service name and 5432.</p>
+
+<h2 id="comes-back"><span class="n" aria-hidden="true">6</span>If it comes back after a restart</h2>
+<ul>
+<li><b>Homebrew:</b> <code>brew services stop</code> also stops it from starting at login. A killed server is different: the current formula asks macOS to start it again after a crash.</li>
+<li><b>Docker:</b> a container with the restart policy <code>always</code> returns when Docker restarts, even if you stopped it. <code>docker update --restart unless-stopped</code> and its name changes that.</li>
+<li><b>Postgres.app:</b> look at the app’s own settings, and at your Mac’s login items.</li>
+</ul>
+
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Can I use kill -9 on Postgres?</summary><p>Don’t. The PostgreSQL manual says it’s best not to. The server gets no chance to clean up or tell its helper processes to stop. Stop it through Homebrew, Docker, Postgres.app or systemd instead.</p></details><details><summary>Why does my Docker Postgres say password authentication failed?</summary><p>The password may be wrong. But first check that you’re reaching the container. If another Postgres listens on localhost:5432, it may be the one refusing you.</p></details><details><summary>Do I have to change the port inside the container?</summary><p>No. In 5433:5432, only the left number changes. Other containers in the same Compose project still use 5432.</p></details><details><summary>Should I delete postmaster.pid?</summary><p>Not to free a port. The file belongs to a server that may still be running. Find the server and stop it properly.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://www.postgresql.org/docs/current/server-start.html" rel="noopener">PostgreSQL: Starting the database server</a></li><li><a href="https://www.postgresql.org/docs/current/runtime-config-connection.html" rel="noopener">PostgreSQL: Connection settings</a></li><li><a href="https://www.postgresql.org/docs/current/server-shutdown.html" rel="noopener">PostgreSQL: Shutting down the server</a></li><li><a href="https://www.postgresql.org/docs/current/app-psql.html" rel="noopener">PostgreSQL: psql, connecting to a database</a></li><li><a href="https://docs.docker.com/desktop/features/networking/" rel="noopener">Docker Docs: Networking on Docker Desktop</a></li><li><a href="https://docs.docker.com/engine/containers/start-containers-automatically/" rel="noopener">Docker Docs: Start containers automatically</a></li><li><a href="https://github.com/Homebrew/homebrew-core/blob/HEAD/Formula/p/postgresql@18.rb" rel="noopener">Homebrew: the postgresql@18 formula</a></li><li><a href="https://man7.org/linux/man-pages/man7/socket.7.html" rel="noopener">Linux manual: socket, SO_REUSEADDR</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See what is on port 5432</h2>
+  <p>Brynfort lists the ports your programs listen on, with <b>Postgres and ports that Docker forwards named</b>. It gives databases and Docker no Stop button, so you can’t close one by mistake there. It doesn’t show the address each one listens on, so use <code>lsof</code> for that part.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="../fix/port-3000-already-in-use-mac"><b>“Port 3000 is already in use”</b><span>Find the program that has the port, and stop only that one.</span></a></li><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 4 min</em><b>Docker Desktop using too much memory on a Mac: why, and how to get it back</b><span>Why Docker holds gigabytes that your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 5 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute test, with two small scripts, that tells a leak from normal growth.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

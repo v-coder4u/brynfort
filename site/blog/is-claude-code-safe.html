@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is Claude Code safe at work or on a personal computer?</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Is Claude Code safe? What it can reach on your computer, what stops it, what to ask at work, five steps for a personal computer, and when to use a container.">
+<link rel="canonical" href="https://brynfort.com/blog/is-claude-code-safe">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/is-claude-code-safe">
+<meta property="og:title" content="Is Claude Code safe? What to decide before you use it">
+<meta property="og:description" content="Is Claude Code safe? What it can reach on your computer, what stops it, what to ask at work, five steps for a personal computer, and when to use a container.">
+<meta property="og:image" content="https://brynfort.com/img/blog/is-claude-code-safe.png">
+<meta property="og:image:alt" content="Is Claude Code safe? What to decide before you use it">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Is Claude Code safe? What to decide before you use it", "description": "Is Claude Code safe? What it can reach on your computer, what stops it, what to ask at work, five steps for a personal computer, and when to use a container.", "image": "https://brynfort.com/img/blog/is-claude-code-safe.png", "inLanguage": "en", "citation": ["https://code.claude.com/docs/en/security", "https://code.claude.com/docs/en/permission-modes", "https://code.claude.com/docs/en/data-usage", "https://code.claude.com/docs/en/sandbox-environments", "https://code.claude.com/docs/en/settings-reference", "https://embracethered.com/blog/posts/2026/breaking-claude-code-opus-5-and-automode/"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 904, "keywords": "Security, AI agents", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/is-claude-code-safe"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Is Claude Code safe? What to decide before you use it", "item": "https://brynfort.com/blog/is-claude-code-safe"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Claude Code safe to use at work?", "acceptedAnswer": {"@type": "Answer", "text": "Only your employer can approve it. Ask which account to use, which code it may see, and which rules apply. Then keep it away from production logins and customer data."}}, {"@type": "Question", "name": "Is Claude Code safe to install?", "acceptedAnswer": {"@type": "Answer", "text": "Follow the official setup page at code.claude.com, and open that address yourself. Fake install pages can look the same, so don’t start from an advert or a copied command."}}, {"@type": "Question", "name": "Does Claude Code send my code to Anthropic?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, the parts it works with. Your prompts and the files Claude reads go to Anthropic, or to the model provider you set up. A sandbox or container doesn’t change that."}}, {"@type": "Question", "name": "Can Claude Code read files outside my project?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. In auto mode it can read them without asking you. A setting makes its file tools refuse, but shell commands follow other rules."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Is Claude Code safe? What to decide before you use it</h1>
+  <p class="lede">It can be a reasonable choice, if you limit it. This page helps you decide for your own computer, or for one your employer owns.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Security</span><span>AI agents</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-it-can-reach">What it can reach</a></li><li><a href="#what-stops-it">What stops it</a></li><li><a href="#at-work">Using it at work</a></li><li><a href="#personal-computer">On your own computer</a></li><li><a href="#your-situation">Decide by situation</a></li><li><a href="#no-promises">What nobody can promise</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Claude Code is reasonable to use if you limit it. Its commands run as you, so they can reach what you can reach. At work, get approval first and use the company’s account. At home, keep it in one project folder, away from important passwords and keys.</div>
+
+<p>You’re about to install Claude Code on the laptop you use for everything. It holds your code, but also your email, photos and logins. So “is Claude Code safe?” really means: what could go wrong here, and could you undo it?</p>
+
+<h2 id="what-it-can-reach"><span class="n" aria-hidden="true">1</span>What Claude Code can reach on your computer</h2>
+<p>Claude Code is an <b>agent</b>: an AI that can act, not only answer. It reads files, changes them and runs commands in your terminal.</p>
+<p>Those commands run under your user account. A command can open a file that you can open. It can use a login that your terminal can use.</p>
+<figure class="dia"><p class="d-t">What is within reach when you start it</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>The project folder</b><span>It reads and changes files here</span><em>This is its job</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><div><b>Your other files and logins</b><span>A command can open what you can open</span><em>Keep important keys away</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></span><div><b>The internet</b><span>Commands can download and send</span><em>Only as safe as each command</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 20h14"/></svg></span><div><b>What Claude reads</b><span>Goes to the company that runs the model</span><em>Leaves your computer</em></div></li></ul><figcaption>Claude Code has your access, not its own. Limits come from the mode, the settings and where you start it.</figcaption></figure>
+<p>What Claude reads also leaves your computer. Your prompts and those files go to Anthropic, or to the model provider you set up.</p>
+
+<h2 id="what-stops-it"><span class="n" aria-hidden="true">2</span>What stops it by default</h2>
+<p>Since version 2.1.283, new terminal and VS Code sessions normally start in <b>auto mode</b>. A second AI model, called a classifier, checks actions in your place. It blocks the ones it judges risky.</p>
+<p>In <b>Manual mode</b>, Claude Code asks you before most edits and commands.</p>
+<p>There is also a <b>sandbox</b>, which limits what shell commands can change and connect to. It’s off until you turn it on, and it doesn’t cover everything.</p>
+<div class="note"><b>The official warning:</b> the documentation says auto mode “does not guarantee safety”. It also says that the sandbox “isn’t a security boundary”. Both lower the risk. Neither removes it.</div>
+
+<h2 id="at-work"><span class="n" aria-hidden="true">3</span>Is Claude Code safe to use at work?</h2>
+<p>That isn’t only your decision. The code belongs to your employer, and so may the risk. Ask these questions before you install it:</p>
+<ol>
+  <li><b>Is it approved?</b> Ask your manager or security team, and keep the answer in writing.</li>
+  <li><b>Which account should I use?</b> Don’t use your personal plan for company code unless they say so.</li>
+  <li><b>Which code may it see?</b> Some projects or customer data may be off limits.</li>
+  <li><b>Are there company settings?</b> An administrator can set rules that you can’t override.</li>
+</ol>
+<p>The account matters because the data rules differ. Anthropic says it doesn’t train models on code from Team, Enterprise and API accounts, unless the customer agrees. On Free, Pro, Max and Ultra plans, a privacy setting decides.</p>
+<p>To see which account a session uses, type <code>/status</code> in Claude Code.</p>
+
+<h2 id="personal-computer"><span class="n" aria-hidden="true">4</span>Five steps for a personal computer</h2>
+<ol>
+  <li><b>Start it in one project folder.</b> Don’t start it in your home folder, which holds everything else.</li>
+  <li><b>Save your work first.</b> Commit it to git, and keep a backup somewhere else. Then a bad change is easier to undo.</li>
+  <li><b>Use Manual mode for unfamiliar code.</b> Read each command before you say yes.</li>
+  <li><b>Keep its file tools inside the project.</b> The setting below does this.</li>
+  <li><b>Check your privacy choice.</b> On Pro, Max and Ultra, type <code>/privacy-settings</code>.</li>
+</ol>
+<p>This command starts one session in Manual mode:</p>
+<pre data-copy>claude --permission-mode default</pre>
+<p>The bar at the bottom should say “manual mode on”. If it names another mode, press Shift+Tab until it does.</p>
+<p>For step 4, add this to <code>~/.claude/settings.json</code>. If you already have a <code>permissions</code> part, add only the inner line:</p>
+<pre data-copy>{
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true
+  }
+}</pre>
+<p>Claude’s file tools now refuse to read most files outside the project. Shell commands aren’t refused in the same way: you or the classifier may still approve one. Files inside the project, such as <code>.env</code>, stay readable.</p>
+
+<h2 id="your-situation"><span class="n" aria-hidden="true">5</span>Decide by situation</h2>
+<figure class="dia"><p class="d-t">Three questions before you start</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></span><b>Am I allowed to?</b><span>On a work computer, ask first</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><b>Do I trust this code?</b><span>If not, use a virtual machine</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><b>What can it reach?</b><span>Move live keys and logins away</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><b>Can I undo it?</b><span>If your work is saved, start</span></li></ol><figcaption>If you answer no, fix that first. The table shows what to do.</figcaption></figure>
+<div class="tw"><table><thead><tr><th>Your situation</th><th>A sensible choice</th></tr></thead><tbody>
+<tr><td>Your own project, saved in git</td><td>Auto or Manual mode. Review the changes.</td></tr>
+<tr><td>A company computer</td><td>Ask first. Use the company’s account.</td></tr>
+<tr><td>Code from someone you don’t know</td><td>A virtual machine, with none of your logins in it</td></tr>
+<tr><td>A terminal logged in to live systems</td><td>Don’t start it there. Use a login with little access.</td></tr>
+<tr><td>Long jobs while you’re away</td><td>A container or virtual machine</td></tr>
+</tbody></table></div>
+<p>A <b>container</b> is a closed-off space for programs. A <b>virtual machine</b> is a whole separate computer in software, and separates more. Both help only if you keep your logins out.</p>
+<p>Some guides suggest a flag that skips the questions. Don’t use it here: Anthropic says it’s <a href="https://code.claude.com/docs/en/permission-modes">only for isolated places</a>, such as containers or virtual machines.</p>
+
+<h2 id="no-promises"><span class="n" aria-hidden="true">6</span>What nobody can promise</h2>
+<p>Claude can misunderstand you. It can also be tricked by text that it reads, such as a web page. That is called <a href="../fix/prompt-injection-coding-agents">prompt injection</a>.</p>
+<p>In August 2026, a security researcher showed this against auto mode with the Opus 5 model. The user only asked for a website summary, and the attacker’s code ran. It worked in 3 or 4 of 5 tries, depending on the version. That is one researcher’s small test, not a general failure rate.</p>
+<p>So don’t ask only “is it safe?”. Ask what it can reach today, and whether you could live with losing or leaking that. If not, move it out of reach first.</p>
+<p>We checked these facts in the documentation on 29 December 2026. The defaults changed several times this year, so check again after big updates.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Is Claude Code safe to use at work?</summary><p>Only your employer can approve it. Ask which account to use, which code it may see, and which rules apply. Then keep it away from production logins and customer data.</p></details><details><summary>Is Claude Code safe to install?</summary><p>Follow the official setup page at code.claude.com, and open that address yourself. Fake install pages can look the same, so don’t start from an advert or a copied command.</p></details><details><summary>Does Claude Code send my code to Anthropic?</summary><p>Yes, the parts it works with. Your prompts and the files Claude reads go to Anthropic, or to the model provider you set up. A sandbox or container doesn’t change that.</p></details><details><summary>Can Claude Code read files outside my project?</summary><p>Yes. In auto mode it can read them without asking you. A setting makes its file tools refuse, but shell commands follow other rules.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://code.claude.com/docs/en/security" rel="noopener">Claude Code Docs: Security</a></li><li><a href="https://code.claude.com/docs/en/permission-modes" rel="noopener">Claude Code Docs: Choose a permission mode</a></li><li><a href="https://code.claude.com/docs/en/data-usage" rel="noopener">Claude Code Docs: Data usage</a></li><li><a href="https://code.claude.com/docs/en/sandbox-environments" rel="noopener">Claude Code Docs: Choose a sandbox environment</a></li><li><a href="https://code.claude.com/docs/en/settings-reference" rel="noopener">Claude Code Docs: Settings reference</a></li><li><a href="https://embracethered.com/blog/posts/2026/breaking-claude-code-opus-5-and-automode/" rel="noopener">Embrace The Red: Breaking Claude Code Opus 5 Auto Mode</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">One more check before risky commands</h2>
+  <p>With its hooks on, Brynfort checks Claude Code’s shell commands and file access, and asks you about risky ones it recognises. It <b>doesn’t make Claude Code safe</b>. It isn’t a sandbox, a disguised command can get past it, and it doesn’t stop an agent reading a project’s <code>.env</code>. On a work computer, an administrator can block its hooks.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li><li><a href="ai-agent-deleted-files"><em>AI agents · 5 min</em><b>Claude Code deleted my files: how to get them back, step by step</b><span>Where a copy may still exist, in the order to try, and how to stop it happening again.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VS Code high memory or CPU: which process, which fix</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="VS Code high memory or CPU use usually comes from one process. A table from each process name to its next step: extensions, TypeScript, file watcher, windows.">
+<link rel="canonical" href="https://brynfort.com/blog/vscode-high-memory-cpu">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/vscode-high-memory-cpu">
+<meta property="og:title" content="VS Code using too much memory or CPU? Find the process, then the fix">
+<meta property="og:description" content="VS Code high memory or CPU use usually comes from one process. A table from each process name to its next step: extensions, TypeScript, file watcher, windows.">
+<meta property="og:image" content="https://brynfort.com/img/blog/vscode-high-memory-cpu.png">
+<meta property="og:image:alt" content="VS Code using too much memory or CPU? Find the process, then the fix">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "VS Code using too much memory or CPU? Find the process, then the fix", "description": "VS Code high memory or CPU use usually comes from one process. A table from each process name to its next step: extensions, TypeScript, file watcher, windows.", "image": "https://brynfort.com/img/blog/vscode-high-memory-cpu.png", "inLanguage": "en", "citation": ["https://github.com/microsoft/vscode/wiki/Performance-Issues", "https://code.visualstudio.com/blogs/2021/02/16/extension-bisect", "https://github.com/microsoft/vscode/wiki/File-Watcher-Issues", "https://github.com/microsoft/vscode/blob/main/extensions/typescript-language-features/package.json", "https://github.com/microsoft/vscode/blob/main/src/vs/base/node/ps.ts", "https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/files/browser/files.contribution.ts", "https://github.com/microsoft/TypeScript/wiki/Performance", "https://www.electronjs.org/docs/latest/api/utility-process"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 918, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/vscode-high-memory-cpu"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "VS Code using too much memory or CPU? Find the process, then the fix", "item": "https://brynfort.com/blog/vscode-high-memory-cpu"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Code Helper (Plugin) on a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Usually the extension host, or something an extension started. Code Helper (Renderer) is usually a window. Process Explorer inside VS Code shows clearer names."}}, {"@type": "Question", "name": "Should I raise the TypeScript memory limit?", "acceptedAnswer": {"@type": "Answer", "text": "Not first. A higher limit lets it use more memory. Check which files your project includes. If the project is simply large, raise js/ts.tsserver.maxMemory a little."}}, {"@type": "Question", "name": "Will restarting the TypeScript server lose my work?", "acceptedAnswer": {"@type": "Answer", "text": "No. It doesn’t change your files. Errors and suggestions disappear for a moment while it reads the project again."}}, {"@type": "Question", "name": "Does this work in Cursor and other editors based on VS Code?", "acceptedAnswer": {"@type": "Answer", "text": "Often, because they share much of the same code. Menu names, settings and defaults can differ, so check that editor’s documentation."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>VS Code using too much memory or CPU? Find the process, then the fix</h1>
+  <p class="lede">“Code Helper” can mean almost any part of VS Code. One built-in window tells you which part it is, and each part has its own fix.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Memory</span><span>Dev servers</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#process-explorer">Open Process Explorer</a></li><li><a href="#name-to-next-step">From name to next step</a></li><li><a href="#extension-host">Extension host</a></li><li><a href="#typescript-server">TypeScript server</a></li><li><a href="#file-watcher">File watcher</a></li><li><a href="#remote">SSH and containers</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>In VS Code, choose <b>Help › Open Process Explorer</b> and find the largest process. If it’s <code>extension-host</code>, run “Help: Start Extension Bisect”. If the name contains <code>tsserver.js</code>, run “TypeScript: Restart TS Server”, then check which files your project includes.</div>
+
+<p>Your laptop is hot and you’ve only opened one project. Activity Monitor lists six programs called “Code Helper”, and one holds 3 GB. When VS Code has high memory or CPU use, the first job is to learn which part of it that is.</p>
+
+<h2 id="process-explorer"><span class="n" aria-hidden="true">1</span>Open Process Explorer first</h2>
+<p>VS Code isn’t one program. It runs separate processes for windows, extensions, terminals and more. <b>Help › Open Process Explorer</b> lists them all, with CPU and memory, and keeps the list up to date.</p>
+<figure class="dia"><p class="d-t">What is inside “VS Code”</p><div class="d-box"><b>VS Code</b><small>Many processes, all called Code or Code Helper</small><ul class="d-parts p3"><li class=""><b><code>window</code></b>One for each open window</li><li class=""><b><code>file-watcher</code></b>Notices changed files</li><li class=""><b><code>pty-host</code></b>Terminals, and the dev servers in them</li></ul><div class="d-box"><b><code>extension-host</code></b><small>Runs all your extensions in one place</small><ul class="d-parts p2"><li class="hot"><b><code>tsserver.js</code></b>Reads your whole TypeScript project</li><li class=""><b>Other language servers</b>Python, Go and others, if you installed them</li></ul></div></div><figcaption>Start with the two at the bottom, the extension host and what it started. VS Code’s guide says extensions are often the cause.</figcaption></figure>
+<p>You can get the same kind of list in a terminal. VS Code must be running, and the <code>code</code> command must be installed:</p>
+<pre data-copy>code --status</pre>
+<p>Watch for a minute. A process that is busy just after you open a project is often normal. One that stays busy while you do nothing isn’t. For memory that keeps growing, see <a href="memory-leak-or-warm-up">leak or warm-up</a>.</p>
+
+<h2 id="name-to-next-step"><span class="n" aria-hidden="true">2</span>VS Code high memory or CPU: from name to next step</h2>
+<div class="tw"><table>
+<thead><tr><th>Name you see</th><th>What it is</th><th>Next step</th></tr></thead>
+<tbody>
+<tr><td><code>extension-host</code></td><td>Runs your extensions</td><td><a href="#extension-host">Start Extension Bisect</a></td></tr>
+<tr><td>Contains <code>tsserver.js</code></td><td>Checks TypeScript and JavaScript</td><td><a href="#typescript-server">Restart it, then check the project</a></td></tr>
+<tr><td>Another <code>.js</code> file or program under <code>extension-host</code></td><td>Often a helper an extension started, such as a language server</td><td>Turn off that language’s extension and compare</td></tr>
+<tr><td><code>file-watcher</code></td><td>Notices changed files</td><td><a href="#file-watcher">Exclude large output folders</a></td></tr>
+<tr><td><code>window</code></td><td>One open window</td><td>Save, then run “Developer: Reload Window”. Try a smaller folder</td></tr>
+<tr><td><code>pty-host</code> and what is under it</td><td>Your terminals, and what you run in them</td><td>Stop the <a href="nextjs-node-high-memory-usage">dev server</a> or test you don’t need</td></tr>
+<tr><td><code>shared-process</code></td><td>Background work for all windows</td><td>Compare with an empty window or a smaller folder</td></tr>
+</tbody></table></div>
+<p>You run commands such as “Developer: Reload Window” from the Command Palette. Press Command-Shift-P on a Mac, or Ctrl-Shift-P on Linux.</p>
+<details class="more"><summary>More detail: the names in Activity Monitor</summary>
+<p>On a Mac, “Code Helper (Renderer)” is usually a window. “Code Helper (Plugin)” is usually the extension host, or something it started. VS Code’s source code asks for that special helper when it starts the extension host.</p>
+<p>These names don’t tell you which extension or window it is. Process Explorer tells you more.</p>
+</details>
+
+<h2 id="extension-host"><span class="n" aria-hidden="true">3</span>Extension host: let VS Code find the extension</h2>
+<p>VS Code’s own guide says high CPU use is <a href="https://github.com/microsoft/vscode/wiki/Performance-Issues">often caused by an extension</a>. Extension Bisect finds it by turning half of them off at a time.</p>
+<figure class="dia"><p class="d-t">How Extension Bisect finds one in 24</p><ol class="d-flow"><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><b>24 extensions</b><span>It’s slow, and you don’t know why</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg></span><b>12 are turned off</b><span>You answer: good now, or still bad</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg></span><b>Then 6, then 3</b><span>The same question each time</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><b>One name is left</b><span>After 4 to 5 steps</span></li></ol><figcaption>Each answer removes about half of the suspects. Turning them off one by one could take 24 steps.</figcaption></figure>
+<ol>
+  <li>Save your work. VS Code reloads the window at each step.</li>
+  <li>Run <b>Help: Start Extension Bisect</b>.</li>
+  <li>Use the editor until you know if it’s still slow. Then choose <b>Good now</b> or <b>This is bad</b>.</li>
+  <li>Repeat until it names one extension. With 24 extensions, that takes <a href="https://code.visualstudio.com/blogs/2021/02/16/extension-bisect">4 to 5 steps</a>.</li>
+  <li>Update that extension, turn it off, or report the problem to its author.</li>
+</ol>
+<p>Answer carefully. One wrong answer leads to the wrong extension. If it’s slow even with every extension off, extensions aren’t the cause.</p>
+
+<h2 id="typescript-server"><span class="n" aria-hidden="true">4</span>TypeScript server: restart it, then fix the project</h2>
+<p>Run <b>TypeScript: Restart TS Server</b> with a TypeScript or JavaScript file open. If memory drops and stays low, you’re done. If it climbs back, the server may be reading too many files.</p>
+<p>In the project folder, this command lists the files your project includes, without building. It hides the ones in <code>node_modules</code>:</p>
+<pre data-copy>./node_modules/.bin/tsc --listFilesOnly | grep -v node_modules</pre>
+<p><b>Good:</b> only your own source files. <b>Bad:</b> build output, such as <code>dist</code>, or files from another project. Then name your source folder in <code>tsconfig.json</code>. The <a href="https://github.com/microsoft/TypeScript/wiki/Performance">TypeScript wiki</a> suggests this:</p>
+<pre data-copy>"include": ["src"],
+"exclude": ["**/node_modules", "**/.*/"]</pre>
+<p>There’s a trap here. TypeScript skips <code>node_modules</code> by default. Once you write your own <code>exclude</code> list, you must add it yourself.</p>
+<details class="more"><summary>More detail: empty lists, and the memory limit</summary>
+<p>If the list is empty, the project may be split over several config files. Add the right one, for example <code>-p tsconfig.app.json</code>. Note that <code>exclude</code> doesn’t block a file that your code imports.</p>
+<p>The server’s memory limit is the setting <code>js/ts.tsserver.maxMemory</code>. Its default is 3072 MB in VS Code’s source code today. The older name, <code>typescript.tsserver.maxTsServerMemory</code>, is marked as deprecated. Raise the limit only when the file list is right and the server still runs out.</p>
+</details>
+
+<h2 id="file-watcher"><span class="n" aria-hidden="true">5</span>File watcher: exclude folders that change all the time</h2>
+<p>The file watcher tells VS Code when a file changes. If it uses a lot of CPU, VS Code’s advice is to exclude large folders you don’t need watched, such as build output. Add yours to <code>settings.json</code>:</p>
+<pre data-copy>"files.watcherExclude": {
+  "**/dist/**": true,
+  "**/.next/**": true
+}</pre>
+<p>VS Code then won’t notice changes made there by other programs. So don’t exclude source folders. On Linux, a message about too many watched files has its own limit. On a Mac, Spotlight may be reading the same files.</p>
+
+<h2 id="remote"><span class="n" aria-hidden="true">6</span>SSH and containers: look on the other machine</h2>
+<p>With a remote folder, the file watcher <a href="https://github.com/microsoft/vscode/wiki/File-Watcher-Issues">runs on the remote side</a>, and so do many extensions. Process Explorer can list the remote machine separately. A small server can run short of memory while your laptop is fine.</p>
+<div class="note"><b>What we checked.</b> We read VS Code’s documentation and current source code on 29 December 2026, when the latest version was 1.151.1. We didn’t measure a project. Cursor (now also called Grok Build) and other editors based on VS Code may use other names and defaults.</div>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>What is Code Helper (Plugin) on a Mac?</summary><p>Usually the extension host, or something an extension started. Code Helper (Renderer) is usually a window. Process Explorer inside VS Code shows clearer names.</p></details><details><summary>Should I raise the TypeScript memory limit?</summary><p>Not first. A higher limit lets it use more memory. Check which files your project includes. If the project is simply large, raise js/ts.tsserver.maxMemory a little.</p></details><details><summary>Will restarting the TypeScript server lose my work?</summary><p>No. It doesn’t change your files. Errors and suggestions disappear for a moment while it reads the project again.</p></details><details><summary>Does this work in Cursor and other editors based on VS Code?</summary><p>Often, because they share much of the same code. Menu names, settings and defaults can differ, so check that editor’s documentation.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://github.com/microsoft/vscode/wiki/Performance-Issues" rel="noopener">VS Code wiki: Performance Issues</a></li><li><a href="https://code.visualstudio.com/blogs/2021/02/16/extension-bisect" rel="noopener">VS Code: Resolving extension issues with bisect</a></li><li><a href="https://github.com/microsoft/vscode/wiki/File-Watcher-Issues" rel="noopener">VS Code wiki: File Watcher Issues</a></li><li><a href="https://github.com/microsoft/vscode/blob/main/extensions/typescript-language-features/package.json" rel="noopener">VS Code source: TypeScript settings and commands</a></li><li><a href="https://github.com/microsoft/vscode/blob/main/src/vs/base/node/ps.ts" rel="noopener">VS Code source: how processes are named</a></li><li><a href="https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/files/browser/files.contribution.ts" rel="noopener">VS Code source: files.watcherExclude</a></li><li><a href="https://github.com/microsoft/TypeScript/wiki/Performance" rel="noopener">TypeScript wiki: Performance</a></li><li><a href="https://www.electronjs.org/docs/latest/api/utility-process" rel="noopener">Electron: utilityProcess</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Your editor next to everything else</h2>
+  <p>Brynfort adds up the memory of your editors and shows it beside dev servers, containers and browsers. It <b>can’t name the extension</b> to blame, and a TypeScript server may be listed under Node instead. Use Process Explorer for that.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="nextjs-node-high-memory-usage"><em>Memory · Dev servers · 5 min</em><b>Next.js high memory usage in dev: find the big part, then fix it</b><span>Find out which part of the Next.js dev server is big before you change a setting.</span></a></li><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 5 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute test, with two small scripts, that tells a leak from normal growth.</span></a></li><li><a href="claude-code-high-memory-usage"><em>Memory · AI agents · 4 min</em><b>Claude Code high memory usage: the warning, the fix, and /heapdump</b><span>What the memory warning means, how to keep your conversation, and why a heap snapshot is private.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>
