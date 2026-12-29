@@ -346,7 +346,7 @@
   .sec-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
   .sec-fix{grid-column:2/4;font:12px ui-monospace,"SF Mono",Menlo,monospace;background:var(--inset);padding:6px 8px;border-radius:6px;word-break:break-all;color:var(--soft-tx)}
   #security summary{cursor:pointer;color:var(--soft-tx)}
-  .sec-fine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-top:6px;font-size:13px}
+  .sec-fine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-top:6px;font-size:13px}.sec-fine>div:nth-child(odd){min-width:0;overflow-wrap:anywhere}
   @media (max-width:700px){.sec-item{grid-template-columns:1fr}.sec-acts{justify-content:flex-start}.sec-fix{grid-column:auto}}
   /* disk map: one colour per kind of storage. Deliberately not green/amber/red, which mean status. */
   :root{--k-cache:#22a9bd;--k-deps:#8576f2;--k-build:#b08ef0;--k-devtools:#e0679f;--k-games:#d0a03c;--k-backups:#5aa0e0;--k-docker:#3f86d1;--k-media:#c2875f;--k-docs:#a9a35c;--k-apps:#5fa898;--k-library:#677996;--k-other:#4f5f7a;--k-system:#33405a;--k-trash:#8a96ab}
