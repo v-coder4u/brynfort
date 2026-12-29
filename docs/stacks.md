@@ -1,0 +1,42 @@
+[Brynfort](../README.md) / [Guides](README.md)
+
+# Stacks, commands and caches
+
+What Brynfort knows about each kind of development. Nothing is set up by hand: it finds what you run.
+
+![The Stacks page: Kubernetes with a pod killed for running out of memory, then Python, Docker and more](stacks.png?v=2026-12-29)
+
+## Each stack
+
+The Stacks page has a card for each kind of development on your computer. Choose which ones show in Settings.
+
+- **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers about to be killed at their limit; build cache, dangling images and stopped containers to clear with a button. Volumes hold data, so Brynfort only shows the command.
+- **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop): pods killed for running out of memory with the `kubectl` command that raises the limit, crash loops with the command for their last log, pods near or without a limit. Read-only, and only local clusters: Brynfort never looks at a remote one.
+- **Python & ML**: Jupyter kernels that hold gigabytes after you closed the tab (stop the idle ones), pytest-xdist starting a worker per core, big training scripts, pip/uv/Hugging Face caches.
+- **iOS & Android**: booted simulators and what they use, Android emulators and the RAM they were given, Gradle and Kotlin daemons left from builds, simulator runtimes you haven't used in 90 days.
+- **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
+- **Java and Node**: a summary that points to their detail on the Servers page.
+
+## Java apps
+
+For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads.
+
+It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs.
+
+It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
+
+![A Gradle daemon: heap in use against its limit, garbage collection, threads and memory outside the heap](java.png?v=2026-12-29)
+
+## Roles
+
+The first time you open the dashboard it asks what you use the computer for: home and everyday (everyday use, a family computer, gaming), work and study, creative work (photo and design, video and music), software (Frontend, Backend, Full stack, Mobile, Systems), data and AI, or IT and security. Pick one or several, or skip it; change it any time under the logo. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
+
+![The role picker: Home and everyday, Work and study, Creative work, Software developer, Data and AI, IT and security](roles.png?v=2026-12-29)
+
+## Names it recognises
+
+- **Dev servers:** Next.js, Vite, Nuxt, Astro, Remix, SvelteKit, Angular, Spring Boot, Django, FastAPI, Flask, Rails, Laravel, Phoenix, ASP.NET, Flutter, Vapor, Go, Rust, Bun, Deno and others. Anything listening on a port from a folder with a project file (package.json, pom.xml, Cargo.toml, go.mod, …) is found.
+- **Commands the guard holds back:** npm/pnpm/yarn/bun builds and dev servers, Maven, Gradle, sbt, Cargo, Go, .NET, Swift, Xcode, Flutter, Bazel, pytest, Jest/Vitest, RSpec, PHPUnit, mix, `tsc`, Docker builds, plus any you add.
+- **Agent sessions listed:** Claude Code, Codex, Gemini CLI, Aider, opencode and other terminal agents.
+- **Project caches:** Next.js, Vite, Turborepo, Parcel, Angular, Nuxt, SvelteKit, Rust `target`, Gradle, Elixir `_build`, Swift `.build`, Flutter/Dart, Laravel, Rails, mypy, Ruff. A cache is never cleared while its project's server is running.
+- **Shared caches:** npm, npx, Playwright browsers, Yarn, pnpm, Bun, Deno, pip, uv, Hugging Face, Go, Gradle, Maven, Cargo, NuGet, Composer, CocoaPods, pub, Xcode DerivedData, Homebrew and browser caches, plus any folders you add.

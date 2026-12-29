@@ -28,7 +28,7 @@ async function connect(url) {
   return { close: () => ws.close(), send: (method, params = {}, sessionId) => new Promise((res, rej) => { waiting.set(++id, { res, rej }); ws.send(JSON.stringify({ id, method, params, sessionId })); }) };
 }
 
-// [file, what to do in the page first]. A card name scrolls that card to the top of the window.
+// [file, what to do in the page first]. With a card name, the picture is only that card, with its folded parts open.
 const SHOTS = [
   ['screenshot', { page: 'overview' }],
   ['ask', { page: 'overview', run: "openAsk('What can I close?'); $('askQ').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))" }],
@@ -38,7 +38,8 @@ const SHOTS = [
   ['java', { page: 'servers', card: 'jvm' }],
   ['week', { page: 'history', card: 'week' }],
   ['learned', { page: 'history', card: 'costs' }],
-  ['disk-map', { page: 'disk' }],
+  ['disk-map', { page: 'disk', card: 'diskmap' }],
+  ['caches', { page: 'disk' }],
   ['security', { page: 'security' }],
   ['claude-guard', { page: 'agents' }],
 ];
@@ -76,13 +77,13 @@ async function main() {
       await sleep(5500); // a second sample, so charts and rates have something to show
       await ev(`go(${JSON.stringify(s.page)})`); await sleep(1200);
       if (s.card) {
-        // only that card under the page's briefing: the cards above it would otherwise show in strips under the header
-        const ok = await ev(`(() => { const want = document.querySelector('[data-blk=${JSON.stringify(s.card)}]'); if (!want || ![...want.querySelectorAll('*')].some((x) => x.getClientRects().length)) return false; for (const b of document.querySelectorAll('[data-blk]')) if (b !== want) b.style.display = 'none'; scrollTo(0, 0); return true; })()`);
+        const ok = await ev(`(() => { const want = document.querySelector('[data-blk=${JSON.stringify(s.card)}]'); if (!want || ![...want.querySelectorAll('*')].some((x) => x.getClientRects().length)) return false; for (const b of document.querySelectorAll('[data-blk]')) if (b !== want) b.style.display = 'none'; want.querySelector('.card')?.classList.remove('folded'); const d = want.querySelector('details'); if (d) d.open = true; scrollTo(0, 0); return true; })()`);
         if (!ok) throw new Error(`${name}: the ${s.card} card isn't on the ${s.page} page`);
         await sleep(600);
       }
       if (s.run) { await ev(s.run); await sleep(1500); }
-      const { data } = await S('Page.captureScreenshot', { format: 'png' });
+      const clip = s.card && await ev(`(() => { const r = document.querySelector('[data-blk=${JSON.stringify(s.card)}] .card').getBoundingClientRect(); return { x: r.x - 16, y: r.y - 16, width: r.width + 32, height: Math.min(r.height + 32, 1200), scale: 1 }; })()`);
+      const { data } = await S('Page.captureScreenshot', { format: 'png', ...(clip && { clip, captureBeyondViewport: true }) });
       fs.writeFileSync(path.join(OUT, `${name}.png`), Buffer.from(data, 'base64'));
       console.log(`  ✓ ${name}.png`);
     }

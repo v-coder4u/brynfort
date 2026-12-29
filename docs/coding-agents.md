@@ -1,0 +1,97 @@
+[Brynfort](../README.md) / [Guides](README.md)
+
+# AI coding agents
+
+How to connect Claude Code, Codex and Gemini CLI, what the guard checks, and where it stops.
+
+![How the guard works: your agent is about to run a command, Brynfort checks it, and it runs, is stopped, or waits](how-the-guard-works.png)
+
+## Connect an agent
+
+```sh
+npx brynfort hooks all        # every agent installed here
+npx brynfort hooks            # just Claude Code
+npx brynfort hooks codex      # just Codex
+npx brynfort hooks gemini     # just Gemini CLI
+npx brynfort hooks codex --remove
+```
+
+You can also connect and disconnect them from the dashboard.
+
+| Agent | Settings file | Holds back heavy commands | Adds a note to your prompt | Status line |
+|---|---|---|---|---|
+| Claude Code | `~/.claude/settings.json` | `PreToolUse` (Bash) | `UserPromptSubmit` | yes |
+| Codex | `~/.codex/hooks.json` | `PreToolUse` (Bash) | `UserPromptSubmit` | — |
+| Gemini CLI | `~/.gemini/settings.json` | `BeforeTool` (`run_shell_command`) | `BeforeAgent` | — |
+
+- Each file is backed up first, and everything else in it is kept, including a Claude status line you already have.
+- **Codex** only runs new hooks after you trust them: open Codex and run `/hooks` once.
+- **It reads scripts before they run.** `bash setup.sh`, `npm run setup`, `npm install` (your project's own install scripts) and `make install` are judged by what's in them, including scripts they call, and the question shows you the line. It doesn't look into the packages npm downloads, or into compiled programs, and well-disguised code can still get past it: it's a safety net, not a sandbox.
+- When Brynfort isn't running, the hooks check the security rules by themselves, so a wipe or a downloaded script still needs your OK. Only the low-memory check stops, and Claude Code tells you so once an hour. What they catch meanwhile is added to the incident log when Brynfort is back.
+- To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `BRYNFORT_FORCE=1`.
+
+## Heavy commands wait
+
+With the optional hooks, Claude Code, Codex and Gemini CLI can't start builds, test suites or dev servers while memory is low. The agent is told why and what to free first. It still runs the command if you tell it to. Claude Code also gets a status line with memory and the chat's size.
+
+## Risky commands
+
+Instructions hidden in a web page, an issue or a package can talk an agent into something harmful. With the hooks connected, Brynfort checks each shell command (and each file read or edit) before Claude Code, Codex or Gemini CLI runs it.
+
+It looks for:
+- running code downloaded on the spot
+- reading SSH keys or cloud logins
+- sending files to another computer
+- wiping your home folder or the disk
+- adding something that starts by itself
+- turning off Gatekeeper, SIP or the firewall
+- changing Brynfort's own settings or the agent's hooks
+
+Claude Code asks you first, with Brynfort's reason. Codex and Gemini CLI can't ask from a hook, so they're stopped and told to leave it to you.
+
+Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't affected. It's a tripwire for the obvious moves, not a sandbox. You can [turn it off](#turning-protection-off) with your computer password.
+
+![The Coding agents page: sessions with their memory, and the guard with what it checks](claude-guard.png?v=2026-12-29)
+
+## What the guard can't do
+
+- **It isn't a sandbox.** An AI agent runs as you, so a program it starts can do what you can. The guard recognises the usual ways an agent gets tricked, and a command can be disguised to get past it. Keep your agent's own permission settings and sandbox on.
+- **It sees what the agent's hooks show it:** shell commands, and file reads and edits. It doesn't see other tools, such as MCP servers.
+- **It can't protect itself from a program that already runs as you,** or from an administrator. It makes that harder and tries to notice it.
+
+## It learns what each command costs
+
+The first time an agent runs a command, Brynfort goes by its name (a Next.js build needs about 3 GB, a test run about 1 GB). From then on it goes by what that command really used in that project. Brynfort follows everything the command starts and notes the most memory it used. The guard then decides by those numbers:
+
+- `npm test` used 200 MB in this project, so it runs even when memory is tight.
+- `npx next build` used 2.1 GB. With 1.8 GB available, it's held back, or Claude asks you first, even though memory looks fine.
+
+The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.brynfort/data/command-costs.json` on your computer.
+
+![What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits](learned.png?v=2026-12-29)
+
+## Any other tool
+
+For tools without hooks (Cursor, Aider, Makefiles, git hooks, your own scripts), put `brynfort guard` in front of the command:
+
+```sh
+brynfort guard -- npm run build             # runs it, or stops with the reason when it's risky or memory is too low
+brynfort guard 'make test && make e2e'      # one argument is run as a shell command line
+brynfort guard --check -- ./gradlew build   # only check: exit 0 = fine, 2 = held back
+brynfort guard --force -- npm run build     # skip the memory check (never the security rules)
+
+brynfort status                             # memory, running servers and agent sessions
+brynfort status --json                      # the same, for scripts and status bars
+```
+
+`guard` uses the same rules as the agent hooks and passes on the command's exit code. The security rules (downloaded code that runs, keys, uploads, wipes…) are checked on your machine every time, even when Brynfort isn't running; only the memory check needs Brynfort, and it never blocks when Brynfort is off. In a Makefile: `build: ; brynfort guard -- ./gradlew build`. If you only use npx, write `npx brynfort guard …`.
+
+## Turning protection off
+
+Uninstalling, disconnecting an agent (`brynfort hooks claude --remove`) and `brynfort protection off` are for you, not for an AI agent. They need your own terminal and the password you log in to the computer with. The system checks the password; Brynfort doesn't see it. They refuse anything an AI agent started. Each try is written to `~/.brynfort/protection.jsonl`, and if the guard disappears some other way, Brynfort tells you.
+
+If that doesn't work for you (an account without a password, say), do it by hand. `npx brynfort uninstall --manual` prints these steps:
+
+1. Remove the entries that name `claude/pretool.sh`, `claude/prompt.sh` and `claude/statusline.sh` from `~/.claude/settings.json`, `~/.codex/hooks.json` and `~/.gemini/settings.json`.
+2. macOS: `launchctl bootout gui/$(id -u)/local.devmon.server; launchctl bootout gui/$(id -u)/local.devmon.bar`, then delete those two files from `~/Library/LaunchAgents`.
+3. Linux: `systemctl --user disable --now devmon.service`, then delete `~/.config/systemd/user/devmon.service`.
