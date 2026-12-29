@@ -2207,7 +2207,29 @@ function closeGone() {
     const n = INC.setStatusAll(INCIDENTS_FILE, ids, 'resolved', 'the file is gone'); INC_KEYS = null; return n;
   } catch (e) { console.error('closing old alerts:', e.message); return 0; }
 }
-const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500), total: items.length, open: items.filter((i) => i.status === 'open').length, chain: INC.verify(INCIDENTS_FILE) }; };
+// Alerts about agents' commands, by kind: each command is worded differently, so there can be hundreds of rows that say
+// the same thing. The newest few of each are shown, and one button marks the whole kind as reviewed.
+const AGENT_WHY = require('./lib/security/agent.js').REASONS;
+function agentGroups(items) {
+  const by = new Map();
+  for (const i of items) { // newest first
+    if (i.status !== 'open' || i.source !== 'agent-guard') continue;
+    const g = by.get(i.rule) || { rule: i.rule, title: AGENT_WHY[i.rule] || i.title, severity: i.severity, count: 0, last: i.at, examples: [] };
+    g.count++; if (INC.SEVERITY.indexOf(i.severity) > INC.SEVERITY.indexOf(g.severity)) g.severity = i.severity;
+    if (g.examples.length < 3) g.examples.push({ at: i.at, text: String(i.evidence?.[0] || i.title).slice(0, 200) });
+    by.set(i.rule, g);
+  }
+  return [...by.values()].sort((a, b) => INC.SEVERITY.indexOf(b.severity) - INC.SEVERITY.indexOf(a.severity) || b.count - a.count);
+}
+// upTo: the newest alert the page was showing, so one that came in since is never marked unseen
+function reviewAgentGroup(rule, upTo) {
+  if (!Object.hasOwn(AGENT_WHY, rule) || !Number.isFinite(upTo)) return { ok: false, msg: 'No such group of alerts.' };
+  const ids = INC.list(INCIDENTS_FILE).filter((i) => i.status === 'open' && i.source === 'agent-guard' && i.rule === rule && i.at <= upTo).map((i) => i.id);
+  if (!ids.length) return { ok: false, msg: 'Nothing left to mark there.' };
+  const n = INC.setStatusAll(INCIDENTS_FILE, ids, 'reviewed', 'marked by you, together with others of its kind'); INC_KEYS = null;
+  return { ok: true, msg: `Marked ${n} alert${n === 1 ? '' : 's'} as reviewed. They stay in the history.` };
+}
+const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500), total: items.length, open: items.filter((i) => i.status === 'open').length, groups: agentGroups(items), chain: INC.verify(INCIDENTS_FILE) }; };
 function incidentAction(id, action, reason) {
   const it = INC.list(INCIDENTS_FILE).find((i) => i.id === id);
   if (!it) return { ok: false, msg: 'No such incident.' };
@@ -3836,7 +3858,7 @@ const CALLER = require('./lib/security/caller.js');
 const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
-  '/api/security/scan-skip', '/api/security/incident', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update']);
+  '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update']);
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -4071,6 +4093,7 @@ const server = http.createServer(async (req, res) => {
         '/api/security/trash': () => trashLinkItem(String(b.id || '')),
         '/api/security/scan-files': () => startFileScan(String(b.kind || ''), b.path),
         '/api/security/scan-files/cancel': () => cancelFileScan(),
+        '/api/security/incident-group': () => reviewAgentGroup(String(b.rule || ''), b.upTo),
         '/api/security/incident': () => incidentAction(String(b.id || ''), String(b.action || ''), b.reason),
         '/api/security/scan-skip': () => setScanSkip(b.path, !!b.remove),
         '/api/security/trust-developer': () => setTrustDev(String(b.id || ''), b.remove ? String(b.remove) : null),
@@ -4133,7 +4156,7 @@ module.exports = {
   watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
-  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, closeGone, fileGone, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
+  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, reviewAgentGroup, recordCatch, closeGone, fileGone, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   setProtection, guardWatch, _callerHooks, _guardReset: () => { GUARD_MISSED = 0; }, _setGuardRules: (on) => { config.guardSecurity = on; },
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,
   server, getConfig: () => config, setSnapshot: (s) => { snap = s; },

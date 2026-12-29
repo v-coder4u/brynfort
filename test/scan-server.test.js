@@ -429,3 +429,18 @@ test('an app that is only a link to a signed program is not called tampered with
   realOk = true; realSig = 'x: code object is not signed at all'; assert.ok(broken(await run('Helper', {})), 'the linked program is not signed');
   realSig = SIG; assert.ok((await run('Google Chrome', {})).some((f) => f.rule === 'Impersonates_Known_App'), 'a wrapper named like a known app');
 });
+
+test("agents' alerts are grouped by kind, and a kind is marked reviewed at once, but never one that came in since", () => {
+  const T0 = Date.now() - 1e6, add = (g, n, at) => S.recordCatch({ group: g, reason: `r-${n}`, ask: true, tried: `cmd ${n}` }, 'claude', at), G = () => S.incidentsView().groups;
+  for (let i = 0; i < 5; i++) add('tamper', i, T0 + i);
+  add('wipe', 9, T0 + 9);
+  const g = G().find((x) => x.rule === 'tamper');
+  assert.equal(g.count, 5); assert.equal(g.last, T0 + 4); assert.match(g.title, /safety hooks/); assert.deepEqual(g.examples.map((x) => x.text), ['Claude tried: cmd 4', 'Claude tried: cmd 3', 'Claude tried: cmd 2']);
+  assert.equal(G()[0].rule, 'tamper', 'the serious ones first');
+  add('tamper', 'late', T0 + 100);
+  const r = S.reviewAgentGroup('tamper', g.last);
+  assert.ok(r.ok); assert.match(r.msg, /Marked 5 alerts/);
+  assert.equal(G().find((x) => x.rule === 'tamper').count, 1, 'the late one is still open'); assert.equal(G().find((x) => x.rule === 'wipe').count, 1, 'other kinds are left alone');
+  assert.equal(S.incidentsView().items.filter((i) => i.rule === 'tamper' && i.status === 'reviewed').length, 5); assert.equal(S.incidentsView().chain.ok, true);
+  for (const bad of [['tamper', T0 - 1], ['tamper', undefined], ['tamper', '9e99'], ['EICAR_Test_File', Date.now()], ['constructor', Date.now()]]) assert.ok(!S.reviewAgentGroup(...bad).ok, String(bad));
+});

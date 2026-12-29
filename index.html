@@ -1734,6 +1734,11 @@ async function fsAct(what, id, label) {
   const j = what === 'quarantine' ? await post('/api/security/quarantine-file', { id }) : what === 'trash' ? await post('/api/security/trash-file', { id }) : await post('/api/security/incident', { id, action: what });
   if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
 }
+async function agReview(rule, upTo, n) {
+  if (!confirm(`Mark ${n === 1 ? 'this alert' : `these ${n} alerts`} as reviewed?\n\nThey stay in the incident history. Brynfort keeps checking agents' commands exactly as before, and new ones still show up here.`)) return;
+  const j = await post('/api/security/incident-group', { rule, upTo });
+  if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
+}
 async function fsSkip(p, remove) {
   if (!remove) { p = prompt("A folder or file the automatic scans should skip (~ works for your home folder).\n\nScanning it on purpose still checks it.", '~/'); if (!p) return; }
   else if (!confirm(`Check ${p} in scans again?`)) return;
@@ -1775,6 +1780,9 @@ function drawFileScan(v, inc) {
     ${found.length ? found.map(row).join('') : j && !running ? '<div style="margin-top:8px">Nothing suspicious found in what was checked.</div>' : ''}
     ${j?.foundMore ? `<div class="sub" style="margin-top:6px">And ${j.foundMore} more, not listed here; they are all in the incident history.</div>` : ''}
     ${notes}<div class="sc-folds">
+    ${(inc.groups || []).length ? secFold('fagents', `What coding agents tried (${inc.groups.reduce((n, g) => n + g.count, 0)} to review, ${inc.groups.length} kind${inc.groups.length === 1 ? '' : 's'})`, `<div class="sec-fine">${inc.groups.map((g) =>
+      `<div><span class="sec-lv ${esc(g.severity)}">${esc(g.severity)}</span> <b>${g.count}×</b> ${esc(g.title)} <span class="sub">· latest ${ago(g.last)}</span>${g.examples.map((x) => `<div class="sec-cmd">${esc(x.text)}</div>`).join('')}</div>
+       <div><button type="button" onclick="agReview('${nq(g.rule)}', ${Number(g.last)}, ${Number(g.count)})">Mark ${g.count === 1 ? 'it' : `all ${g.count}`} reviewed</button></div>`).join('')}</div>`) : ''}
     ${(() => { const x = v.exclusions || { skip: [], devs: [], files: 0 }, n = x.skip.length + x.devs.length + x.files;
       return `<details class="sc-fold" data-k="fskip"><summary>Skipped and trusted (${n})</summary><div class="sec-fine">
         ${x.skip.map((p) => `<div>${esc(p)} <span class="sub">· skipped by quick, Downloads, Applications and full scans</span></div><div><button onclick="fsSkip('${nq(p)}', true)">Check again</button></div>`).join('')}
