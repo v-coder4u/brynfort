@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="stylesheet" href="../css/article.css">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "“Your system has run out of application memory”: how to fix it", "description": "What the “Your system has run out of application memory” message means on a Mac, how to free memory now, how to find what used it, and how to stop it happening again.", "datePublished": "2026-12-20", "dateModified": "2026-12-21", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/"}, "publisher": {"@type": "Organization", "name": "Brynfort"}, "mainEntityOfPage": "https://brynfort.com/fix/mac-out-of-application-memory"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does “Your system has run out of application memory” mean?", "acceptedAnswer": {"@type": "Answer", "text": "macOS has squeezed as much memory as it can and moved some to disk, so it asks you to quit apps. If you don’t, it may close some programs itself."}}, {"@type": "Question", "name": "Is it a sign that my Mac is broken?", "acceptedAnswer": {"@type": "Answer", "text": "Usually not. It means the apps you have open need more memory than your Mac has. If it happens with only a few apps open, one of them is probably leaking memory."}}, {"@type": "Question", "name": "Why does it happen when I run a build?", "acceptedAnswer": {"@type": "Answer", "text": "A Gradle, Next.js or Xcode build can need 2 to 3 GB on top of what dev servers, Docker, a browser and AI agents already use. On an 8 or 16 GB Mac that is often the last straw."}}]}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Fixes", "item": "https://brynfort.com/fix/"}, {"@type": "ListItem", "position": 3, "name": "“Your system has run out of application memory”: how to fix it", "item": "https://brynfort.com/fix/mac-out-of-application-memory"}]}]</script>
-<link rel="stylesheet" href="../css/header.css">
+<link rel="stylesheet" href="../css/header.css?v=2">
 <link rel="stylesheet" href="../css/footer.css">
 </head>
 <body>
@@ -36,6 +36,7 @@
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
     <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="./">Fixes by hand</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
     
   </nav>
 </div></header>
@@ -115,5 +116,6 @@ ps -axo rss=,pid=,comm= | sort -nr | head -15   <span class="c"># biggest first,
   <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
 </footer>
 <script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
 </body>
 </html>

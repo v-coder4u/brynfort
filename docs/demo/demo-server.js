@@ -77,7 +77,7 @@ function demoFileScan() {
       evidence: ['matched "base64 -d" at byte 4120', 'part of Visual Studio Code.app, which is signed by Microsoft Corporation (UBF8T346G9) and unchanged since'], falsePositives: 'shell integration scripts in editors and terminals' },
   ];
   return { engine: FS_ENGINE, exclusions: { skip: ['~/datasets', '~/Projects/old-vms'], devs: [{ team: 'EQHXZ8M8AV', name: 'Google LLC' }], files: 2 }, job: { id: '7c1d2e3f', kind: 'quick', roots: ['~/Downloads', '~/Desktop', '~/Library/LaunchAgents', '/Library/LaunchAgents', '/Library/LaunchDaemons', '/Users/Shared', '/tmp'], status: 'done',
-    startedAt: t, endedAt: t + 41000, files: 2318, scanned: 412, skipped: 1874, cached: 32, skippedDirs: 6, current: null, found, errors: [], errorCount: 0, rules: FS_ENGINE.version, notChecked: '2 paths you chose to skip' } };
+    startedAt: t, endedAt: t + 41000, files: 2318, scanned: 444, skipped: 1874, failed: 0, cached: 32, partly: { closed: 1, inside: 0, big: 0 }, partlyList: [{ path: '~/Downloads/Player.dmg', why: 'closed' }], skippedDirs: 6, current: null, found, errors: [], errorCount: 0, rules: FS_ENGINE.version, notChecked: '2 paths you chose to skip' } };
 }
 function demoIncidents() {
   const f = demoFileScan().job.found.map((x, i) => ({ type: 'incident', id: x.incident, at: Date.now() - (6 + i) * MIN, category: x.rule === 'Impersonates_Known_App' ? 'application' : 'malware', severity: x.severity, confidence: x.confidence, title: x.title, path: x.path, rule: x.rule, evidence: x.evidence, status: 'open', history: [], source: 'file-scan' }));

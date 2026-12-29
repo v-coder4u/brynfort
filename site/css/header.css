@@ -12,3 +12,18 @@ header.site nav a.nav-cta:hover { background: #2A4E88; }
 header.site .theme { display: none !important; }
 header.site a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
 @media (max-width: 860px) { header.site nav a.hide-sm { display: none !important; } }
+
+/* phones: the links that don't fit go in a menu. It opens without JavaScript; js/menu.js closes it again */
+header.site .menu { display: none; }
+@media (max-width: 860px) {
+  header.site nav { gap: .5rem; }
+  header.site .menu { display: block; margin-right: -.6rem; }
+  header.site .menu summary { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+  header.site .menu summary::-webkit-details-marker { display: none; }
+  header.site .menu summary:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: -2px; }
+  header.site .menu svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--fg, #17212D); stroke-width: 1.8; stroke-linecap: round; }
+  header.site .menu .m-shut, header.site .menu[open] .m-open { display: none; } header.site .menu[open] .m-shut { display: inline; }
+  header.site .menu-list { position: absolute; top: 100%; left: 0; right: 0; display: grid; max-height: calc(100vh - 3.6rem); max-height: calc(100dvh - 3.6rem); overflow-y: auto; padding: .4rem 1.5rem 1rem; background: #fff; border-top: 1px solid var(--border, #E2E8F0); box-shadow: 0 30px 40px -30px rgba(15, 23, 42, .4); }
+  header.site .menu-list a { padding: .85rem 0; font-size: 1.06rem; font-weight: 500; opacity: 1; border-bottom: 1px solid var(--border, #E2E8F0); }
+  header.site .menu-list a:last-child { border-bottom: 0; }
+}

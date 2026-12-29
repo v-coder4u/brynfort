@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { judgeTool, forAgent } = require('../lib/security/hook.js');
+const { redact } = require('../lib/security/secrets.js');
 
 const [agent = 'claude', stateDir = require('../lib/state-dir.js').homeState(), port = '7777'] = process.argv.slice(2);
 const data = path.join(stateDir, 'data');
@@ -20,7 +21,7 @@ try {
     // kept for the dashboard: Brynfort adds these to its incident log when it is back (server.js absorbOffline)
     try {
       const f = path.join(data, 'offline-catches.jsonl');
-      if (!(fs.existsSync(f) && fs.statSync(f).size > 200000)) fs.appendFileSync(f, JSON.stringify({ t: Date.now(), group: r.group, reason: r.reason, agent, tried: r.tried.slice(0, 250) }) + '\n', { mode: 0o600 });
+      if (!(fs.existsSync(f) && fs.statSync(f).size > 200000)) fs.appendFileSync(f, JSON.stringify({ t: Date.now(), group: r.group, reason: r.reason, agent, tried: redact(r.tried).slice(0, 250) }) + '\n', { mode: 0o600 });
     } catch {}
   } else if (agent === 'claude') {
     // say it once an hour, not on every command; without a decision in it, Claude's own permission rules carry on

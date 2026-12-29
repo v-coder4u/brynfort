@@ -1,6 +1,6 @@
 # Brynfort
 
-**Autonomous security for developers and AI agents.** Formerly DevMon.
+**System health and an extra security check for developers and AI agents.** Formerly DevMon.
 
 [![test](https://github.com/v-coder4u/brynfort/actions/workflows/test.yml/badge.svg)](https://github.com/v-coder4u/brynfort/actions/workflows/test.yml)
 
@@ -60,10 +60,10 @@ Instructions hidden in a web page, an issue or a package can talk an agent into 
 ### Security
 
 **Scans files for malware, when you ask.**
-"Scan files" on the Security page (or `brynfort security scan`) checks Downloads, your Applications, the places malware usually lands (quick scan), a folder or file you pick, or everything (full scan). It recognises files by their contents, not their names, and looks for:
+"Scan files" on the Security page (or `brynfort security scan`) checks Downloads, your Applications, the places malware usually lands (quick scan), a folder or file you pick, or most of your home folder and apps (full scan). Those automatic scans skip photos, documents, web pages and data files by name, and dependency folders, caches and cloud folders; the page says what was left out. The rest are judged by their contents. To check everything in a folder, scan that folder. It looks for:
 - files on a list of known bad SHA-256 hashes;
 - what Brynfort's bundled rules describe: fake "enter your password" dialogs, downloaded code run on the spot, hidden (base64) commands, remote-control shells, keychain dumps, collectors of browser passwords and crypto wallets, files sent off to Telegram or Discord bots, hidden miners, and switching off Gatekeeper;
-- names that hide what a file is (`invoice.pdf.app`, right-to-left characters);
+- names that hide what a file is (`invoice.pdf.command`, right-to-left characters);
 - archives, opened in memory: zip, tar, gzip and installer packages (`.pkg`, including their install scripts). Decompression bombs, and members that climb out of their folder or link to your keys, are findings too.
 
 On macOS it also checks code signatures:
@@ -72,17 +72,19 @@ On macOS it also checks code signatures:
 - an app named like Chrome, Microsoft's apps, 1Password, VLC or Sublime Text that isn't signed by their real developer.
 
 What to do with a finding:
-- **Quarantine** moves the file into a private folder where it can't run. **Restore** checks it is unchanged, then puts it back.
-- **Move to Trash** is offered for whole apps.
-- **Not a problem** stops that rule flagging that exact file again.
+- **Quarantine** moves the file into a private folder where it can't run. **Restore** checks it is unchanged since it was quarantined, then puts it back.
+- **Move to Trash** is offered for apps in your home folder. For one in `/Applications`, use Finder.
+- **Not a problem** stops that rule flagging that exact file again. It doesn't work yet for files inside archives, or for code-signature warnings.
 - **Trust this developer** (macOS) stops findings in apps signed by that developer, while the signature is intact. A copy changed after signing is still flagged, and so is an app named like another company's.
 - **Skip a folder** (under "Skipped and trusted", or `brynfort security skip add PATH`) keeps a folder or file out of quick, Downloads, Applications and full scans. Scanning it on purpose still checks it.
 
-Every finding goes into an incident log whose entries are chained together by hashes, so editing or deleting a line shows up. Agent-guard catches go there too. Nothing is ever run, uploaded or deleted. The rules are bundled with Brynfort and nothing is downloaded. Files unchanged since the last scan aren't read again, so a second scan takes seconds.
+Every finding goes into an incident log whose entries are chained together by hashes, so a simple edit or deletion shows up (a program running as you could still rewrite the whole log). Agent-guard catches go there too. Nothing is ever run, uploaded or deleted. The rules are bundled with Brynfort and nothing is downloaded. Files unchanged since the last scan aren't read again, so a repeat scan is much faster. The first scan after an update, or after you mark something "Not a problem", reads everything again.
 
 What it doesn't do:
 - It doesn't watch new files as they arrive.
 - It can't catch malware that no rule describes. There are 15 rules today, and they look for behaviour, not for named malware.
+- It can't open disk images (`.dmg`, `.iso`), 7z, RAR, xz or bzip2 archives, and it searches only the first 8 MB of a very big file. The scan names the files it checked only in part.
+- Quarantine only takes files from your home folder and your own temporary folder.
 - Its list of known-bad files holds one entry: the harmless EICAR test file.
 - So it is an extra look, not an antivirus.
 
@@ -91,7 +93,7 @@ macOS's own XProtect keeps running alongside it.
 **Checks what starts by itself, and keeps checking.**
 Every hour Brynfort looks again at what starts by itself and at your key files (`~/.ssh`, `~/.aws/credentials`, `.netrc`, `.git-credentials`, `.pgpass`, npm and Docker logins), and sends one notification when something new turns up: a startup item that looks wrong, or a key file other accounts can suddenly read. The first check only takes note of what's already there; that's on the Security page. Turn it off in Settings → General.
 
-The Security card lists everything set to run on its own: launch agents and daemons, plus background items launchd has loaded from anywhere else (an app's own login-item helpers, or something loaded by hand from `/tmp`); systemd services, timers and autostart entries on Linux; your crontab, `/etc/crontab`, `/etc/cron.d` and the `cron.daily`-style scripts; and suspicious lines in shell startup files, your own (`~/.zshrc`, fish config) and system-wide (`/etc/profile.d`, `/etc/zshrc`) and explains anything that looks like something an attacker left behind: code downloaded and run on the spot, remote-control shells, hidden or temporary folders, unsigned programs, fake `com.apple` names. "Disable" stops it and moves it to a quarantine folder (a shell or crontab line is commented out instead; system-wide items and apps' own helpers get the command or the System Settings page instead of a button); Restore puts it back, and "Trust" stops it being flagged until it changes. Nothing is ever deleted, nothing leaves your machine, and it only runs when you click Scan. The same Scan also checks every program running right now: one running from a temporary folder or Downloads, named like part of macOS but living elsewhere, kept in a hidden folder, unsigned (outside your home folder, where your own builds live), or whose file was deleted after it started, and one level more serious if it also accepts network connections. You can show it in Finder, quit it (your own programs only; others get the `sudo kill` command) or trust it until it's updated. Every Scan also shows whether the system's own protection is on: the firewall, FileVault, Gatekeeper, System Integrity Protection and automatic security updates (on Linux: disk encryption, ufw/firewalld and unattended upgrades), plus sharing services like Remote Login that are worth knowing about. "Open Settings" takes you to the right page; Brynfort never changes these itself.
+The Security card lists everything set to run on its own: launch agents and daemons, plus background items launchd has loaded from anywhere else (an app's own login-item helpers, or something loaded by hand from `/tmp`); systemd services, timers and autostart entries on Linux; your crontab, `/etc/crontab`, `/etc/cron.d` and the `cron.daily`-style scripts; and suspicious lines in shell startup files, your own (`~/.zshrc`, fish config) and system-wide (`/etc/profile.d`, `/etc/zshrc`) and explains anything that looks like something an attacker left behind: code downloaded and run on the spot, remote-control shells, hidden or temporary folders, unsigned programs, fake `com.apple` names. "Disable" stops it and moves it to a quarantine folder (a shell or crontab line is commented out instead; system-wide items and apps' own helpers get the command or the System Settings page instead of a button); Restore puts it back, and "Trust" stops it being flagged until it changes. Nothing is ever deleted, and nothing leaves your machine. The startup check above also runs every hour; the rest runs when you click Scan. The same Scan also checks every program running right now: one running from a temporary folder or Downloads, named like part of macOS but living elsewhere, kept in a hidden folder, unsigned (outside your home folder, where your own builds live), or whose file was deleted after it started, and one level more serious if it also accepts network connections. You can show it in Finder, quit it (your own programs only; others get the `sudo kill` command) or trust it until it's updated. Every Scan also shows whether the system's own protection is on: the firewall, FileVault, Gatekeeper, System Integrity Protection and automatic security updates (on Linux: disk encryption, ufw/firewalld and unattended upgrades), plus sharing services like Remote Login that are worth knowing about. "Open Settings" takes you to the right page; Brynfort never changes these itself.
 
 A separate "Scan for secrets" looks through your own git projects (ones you've committed to) for API keys and tokens in files git tracks (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, private keys), `.env` files git would commit or already tracks, key and credential files other users can read (`~/.ssh`, `~/.aws/credentials`, `.env`…) and keys pasted into your shell history. "Make private" sets the permissions to 600 and "Add to .gitignore" adds the line; a key that's already committed gets a link to replace it with its provider. Keys are only ever shown masked. It isn't an antivirus: macOS's own XProtect still does that.
 
@@ -315,7 +317,7 @@ A trend only counts once free memory is already getting low, so a short spike wh
 ## Questions
 
 **Does Brynfort itself use much memory?**
-40–60 MB for the server (the number Activity Monitor shows), with a dashboard open, measured after hours of running. It takes a reading every 5 seconds and uses around 2% of one CPU core. The macOS menu-bar icon adds about 12 MB.
+40–60 MB for the server (the number Activity Monitor shows), with a dashboard open, measured after hours of running. It takes a reading every 5 seconds and uses around 2% of one CPU core. The macOS menu-bar icon adds about 12 MB. A file scan uses more memory while it runs.
 
 **Does it send anything anywhere?**
 Nothing about you. It only listens on `127.0.0.1`. Its one internet request is a once-a-day check for a newer release on GitHub, which sends nothing about you or your machine. Turn it off in Settings. When you click Update, it downloads that version from npm (or from GitHub, if you run a git clone).
@@ -345,7 +347,7 @@ Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You c
 | `services[]` | Servers Brynfort can start: `id`, `name`, `cwd` (absolute or `~/…`), `port`, `capMb`, `kind` (`node` / `java` / `other`), `cmd` (`{cap}` is replaced by `capMb`), optional `env` |
 | `profiles[]` | Named sets of service ids |
 | `guardClaude` | Hold back heavy commands from coding agents when memory is low (default `true`) |
-| `guardSecurity` | Check coding agents' commands and file access for risky actions (default `true`). Turning it off needs `brynfort protection off` and your password, not this file |
+| `guardSecurity` | Check coding agents' commands and file access for risky actions (default `true`). To turn it off, use `brynfort protection off`, which asks for your password. Editing this file also works, but Brynfort reports it |
 | `notify` | Desktop notifications (default `true`) |
 | `backgroundChecks` | Every hour, look again at what starts by itself and at your key files, and notify about anything new (default `true`) |
 | `weeklyReport` | One notification on Monday morning summing up the week (default `true`) |

@@ -22,17 +22,17 @@
   const bars = [...PR.children];
   const view = (v) => { repo.classList.toggle('showraw', v === 'raw'); repo.querySelectorAll('[data-rv]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rv === v)); };
   repo.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', () => { auto = false; view(b.dataset.rv); }));
-  const pressure = async (ok, onStep) => { for (let k = 0; k < bars.length; k++) { if (!ok()) return; const v = Math.min(100, 22 + k * 3.4); bars[k].style.height = v + '%'; bars[k].style.background = v > 80 ? '#E5675C' : v > 55 ? '#E0A43A' : '#4CB782'; onStep(k); await wait(32); } };
+  const pressure = async (ok, onStep) => { for (let k = 0; k < bars.length; k++) { if (!ok()) return; const v = Math.min(100, 22 + k * 3.4); bars[k].style.height = v + '%'; bars[k].className = v > 80 ? 'crit' : v > 55 ? 'tight' : ''; onStep(k); await wait(32); } };
   const SCRIPTS = {
     'p-readme': ['view:pv', 'a', 'b', 'view:raw', 900, 'c', 900, 'd', 'e', 'f'],
-    'p-memory': ['run', 'pressure', 'oom', 1800, 'beach:off', 'kill', 'prompt'],
+    'p-memory': ['run', 'pressure', 'oom', 1800, 'kill', 'prompt'],
     'p-login': ['sus', 800, 'c', 'i', 'n'],
     'p-key': ['k1', 'k2', 500, 'k3', 'k4', 500, 'k5', 'k6'],
   };
   const reset = (sc) => {
     sc.querySelectorAll('[data-st]').forEach((x) => x.classList.remove('on'));
     if (sc.id === 'p-readme') view('pv');
-    if (sc.id === 'p-memory') { bars.forEach((b) => { b.style.height = '20%'; b.style.background = '#4CB782'; }); $('beach').classList.remove('on'); }
+    if (sc.id === 'p-memory') { bars.forEach((b) => { b.style.height = '20%'; b.className = ''; }); }
     if (sc.id === 'p-login') sc.querySelectorAll('[data-sus]').forEach((r) => r.classList.remove('on'));
   };
 
@@ -48,8 +48,7 @@
       if (!ok()) return;
       if (typeof step === 'number') { await wait(step); continue; }
       if (step.startsWith('view:')) { view(step.slice(5)); continue; }
-      if (step === 'pressure') { await pressure(ok, (k) => { if (k === 6) st('task').classList.add('on'); if (k === 16) st('oom').classList.add('on'); if (k === 20 && os === 'mac') $('beach').classList.add('on'); }); continue; } // the out-of-memory dialog shows as the bars turn red, early in the scene
-      if (step === 'beach:off') { $('beach').classList.remove('on'); continue; }
+      if (step === 'pressure') { await pressure(ok, (k) => { if (k === 6) st('task').classList.add('on'); if (k === 16) st('oom').classList.add('on'); }); continue; } // the out-of-memory dialog shows as the bars turn red, early in the scene
       if (step === 'sus') { [...sc.querySelectorAll('[data-sus]')].find(shown).classList.add('on'); continue; }
       st(step).classList.add('on'); await wait(650);
     }
