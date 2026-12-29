@@ -55,11 +55,11 @@
 <section class="hw-hero">
   <div class="wrap">
     <h1>How Brynfort works.</h1>
-    <p class="lede">It watches your computer, works out what’s really wrong, and hands you the fix. If you use AI agents, it stops the risky commands too. Five steps, all on your computer.</p>
+    <p class="lede">It watches your computer, works out what’s really wrong, and hands you the fix. If you use AI agents, it stops the risky commands it recognises too. Five steps, all on your computer.</p>
     <ol class="rail" id="rail">
       <li><a href="#watch"><span>1</span><b>Watch</b><em>A reading every five seconds</em></a></li>
       <li><a href="#judge"><span>2</span><b>Judge</b><em>A real problem, or a busy moment?</em></a></li>
-      <li><a href="#gate"><span>3</span><b>Guard</b><em>Risky commands stop here</em></a></li>
+      <li><a href="#gate"><span>3</span><b>Guard</b><em>Known risky commands stop here</em></a></li>
       <li><a href="#fix"><span>4</span><b>Fix</b><em>One button, when you say so</em></a></li>
       <li><a href="#remember"><span>5</span><b>Remember</b><em>A record you can check</em></a></li>
     </ol>
@@ -137,7 +137,7 @@
   <div class="txt">
     <div>
       <span class="num">3</span>
-      <h2 id="gate-h">Guard. <span>Risky commands stop here.</span></h2>
+      <h2 id="gate-h">Guard. <span>Known risky commands stop here.</span></h2>
     </div>
     <div>
       <p>If you use an AI agent, it asks Brynfort before it runs a command. Is it risky? If so, it stops there. Then, for builds and tests: is there enough memory? Pick an agent, a command and how much memory is free, and see what happens.</p>
@@ -215,7 +215,7 @@
   <div class="txt">
     <span class="num">5</span>
     <h2 id="remember-h">Remember. <span>A record you can check.</span></h2>
-    <p>Every risky command the guard stops goes into a log on your computer. Each line is locked to the one before it, so if anyone changes a line, Brynfort says which one. Try changing one.</p>
+    <p>Every risky command the guard stops goes into a log on your computer. Each line is locked to the one before it, so if anyone changes a line, Brynfort says which one. A program running as you could still rewrite the whole log. Try changing one line.</p>
     <p>It shows tampering; it can’t prevent it. A program running as you could still rewrite the whole file.</p>
     <p>Brynfort also remembers how much memory each command really needed here, so next time it judges by that, not by a guess.</p>
     <a class="step-go" href="./?demo=history#heroVisual">See History in the demo ›</a>
@@ -246,7 +246,7 @@
     <table><thead><tr><th>What goes wrong</th><th>What Brynfort does</th><th>Where you’ll see it</th></tr></thead><tbody>
 <tr><td>Your computer slows down, then an app quits.</td><td>Warns you before memory runs out, names what’s using it, and puts the fix in the alert.</td><td>Alert; Overview</td></tr>
 <tr><td>An AI agent starts a build that won’t fit.</td><td>Holds it back and tells the agent what to free first.</td><td>The agent’s reply; Coding agents</td></tr>
-<tr><td>A hidden instruction talks your agent into running a download or reading your keys.</td><td>Stops it before it runs. Claude Code asks you; Codex and Gemini CLI are told to leave it to you.</td><td>The agent’s prompt; Security</td></tr>
+<tr><td>A hidden instruction talks your agent into running a download or reading your keys.</td><td>If it recognises the command, it stops it before it runs. Claude Code asks you; Codex and Gemini CLI are told to leave it to you.</td><td>The agent’s prompt; Security</td></tr>
 <tr><td>macOS or Linux kills your agent halfway through a task.</td><td>Records what was killed and why, and gives you the command to resume the conversation.</td><td>Coding agents</td></tr>
 <tr><td>Forgotten servers hold ports and memory for days.</td><td>Lists every port with its project, says when nobody is connected, and stops one with a click.</td><td>Servers &amp; ports; Network</td></tr>
 <tr><td>Something you never installed starts at every login.</td><td>Finds it, says in plain words why it looks wrong, and moves it aside. You can put it back.</td><td>Security</td></tr>

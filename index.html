@@ -1073,7 +1073,7 @@
   <section class="card c12" id="sec-files" data-fold="filescan">
     <h2>Scan files <span class="sp"></span><span class="sub" id="fsSum" style="text-transform:none;letter-spacing:0"></span></h2>
     <div class="fs-bar"><button class="primary" onclick="fileScan('quick')" title="Downloads, Desktop, startup folders and temporary folders: where malware usually lands">Quick scan</button><select id="fsMore" aria-label="Scan something else" onchange="const k = this.value; this.value = ''; if (k) fileScan(k)"><option value="">Scan something else…</option><option value="downloads">Downloads</option><option value="apps">Applications</option><option value="path">A folder or file…</option><option value="full">Everything (takes a while)</option></select></div>
-    <div id="fileScan" class="sub">Looks inside files for known malware, fake installers and apps, password-stealing scripts and booby-trapped archives. Nothing is run, changed or deleted until you choose to; Quarantine moves a file somewhere it can't run, and Restore puts it back.</div>
+    <div id="fileScan" class="sub">Looks inside files for common signs of malware: fake installers and apps, password-stealing scripts and booby-trapped archives. Nothing is run, changed or deleted until you choose to; Quarantine moves a file somewhere it can't run, and Restore puts it back.</div>
   </section>
   </div>
 </div>
@@ -1757,7 +1757,7 @@ async function fsAct(what, id, label) {
   const ids = id.split(','), all = ids.length > 1; // only Quarantine gets more than one
   if (all) return fsQuarantineAll(ids, label);
   if (what === 'quarantine' && !confirm(`Quarantine ${label}?\n\nIt is moved into Brynfort's quarantine folder, where it can't run. Nothing is deleted, and Restore puts it back.`)) return;
-  if (what === 'false-positive' && !confirm(`Mark this as a false positive?\n\nThis rule won't flag this exact file, or an identical copy, again. If the file changes, it is checked again. Other checks still apply.`)) return;
+  if (what === 'false-positive' && !confirm(`Mark this as a false positive?\n\nThis rule won't flag this exact file, or an identical copy, again. If the file changes, it is checked again. Files inside archives and code-signature warnings can still come back. Other checks still apply.`)) return;
   if (what === 'trash' && !confirm(`Move ${label} to the Trash?\n\nYou can put it back from the Trash until you empty it.`)) return;
   const j = what === 'quarantine' ? await post('/api/security/quarantine-file', { id }) : what === 'trash' ? await post('/api/security/trash-file', { id }) : await post('/api/security/incident', { id, action: what });
   if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
@@ -2755,7 +2755,7 @@ function renderTiles(d) {
     servers: () => tile('servers', servers.length ? `${servers.length} running` : 'none running', servers.length ? `${fmt(sum(servers))}${need.servers[1] ? ' · one growing' : ''}` : 'start one from Servers', need.servers[1]),
     agents: () => tile('agents', agents.length ? `${agents.length} session${agents.length > 1 ? 's' : ''}` : 'no sessions', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : `${agents.length ? fmt(sum(agents)) + ' · ' : ''}guard ${guard ? 'on' : 'off'}`, crashes ? 'bad' : ''),
     disk: () => cacheTotal() > GB ? tile('disk', fmt(cacheTotal()), 'in caches', need.disk[1]) : tile('disk', 'what fills it', 'open the disk map', need.disk[1]),
-    security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'all clear', SEC_TOTAL == null ? 'open to scan' : SEC_TOTAL ? 'see what and why' : 'nothing suspicious', SEC_TOTAL ? 'warn' : ''),
+    security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'nothing found', SEC_TOTAL == null ? 'open to scan' : SEC_TOTAL ? 'see what and why' : 'in what was checked', SEC_TOTAL ? 'warn' : ''),
     processes: () => tile('processes', top ? (top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `${fmt(top.rss)}, the most` : '', ''),
     // tiles a role can ask for (lib/roles.js)
     stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (few((n.length ? n : v.cards).map((c) => c.name))) : 'Docker, Python and more', n.length ? 'warn' : ''); },

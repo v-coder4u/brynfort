@@ -2392,7 +2392,7 @@ function incidentAction(id, action, reason) {
     addIncident({ category: 'exclusion', severity: 'info', rule: it.rule, sha256: it.sha256, path: it.path, title: `You marked ${it.rule} as a false positive for this file`, source: 'you' });
   } else INC.setStatusAll(INCIDENTS_FILE, [id, ...copies], action, why || null);
   INC_KEYS = null;
-  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive: this rule won't flag this exact file again.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] + (copies.length ? ` So ${copies.length === 1 ? 'is 1 identical copy' : `are ${copies.length} identical copies`}.` : '') };
+  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive. This rule won't flag this exact file again, unless it is inside an archive or the warning is about its signature.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] + (copies.length ? ` So ${copies.length === 1 ? 'is 1 identical copy' : `are ${copies.length} identical copies`}.` : '') };
 }
 
 // where a quarantined file may come from or go back to: inside home or the temp folders, never Brynfort's own

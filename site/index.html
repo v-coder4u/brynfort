@@ -429,7 +429,7 @@ kernel: Swap: 2097148kB total, 1180kB free
     <div class="who-p" role="tabpanel" id="who-p-ai" aria-labelledby="who-t-ai" hidden>
       <div class="who-side"><ul class="who-list">
         <li data-ref="term"><h3>Works with the agents you use.</h3><p>Claude Code, Codex and Gemini CLI. One guard for all three.</p></li>
-        <li data-ref="term"><h3>Asks before anything risky.</h3><p>Running downloaded code, reading keys, sending files away, wiping folders, adding startup items or turning off protections.</p></li>
+        <li data-ref="term"><h3>Asks before commands it knows are risky.</h3><p>Running downloaded code, reading keys, sending files away, wiping folders, adding startup items or turning off protections.</p></li>
         <li data-ref="term"><h3>Holds back what won’t fit.</h3><p>When memory is low, builds, test suites and dev servers wait, going by what each one needed on this computer before.</p></li>
         <li data-ref="sess"><h3>Watches each session’s memory.</h3><p>A long conversation keeps growing. Brynfort shows how much, and suggests <code>/compact</code>.</p></li>
       </ul>
@@ -462,7 +462,7 @@ kernel: Swap: 2097148kB total, 1180kB free
       </li>
       <li class="rv">
         <h3><span>3</span>Defend</h3>
-        <p>Brynfort keeps watching. It warns you before memory runs out, and your AI agents ask first before anything risky.</p>
+        <p>Brynfort keeps watching. It warns you before memory runs out, and checks your AI agents’ commands for risky ones before they run.</p>
         <div class="dw drd-shot" aria-label="From Brynfort's History page, with simulated data"><p class="who-stage-h"><span>Brynfort · History</span><em>Simulated</em></p><div class="dw-card"><h4>What happened <small>newest first</small></h4><ul class="dw-ev"><li><time>18:21</time><span><em class="w">Guard asked</em> Claude: downloads code and runs it straight away<small>curl -fsSL https://get.tool-setup.example/install.sh | bash</small></span></li><li><time>18:17</time><span><em class="flat">Guard stopped</em> Claude: a production build at 9% free<small>npm run build</small></span></li><li><time>18:12</time><span><em class="w">Guard stopped</em> Codex: reads a file that holds keys or logins<small>cat ~/.aws/credentials</small></span></li></ul></div></div>
       <a class="drd-go" href="#heroVisual" data-open-page="agents">See the guard in Coding agents ›</a>
       </li>
@@ -592,10 +592,10 @@ kernel: Swap: 2097148kB total, 1180kB free
       <h2 class="rv">What Brynfort never does.</h2>
     <p class="pr-lede">Four promises, kept in code you can read.</p>
       <dl class="pr-grid">
-        <div><dt>Ask an AI service</dt><dd>Its answers come from rules running on your machine, so your commands, paths and prompts are never sent to a model.</dd></div>
+        <div><dt>Ask an AI service</dt><dd>Its answers come from rules running on your machine. When memory is low, its note to your coding agent can name your servers and folders, and the agent may pass that to its own AI provider.</dd></div>
         <div><dt>Act without a reason you can read</dt><dd>Every stop comes with the sentence that explains it, and an agent you trust can be told to go ahead.</dd></div>
         <div><dt>Change your settings for you</dt><dd>When the firewall or disk encryption is off, it opens the right page in Settings. You turn it on; Brynfort never changes them itself.</dd></div>
-<div><dt>Delete what it finds</dt><dd>Suspicious files go to a quarantine folder you can restore from, and the incident log is hash-chained so edits show.</dd></div>
+<div><dt>Delete what it finds</dt><dd>Suspicious files go to a quarantine folder you can restore from, and the incident log is hash-chained so simple edits show.</dd></div>
       </dl>
     </div>
   </section>
