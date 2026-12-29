@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete all node_modules folders safely (Mac, Linux)</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Delete all node_modules folders recursively without breaking your tools: list them with sizes, check for a lockfile, preview, then move the old ones to Trash.">
+<link rel="canonical" href="https://brynfort.com/blog/delete-all-node-modules-folders">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/delete-all-node-modules-folders">
+<meta property="og:title" content="Delete all node_modules folders safely: list first, then remove">
+<meta property="og:description" content="Delete all node_modules folders recursively without breaking your tools: list them with sizes, check for a lockfile, preview, then move the old ones to Trash.">
+<meta property="og:image" content="https://brynfort.com/img/blog/delete-all-node-modules-folders.png">
+<meta property="og:image:alt" content="Delete all node_modules folders safely: list first, then remove">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Delete all node_modules folders safely: list first, then remove", "description": "Delete all node_modules folders recursively without breaking your tools: list them with sizes, check for a lockfile, preview, then move the old ones to Trash.", "image": "https://brynfort.com/img/blog/delete-all-node-modules-folders.png", "inLanguage": "en", "citation": ["https://docs.npmjs.com/cli/v12/commands/npm-ci", "https://pnpm.io/faq", "https://pnpm.io/cli/store", "https://github.com/voidcosmos/npkill", "https://flaviocopes.com/npkill/", "https://bun.com/docs/pm/cli/install", "https://yarnpkg.com/cli/install"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1023, "keywords": "Disk, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/delete-all-node-modules-folders"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Delete all node_modules folders safely: list first, then remove", "item": "https://brynfort.com/blog/delete-all-node-modules-folders"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it safe to delete node_modules?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, in your own projects, if you can install the packages again. Stop the project’s server and check for a lockfile first. Leave the folders inside apps, editors and hidden folders alone."}}, {"@type": "Question", "name": "Does deleting node_modules delete my code?", "acceptedAnswer": {"@type": "Answer", "text": "Not the code in the rest of your project. But changes you made by hand inside node_modules are lost, because an install doesn’t bring them back."}}, {"@type": "Question", "name": "Why did I get less space back than the list showed?", "acceptedAnswer": {"@type": "Answer", "text": "With pnpm, files in node_modules are usually shared with pnpm’s store, so they stay on disk. On any system, files in the Trash also use space until you empty it."}}, {"@type": "Question", "name": "Can I run the command from my home folder?", "acceptedAnswer": {"@type": "Answer", "text": "Please don’t. Apps, editors and version managers keep their own node_modules there. Run it in the folder that holds your projects."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Delete all node_modules folders safely: list first, then remove</h1>
+  <p class="lede">Old projects can hold gigabytes of packages you can download again. Here is how to clear them in bulk, with a list you check before anything goes.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Disk</span><span>Dev servers</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#list-first">List them first</a></li><li><a href="#which-are-safe">Which are safe</a></li><li><a href="#make-a-list">Make a list and edit it</a></li><li><a href="#remove">Remove them</a></li><li><a href="#get-one-back">Get one back</a></li><li><a href="#pnpm-space">Why pnpm frees less</a></li><li><a href="#npkill">Using npkill</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>You can delete all <code>node_modules</code> folders in your own old projects, because an install brings them back. Work in your projects folder, never your home folder. List them first, stop running servers, and check for lockfiles. Then remove only the ones you chose.</div>
+
+<p>Your disk is full, and you have thirty small projects from the last three years. Each one has its own copy of its packages. You want one command to clear them all. The risk is that the same command also finds folders your tools need.</p>
+
+<h2 id="list-first"><span class="n" aria-hidden="true">1</span>List node_modules folders first, with sizes</h2>
+<p>Go to the folder that holds your projects. Change <code>~/code</code> if yours has another name:</p>
+<pre data-copy>cd ~/code</pre>
+<p>This lists each project’s <code>node_modules</code>, largest first. It only reads:</p>
+<pre data-copy>find . -type d \( -name '.?*' -o -name node_modules \) -prune -name node_modules -exec test -f '{}/../package.json' \; -exec du -sh {} + | sort -rh</pre>
+<p>It skips hidden folders, and any <code>node_modules</code> that isn’t next to a <code>package.json</code>. That file describes a JavaScript project.</p>
+<p>We tested this on macOS 26.5 with seven small dummy folders, on 29 December 2026. The usual <code>find</code> command listed all seven. Ours listed five. It left out one in a hidden editor folder and one with no <code>package.json</code>:</p>
+<pre>2.9M	./old-shop/node_modules
+1.9M	./client site 2024/node_modules
+1.4M	./monorepo/node_modules
+980K	./no-lock/node_modules
+196K	./monorepo/packages/web/node_modules</pre>
+<p>Folder names with spaces worked too. We didn’t test it on Linux, so read the list carefully there.</p>
+
+<h2 id="which-are-safe"><span class="n" aria-hidden="true">2</span>Which are safe, and which to leave alone</h2>
+<figure class="dia"><p class="d-t">Same folder name, different owners</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><div><b>An old project of yours</b><span>It has a <code>package.json</code> and a lockfile</span><em>Safe to remove</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.800c-.7.300-1 .8-1 1.700M12 17.500h.01"/></svg></span><div><b>A project with no lockfile</b><span>Versions may change when you reinstall</span><em>Think first</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><div><b>A project that is running</b><span>Its server still reads these files</span><em>Stop it first</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><div><b>An app, editor or hidden folder</b><span>For example <code>~/.vscode</code> or <code>~/.nvm</code></span><em>Leave it alone</em></div></li></ul><figcaption>The name tells you nothing about the owner. Look at the folder around it.</figcaption></figure>
+<p>Before you remove one, check four things:</p>
+<ol>
+  <li><b>It’s your project.</b> You know what it is, and you don’t need it today.</li>
+  <li><b>Nothing is running there.</b> Stop its dev server, tests and editor tasks. <a href="leftover-node-chrome-processes">Old Node processes</a> can stay behind.</li>
+  <li><b>It has a lockfile.</b> This file records the exact version of each package. Without it, you may get newer versions that behave differently.</li>
+  <li><b>You can still download the packages.</b> You need to be online. Private or removed packages may be gone.</li>
+</ol>
+<p>Did you ever edit a file inside <code>node_modules</code>? That change will be lost.</p>
+<details class="more"><summary>More detail: check every lockfile at once</summary>
+<p>This prints the size, lockfile and folder of each project. It only reads:</p>
+<pre data-copy>find . -type d \( -name '.?*' -o -name node_modules \) -prune -name node_modules -exec test -f '{}/../package.json' \; -exec sh -c '
+for d do
+  p=${d%/node_modules}; lock="NO LOCKFILE"
+  for f in package-lock.json npm-shrinkwrap.json pnpm-lock.yaml yarn.lock bun.lock bun.lockb; do
+    [ -f "$p/$f" ] &amp;&amp; lock=$f
+  done
+  printf "%s\t%s\t%s\n" "$(du -sh "$d" | cut -f1)" "$lock" "$p"
+done' sh {} + | sort -rh</pre>
+<p>Our dummy folders gave this:</p>
+<pre>2.9M	package-lock.json	./old-shop
+1.9M	yarn.lock	./client site 2024
+1.4M	pnpm-lock.yaml	./monorepo
+980K	NO LOCKFILE	./no-lock
+196K	NO LOCKFILE	./monorepo/packages/web</pre>
+<p>The last line is part of a workspace: several packages in one repository. Its lockfile is in the top folder, <code>monorepo</code>. So look there before you worry.</p>
+</details>
+
+<h2 id="make-a-list"><span class="n" aria-hidden="true">3</span>Make a list and edit it</h2>
+<figure class="dia"><p class="d-t">List, check, preview, and only then remove</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><b>Write a list</b><span>Paths go to a text file</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><b>Edit it</b><span>Take out what you want to keep</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b>Preview</b><span>Print the paths, move nothing</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><b>Move to the Trash</b><span>You can still take them back</span></li></ol><figcaption>Nothing moves in the first three steps. That is where you catch mistakes.</figcaption></figure>
+<p>Stay in your projects folder. This writes the paths to a text file, and deletes nothing. It replaces an older file with the same name:</p>
+<pre data-copy>find . -type d \( -name '.?*' -o -name node_modules \) -prune -name node_modules -exec test -f '{}/../package.json' \; -print > node_modules-list.txt</pre>
+<p>Open <code>node_modules-list.txt</code> in your editor. <b>Remove the line of every project you want to keep.</b> Then save it.</p>
+
+<h2 id="remove"><span class="n" aria-hidden="true">4</span>Delete all node_modules folders on your list</h2>
+<p>First, preview. This only prints the paths it would use:</p>
+<pre data-copy>while IFS= read -r d; do
+  case "$d" in
+    ./*/node_modules) [ -f "$d/../package.json" ] &amp;&amp; echo "$d" ;;
+  esac
+done &lt; node_modules-list.txt</pre>
+<p>A good result shows only projects you chose. If a project you need is there, go back and edit the file. In our test, it ignored empty lines, full paths and folders that aren’t <code>node_modules</code>.</p>
+<div class="note"><b>The next command moves folders.</b> Use it only when the preview is right and the servers are stopped. You can take the folders back from the Trash until you empty it.</div>
+<p><b>On a Mac</b> with macOS 15 or later, this moves the listed folders to the Trash:</p>
+<pre data-copy>while IFS= read -r d; do
+  case "$d" in
+    ./*/node_modules) [ -f "$d/../package.json" ] &amp;&amp; trash "$d" ;;
+  esac
+done &lt; node_modules-list.txt</pre>
+<p>We tested the list and the preview, but not this last step. Try it first with one line in the file.</p>
+<p>Start one of your current projects to check that it still works. Then look through the Trash and empty it. The space comes back only then, and <b>emptying can’t be undone</b>.</p>
+<p><b>On Linux</b>, or an older Mac, use your file manager to move the listed folders to the Trash. For a server without a Trash, see npkill below.</p>
+
+<h2 id="get-one-back"><span class="n" aria-hidden="true">5</span>Get one back when you need it</h2>
+<p>Go into the project and run the command that matches its lockfile:</p>
+<div class="tw"><table>
+<thead><tr><th>Lockfile</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td><code>package-lock.json</code></td><td><code>npm ci</code></td></tr>
+<tr><td><code>pnpm-lock.yaml</code></td><td><code>pnpm install</code></td></tr>
+<tr><td><code>yarn.lock</code></td><td><code>yarn install</code></td></tr>
+<tr><td><code>bun.lock</code> or <code>bun.lockb</code></td><td><code>bun install</code></td></tr>
+<tr><td>None</td><td><code>npm install</code>, and versions may change</td></tr>
+</tbody></table></div>
+<p>In a workspace, run it in the top folder. If <code>npm ci</code> says that the lockfile and <code>package.json</code> don’t match, use <code>npm install</code>. An install can also run code from packages. See <a href="npm-install-scripts-security">npm install scripts</a>.</p>
+
+<h2 id="pnpm-space"><span class="n" aria-hidden="true">6</span>Why pnpm frees less space than it shows</h2>
+<p>pnpm keeps package files in one shared store. Files in your projects usually point to the same place on disk. If you delete one project’s folder, the store still holds the files.</p>
+<p>After you remove old projects’ folders, this <b>deletes packages that no project uses</b> from the store. pnpm downloads them again if needed:</p>
+<pre data-copy>pnpm store prune</pre>
+
+<h2 id="npkill"><span class="n" aria-hidden="true">7</span>Prefer a tool? Use npkill with care</h2>
+<p>npkill lists these folders in your terminal, and you pick what goes. <code>npx</code> downloads the tool and runs it. This starts in practice mode, for projects unchanged for 90 days:</p>
+<pre data-copy>npx npkill -d ~/code -t node_modules --older-than 90 --dry-run</pre>
+<p>With <code>--dry-run</code>, it only pretends to delete. Without it, the Space key deletes a folder directly, <b>not to the Trash</b>. Its authors warn that some installed apps need their <code>node_modules</code>. We read the documentation but didn’t run it.</p>
+<p>Is something else filling your disk? See <a href="mac-disk-space-developer">what a developer can safely delete on a Mac</a>.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Is it safe to delete node_modules?</summary><p>Yes, in your own projects, if you can install the packages again. Stop the project’s server and check for a lockfile first. Leave the folders inside apps, editors and hidden folders alone.</p></details><details><summary>Does deleting node_modules delete my code?</summary><p>Not the code in the rest of your project. But changes you made by hand inside node_modules are lost, because an install doesn’t bring them back.</p></details><details><summary>Why did I get less space back than the list showed?</summary><p>With pnpm, files in node_modules are usually shared with pnpm’s store, so they stay on disk. On any system, files in the Trash also use space until you empty it.</p></details><details><summary>Can I run the command from my home folder?</summary><p>Please don’t. Apps, editors and version managers keep their own node_modules there. Run it in the folder that holds your projects.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://docs.npmjs.com/cli/v12/commands/npm-ci" rel="noopener">npm Docs: npm ci</a></li><li><a href="https://pnpm.io/faq" rel="noopener">pnpm: Frequently asked questions</a></li><li><a href="https://pnpm.io/cli/store" rel="noopener">pnpm: pnpm store</a></li><li><a href="https://github.com/voidcosmos/npkill" rel="noopener">npkill: README</a></li><li><a href="https://flaviocopes.com/npkill/" rel="noopener">Flavio Copes: Find and delete old node_modules with npkill</a></li><li><a href="https://bun.com/docs/pm/cli/install" rel="noopener">Bun: bun install</a></li><li><a href="https://yarnpkg.com/cli/install" rel="noopener">Yarn: yarn install</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See which projects are idle</h2>
+  <p>Brynfort’s Disk page lists <code>node_modules</code> in your projects, with the size, the days since you last worked there and the command that restores it. It refuses while it sees that project’s server running. Its Delete button <b>removes the folder directly</b>, not through the Trash.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="mac-disk-space-developer"><em>Disk · 5 min</em><b>Mac disk full? What a developer can safely delete, and what to keep</b><span>What fills a developer’s Mac, how to measure it safely, and which folders come back after you delete them.</span></a></li><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="docker-no-space-left-on-device"><em>Disk · 5 min</em><b>Docker “no space left on device”: find what’s full and free it safely</b><span>Find which disk is full, clear the safest things first, and see what each prune command really deletes.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker “no space left on device”: how to fix it safely</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Fix Docker “no space left on device” on Mac and Linux: find which disk is full, clear the build cache first, and see what each prune command really deletes.">
+<link rel="canonical" href="https://brynfort.com/blog/docker-no-space-left-on-device">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/docker-no-space-left-on-device">
+<meta property="og:title" content="Docker “no space left on device”: find what’s full and free it safely">
+<meta property="og:description" content="Fix Docker “no space left on device” on Mac and Linux: find which disk is full, clear the build cache first, and see what each prune command really deletes.">
+<meta property="og:image" content="https://brynfort.com/img/blog/docker-no-space-left-on-device.png">
+<meta property="og:image:alt" content="Docker “no space left on device”: find what’s full and free it safely">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Docker “no space left on device”: find what’s full and free it safely", "description": "Fix Docker “no space left on device” on Mac and Linux: find which disk is full, clear the build cache first, and see what each prune command really deletes.", "image": "https://brynfort.com/img/blog/docker-no-space-left-on-device.png", "inLanguage": "en", "citation": ["https://docs.docker.com/reference/cli/docker/system/prune/", "https://docs.docker.com/reference/cli/docker/volume/prune/", "https://docs.docker.com/engine/manage-resources/pruning/", "https://docs.docker.com/desktop/troubleshoot-and-support/faqs/macfaqs/", "https://docs.docker.com/engine/daemon/", "https://docs.docker.com/engine/logging/configure/", "https://docs.docker.com/build/cache/garbage-collection/", "https://docs.docker.com/engine/release-notes/23.0/"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1069, "keywords": "Disk", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/docker-no-space-left-on-device"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Docker “no space left on device”: find what’s full and free it safely", "item": "https://brynfort.com/blog/docker-no-space-left-on-device"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does docker system prune delete volumes?", "acceptedAnswer": {"@type": "Answer", "text": "Not by default. With --volumes it also deletes anonymous volumes that no container uses. On Docker Engine older than 23.0, named volumes could go too, so check your version."}}, {"@type": "Question", "name": "Can I delete files in /var/lib/docker/overlay2?", "acceptedAnswer": {"@type": "Answer", "text": "No. Docker manages those files and warns you not to change them directly. Use Docker’s own prune commands."}}, {"@type": "Question", "name": "Why is there no space in Docker when my Mac has plenty?", "acceptedAnswer": {"@type": "Answer", "text": "Docker Desktop has its own disk with a maximum size. That disk can be full while your Mac still has space."}}, {"@type": "Question", "name": "Is it safe to clear the Docker build cache?", "acceptedAnswer": {"@type": "Answer", "text": "It’s usually the safest thing to clear. Your images, containers and volumes stay. The next build is slower, and needs to download some things again."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Docker “no space left on device”: find what’s full and free it safely</h1>
+  <p class="lede">A build or container just failed. You need space now, but not at the cost of your database. Start with the safest thing to clear.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Disk</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#fix-it-now">Fix it now</a></li><li><a href="#which-disk">Which disk is full?</a></li><li><a href="#what-prune-deletes">What prune deletes</a></li><li><a href="#mac-disk-image">Mac: one disk file</a></li><li><a href="#linux">Linux: folders and logs</a></li><li><a href="#volumes-last">Volumes last</a></li><li><a href="#stop-it-coming-back">Stop it coming back</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Docker’s “no space left on device” means that a disk Docker writes to is full. Run <code>docker system df</code> to see what uses the space. Clear the build cache first, with <code>docker builder prune</code>. Leave volumes until last, because they can hold your databases.</div>
+
+<p>Your build worked yesterday. Today it stops halfway with “no space left on device”. The first answer you find is one long prune command that skips every question. It may work, and it may also delete the only copy of your test data.</p>
+<p>We checked this page against Docker’s documentation on 29 December 2026. We didn’t run the commands.</p>
+
+<h2 id="fix-it-now"><span class="n" aria-hidden="true">1</span>Fix “no space left on device”, safest step first</h2>
+<figure class="dia"><p class="d-t">What to clear, from safest to riskiest</p><ol class="d-flow"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><b>Build cache</b><span>The next build makes it again</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></span><b>Untagged images</b><span>Gone, unless you can rebuild them</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><b>Stopped containers</b><span>Files saved only inside are lost</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><b>Volumes</b><span>Often a database. No way back</span></li></ol><figcaption>Stop as soon as you have enough space. Most people never need the last step.</figcaption></figure>
+<p>This shows what Docker stores, and changes nothing:</p>
+<pre data-copy>docker system df</pre>
+<p>Look at <code>RECLAIMABLE</code>: space that isn’t in use now. Then work down this list, and try your build again after each step.</p>
+<p><b>1. Build cache.</b> These are saved steps from earlier builds. This command <b>deletes unused build cache</b>. Your images and data stay, but the next build is slower:</p>
+<pre data-copy>docker builder prune</pre>
+<p><b>2. Untagged images.</b> These are often old versions left after a rebuild. List them first:</p>
+<pre data-copy>docker image ls --filter dangling=true</pre>
+<p>If you need none of them, this <b>deletes those that no container uses</b>:</p>
+<pre data-copy>docker image prune</pre>
+<p><b>3. Stopped containers.</b> List all containers with their sizes. Stopped ones say <code>Exited</code> or <code>Created</code>:</p>
+<pre data-copy>docker ps -a --size</pre>
+<p>Files saved only inside a container are lost with it. If you need nothing from the stopped ones, this <b>deletes all of them</b>:</p>
+<pre data-copy>docker container prune</pre>
+<p>Each prune command asks before it starts. Don’t add <code>-f</code>, which skips that question.</p>
+
+<h2 id="which-disk"><span class="n" aria-hidden="true">2</span>Which disk is full?</h2>
+<figure class="dia"><p class="d-t">Four places that can be full</p><ul class="d-grid"><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H5zM2.500 19h19"/></svg></span><div><b>Your computer’s disk</b><span><code>df -h</code> shows little space</span><em>Free space outside Docker too</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><div><b>Docker’s own disk (Mac)</b><span>Full, while the Mac has space</span><em>Clean up, or raise the limit</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>Container logs (Linux)</b><span>One log has grown for months</span><em>Set a log limit</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg></span><div><b><code>/dev/shm</code> in one container</b><span>64 MB by default, in memory</span><em>Raise <code>shm_size</code></em></div></li></ul><figcaption>The message can be the same for all four. The fix isn’t.</figcaption></figure>
+<p>If the list above shows little to clear, the problem may be somewhere else. Check your computer’s own disk:</p>
+<pre data-copy>df -h</pre>
+<p>Then look from inside a running container. Put its name in place of <code>my-app</code>:</p>
+<pre data-copy>docker exec my-app df -h / /dev/shm</pre>
+<p>Read the <code>Use%</code> column. If <code>/</code> is near 100%, Docker’s disk is full. If only <code>/dev/shm</code> is full, pruning won’t help. That is a small area in memory that programs share, 64 MB by default. Raise it with <code>shm_size</code> in your Compose file.</p>
+
+<h2 id="what-prune-deletes"><span class="n" aria-hidden="true">3</span>What each prune command really deletes</h2>
+<p>Many older posts are wrong about volumes. This is what Docker’s documentation says today:</p>
+<div class="tw"><table>
+<thead><tr><th>Command</th><th>Deletes</th><th>Comes back?</th></tr></thead>
+<tbody>
+<tr><td><code>docker builder prune</code></td><td>Unused build cache</td><td>Yes, with the next builds</td></tr>
+<tr><td><code>docker image prune</code></td><td>Untagged, unused images</td><td>Only if you can rebuild them</td></tr>
+<tr><td><code>docker image prune -a</code></td><td>Every image without a container</td><td>By download or build, if the source still exists</td></tr>
+<tr><td><code>docker container prune</code></td><td>All stopped containers</td><td>No. Files inside are lost</td></tr>
+<tr><td><code>docker system prune</code></td><td>Stopped containers, unused networks, untagged images, build cache</td><td>Partly</td></tr>
+<tr><td><code>docker volume prune</code></td><td>Unused <em>anonymous</em> volumes</td><td><b>No</b></td></tr>
+<tr><td><code>docker volume prune -a</code></td><td>Unused <em>named</em> volumes too</td><td><b>No. Often databases</b></td></tr>
+<tr><td><code>docker compose down -v</code></td><td>The project’s volumes</td><td><b>No. Often databases</b></td></tr>
+</tbody></table></div>
+<p>An anonymous volume is one that nobody gave a name. It can still hold data you need.</p>
+<div class="note"><b>Check your version.</b> Since Docker Engine 23.0, <code>docker volume prune</code> keeps named volumes unless you ask. Older engines deleted those too. Run <code>docker version</code> and read the version under <code>Server</code>.</div>
+
+<h2 id="mac-disk-image"><span class="n" aria-hidden="true">4</span>Mac: Docker’s one big disk file</h2>
+<p>Docker Desktop keeps images and containers in one file on your Mac. The file has a maximum size. So Docker can be full while your Mac isn’t.</p>
+<p>Open <b>Settings › VM resources</b> to see the limit and the real use. If your Mac has space, raise the disk limit.</p>
+<div class="note"><b>Don’t lower the limit to save space.</b> Docker says this deletes the file, with all containers and images. Don’t delete or move <code>Docker.raw</code> in Finder either.</div>
+<p>After a cleanup, the Mac can take a few minutes to show the free space. For the other big folders, see <a href="mac-disk-space-developer">what fills a developer’s Mac</a>. OrbStack, Colima and Podman store their data elsewhere.</p>
+
+<h2 id="linux"><span class="n" aria-hidden="true">5</span>Linux: Docker’s folders and its logs</h2>
+<p>Docker’s data is usually in <code>/var/lib/docker</code>. Fresh installs of version 29 or later also keep images in <code>/var/lib/containerd</code>. This shows whether their disk is full. An error for a folder you don’t have is fine:</p>
+<pre data-copy>df -h /var/lib/docker /var/lib/containerd</pre>
+<p>Don’t delete files in these folders, including <code>overlay2</code>. Docker manages them, and warns against direct changes.</p>
+<p>Container logs can also fill the disk. By default, Docker sets no size limit for them. This measures each container’s folder, and only reads:</p>
+<pre data-copy>sudo du -h -d 1 /var/lib/docker/containers | sort -rh | head</pre>
+<p>If one is many gigabytes, set a log limit for that service, as shown below.</p>
+<details class="more"><summary>More detail: the disk has space, but the error stays</summary>
+<p>A Linux disk can also run out of <em>inodes</em>, the entries it needs for each file. Millions of small files can use them all. This shows them:</p>
+<pre data-copy>df -i /var/lib/docker</pre>
+<p>If <code>IUse%</code> is 100%, removing many small files helps. Build cache and unused images are the first things to try.</p>
+</details>
+
+<h2 id="volumes-last"><span class="n" aria-hidden="true">6</span>Volumes last, one at a time</h2>
+<p>This lists the volumes that no container uses now:</p>
+<pre data-copy>docker volume ls --filter dangling=true</pre>
+<p>“Unused” doesn’t mean “not needed”. After <code>docker compose down</code>, your database’s volume is on this list too.</p>
+<p>Look at one volume. Its labels often name the Compose project it came from:</p>
+<pre data-copy>docker volume inspect my-volume</pre>
+<p>If the data matters, <a href="https://docs.docker.com/engine/storage/volumes/#back-up-restore-or-migrate-data-volumes">make a backup</a> and check it.</p>
+<div class="note"><b>This can’t be undone.</b> The next command deletes one volume and all data in it. Use it only for a volume you recognise and no longer need.</div>
+<pre data-copy>docker volume rm my-volume</pre>
+<p>Does an AI agent run Docker commands for you? Read <a href="ai-agent-deleted-files">what to do when an agent deletes files</a> before it happens.</p>
+
+<h2 id="stop-it-coming-back"><span class="n" aria-hidden="true">7</span>Stop it coming back</h2>
+<p><b>Limit the build cache.</b> Docker cleans it automatically. Docker Desktop’s default limit is 20 GB. To use 10 GB, change this value in <b>Settings › Docker Engine</b>. On Linux, the file is <code>/etc/docker/daemon.json</code>. Keep your other settings there:</p>
+<pre data-copy>{
+  "builder": {
+    "gc": { "enabled": true, "defaultKeepStorage": "10GB" }
+  }
+}</pre>
+<p>Restart Docker to apply it. This can stop your running containers, so pick a quiet moment.</p>
+<p><b>Limit the logs.</b> In your Compose file, this keeps at most three files of 10 MB for a service:</p>
+<pre data-copy>services:
+  web:
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"</pre>
+<p>Run <code>docker compose up -d</code> to apply it. This replaces the container, so its old log is lost, and so are files kept only inside it.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Does docker system prune delete volumes?</summary><p>Not by default. With --volumes it also deletes anonymous volumes that no container uses. On Docker Engine older than 23.0, named volumes could go too, so check your version.</p></details><details><summary>Can I delete files in /var/lib/docker/overlay2?</summary><p>No. Docker manages those files and warns you not to change them directly. Use Docker’s own prune commands.</p></details><details><summary>Why is there no space in Docker when my Mac has plenty?</summary><p>Docker Desktop has its own disk with a maximum size. That disk can be full while your Mac still has space.</p></details><details><summary>Is it safe to clear the Docker build cache?</summary><p>It’s usually the safest thing to clear. Your images, containers and volumes stay. The next build is slower, and needs to download some things again.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://docs.docker.com/reference/cli/docker/system/prune/" rel="noopener">Docker Docs: docker system prune</a></li><li><a href="https://docs.docker.com/reference/cli/docker/volume/prune/" rel="noopener">Docker Docs: docker volume prune</a></li><li><a href="https://docs.docker.com/engine/manage-resources/pruning/" rel="noopener">Docker Docs: Prune unused objects</a></li><li><a href="https://docs.docker.com/desktop/troubleshoot-and-support/faqs/macfaqs/" rel="noopener">Docker Docs: FAQs for Mac, disk image</a></li><li><a href="https://docs.docker.com/engine/daemon/" rel="noopener">Docker Docs: Daemon data directory</a></li><li><a href="https://docs.docker.com/engine/logging/configure/" rel="noopener">Docker Docs: Configure logging drivers</a></li><li><a href="https://docs.docker.com/build/cache/garbage-collection/" rel="noopener">Docker Docs: Build garbage collection</a></li><li><a href="https://docs.docker.com/engine/release-notes/23.0/" rel="noopener">Docker Engine 23.0 release notes</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See what Docker can give back</h2>
+  <p>Brynfort shows how much space the build cache, unused images and stopped containers use, with a button for each. It tells you about unused volumes, but <b>never offers to remove them</b>. It can’t raise Docker Desktop’s disk limit or detect this error.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="mac-disk-space-developer"><em>Disk · 5 min</em><b>Mac disk full? What a developer can safely delete, and what to keep</b><span>What fills a developer’s Mac, how to measure it safely, and which folders come back after you delete them.</span></a></li><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 4 min</em><b>Docker Desktop using too much memory on a Mac: why, and how to get it back</b><span>Why Docker holds gigabytes that your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="delete-all-node-modules-folders"><em>Disk · Dev servers · 4 min</em><b>Delete all node_modules folders safely: list first, then remove</b><span>Find every node_modules folder in your projects, check it can come back, then remove the old ones.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

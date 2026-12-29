@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kernel_task high CPU on a Mac: find the real cause</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="kernel_task high CPU is your Mac’s answer to heat, not the cause. How to find the build, container or test that is really busy, and what to do if none is.">
+<link rel="canonical" href="https://brynfort.com/blog/kernel-task-high-cpu-mac">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/kernel-task-high-cpu-mac">
+<meta property="og:title" content="kernel_task is using a lot of CPU on your Mac: find what is heating it up">
+<meta property="og:description" content="kernel_task high CPU is your Mac’s answer to heat, not the cause. How to find the build, container or test that is really busy, and what to do if none is.">
+<meta property="og:image" content="https://brynfort.com/img/blog/kernel-task-high-cpu-mac.png">
+<meta property="og:image:alt" content="kernel_task is using a lot of CPU on your Mac: find what is heating it up">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "kernel_task is using a lot of CPU on your Mac: find what is heating it up", "description": "kernel_task high CPU is your Mac’s answer to heat, not the cause. How to find the build, container or test that is really busy, and what to do if none is.", "image": "https://brynfort.com/img/blog/kernel-task-high-cpu-mac.png", "inLanguage": "en", "citation": ["https://support.apple.com/en-us/102172", "https://support.apple.com/en-us/102336", "https://support.apple.com/en-us/102605", "https://support.apple.com/guide/activity-monitor/quit-a-process-actmntr1002/mac", "https://eclecticlight.co/2024/07/11/why-is-kernel_task-taking-so-much-cpu/"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 654, "keywords": "Memory", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/kernel-task-high-cpu-mac"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "kernel_task is using a lot of CPU on your Mac: find what is heating it up", "item": "https://brynfort.com/blog/kernel-task-high-cpu-mac"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is kernel_task a virus?", "acceptedAnswer": {"@type": "Answer", "text": "No. It’s part of macOS. One of its jobs is to help manage the temperature of the processor."}}, {"@type": "Question", "name": "Can I quit kernel_task?", "acceptedAnswer": {"@type": "Answer", "text": "No, and you don’t need to. Apple says it reduces its activity by itself when the processor cools down."}}, {"@type": "Question", "name": "Should I reset the SMC?", "acceptedAnswer": {"@type": "Answer", "text": "Only on an Intel Mac, and only if the problem stays. On a Mac with Apple silicon, Apple says a restart is enough: the SMC, the chip that manages power and fans, resets by itself."}}, {"@type": "Question", "name": "Why is kernel_task busy when my Mac doesn’t feel hot?", "acceptedAnswer": {"@type": "Answer", "text": "The sensors are inside. Apple says the processor can be too hot even if the Mac doesn’t feel hot to you."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>kernel_task is using a lot of CPU on your Mac: find what is heating it up</h1>
+  <p class="lede">kernel_task sits at the top of Activity Monitor, but it isn’t the program to stop. Look at the names below it.</p>
+  <p class="g-meta"><span>macOS</span><span>Memory</span><span>3 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-it-does">What kernel_task does</a></li><li><a href="#find-the-process">Find the busy process</a></li><li><a href="#common-causes">Common causes for developers</a></li><li><a href="#nothing-else-busy">If nothing else is busy</a></li><li><a href="#what-not-to-do">What not to do</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Leave <code>kernel_task</code> alone. It’s reacting to heat, not causing it. In Activity Monitor, open the CPU tab, skip <code>kernel_task</code>, and stop the next busy program you don’t need. If nothing else is busy, check the vents, dust and room temperature.</div>
+
+<p>You start a long build. The fans get loud and typing feels slow. You open Activity Monitor and find <code>kernel_task</code> with high CPU use, far above your build. It looks guilty, but it’s trying to help.</p>
+
+<h2 id="what-it-does"><span class="n" aria-hidden="true">1</span>What kernel_task is doing</h2>
+<p><code>kernel_task</code> is part of macOS. Apple says <a href="https://support.apple.com/en-us/102172">one of its jobs is to help manage the processor’s temperature</a>. It makes the processor less available to programs that use it heavily. Less work means less heat.</p>
+<p>So a high number means “something made this Mac hot”. When it cools down, <code>kernel_task</code> steps back by itself.</p>
+<figure class="dia"><p class="d-t">kernel_task comes last, not first</p><ol class="d-flow"><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><b>A program works hard</b><span>A build, a container, a test run</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/></svg></span><b>The processor heats up</b><span>Sensors inside the Mac notice</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg></span><b><code>kernel_task</code> steps in</b><span>Busy programs get less of the processor</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><b>The Mac cools down</b><span><code>kernel_task</code> steps back by itself</span></li></ol><figcaption>You see the third step in Activity Monitor. The thing to fix is the first one.</figcaption></figure>
+
+<h2 id="find-the-process"><span class="n" aria-hidden="true">2</span>Find the process behind kernel_task’s high CPU</h2>
+<ol>
+  <li>Open Activity Monitor and choose <b>View › All Processes</b>.</li>
+  <li>Click the <b>CPU</b> tab, then the <b>% CPU</b> column, so the largest number is on top.</li>
+  <li>Skip <code>kernel_task</code>. Read the next three or four names.</li>
+  <li>Watch for a minute. A short jump is normal. You want the name that stays high.</li>
+  <li>If it’s yours and you don’t need it, stop it the normal way: press Control-C in its Terminal window, or quit the app.</li>
+</ol>
+<p>In this column, 100% means one full processor core. A build that uses four cores can show 400%.</p>
+<p>Prefer Terminal? This command only reads. It lists the busiest processes first:</p>
+<pre data-copy>ps -Ac -o pid,pcpu,comm -r | head -n 8</pre>
+<p>If one name is far above the others, start there. If all the numbers are small, go to <a href="#nothing-else-busy">nothing else is busy</a>.</p>
+
+<h2 id="common-causes"><span class="n" aria-hidden="true">3</span>Common causes on a developer’s Mac</h2>
+<p>These are our suggestions for where to look first. They aren’t a list from Apple.</p>
+<div class="tw"><table>
+<thead><tr><th>Name you see</th><th>What it often is</th><th>Next step</th></tr></thead>
+<tbody>
+<tr><td><code>java</code></td><td>A Gradle or Kotlin build</td><td>Let it finish, or <a href="java-gradle-memory">stop old daemons</a></td></tr>
+<tr><td><code>node</code></td><td>A dev server, file watcher or test run</td><td>Stop the ones you <a href="leftover-node-chrome-processes">forgot about</a></td></tr>
+<tr><td>Virtual Machine Service</td><td>Docker or another VM app</td><td>Find the <a href="docker-desktop-memory-mac">busy container</a></td></tr>
+<tr><td>Code Helper</td><td>A VS Code extension or language server</td><td><a href="vscode-high-memory-cpu">Find which one</a></td></tr>
+<tr><td><code>mds_stores</code></td><td>Spotlight reading new files</td><td>Wait, or exclude code folders</td></tr>
+</tbody></table></div>
+<p>If the busy program is a build you need, let it run. Your Mac is working as designed. Run one heavy job at a time, and use fewer parallel workers if the tool allows it.</p>
+
+<h2 id="nothing-else-busy"><span class="n" aria-hidden="true">4</span>If nothing else is busy</h2>
+<p>Now look at the Mac itself:</p>
+<ul>
+  <li><b>Give it air.</b> Put it on a hard, flat surface, not a bed or pillow. Keep the vents clear.</li>
+  <li><b>Check the room.</b> Apple gives 10 to 35 °C (50 to 95 °F) as the range for Mac laptops. Move out of direct sun.</li>
+  <li><b>Think about dust.</b> Mac writer Howard Oakley calls <a href="https://eclecticlight.co/2024/07/11/why-is-kernel_task-taking-so-much-cpu/">dust in the air ducts</a> by far the most common cause of lasting problems.</li>
+  <li><b>Update macOS, then restart.</b> On an Intel Mac, Apple also suggests an <a href="https://support.apple.com/en-us/102605">SMC reset</a>. The SMC is the chip that manages power and fans.</li>
+</ul>
+<p>If it still happens while the Mac is cool and idle, a sensor may be faulty. Contact Apple. Its advice is <a href="https://support.apple.com/en-us/102336">not to use temperature apps to diagnose hardware</a>.</p>
+
+<h2 id="what-not-to-do"><span class="n" aria-hidden="true">5</span>What not to do</h2>
+<ul>
+  <li>Don’t try to stop <code>kernel_task</code>, or follow old guides that remove system files.</li>
+  <li>Don’t force quit a system process you don’t recognise. Look its name up first.</li>
+  <li>Don’t force quit a program with unsaved work. Apple warns that you may lose data.</li>
+</ul>
+<div class="note"><b>What we don’t know.</b> Apple’s page doesn’t say how this differs between Intel Macs and Apple silicon. Some people blame a macOS version or an external screen. We found no confirmation from Apple.</div>
+<p>Slow, but cool and quiet? Then it may be short of memory instead. See <a href="macos-memory-pressure-explained">how to read memory pressure</a>.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Is kernel_task a virus?</summary><p>No. It’s part of macOS. One of its jobs is to help manage the temperature of the processor.</p></details><details><summary>Can I quit kernel_task?</summary><p>No, and you don’t need to. Apple says it reduces its activity by itself when the processor cools down.</p></details><details><summary>Should I reset the SMC?</summary><p>Only on an Intel Mac, and only if the problem stays. On a Mac with Apple silicon, Apple says a restart is enough: the SMC, the chip that manages power and fans, resets by itself.</p></details><details><summary>Why is kernel_task busy when my Mac doesn’t feel hot?</summary><p>The sensors are inside. Apple says the processor can be too hot even if the Mac doesn’t feel hot to you.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://support.apple.com/en-us/102172" rel="noopener">Apple: If kernel_task is using a large percentage of your Mac CPU</a></li><li><a href="https://support.apple.com/en-us/102336" rel="noopener">Apple: Keep your Mac laptop within acceptable operating temperatures</a></li><li><a href="https://support.apple.com/en-us/102605" rel="noopener">Apple: Reset the SMC of your Mac</a></li><li><a href="https://support.apple.com/guide/activity-monitor/quit-a-process-actmntr1002/mac" rel="noopener">Apple: Quit an app or process in Activity Monitor</a></li><li><a href="https://eclecticlight.co/2024/07/11/why-is-kernel_task-taking-so-much-cpu/" rel="noopener">The Eclectic Light Company: Why is kernel_task taking so much CPU?</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See which program is really busy</h2>
+  <p>Brynfort lists every process with its CPU use and the app it belongs to, next to your dev servers and containers. It <b>doesn’t read temperatures or fan speed</b>, so it can’t tell you how hot your Mac is.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="leftover-node-chrome-processes"><em>Memory · Dev servers · 4 min</em><b>Too many Node processes or headless Chrome still running? Find the leftovers</b><span>How to find Node and headless Chrome processes that outlived their tests, and stop only those.</span></a></li><li><a href="java-gradle-memory"><em>Memory · Dev servers · 4 min</em><b>Java using too much memory on a Mac or Linux? Check the Gradle daemon first</b><span>Which Java process is your IDE, Gradle, Kotlin or your app, and how to stop or limit the right one.</span></a></li><li><a href="macos-memory-pressure-explained"><em>Memory · 5 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Which memory numbers matter on a Mac, and when to act on them.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>
