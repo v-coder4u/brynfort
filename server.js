@@ -1807,6 +1807,7 @@ function watchSave(seen, t) { try { const tmp = `${WATCH_FILE}.${process.pid}.tm
 async function watchCheck(now = Date.now()) {
   if (WATCH_BUSY || config.backgroundChecks === false) return null;
   WATCH_BUSY = true;
+  closeGone();
   try {
     const v = await securityScan(), trusted = trustedIds();
     const found = [...v.items.filter((i) => (i.level === 'high' || i.level === 'medium') && !i.trusted), ...keyFileItems().filter((i) => !trusted.has(i.id))];
@@ -2190,6 +2191,22 @@ function addIncident(f) {
     const e = INC.add(INCIDENTS_FILE, f); if (f.key && INC_KEYS) INC_KEYS.set(f.key, e.id); return e;
   } catch { return null; }
 }
+// Close file-scan alerts whose file is gone: there is nothing left to act on. They stay in the history, with the reason.
+// Only when the system says there is nothing at that path: a file Brynfort may not look at, or one on a drive that
+// isn't plugged in, stays open. If the file comes back, the next scan raises a new alert.
+const DRIVE = /^(\/Volumes\/[^/]+|\/(?:run\/)?media\/[^/]+\/[^/]+|\/mnt\/[^/]+)\//;
+function fileGone(p) {
+  const there = (x) => { try { fs.lstatSync(x); return true; } catch (e) { return !(e.code === 'ENOENT' || e.code === 'ENOTDIR'); } };
+  if (typeof p !== 'string' || !path.isAbsolute(p) || there(p)) return false;
+  const drive = DRIVE.exec(p); return !drive || there(drive[1]);
+}
+function closeGone() {
+  try {
+    const ids = INC.list(INCIDENTS_FILE).filter((i) => i.status === 'open' && i.source === 'file-scan' && fileGone(i.path)).map((i) => i.id);
+    if (!ids.length) return 0;
+    const n = INC.setStatusAll(INCIDENTS_FILE, ids, 'resolved', 'the file is gone'); INC_KEYS = null; return n;
+  } catch (e) { console.error('closing old alerts:', e.message); return 0; }
+}
 const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500), total: items.length, open: items.filter((i) => i.status === 'open').length, chain: INC.verify(INCIDENTS_FILE) }; };
 function incidentAction(id, action, reason) {
   const it = INC.list(INCIDENTS_FILE).find((i) => i.id === id);
@@ -2434,7 +2451,7 @@ async function startFileScan(kind, p) {
     notChecked: _scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk() ? 'Desktop, Documents, Downloads and other private folders (Brynfort needs Full Disk Access to read them)' : null };
   SCANJ.job = job;
   job.promise = runFileScan(job).catch((e) => { job.errors.push({ path: '', error: e.message }); job.status = 'error'; })
-    .finally(() => { job.endedAt = Date.now(); if (job.status === 'running') job.status = job.cancelled ? 'cancelled' : 'done'; SCANJ.last = job; SCANJ.job = null; saveScanCache(); SCANJ.cache = null; job.bundles = null; // the cache lives on disk between scans, not in memory
+    .finally(() => { job.endedAt = Date.now(); if (job.status === 'running') job.status = job.cancelled ? 'cancelled' : 'done'; SCANJ.last = job; SCANJ.job = null; closeGone(); saveScanCache(); SCANJ.cache = null; job.bundles = null; // the cache lives on disk between scans, not in memory
       if (SCANJ.worker) { SCANJ.worker.terminate().catch(() => {}); SCANJ.worker = null; } });
   return { ok: true, msg: `Scanning ${jobView(job).roots.join(', ')}…`, job: job.id };
 }
@@ -4090,7 +4107,7 @@ module.exports = {
   watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
-  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
+  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, closeGone, fileGone, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   setProtection, guardWatch, _callerHooks, _guardReset: () => { GUARD_MISSED = 0; }, _setGuardRules: (on) => { config.guardSecurity = on; },
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,
   server, getConfig: () => config, setSnapshot: (s) => { snap = s; },

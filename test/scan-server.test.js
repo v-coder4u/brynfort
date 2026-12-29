@@ -105,6 +105,25 @@ test('keychains, keys and logins are never quarantined or put in the Trash, howe
   assert.ok((await S.quarantineFile(S.incidentsView().items.find((i) => i.path === near && i.status === 'open').id)).ok);
 });
 
+test('an alert closes by itself once its file is gone, and only then', async () => {
+  freshDownloads({ 'gone.com': EICAR, 'stays.com': EICAR, 'locked/in.com': EICAR });
+  await scan('downloads');
+  const [gone, stays, locked] = ['gone.com', 'stays.com', 'locked/in.com'].map((n) => incFor(n)), now = (i) => S.incidentsView().items.find((x) => x.id === i.id);
+  fs.rmSync(path.join(DL, 'gone.com')); fs.chmodSync(path.join(DL, 'locked'), 0o000);
+  try { assert.ok(S.closeGone() >= 1); } finally { fs.chmodSync(path.join(DL, 'locked'), 0o755); }
+  assert.strictEqual(now(gone).status, 'resolved'); assert.strictEqual(now(gone).reason, 'the file is gone');
+  assert.strictEqual(now(stays).status, 'open'); assert.strictEqual(now(locked).status, 'open', 'not allowed to look is not gone');
+  assert.strictEqual(S.closeGone(), 0); assert.strictEqual(S.incidentsView().chain.ok, true);
+  // back again: a new alert, not silence
+  fs.writeFileSync(path.join(DL, 'gone.com'), EICAR); await scan('downloads');
+  assert.ok(incFor('gone.com') && incFor('gone.com').id !== gone.id);
+  // a finished scan closes them too
+  fs.rmSync(path.join(DL, 'gone.com')); await scan('downloads'); assert.ok(!incFor('gone.com'));
+  assert.strictEqual(S.fileGone('/Volumes/zz-not-plugged-in/x.com'), false, 'a drive that is not plugged in');
+  assert.strictEqual(S.fileGone(path.join(HOME, 'nothing/here')), true);
+  assert.strictEqual(S.fileGone('not/absolute'), false);
+});
+
 test('a keychain an older version quarantined can still be restored', async () => {
   freshDownloads({ 'old.com': EICAR });
   await scan('downloads'); await S.quarantineFile(incFor('old.com').id);
