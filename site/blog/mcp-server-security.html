@@ -6,7 +6,7 @@
 <title>MCP server security: a 5-minute check before you add one</title>
 <meta name="description" content="Is this MCP server safe? What a local server can reach on your computer, how to check one before installing, pin its version, limit its keys and remove it.">
 <link rel="preload" href="../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
-<style>
+<style data-from="site article blog diagram header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
 --white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
@@ -79,6 +79,14 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 @media (max-width: 560px) { th { display: none; } td, td:first-child { display: block; width: auto; border: 0; padding: .2rem 1.1rem; } tr { display: block; padding: .7rem 0; } tr + tr { border-top: 1px solid var(--border); } thead tr { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (max-width: 700px) { article pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+.b-toc-m { display: none; }
+@media (max-width: 900px) {
+.b-body > .g-toc { display: none; }
+.b-toc-m { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); }
+.b-toc-m summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; padding: 0 1.15rem; font-weight: 600; cursor: pointer; list-style: none; } .b-toc-m summary::-webkit-details-marker { display: none; }
+.b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
+.b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
+}
 .b-cards { list-style: none; margin: 0; padding: 0; }
 .b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
 .b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
@@ -100,18 +108,10 @@ article th:nth-child(3), article td:nth-child(3) { width: 38%; } article tr:has(
 @media (max-width: 900px) { .b-home .b-cards { grid-template-columns: minmax(0, 1fr); } }
 code { color: var(--fg); }
 .run code { color: #fff; }
-.b-toc-m { display: none; }
 .b-art { display: none; }
 @media (min-width: 1000px) {
 .b-head > .g-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 0 4rem; align-items: center; } .b-head h1 { font-size: clamp(2.1rem, 3.9vw, 3.05rem); }
 .b-art { display: grid; place-items: center; border-radius: 20px; background: #EDF2F9; color: var(--rampart); overflow: hidden; } .b-art svg { display: block; width: 100%; height: auto; } .b-art text { font-family: var(--font-mono); font-weight: 600; }
-}
-@media (max-width: 900px) {
-.b-body > .g-toc { display: none; }
-.b-toc-m { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); }
-.b-toc-m summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; padding: 0 1.15rem; font-weight: 600; cursor: pointer; list-style: none; } .b-toc-m summary::-webkit-details-marker { display: none; }
-.b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
-.b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
 }
 .b-how { max-width: 44rem; padding-block: 2.8rem 5rem; } .b-how article h2:first-child { margin-top: 0; }
 .dia { margin: 1.8rem 0 2rem; padding: 1.5rem; border-radius: 20px; background: var(--canvas); box-shadow: var(--ring); color: var(--fg); }
