@@ -190,9 +190,11 @@ async function security(args) {
         if (f.incident) console.log(`         incident ${f.incident}: brynfort security quarantine add ${f.incident}`);
       }
       const secs = ((v.endedAt - v.startedAt) / 1000).toFixed(1);
-      console.log(`${found.length ? `Found ${found.length} thing${found.length > 1 ? 's' : ''} to look at.` : 'Nothing found.'} Scanned ${v.scanned} file${v.scanned === 1 ? '' : 's'} (${v.skipped} skipped, ${v.cached} unchanged since the last scan) in ${secs} s${v.status === 'cancelled' ? '; the scan was cancelled' : ''}.`);
+      console.log(`${found.length ? `Found ${found.length} thing${found.length > 1 ? 's' : ''} to look at.` : 'Nothing found.'} Checked ${v.scanned} file${v.scanned === 1 ? '' : 's'} (${v.scanned - (v.cached || 0)} read now, ${v.cached || 0} unchanged since an earlier scan) and skipped ${v.skipped} by type in ${secs} s${v.status === 'cancelled' ? '; the scan was cancelled' : ''}.`);
+      const p = v.partly || {}, PART = { closed: "disk images or archives of a kind Brynfort can't open", inside: "with something inside it couldn't look at", big: 'so big that only the start was searched' };
+      for (const k of Object.keys(PART)) if (p[k]) { const eg = (v.partlyList || []).find((x) => x.why === k); console.log(`Only in part: ${p[k]} ${PART[k]}${eg ? `, e.g. ${plain(eg.path)}` : ''}.`); }
       if (v.errorCount) console.log(`${v.errorCount} couldn't be read, e.g. ${short(v.errors[0].path)}: ${plain(v.errors[0].error)}`);
-      if (v.notChecked) console.log(`Not checked: ${v.notChecked}.`);
+      if (v.notChecked) console.log(`Not checked: ${plain(v.notChecked)}.`);
     }
     process.exit(v.found.length ? 1 : 0);
   }

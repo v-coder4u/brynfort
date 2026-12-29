@@ -1714,6 +1714,7 @@ function drawSecrets(K) {
 // ---------- security: scanning files ----------
 let FS_TIMER = null;
 const FS_KIND = { file: 'a file', folder: 'a folder', downloads: 'Downloads', apps: 'Applications', quick: 'quick scan', full: 'full scan' };
+let FS_PATHS = new Map(); // finding → where it is, for the question before several are moved
 async function loadFileScan() {
   const [v, inc] = await Promise.all([fetch('/api/security/scan-files').then((r) => r.json()), fetch('/api/security/incidents').then((r) => r.json())]);
   drawFileScan(v, inc);
@@ -1734,12 +1735,25 @@ async function fileScan(kind) {
   const j = await post('/api/security/scan-files', { kind });
   if (j.ok) loadFileScan();
 }
+// several copies at once: ask first which can be moved, name them, then say what happened to each kind in one message
+async function fsQuarantineAll(ids, label) {
+  const ask = async (id, check) => { try { return await (await fetch('/api/security/quarantine-file', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify({ id, check }) })).json(); } catch { return { ok: false, msg: 'Brynfort did not answer' }; } };
+  const path = (id) => FS_PATHS.get(id) || label, can = [], cannot = [];
+  for (const id of ids) { const r = await ask(id, true); r.ok ? can.push(id) : cannot.push(r.msg); }
+  if (!can.length) return toast(`None of the ${ids.length} copies can be moved. ${cannot[0] || ''}`, false);
+  const names = can.slice(0, 12).map(path).join('\n') + (can.length > 12 ? `\nand ${can.length - 12} more` : '');
+  if (!confirm(`Quarantine ${can.length} ${can.length === 1 ? 'copy' : 'copies'} of ${label}?\n\n${names}\n\n${cannot.length ? `${cannot.length} can't be moved and ${cannot.length === 1 ? 'stays' : 'stay'} where ${cannot.length === 1 ? 'it is' : 'they are'}: ${cannot[0]}\n\n` : ''}Nothing is deleted, and Restore puts them back.`)) return;
+  let moved = 0; const bad = [...cannot];
+  for (const id of can) { const r = await ask(id, false); r.ok ? moved++ : bad.push(r.msg); }
+  toast(`Moved ${moved} of ${ids.length} copies to quarantine.${bad.length ? ` ${bad.length} not moved: ${bad[0]}` : ''}`, !bad.length);
+  await loadFileScan(); loadSecurity().catch(() => {});
+}
 async function fsAct(what, id, label) {
-  const ids = id.split(','), all = ids.length > 1 ? `all ${ids.length} copies of ` : ''; // only Quarantine gets more than one
-  if (what === 'quarantine' && !confirm(`Quarantine ${all}${label}?\n\n${all ? 'Each' : 'It'} is moved into Brynfort's quarantine folder, where it can't run. Nothing is deleted, and Restore puts it back.`)) return;
+  const ids = id.split(','), all = ids.length > 1; // only Quarantine gets more than one
+  if (all) return fsQuarantineAll(ids, label);
+  if (what === 'quarantine' && !confirm(`Quarantine ${label}?\n\nIt is moved into Brynfort's quarantine folder, where it can't run. Nothing is deleted, and Restore puts it back.`)) return;
   if (what === 'false-positive' && !confirm(`Mark this as a false positive?\n\nThis rule won't flag this exact file, or an identical copy, again. If the file changes, it is checked again. Other checks still apply.`)) return;
   if (what === 'trash' && !confirm(`Move ${label} to the Trash?\n\nYou can put it back from the Trash until you empty it.`)) return;
-  if (all) { for (const one of ids) await post('/api/security/quarantine-file', { id: one }); await loadFileScan(); loadSecurity().catch(() => {}); return; }
   const j = what === 'quarantine' ? await post('/api/security/quarantine-file', { id }) : what === 'trash' ? await post('/api/security/trash-file', { id }) : await post('/api/security/incident', { id, action: what });
   if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
 }
@@ -1771,6 +1785,7 @@ function drawFileScan(v, inc) {
     const k = f.sha256 && !f.changed ? `${f.sha256}|${f.rule}` : null, was = k && same.get(k);
     if (was) was.copies.push(f); else { const g = { ...f, copies: [f] }; found.push(g); if (k) same.set(k, g); }
   }
+  FS_PATHS = new Map(found.flatMap((g) => g.copies).filter((f) => f.incident).map((f) => [f.incident, short(f.path)]));
   if (!running) secCount({ files: { serious: found.filter((f) => /^(high|critical)$/.test(f.severity)).length, toLookAt: found.length } });
   $('fsSum').textContent = running ? 'scanning…' : j ? (found.length ? `${found.length} to look at` : 'nothing found') : '';
   const row = (f, n) => { const name = short(f.path).split('/').pop(), id = f.incident && nq(f.incident);
@@ -1782,11 +1797,13 @@ function drawFileScan(v, inc) {
       acts: [id && f.sha256 ? `<button type="button" onclick="fsAct('false-positive','${id}')">Not a problem</button>` : '', id ? `<button type="button" onclick="fsAct('reviewed','${id}')">Reviewed</button>` : '',
         id && f.team ? `<button type="button" title="Trust every app this developer signed, while the signature is intact" onclick="fsTrustDev('${id}','${nq(String(f.signature || f.team).replace(/\s*\([A-Z0-9]{10}\)$/, ''))}')">Trust this developer</button>` : ''] }); };
   const head = running
-    ? `<div>Scanning ${esc(j.roots.join(', '))}: ${j.scanned} checked of ${j.files} seen${j.cached ? ` (${j.cached} unchanged since last time)` : ''}.</div><div class="fs-prog"><i></i></div>
+    ? `<div>Scanning ${esc(j.roots.join(', '))}: ${j.scanned} checked of ${j.files} seen${j.cached ? ` (${j.cached} of them unchanged since an earlier scan)` : ''}.</div><div class="fs-prog"><i></i></div>
        <div class="sec-cmd">${esc(j.current || '')}</div><p><button onclick="post('/api/security/scan-files/cancel').then(loadFileScan)">Cancel</button></p>`
-    : j ? `<div>${j.status === 'cancelled' ? 'Cancelled' : j.status === 'error' ? 'Stopped by an error' : 'Done'}: ${esc(FS_KIND[j.kind] || j.kind)} ${ago(j.endedAt || j.startedAt)}. Checked ${j.scanned} file${j.scanned === 1 ? '' : 's'}${j.skipped ? `, skipped ${j.skipped} that can't run (photos, documents, big data files)` : ''}${j.cached ? `, ${j.cached} unchanged since last time` : ''}.</div>`
+    : j ? `<div>${j.status === 'cancelled' ? 'Cancelled' : j.status === 'error' ? 'Stopped by an error' : 'Done'}: ${esc(FS_KIND[j.kind] || j.kind)} ${ago(j.endedAt || j.startedAt)}. Checked ${j.scanned} file${j.scanned === 1 ? '' : 's'}${j.cached ? ` (${j.scanned - j.cached} read now, ${j.cached} unchanged since an earlier scan)` : ''}${j.skipped ? `. Skipped ${j.skipped} by type (photos, documents, big data files)` : ''}.</div>`
     : '';
+  const P = j?.partly || {}, partly = (P.closed || 0) + (P.inside || 0) + (P.big || 0), eg = (why) => { const l = (j.partlyList || []).filter((x) => x.why === why).slice(0, 3).map((x) => esc(x.path)); return l.length ? ` (${l.join(', ')}${P[why] > l.length ? '…' : ''})` : ''; };
   const notes = j && !running ? [
+    partly ? `<b>${partly} of the checked files only in part:</b> ${[P.closed ? `${P.closed} disk image${P.closed === 1 ? ' or archive' : 's or archives'} of a kind Brynfort can't open${eg('closed')}` : '', P.inside ? `${P.inside} with something inside it couldn't look at${eg('inside')}` : '', P.big ? `${P.big} so big that only the start was searched${eg('big')}` : ''].filter(Boolean).join('; ')}.` : '',
     j.notChecked ? `Not checked: ${esc(j.notChecked)}.` : '',
     j.errorCount ? `${j.errorCount} couldn't be read (for example ${esc(short(j.errors[0].path))}: ${esc(j.errors[0].error)}).` : '',
   ].filter(Boolean).map((x) => `<div class="sub" style="margin-top:6px">${x}</div>`).join('') : '';

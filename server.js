@@ -1524,14 +1524,81 @@ function quarantineList() {
   return dirs.filter((q) => QID.test(q)).map((q) => { try { return { ...JSON.parse(fs.readFileSync(path.join(QUARANTINE, q, 'record.json'), 'utf8')), qid: q }; } catch { return null; } }).filter(Boolean).sort((a, b) => b.at - a.at);
 }
 const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, ...(() => { const v = incidentsView(), files = fileScanView(); return { files: { ...files, ...scanToLookAt(files.job, v.openFiles) }, incidents: { open: v.open, total: v.total, chainOk: v.chain.ok } }; })() });
-const moveFile = (from, to) => { try { fs.renameSync(from, to); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); } };
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 function newQuarantine(record) {
   lockDir(QUARANTINE);
   const qid = `${Date.now()}-${crypto.randomBytes(3).toString('hex')}`, dir = path.join(QUARANTINE, qid);
   fs.mkdirSync(dir, { mode: 0o700 });
   const rec = { ...record, qid, at: Date.now() };
-  return { dir, rec, save: () => fs.writeFileSync(path.join(dir, 'record.json'), JSON.stringify(rec, null, 2), { mode: 0o600 }) };
+  return { dir, rec, save: () => saveRecord(dir, rec) };
+}
+// written beside and renamed over, so a crash leaves the old record or the new one, never half of one
+function saveRecord(dir, rec) { const f = path.join(dir, 'record.json'), tmp = `${f}.tmp`; fs.writeFileSync(tmp, JSON.stringify(rec, null, 2), { mode: 0o600 }); fs.renameSync(tmp, f); }
+// Moving something into quarantine and back. The rule: Brynfort never removes the last copy of anything. What it isn't
+// sure about stays in quarantine, listed, and is never overwritten, deleted or put back by itself.
+const _quarHooks = { moving: () => {}, moved: () => {} }; // tests: act just before and just after the move
+const there = (p) => { try { return fs.lstatSync(p); } catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return null; throw e; } };
+const sameFile = (a, b) => !!a && !!b && a.isFile() && b.isFile() && a.dev === b.dev && a.ino === b.ino && a.size === b.size && a.mtimeMs === b.mtimeMs;
+// take away a quarantine folder that ended up holding nothing; one that holds something stays (rmdir refuses it)
+function dropEmpty(dir) { try { if (fs.readdirSync(dir).some((n) => !/^record\.json(\.tmp)?$/.test(n))) return; for (const n of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, n)); fs.rmdirSync(dir); } catch {} }
+// file → q.dir/name. st: the file as it was when its contents (sha) were read. The record is on disk, marked "moving",
+// before anything moves; settleQuarantine() sorts out what a crash leaves behind.
+// → { ok, msg } when nothing was moved, or { ok: true, changed } when it is in quarantine; changed: it isn't what was checked
+function moveIn(q, file, name, st, sha) {
+  const dest = path.join(q.dir, name);
+  try {
+    q.rec.state = 'moving'; q.save(); _quarHooks.moving(file);
+    try { fs.renameSync(file, dest); }
+    catch (e) {
+      if (e.code !== 'EXDEV') throw e;
+      // another disk: copy, check the copy, and check the file is still the one copied before removing it
+      fs.copyFileSync(file, dest, fs.constants.COPYFILE_EXCL);
+      if ((sha && fileSha(dest) !== sha) || !sameFile(there(file), st)) { fs.unlinkSync(dest); throw new Error('it changed while it was being copied'); }
+      try { fs.unlinkSync(file); } catch (e2) { fs.unlinkSync(dest); throw e2; } // still in its place, so the copy isn't needed
+    }
+  } catch (e) { dropEmpty(q.dir); return { ok: false, msg: `Couldn't move it: ${e.message}` }; }
+  try { _quarHooks.moved(file, dest); } catch {}
+  // from here on it is in quarantine, whatever goes wrong
+  let now = null; try { now = fileSha(dest); } catch {}
+  const changed = !!sha && now !== sha;
+  if (changed) Object.assign(q.rec, { expected: sha, sha256: now, changed: true }); // Restore puts back what is really in there
+  if (q.rec.kind === 'file') try { if (fs.lstatSync(dest).isFile()) fs.chmodSync(dest, 0o600); } catch {} // can't be run from in here; the folder is private either way
+  q.rec.state = 'done'; try { q.save(); } catch {} // still "moving" on disk: the next start checks it
+  return { ok: true, changed };
+}
+// q.dir/name → its old place, and never over something that is there: making a link fails when the name is taken,
+// also when it was taken a moment ago. Where links don't work (another disk), a copy that refuses to overwrite, checked.
+function moveBack(src, dest) {
+  const s = fs.lstatSync(src);
+  if (s.isSymbolicLink()) { fs.symlinkSync(fs.readlinkSync(src), dest); fs.unlinkSync(src); return; } // a startup item can be one
+  try { fs.linkSync(src, dest); }
+  catch (e) {
+    if (e.code === 'EEXIST') throw e;
+    const sha = fileSha(src);
+    fs.copyFileSync(src, dest, fs.constants.COPYFILE_EXCL);
+    const st = there(dest);
+    if (fileSha(dest) !== sha) { if (sameFile(there(dest), st)) fs.unlinkSync(dest); throw new Error('the copy did not match'); }
+  }
+  fs.unlinkSync(src);
+}
+// at start: moves that were cut short (a crash, the power). Only a copy that is still whole in its old place is dropped.
+function settleQuarantine() {
+  let n = 0;
+  for (const rec of quarantineList()) {
+    if (rec.state !== 'moving' || typeof rec.name !== 'string' || path.basename(rec.name) !== rec.name) continue;
+    const dir = path.join(QUARANTINE, rec.qid), item = path.join(dir, rec.name); n++;
+    try {
+      if (!there(item)) { dropEmpty(dir); continue; } // it never moved
+      const hash = (f) => { try { return fileSha(f); } catch { return null; } }, now = hash(item);
+      if (now && now === rec.sha256 && !recordProblem(rec) && there(rec.from)?.ino !== there(item).ino && hash(rec.from) === now) { fs.unlinkSync(item); dropEmpty(dir); continue; }
+      const { qid, ...keep } = rec;
+      if (now !== rec.sha256) Object.assign(keep, { expected: rec.sha256, sha256: now, changed: true });
+      if (rec.kind === 'file' && now) try { fs.chmodSync(item, 0o600); } catch {}
+      saveRecord(dir, { ...keep, qid, state: 'done' });
+      if (rec.incident) { try { INC.setStatus(INCIDENTS_FILE, rec.incident, 'quarantined', 'the move was cut short; Brynfort finished it when it started again'); } catch {} INC_KEYS = null; }
+    } catch (e) { console.error('quarantine:', rec.qid, e.message); }
+  }
+  return n;
 }
 const fileSha = (f) => { const h = crypto.createHash('sha256'), fd = fs.openSync(f, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW); try { const b = Buffer.alloc(1 << 20); let n; while ((n = fs.readSync(fd, b, 0, b.length, null))) h.update(b.subarray(0, n)); } finally { fs.closeSync(fd); } return h.digest('hex'); };
 // Restore trusts nothing in record.json it doesn't check: where it goes back to, and under what name.
@@ -1581,10 +1648,9 @@ async function quarantineItem(id) {
   const unit = path.basename(it.file);
   if (it.kind === 'launchagent') await _secHooks.launchctl(['bootout', `gui/${process.getuid()}/${it.label}`]); // may not be loaded: fine
   if (it.kind === 'systemd') await _secHooks.systemctl(['disable', '--now', unit]);
-  let sha = null; try { sha = fileSha(it.file); } catch {}
+  let sha = null, st = null; try { st = fs.lstatSync(it.file); sha = fileSha(it.file); } catch {}
   const q = newQuarantine({ kind: it.kind, from: it.file, label: it.label, name: unit, reasons: it.reasons, sha256: sha });
-  q.save(); // the record first: if anything after the move fails, it's still listed and can be restored
-  try { moveFile(it.file, path.join(q.dir, unit)); } catch (e) { fs.rmSync(q.dir, { recursive: true, force: true }); return { ok: false, msg: `Couldn't move it: ${e.message}` }; }
+  const m = moveIn(q, it.file, unit, st, sha); if (!m.ok) return m;
   gone();
   if (it.kind === 'systemd') await _secHooks.systemctl(['daemon-reload']);
   return { ok: true, msg: `Stopped and quarantined ${it.label}. Nothing was deleted; Restore puts it back.` };
@@ -1611,7 +1677,7 @@ async function restoreItem(qid) {
   } else {
     if (fs.existsSync(rec.from)) return { ok: false, msg: `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` };
     fs.mkdirSync(path.dirname(rec.from), { recursive: true });
-    moveFile(path.join(dir, rec.name), rec.from);
+    try { moveBack(path.join(dir, rec.name), rec.from); } catch (e) { return { ok: false, msg: e.code === 'EEXIST' ? `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` : `Couldn't put it back: ${e.message}` }; }
     if (rec.kind === 'launchagent') await _secHooks.launchctl(['bootstrap', `gui/${process.getuid()}`, rec.from]);
     if (rec.kind === 'systemd') { await _secHooks.systemctl(['daemon-reload']); await _secHooks.systemctl(['enable', '--now', rec.name]); }
   }
@@ -2347,12 +2413,23 @@ function setTrustDev(incidentId, removeTeam) {
   INC_KEYS = null;
   return { ok: true, msg: `Apps signed by ${name} aren't flagged while their signature is intact. A changed copy, or one named like another company's app, still is.` };
 }
+// folder → why it is left out (leftOutText says it on the page)
 function skipDirs(smart) {
-  const H = SEC_HOME, out = new Set([STATE_DIR, __dirname, '/System', '/proc', '/sys', '/dev', path.join(H, 'Library/Mobile Documents'), path.join(H, 'Library/CloudStorage'), path.join(H, 'Library/Containers'), path.join(H, 'Library/Group Containers'), path.join(H, '.Trash')]);
-  if (smart) out.add(path.join(H, 'Library/Caches'));
-  if (_scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk()) for (const f of TCC_FOLDERS) out.add(path.join(H, f));
+  const H = SEC_HOME, out = new Map([[STATE_DIR, 'own'], [__dirname, 'own'], ['/System', 'system'], ['/proc', 'system'], ['/sys', 'system'], ['/dev', 'system'], [path.join(H, 'Library/Mobile Documents'), 'cloud'], [path.join(H, 'Library/CloudStorage'), 'cloud'],
+    [path.join(H, 'Library/Containers'), 'apps'], [path.join(H, 'Library/Group Containers'), 'apps'], [path.join(H, '.Trash'), 'trash']]);
+  if (smart) out.set(path.join(H, 'Library/Caches'), 'caches');
+  if (_scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk()) for (const f of TCC_FOLDERS) out.set(path.join(H, f), 'private');
   return out;
 }
+// what a scan really left out, from what the walk met: never a list of what it might have left out
+function leftOutText(j) {
+  const L = j.leftOut; if (!L) return []; // saved by an older version, which guessed
+  const n = (k) => L[k]?.n || 0, some = (k) => `${L[k].eg.join(', ')}${n(k) > L[k].eg.length ? ` and ${n(k) - L[k].eg.length} more` : ''}`, count = (k, one, many) => (n(k) ? `${n(k)} ${n(k) === 1 ? one : many}` : null);
+  return [n('private') ? `${some('private')} (macOS protects ${n('private') === 1 ? 'it' : 'these'}: Brynfort needs Full Disk Access)` : null, n('own') ? `Brynfort's own folder${n('own') === 1 ? '' : 's'} (${some('own')})` : null,
+    n('cloud') ? 'iCloud Drive and other cloud folders' : null, n('apps') ? "apps' own data (Library/Containers)" : null, n('trash') ? 'the Trash' : null, n('caches') ? 'Library/Caches' : null, n('system') ? some('system') : null,
+    count('git', "project's .git folder", "projects' .git folders"), count('photos', 'photo library', 'photo libraries'), count('disk', 'folder on another disk', 'folders on other disks'), count('deep', 'folder more than two deep on the Desktop', 'folders more than two deep on the Desktop')];
+}
+const leaveOut = (job, why, p) => { const x = job.leftOut[why] = job.leftOut[why] || { n: 0, eg: [] }; x.n++; if (x.eg.length < 6) x.eg.push(secShort(p)); };
 // what you chose to skip, for the scans Brynfort picks the places for
 const userSkip = (job) => (job.smart ? new Set(scanSkip()) : new Set());
 async function* walk(roots, job) {
@@ -2372,10 +2449,11 @@ async function* walk(roots, job) {
         if (e.isSymbolicLink()) continue;
         if (mine.has(p)) { job.userSkipped++; continue; }
         if (e.isDirectory()) {
-          if (skip.has(p) || e.name === '.git' || /\.photoslibrary$/.test(e.name)) { job.skippedDirs++; continue; }
+          const why = skip.get(p) || (e.name === '.git' ? 'git' : /\.photoslibrary$/.test(e.name) ? 'photos' : null);
+          if (why) { job.skippedDirs++; leaveOut(job, why, p); continue; }
           if (job.smart && DEP_DIRS.has(e.name)) { job.depDirs++; continue; }
-          if (depth >= (job.depthOf(root) ?? Infinity)) continue;
-          try { if (fs.lstatSync(p).dev !== st.dev) continue; } catch { continue; } // another disk
+          if (depth >= (job.depthOf(root) ?? Infinity)) { leaveOut(job, 'deep', p); continue; }
+          try { if (fs.lstatSync(p).dev !== st.dev) { leaveOut(job, 'disk', p); continue; } } catch { continue; } // another disk
           stack.push([p, depth + 1]);
         } else if (e.isFile()) yield p;
       }
@@ -2390,13 +2468,13 @@ function scanCache() {
   if (SCANJ.cache) return SCANJ.cache;
   let c = null; try { c = JSON.parse(fs.readFileSync(SCAN_CACHE_FILE, 'utf8')); } catch {}
   const version = ENGINE.bundled().version, ok = c && c.version === version;
-  SCANJ.cache = { version, clean: new Set(ok ? c.clean : []), skipped: new Set(ok ? c.skipped : []), flagged: new Map(ok ? Object.entries(c.flagged || {}) : []) };
+  SCANJ.cache = { version, clean: new Set(ok ? c.clean : []), skipped: new Set(ok ? c.skipped : []), partly: new Map(ok ? Object.entries(c.partly || {}) : []), flagged: new Map(ok ? Object.entries(c.flagged || {}) : []) };
   return SCANJ.cache;
 }
 function saveScanCache() {
   const c = SCANJ.cache; if (!c) return;
   const last = (set, n) => [...set].slice(-n); // insertion order: the newest last
-  try { const tmp = SCAN_CACHE_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ version: c.version, clean: last(c.clean, 300000), skipped: last(c.skipped, 300000), flagged: Object.fromEntries([...c.flagged].slice(-5000)) }), { mode: 0o600 }); fs.renameSync(tmp, SCAN_CACHE_FILE); } catch {}
+  try { const tmp = SCAN_CACHE_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ version: c.version, clean: last(c.clean, 300000), skipped: last(c.skipped, 300000), partly: Object.fromEntries([...c.partly].slice(-50000)), flagged: Object.fromEntries([...c.flagged].slice(-5000)) }), { mode: 0o600 }); fs.renameSync(tmp, SCAN_CACHE_FILE); } catch {}
 }
 
 // one file through the worker, with a watchdog: a file that takes too long gets the worker stopped and replaced
@@ -2496,9 +2574,10 @@ async function osChecks(file, r, job) {
 }
 
 const jobView = (j) => j && ({ id: j.id, kind: j.kind, roots: j.roots.map((r) => (r.startsWith(SEC_HOME + '/') ? '~' + r.slice(SEC_HOME.length) : r)), status: j.status, startedAt: j.startedAt, endedAt: j.endedAt,
-  files: j.files, scanned: j.scanned, skipped: j.skipped, cached: j.cached, skippedDirs: j.skippedDirs, current: j.status === 'running' ? j.current : null,
+  // files = scanned + skipped + failed. cached and partly are parts of scanned (null: saved by an older version, which counted differently)
+  files: j.files, scanned: j.scanned, skipped: j.skipped, failed: j.failed ?? null, cached: j.leftOut ? j.cached : null, partly: j.partly ?? null, partlyList: (j.partlyList || []).map((x) => ({ ...x, path: secShort(x.path) })), skippedDirs: j.skippedDirs, current: j.status === 'running' ? j.current : null,
   found: j.found, foundMore: j.foundMore || 0, errors: j.errors.slice(0, 50), errorCount: j.errors.length, rules: j.rules, depDirs: j.depDirs,
-  notChecked: [j.notChecked, j.depDirs ? `${j.depDirs} dependency or build folder${j.depDirs === 1 ? '' : 's'} (node_modules, .m2, build…): scan a project folder to check those` : null, j.kind === 'quick' ? 'Desktop below two folders deep' : null, j.userSkipped ? `${j.userSkipped} path${j.userSkipped === 1 ? '' : 's'} you chose to skip` : null].filter(Boolean).join('; ') || null });
+  notChecked: [...leftOutText(j), j.depDirs ? `${j.depDirs} dependency or build folder${j.depDirs === 1 ? '' : 's'} (node_modules, .m2, build…): scan a project folder to check those` : null, j.userSkipped ? `${j.userSkipped} path${j.userSkipped === 1 ? '' : 's'} you chose to skip` : null].filter(Boolean).join('; ') || null });
 const fileScanView = () => ({ job: jobView(SCANJ.job || SCANJ.last), exclusions: { skip: scanSkip().map(secShort), devs: trustedDevs().map(({ team, name }) => ({ team, name })), files: (config.scanExclusions || []).length }, engine: { version: ENGINE.bundled().version, rules: ENGINE.bundled().rules.count, hashes: ENGINE.bundled().hashes.size } });
 
 async function startFileScan(kind, p) {
@@ -2515,10 +2594,9 @@ async function startFileScan(kind, p) {
   // a root that is a link (/tmp on macOS, a link you picked) is scanned where it points; inside, links are never followed
   const roots = scanRoots(kind, p).map((r) => { try { return fs.lstatSync(r).isSymbolicLink() ? fs.realpathSync(r) : r; } catch { return r; } });
   if (!roots.length) return { ok: false, msg: 'Nothing to scan there.' };
-  const job = { id: crypto.randomBytes(4).toString('hex'), kind, roots, smart: !['file', 'folder'].includes(kind), status: 'running', startedAt: Date.now(), files: 0, scanned: 0, skipped: 0, cached: 0, skippedDirs: 0,
+  const job = { id: crypto.randomBytes(4).toString('hex'), kind, roots, smart: !['file', 'folder'].includes(kind), status: 'running', startedAt: Date.now(), files: 0, scanned: 0, skipped: 0, failed: 0, cached: 0, partly: { closed: 0, inside: 0, big: 0 }, partlyList: [], skippedDirs: 0, leftOut: {},
     found: [], errors: [], current: null, cancelled: false, bundles: new Map(), depDirs: 0, sinceWorker: 0, foundMore: 0, userSkipped: 0,
-    depthOf: (r) => (kind === 'quick' && r === path.join(SEC_HOME, 'Desktop') ? 2 : undefined), rules: ENGINE.bundled().version,
-    notChecked: _scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk() ? 'Desktop, Documents, Downloads and other private folders (Brynfort needs Full Disk Access to read them)' : null };
+    depthOf: (r) => (kind === 'quick' && r === path.join(SEC_HOME, 'Desktop') ? 2 : undefined), rules: ENGINE.bundled().version };
   SCANJ.job = job;
   job.promise = runFileScan(job).catch((e) => { job.errors.push({ path: '', error: e.message }); job.status = 'error'; })
     .finally(() => { job.endedAt = Date.now(); if (job.status === 'running') job.status = job.cancelled ? 'cancelled' : 'done'; SCANJ.last = job; SCANJ.job = null; saveLastScan(job); closeGone(); saveScanCache(); SCANJ.cache = null; job.bundles = null; // the cache lives on disk between scans, not in memory
@@ -2537,20 +2615,20 @@ async function runFileScan(job) {
     if (job.cancelled) break;
     job.files++; job.current = file.startsWith(SEC_HOME + '/') ? '~' + file.slice(SEC_HOME.length) : file;
     if (job.smart && BORING.test(file)) { job.skipped++; continue; }
-    let st; try { st = fs.lstatSync(file); } catch { continue; }
+    let st; try { st = fs.lstatSync(file); } catch { job.files--; continue; } // gone since the folder was listed
     const key = fp(file, st);
     let r;
-    if (cache.clean.has(key)) { r = { path: file, findings: [] }; job.cached++; }
-    else if (job.smart && cache.skipped.has(key)) { r = { path: file, skipped: 'unchanged' }; job.cached++; } // a scan you aim at a file reads it whatever it is
+    if (cache.clean.has(key)) { r = { path: file, findings: [], partly: cache.partly.get(key) }; job.cached++; }
+    else if (job.smart && cache.skipped.has(key)) r = { path: file, skipped: 'unchanged' }; // a scan you aim at a file reads it whatever it is
     else if (cache.flagged.has(key)) { r = { path: file, ...cache.flagged.get(key) }; job.cached++; }
     else {
       if (++job.sinceWorker >= 3000 && SCANJ.worker) { job.sinceWorker = 0; await SCANJ.worker.terminate().catch(() => {}); SCANJ.worker = null; } // hand its memory back
       r = await workerScan(file, job.smart);
-      if (job.cancelled) break;
-      if (!r.error) { const extra = await osChecks(file, r, job); r.findings = [...(r.findings || []), ...extra]; if (!r.changed) { if (r.skipped) cache.skipped.add(key); else if (!r.findings.length) cache.clean.add(key); else cache.flagged.set(key, { sha256: r.sha256, findings: r.findings, signature: r.signature, team: r.team }); } }
+      if (job.cancelled) { job.files--; break; } // stopped before its result counted
+      if (!r.error) { const extra = await osChecks(file, r, job); r.findings = [...(r.findings || []), ...extra]; if (!r.changed) { if (r.skipped) cache.skipped.add(key); else if (!r.findings.length) { cache.clean.add(key); if (r.partly) cache.partly.set(key, r.partly); } else cache.flagged.set(key, { sha256: r.sha256, findings: r.findings, signature: r.signature, team: r.team, partly: r.partly }); } }
     }
     if (r.error) {
-      job.errors.push({ path: file, error: r.error });
+      job.failed++; job.errors.push({ path: file, error: r.error });
       if (/too long|stopped/.test(r.error)) { // something made the scanner give up on it: that is worth knowing, not just an error line
         const inc = addIncident({ category: 'malware', source: 'file-scan', severity: 'low', confidence: 'low', rule: 'Could_Not_Scan', title: "Brynfort couldn't finish checking this file", path: file, evidence: [r.error], key: `timeout|${file}` });
         pushFound(job, { incident: inc?.id || null, path: file, rule: 'Could_Not_Scan', title: "Brynfort couldn't finish checking this file", severity: 'low', confidence: 'low', evidence: [r.error] });
@@ -2559,6 +2637,7 @@ async function runFileScan(job) {
     }
     if (r.skipped) { job.skipped++; continue; }
     job.scanned++;
+    if (r.partly) { job.partly[r.partly]++; if (job.partlyList.length < 200) job.partlyList.push({ path: file, why: r.partly }); }
     for (const f of r.findings || []) {
       const where = f.path || file;
       const inc = addIncident({ category: f.provider === 'signature' ? 'application' : 'malware', source: 'file-scan', severity: f.severity, confidence: f.confidence, rule: f.rule, title: f.title,
@@ -2575,7 +2654,8 @@ async function runFileScan(job) {
 const keyFileProblem = (p) => (DM.holdsKeys(p, SEC_HOME)
   ? `${secShort(p)} is where your keys or passwords are kept, so Brynfort won't move it: you could be locked out of your accounts. If you're sure it doesn't belong there, move it yourself.` : null);
 // quarantine the file an incident points at, if it is still exactly what was scanned
-async function quarantineFile(incidentId) {
+// check: only say whether it could be moved, and move nothing
+async function quarantineFile(incidentId, check) {
   const it = INC.list(INCIDENTS_FILE).find((i) => i.id === incidentId);
   if (!it || !it.path) return { ok: false, msg: 'That incident has no file to quarantine.' };
   if (it.status !== 'open' && it.status !== 'reviewed') return { ok: false, msg: `That incident is ${it.status} already.` };
@@ -2587,25 +2667,22 @@ async function quarantineFile(incidentId) {
   if (st.nlink > 1) return { ok: false, msg: `${path.basename(file)} is hard-linked from somewhere else too, so moving it wouldn't remove it. Move it to the Trash yourself, or delete every copy.` };
   let sha; try { sha = fileSha(file); } catch (e) { return { ok: false, msg: `Couldn't read it: ${e.code || e.message}` }; }
   if (sha !== it.sha256) return { ok: false, msg: `${path.basename(file)} changed since the scan. Scan again before quarantining it.` };
+  if (check) return { ok: true, msg: 'It can be moved.' };
   const q = newQuarantine({ kind: 'file', from: file, name: 'item', label: path.basename(file), sha256: sha, mode: st.mode & 0o7777, size: st.size, incident: it.id, rule: it.rule });
-  q.save();
-  const dest = path.join(q.dir, 'item');
-  try {
-    try { fs.renameSync(file, dest); }
-    catch (e) { if (e.code !== 'EXDEV') throw e; fs.copyFileSync(file, dest, fs.constants.COPYFILE_EXCL); if (fileSha(dest) !== sha) throw new Error('the copy did not match'); fs.unlinkSync(file); }
-    fs.chmodSync(dest, 0o600); // can't be run from in here
-  } catch (e) { try { if (!fs.existsSync(file) && fs.existsSync(dest)) fs.renameSync(dest, file); } catch {} fs.rmSync(q.dir, { recursive: true, force: true }); return { ok: false, msg: `Couldn't move it: ${e.message}` }; }
-  INC.setStatus(INCIDENTS_FILE, it.id, 'quarantined', 'moved to Brynfort\'s quarantine'); INC_KEYS = null;
+  const m = moveIn(q, file, 'item', st, sha); if (!m.ok) return m;
+  try { INC.setStatus(INCIDENTS_FILE, it.id, 'quarantined', m.changed ? 'moved to Brynfort\'s quarantine; it changed while it was being moved' : 'moved to Brynfort\'s quarantine'); } catch (e) { console.error('incident log:', e.message); } INC_KEYS = null;
   if (SCANJ.last) SCANJ.last.found = SCANJ.last.found.filter((f) => f.path !== file);
+  if (m.changed) return { ok: true, changed: true, msg: q.rec.sha256 ? `${path.basename(file)} changed while it was being moved, so what is in quarantine isn't what was scanned. Nothing was deleted; Restore puts it back.` : `${path.basename(file)} was swapped for something else while it was being moved. Nothing was deleted: it is in ${secShort(q.dir)}.` };
   return { ok: true, msg: `Quarantined ${path.basename(file)}. It can't run from there; Restore puts it back.` };
 }
 async function restoreFile(rec, dir) {
   const src = path.join(dir, 'item');
   let sha = null; try { sha = fileSha(src); } catch {}
   if (sha !== rec.sha256) return { ok: false, msg: `The quarantined copy of ${rec.label} changed since it was put there, so Brynfort won't put it back.` };
-  if (fs.existsSync(rec.from)) return { ok: false, msg: `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` };
-  try { fs.mkdirSync(path.dirname(rec.from), { recursive: true }); fs.renameSync(src, rec.from); }
-  catch (e) { if (e.code !== 'EXDEV') return { ok: false, msg: `Couldn't put it back: ${e.message}` }; fs.copyFileSync(src, rec.from, fs.constants.COPYFILE_EXCL); fs.unlinkSync(src); }
+  const at = there(rec.from), put = !!at && at.ino === there(src).ino && at.dev === there(src).dev; // an earlier restore was cut short after putting it back
+  if (at && !put) return { ok: false, msg: `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` };
+  if (!put) try { fs.mkdirSync(path.dirname(rec.from), { recursive: true }); _quarHooks.moving(rec.from); moveBack(src, rec.from); }
+  catch (e) { return { ok: false, msg: e.code === 'EEXIST' ? `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` : `Couldn't put it back: ${e.message}` }; }
   try { fs.chmodSync(rec.from, (rec.mode ?? 0o644) & 0o777); } catch {}
   fs.rmSync(dir, { recursive: true, force: true });
   if (rec.incident) { try { INC.setStatus(INCIDENTS_FILE, rec.incident, 'restored', 'restored by you'); } catch {} INC_KEYS = null; }
@@ -3070,7 +3147,9 @@ function safeWeek(s, now) {
   } catch (e) { console.error('weekly:', e.message); return null; }
 }
 const weekNote = (fn) => { try { fn(loadDays(), Date.now()); WCACHE = null; } catch {} };
+// what Brynfort keeps about a command never holds the keys or passwords in it (SECRETS.redact, before anything is cut)
 function recordBlocked(e) {
+  e.cmd = SECRETS.redact(e.cmd);
   BLOCKED.push(e);
   helped(e.kind === 'security' ? 'security' : 'held', `${e.agent || 'An agent'}: ${e.kind === 'security' ? e.reason : e.what || 'a heavy command'}`);
   weekNote((st, t) => (e.kind === 'security' ? WEEK.count(st, t, 'security') : WEEK.held(st, t, COSTS.keyOf(e.cmd)?.key, !!e.asked)));
@@ -3260,6 +3339,11 @@ async function countDuplicates() {
 
 // ---------- crash reports ----------
 let EVENTS = readJsonl(EVENTS_FILE).slice(-100);
+{ // the last lines of a server's log, saved by a version that didn't hide keys in them
+  const was = JSON.stringify(EVENTS);
+  for (const e of EVENTS) if (Array.isArray(e.logTail)) e.logTail = e.logTail.map((l) => SECRETS.redact(l));
+  if (JSON.stringify(EVENTS) !== was) try { const tmp = `${EVENTS_FILE}.tmp`; fs.writeFileSync(tmp, EVENTS.map((x) => JSON.stringify(x)).join('\n') + '\n', { mode: 0o600 }); fs.renameSync(tmp, EVENTS_FILE); } catch {}
+}
 function addEvent(e) {
   if (e.likely && !e.why) try { const w = whyAt(HIST24, e.t); if (w.causes.length) e.why = w; } catch {} // what led up to it
   EVENTS.push(e); if (EVENTS.length > 100) EVENTS = EVENTS.slice(-100);
@@ -3304,7 +3388,7 @@ function detectExits(prev, cur) {
     if (!wasUp || isUp) continue;
     if (recentStops[s.id] && now - recentStops[s.id] < 120000) continue;
     let logTail = [];
-    try { logTail = readChunk(path.join(LOG_DIR, s.id + '.log'), Math.max(0, fs.statSync(path.join(LOG_DIR, s.id + '.log')).size - 4000), 4000).split('\n').filter((l) => l.trim()).slice(-8); } catch {}
+    try { logTail = SECRETS.redact(readChunk(path.join(LOG_DIR, s.id + '.log'), Math.max(0, fs.statSync(path.join(LOG_DIR, s.id + '.log')).size - 4000), 4000)).split('\n').filter((l) => l.trim()).slice(-8); } catch {}
     const ev = { t: now, kind: 'service', id: s.id, title: `${s.name} ${s.running ? 'stopped unexpectedly' : 'failed to start'}`, rss: s.rss, growth: s.growth, logTail,
       likely: tight || s.rss > s.capMb * MB, reason: tight ? `memory was tight (${prev.mem.freePct}% free)` : s.rss > s.capMb * MB ? `it was over its ${s.capMb} MB limit (${mbOrGb(s.rss)})` : 'see its log', ...context };
     checkJetsam(ev);
@@ -3524,10 +3608,10 @@ function securityDecision(body, agent) {
   return r.answer;
 }
 function recordCatch(r, agent, t, offline = false) {
-  const who = AGENT_NAMES[agent] || 'Claude';
-  recordBlocked({ t, kind: 'security', group: r.group, reason: r.reason, asked: r.ask, cmd: r.tried.slice(0, 200), agent: who });
+  const who = AGENT_NAMES[agent] || 'Claude', tried = SECRETS.redact(r.tried);
+  recordBlocked({ t, kind: 'security', group: r.group, reason: SECRETS.redact(r.reason), asked: r.ask, cmd: tried.slice(0, 200), agent: who });
   addIncident({ at: t, category: 'agent', source: 'agent-guard', severity: ['download-run', 'secrets', 'upload', 'tamper'].includes(r.group) ? 'high' : 'medium', confidence: 'medium', rule: r.group,
-    title: r.reason, evidence: [`${who} tried: ${r.tried.slice(0, 250)}`, ...(offline ? ['Brynfort was not running: the hook checked this by itself'] : [])], action: r.ask ? 'asked you first' : 'refused' });
+    title: r.reason, evidence: [`${who} tried: ${tried.slice(0, 250)}`, ...(offline ? ['Brynfort was not running: the hook checked this by itself'] : [])], action: r.ask ? 'asked you first' : 'refused' });
   if (BLOCKED.length > 50) BLOCKED.shift();
 }
 // what the hooks caught by themselves while Brynfort was off (claude/local-check.js)
@@ -3578,7 +3662,7 @@ function preToolDecision(body, pid, agent = 'claude') {
   const reason = `Brynfort blocked this: memory is low (${freePct >= 0 ? `${freePct}% free, ` : ''}about ${gb(availB)} available${mins != null ? `, running out in ~${Math.round(mins)} min` : ''}) and ${what} usually needs about ${needGb} GB. Running it now could crash the ${IS_LINUX ? 'computer' : 'Mac'}${agent === 'cli' ? '' : ` and this ${AGENT_NAMES[agent] || 'Claude'} session`}. ` +
     (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
     (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : `Then try again. If the user says to run it anyway, prefix the command with BRYNFORT_FORCE=1.`);
-  recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct, agent: AGENT_NAMES[agent] || 'Claude' });
+  recordBlocked({ t: Date.now(), kind: 'memory', cmd: SECRETS.redact(cmd).slice(0, 200), what, freePct, agent: AGENT_NAMES[agent] || 'Claude' });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }, systemMessage: `Brynfort: held back ${what}, memory is low (${freePct >= 0 ? `${freePct}% free` : `about ${gb(availB)} available`})` };
 }
@@ -3598,7 +3682,7 @@ function learnedDecision(s, body, cmd, est, agent, pid) {
     ? `Brynfort: memory is fine now, but ${why}` + (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.'
     : `Brynfort blocked this: ${why} ` + (sug.length ? `Free memory first, e.g.:\n- ${sug.join('\n- ')}\n` : '') +
       (agent === 'cli' ? 'Then try again, or run it anyway with: brynfort guard --force -- <command>' : 'Then try again. If the user says to run it anyway, prefix the command with BRYNFORT_FORCE=1.');
-  recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what: `\`${est.key}\` (needed ${COSTS.fmt(est.mb)})`, freePct, agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude'), learned: true, ...(ask ? { asked: true } : {}) });
+  recordBlocked({ t: Date.now(), kind: 'memory', cmd: SECRETS.redact(cmd).slice(0, 200), what: `\`${est.key}\` (needed ${COSTS.fmt(est.mb)})`, freePct, agent: AGENT_NAMES[agent] || (agent === 'cli' ? 'Terminal' : 'Claude'), learned: true, ...(ask ? { asked: true } : {}) });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ask ? 'ask' : 'deny', permissionDecisionReason: reason },
     ...(agent === 'codex' ? {} : { systemMessage: `Brynfort: \`${est.key}\` needed ${COSTS.fmt(est.mb)} before; that would leave about ${left}% memory free` }) };
@@ -3631,7 +3715,7 @@ function beforeTrouble(s, body, cmd, what, needGb, availB, agent, pid) {
   const sug = suggestions(s, pid);
   const reason = `Brynfort: memory is fine now (${s.mem.freePct >= 0 ? `${s.mem.freePct}% free` : `about ${gb(availB)} available`}), but ${what} ${learned > needGb * GB ? `in this project usually uses about ${gb(learned)}` : `usually needs about ${needGb} GB`}, which would leave about ${Math.max(0, Math.round(afterPct))}% free (critical is below ${config.thresholds.criticalFreePct}%; macOS would start swapping hard or closing apps).` +
     (sug.length ? ` To make room first: ${sug.join('; ')}.` : '') + ' Ask the user whether to go ahead or free memory first.';
-  recordBlocked({ t: Date.now(), kind: 'memory', cmd: cmd.slice(0, 200), what, freePct: s.mem.freePct, agent: 'Claude', asked: true });
+  recordBlocked({ t: Date.now(), kind: 'memory', cmd: SECRETS.redact(cmd).slice(0, 200), what, freePct: s.mem.freePct, agent: 'Claude', asked: true });
   if (BLOCKED.length > 50) BLOCKED.shift();
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason }, systemMessage: `Brynfort: ${what} would leave about ${Math.max(0, Math.round(afterPct))}% memory free` };
 }
@@ -4119,7 +4203,7 @@ const server = http.createServer(async (req, res) => {
         '/api/security/incident': () => incidentAction(String(b.id || ''), String(b.action || ''), b.reason),
         '/api/security/scan-skip': () => setScanSkip(b.path, !!b.remove),
         '/api/security/trust-developer': () => setTrustDev(String(b.id || ''), b.remove ? String(b.remove) : null),
-        '/api/security/quarantine-file': () => quarantineFile(String(b.id || '')),
+        '/api/security/quarantine-file': () => quarantineFile(String(b.id || ''), b.check === true),
         '/api/security/trash-file': () => trashScanItem(String(b.id || '')),
         '/api/disk-map/reveal': () => revealDiskItem(b.path),
         '/api/browser/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
@@ -4152,7 +4236,7 @@ function start() {
     process.exit(1);
   });
   AUTHS.since = Infinity; // until it is known when this server began to listen, no signature counts
-  server.on('listening', () => { AUTHS.since = AUTH.sinceFor(Date.now()); });
+  server.on('listening', () => { AUTHS.since = AUTH.sinceFor(Date.now()); settleQuarantine(); }); // only the copy that got the port: another one may be moving something
   server.listen(PORT, '127.0.0.1', () => { console.log(`Brynfort → http://localhost:${PORT}  (settings: ${CONFIG_FILE})\nTo open it signed in, run: brynfort  (from a clone: node bin/brynfort.js)`); sample().catch(console.error); });
 }
 if (require.main === module) start();
@@ -4178,7 +4262,7 @@ module.exports = {
   watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
-  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, reviewAgentGroup, recordCatch, closeGone, fileGone, addIncident, readLastScan, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
+  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, reviewAgentGroup, recordCatch, closeGone, fileGone, addIncident, readLastScan, quarantineFile, settleQuarantine, _quarHooks, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   setProtection, guardWatch, _callerHooks, _guardReset: () => { GUARD_MISSED = 0; }, _setGuardRules: (on) => { config.guardSecurity = on; },
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,
   server, getConfig: () => config, setSnapshot: (s) => { snap = s; },

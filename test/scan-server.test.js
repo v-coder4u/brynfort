@@ -483,3 +483,125 @@ test('identical copies are one thing to look at, and one answer covers them all'
   assert.equal(S.securityView().files.toLookAt, before - 1);
   assert.equal(S.incidentsView().chain.ok, true);
 });
+
+// ---- system checks: each found, and the nearest harmless thing not found (test/scan-rules.test.js lists them)
+const SIGNED = 'Executable=x\nIdentifier=x\nAuthority=Developer ID Application: Maker (ABCDE12345)\nTeamIdentifier=ABCDE12345\n', UNSIGNED = 'x: code object is not signed at all', FROM_WEB = '0083;65f1a2b3;Safari;ABC';
+const onMac = (h) => Object.assign(S._scanHooks, { platform: 'darwin', xattr: async () => null, codesign: async () => SIGNED, verify: async () => ({ ok: true }), pkgSig: async () => 'Status: signed by a developer certificate issued by Apple', ...h });
+const rulesNow = async (files, h) => { linuxHooks(); S.forgetScanCache(); freshDownloads(files); onMac(h); return (await scan('downloads')).found.map((f) => f.rule); };
+const { xar } = require('./scan-fixtures.js');
+
+test('Unsigned_Downloaded_Program: from the internet and unsigned; not signed ones, not your own builds', async () => {
+  const has = async (h) => (await rulesNow({ tool: machO('x') }, h)).includes('Unsigned_Downloaded_Program');
+  assert.ok(await has({ xattr: async () => FROM_WEB, codesign: async () => UNSIGNED }));
+  assert.ok(!await has({ xattr: async () => FROM_WEB }), 'signed');
+  assert.ok(!await has({ codesign: async () => UNSIGNED }), 'built here');
+});
+test('Signature_Broken: changed after signing; not an intact one', async () => {
+  const has = async (h) => (await rulesNow({ tool: machO('x') }, h)).includes('Signature_Broken');
+  assert.ok(await has({ verify: async () => ({ ok: false, err: 'x: a sealed resource is missing or invalid' }) }));
+  assert.ok(!await has({}));
+});
+test('Impersonates_Known_App: the name without its maker; not the real one, not another name', async () => {
+  const has = async (name, h) => (await rulesNow({ [`${name}.app/Contents/MacOS/x`]: machO('x') }, h)).includes('Impersonates_Known_App');
+  assert.ok(await has('Google Chrome', {}));
+  assert.ok(!await has('Google Chrome', { codesign: async () => SIGNED.replaceAll('ABCDE12345', 'EQHXZ8M8AV') }), 'the real one');
+  assert.ok(!await has('My Tool', {}), 'another name');
+});
+test('Unsigned_Downloaded_Installer: from the internet and unsigned; not a signed one, not your own', async () => {
+  const has = async (h) => (await rulesNow({ 'a.pkg': xar([{ path: 'Distribution', data: '<x/>' }]) }, h)).includes('Unsigned_Downloaded_Installer');
+  assert.ok(await has({ xattr: async () => FROM_WEB, pkgSig: async () => 'Status: no signature' }));
+  assert.ok(!await has({ xattr: async () => FROM_WEB }), 'signed');
+  assert.ok(!await has({ pkgSig: async () => 'Status: no signature' }), 'built here');
+});
+test('Could_Not_Scan: only when the scanner gave up on it', async () => {
+  freshDownloads({ 'ok.sh': '#!/bin/sh\ntrue\n' });
+  assert.ok(!(await scan('downloads')).found.some((f) => f.rule === 'Could_Not_Scan'));
+  S.forgetScanCache(); S._scanHooks.timeoutMs = 1;
+  assert.ok((await scan('downloads')).found.some((f) => f.rule === 'Could_Not_Scan'));
+});
+
+// ---- what a scan says it covered
+test('every file is counted once, the first time and from the cache, and files checked only in part are named', async () => {
+  const closed = Buffer.concat([Buffer.from([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]), Buffer.alloc(600)]);
+  freshDownloads({ 'a.sh': '#!/bin/sh\ntrue\n', 'e.com': EICAR, 'x.7z': closed, 'p.jpg': 'x', 'big.dat': Buffer.alloc(300 << 10, 1) });
+  const sum = (v) => { assert.strictEqual(v.files, v.scanned + v.skipped + v.failed); assert.ok(v.cached <= v.scanned); };
+  const a = await scan('downloads'); sum(a);
+  assert.deepStrictEqual([a.files, a.scanned, a.skipped, a.failed, a.cached], [5, 3, 2, 0, 0]);
+  assert.strictEqual(a.partly.closed, 1); assert.match(a.partlyList[0].path, /x\.7z$/);
+  const b = await scan('downloads'); sum(b);
+  assert.deepStrictEqual([b.scanned, b.skipped, b.cached], [3, 2, 3]);
+  assert.strictEqual(b.partly.closed, 1, 'still said when it comes from the cache');
+  S.forgetScanCache(); S._scanHooks.timeoutMs = 1; const c = await scan('downloads'); sum(c); assert.ok(c.failed >= 1);
+});
+test('"Not checked" names what the scan met and left out, and nothing else', async () => {
+  freshDownloads({ 'a.sh': '#!/bin/sh\ntrue\n' });
+  assert.strictEqual((await scan('downloads')).notChecked, null);
+  fs.mkdirSync(path.join(DL, 'repo/.git'), { recursive: true }); fs.mkdirSync(path.join(HOME, 'Library/Containers'), { recursive: true });
+  assert.match((await scan('downloads')).notChecked, /1 project's \.git folder/);
+  const all = (await scan('full')).notChecked;
+  assert.match(all, /apps' own data/); assert.doesNotMatch(all, /Desktop|Documents|Full Disk Access/);
+});
+
+// ---- quarantine never loses anything
+const ready = async (name) => { freshDownloads({ [name]: EICAR }); await scan('downloads'); return incFor(name).id; };
+const inQuarantine = (name) => S.securityView().quarantine.find((r) => r.from === path.join(DL, name));
+const qdir = (rec) => path.join(S.STATE_DIR, 'quarantine', rec.qid);
+const during = async (step, fn, run) => { const was = S._quarHooks[step]; S._quarHooks[step] = fn; try { return await run(); } finally { S._quarHooks[step] = was; } };
+
+test('a file swapped just before the move is kept, said to be different, and can be put back', async () => {
+  const id = await ready('swap.com');
+  const r = await during('moving', (f) => { fs.rmSync(f); fs.writeFileSync(f, 'my own work'); }, () => S.quarantineFile(id));
+  assert.ok(r.ok && r.changed); assert.match(r.msg, /Nothing was deleted/);
+  const rec = inQuarantine('swap.com'); assert.strictEqual(rec.changed, true);
+  assert.strictEqual(fs.readFileSync(path.join(qdir(rec), 'item'), 'utf8'), 'my own work');
+  assert.ok((await S.restoreItem(rec.qid)).ok);
+  assert.strictEqual(fs.readFileSync(path.join(DL, 'swap.com'), 'utf8'), 'my own work');
+});
+test('a new file at the old path, and a failing permission change, cost neither file', async (t) => {
+  const id = await ready('both.com');
+  t.mock.method(fs, 'chmodSync', () => { throw new Error('EPERM'); });
+  const r = await during('moved', (f) => fs.writeFileSync(f, 'new file'), () => S.quarantineFile(id));
+  t.mock.restoreAll();
+  assert.ok(r.ok, r.msg);
+  assert.strictEqual(fs.readFileSync(path.join(DL, 'both.com'), 'utf8'), 'new file');
+  assert.strictEqual(fs.readFileSync(path.join(qdir(inQuarantine('both.com')), 'item'), 'latin1'), EICAR);
+});
+test('a move that fails leaves the file alone and nothing in quarantine', async (t) => {
+  const id = await ready('stay.com');
+  t.mock.method(fs, 'renameSync', ((real) => (a, b) => { if (b.endsWith('/item')) throw Object.assign(new Error('no'), { code: 'EACCES' }); return real(a, b); })(fs.renameSync));
+  const r = await S.quarantineFile(id); t.mock.restoreAll();
+  assert.ok(!r.ok); assert.strictEqual(fs.readFileSync(path.join(DL, 'stay.com'), 'latin1'), EICAR); assert.ok(!inQuarantine('stay.com'));
+});
+test('from another disk: copied, checked, then removed; one that changes meanwhile stays', async (t) => {
+  const far = () => t.mock.method(fs, 'renameSync', ((real) => (a, b) => { if (b.endsWith('/item')) throw Object.assign(new Error('x'), { code: 'EXDEV' }); return real(a, b); })(fs.renameSync));
+  let id = await ready('far.com'); far();
+  assert.ok((await S.quarantineFile(id)).ok); t.mock.restoreAll();
+  assert.ok(!fs.existsSync(path.join(DL, 'far.com'))); assert.strictEqual(fs.readFileSync(path.join(qdir(inQuarantine('far.com')), 'item'), 'latin1'), EICAR);
+  id = await ready('far2.com'); far();
+  const r = await during('moving', (f) => fs.appendFileSync(f, ' more'), () => S.quarantineFile(id)); t.mock.restoreAll();
+  assert.ok(!r.ok); assert.strictEqual(fs.readFileSync(path.join(DL, 'far2.com'), 'latin1'), `${EICAR} more`); assert.ok(!inQuarantine('far2.com'));
+});
+test('restore never writes over a file that appears at the last moment', async () => {
+  const id = await ready('late.com'); await S.quarantineFile(id); const rec = inQuarantine('late.com');
+  const r = await during('moving', (f) => fs.writeFileSync(f, 'just saved'), () => S.restoreItem(rec.qid));
+  assert.ok(!r.ok); assert.match(r.msg, /already/);
+  assert.strictEqual(fs.readFileSync(path.join(DL, 'late.com'), 'utf8'), 'just saved');
+  assert.strictEqual(fs.readFileSync(path.join(qdir(rec), 'item'), 'latin1'), EICAR);
+});
+test('a move cut short by a crash is sorted out at the next start, without losing a copy', async () => {
+  const cut = async (name) => { await S.quarantineFile(await ready(name)); const rec = inQuarantine(name), f = path.join(qdir(rec), 'record.json'); fs.writeFileSync(f, JSON.stringify({ ...rec, state: 'moving' })); return rec; };
+  let rec = await cut('c1.com'); // moved, then the power went
+  S.settleQuarantine(); assert.strictEqual(inQuarantine('c1.com').state, 'done'); assert.ok((await S.restoreItem(rec.qid)).ok);
+  rec = await cut('c2.com'); fs.renameSync(path.join(qdir(rec), 'item'), path.join(DL, 'c2.com')); // recorded, never moved
+  S.settleQuarantine(); assert.ok(!inQuarantine('c2.com')); assert.ok(fs.existsSync(path.join(DL, 'c2.com')));
+  rec = await cut('c3.com'); fs.writeFileSync(path.join(DL, 'c3.com'), EICAR); fs.writeFileSync(path.join(qdir(rec), 'item'), EICAR.slice(0, 20)); // half a copy: kept, not trusted
+  S.settleQuarantine(); assert.strictEqual(inQuarantine('c3.com').changed, true); assert.ok(fs.existsSync(path.join(DL, 'c3.com')));
+  rec = await cut('c5.com'); fs.writeFileSync(path.join(DL, 'c5.com'), EICAR); // copied from another disk, the original not removed yet: it stays, the copy goes
+  S.settleQuarantine(); assert.ok(!inQuarantine('c5.com')); assert.strictEqual(fs.readFileSync(path.join(DL, 'c5.com'), 'latin1'), EICAR);
+  rec = await cut('c4.com'); fs.writeFileSync(path.join(DL, 'c4.com'), 'something else'); // a new file took its place
+  S.settleQuarantine(); assert.ok(fs.existsSync(path.join(qdir(rec), 'item'))); assert.strictEqual(fs.readFileSync(path.join(DL, 'c4.com'), 'utf8'), 'something else');
+});
+test('asking whether a file can be moved moves nothing', async () => {
+  const id = await ready('ask.com'); assert.ok((await S.quarantineFile(id, true)).ok);
+  assert.ok(fs.existsSync(path.join(DL, 'ask.com'))); assert.ok(!inQuarantine('ask.com'));
+});
