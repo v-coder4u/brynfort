@@ -449,9 +449,10 @@ test('a finding stays on the page however many newer alerts there are', async ()
   freshDownloads({ 'old.com': EICAR });
   await scan('downloads'); const id = incFor('old.com').id;
   const INC = require('../lib/security/incidents.js'), f = path.join(S.STATE_DIR, 'incidents.jsonl');
-  for (let i = 0; i < 510; i++) INC.add(f, { at: Date.now() + 1000 + i, category: 'agent', source: 'agent-guard', severity: 'medium', rule: 'persist', title: 'x' });
+  for (let i = 0; i < 510; i++) INC.add(f, { at: Date.now() - i, category: 'agent', source: 'agent-guard', severity: 'medium', rule: 'persist', title: 'x' }); // each one a little older by the clock: what counts is that it was logged later
   const v = S.incidentsView();
   assert.ok(!v.items.some((i) => i.id === id), 'past the newest 500'); assert.ok(v.openFiles.includes(id));
+  const g = v.groups.find((x) => x.rule === 'persist'); assert.ok(S.reviewAgentGroup('persist', g.last).ok); assert.ok(!S.incidentsView().groups.some((x) => x.rule === 'persist'), 'one answer covers the whole group');
   assert.match(fs.readFileSync(path.join(H.ROOT, 'index.html'), 'utf8'), /openInc = new Set\(inc\.openFiles/);
   S.incidentAction(id, 'reviewed'); assert.ok(!S.incidentsView().openFiles.includes(id));
 });

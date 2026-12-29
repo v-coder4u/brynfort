@@ -97,3 +97,9 @@ test('removing the newest lines is noticed', () => {
   assert.strictEqual(v.ok, false);
   assert.strictEqual(v.truncated, true);
 });
+
+test('the newest alert comes first, also after the clock stepped back', () => {
+  const f = path.join(require('./helpers.js').tempDir('inc-clock'), 'i.jsonl'), add = (title, at) => INC.add(f, { at, title, category: 'x', severity: 'low' });
+  add('older', Date.now() + 5000); add('newer', Date.now());
+  assert.deepStrictEqual(INC.list(f).map((i) => i.title), ['newer', 'older']);
+});

@@ -2352,7 +2352,7 @@ function agentGroups(items) {
   for (const i of items) { // newest first
     if (i.status !== 'open' || i.source !== 'agent-guard') continue;
     const g = by.get(i.rule) || { rule: i.rule, title: AGENT_WHY[i.rule] || i.title, severity: i.severity, count: 0, last: i.at, examples: [] };
-    g.count++; if (INC.SEVERITY.indexOf(i.severity) > INC.SEVERITY.indexOf(g.severity)) g.severity = i.severity;
+    g.count++; g.last = Math.max(g.last, i.at); if (INC.SEVERITY.indexOf(i.severity) > INC.SEVERITY.indexOf(g.severity)) g.severity = i.severity;
     if (g.examples.length < 3) g.examples.push({ at: i.at, text: String(shown(i).evidence?.[0] || shown(i).title).slice(0, 200) });
     by.set(i.rule, g);
   }
