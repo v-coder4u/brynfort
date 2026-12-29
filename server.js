@@ -2192,7 +2192,9 @@ function readLastScan() {
 SCANJ.last = readLastScan();
 // how many of a scan's findings still need a look: the same ones the page lists
 function scanToLookAt(job, openFiles) {
-  const open = new Set(openFiles), left = (job?.found || []).filter((f) => !f.incident || open.has(f.incident));
+  const open = new Set(openFiles), seen = new Set();
+  // copies of one file, flagged by the same rule, are one thing to look at (index.html drawFileScan groups them the same way)
+  const left = (job?.found || []).filter((f) => { if (f.incident && !open.has(f.incident)) return false; if (!f.sha256 || f.changed) return true; const k = `${f.sha256}|${f.rule}`; return !seen.has(k) && !!seen.add(k); });
   return { toLookAt: left.length, serious: left.filter((f) => /^(high|critical)$/.test(f.severity)).length };
 }
 let INC_KEYS = null; // key -> id of incidents still open, so a rescan points at the same incident instead of adding one
@@ -2253,16 +2255,18 @@ function incidentAction(id, action, reason) {
   if (!it) return { ok: false, msg: 'No such incident.' };
   if (!['reviewed', 'false-positive', 'ignored', 'resolved'].includes(action)) return { ok: false, msg: 'Unknown action.' };
   const why = String(reason || '').trim().slice(0, 300);
+  // the answer is about what the file contains, so it holds for every open alert on an identical copy
+  const copies = ['reviewed', 'false-positive'].includes(action) && it.source === 'file-scan' && it.sha256 ? INC.list(INCIDENTS_FILE).filter((i) => i.id !== id && i.status === 'open' && i.source === 'file-scan' && i.sha256 === it.sha256 && i.rule === it.rule).map((i) => i.id) : [];
   if (action === 'ignored' && !why) return { ok: false, msg: 'Say why you are ignoring it, so the history makes sense later.' };
   if (action === 'false-positive') {
     if (!it.sha256 || !it.rule) return { ok: false, msg: "This one isn't tied to a file's contents, so it can't be marked as a false positive. Mark it reviewed instead." };
     config.scanExclusions = [...(config.scanExclusions || []).filter((x) => !(x.sha256 === it.sha256 && x.rule === it.rule)), { sha256: it.sha256, rule: it.rule, at: Date.now(), reason: why || null, path: it.path }].slice(-2000);
     saveConfig(); SCANJ.cache = null; try { fs.unlinkSync(SCAN_CACHE_FILE); } catch {}
-    INC.setStatus(INCIDENTS_FILE, id, 'false-positive', why || 'marked by you');
+    INC.setStatusAll(INCIDENTS_FILE, [id, ...copies], 'false-positive', why || 'marked by you');
     addIncident({ category: 'exclusion', severity: 'info', rule: it.rule, sha256: it.sha256, path: it.path, title: `You marked ${it.rule} as a false positive for this file`, source: 'you' });
-  } else INC.setStatus(INCIDENTS_FILE, id, action, why || null);
+  } else INC.setStatusAll(INCIDENTS_FILE, [id, ...copies], action, why || null);
   INC_KEYS = null;
-  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive: this rule won't flag this exact file again.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] };
+  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive: this rule won't flag this exact file again.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] + (copies.length ? ` So ${copies.length === 1 ? 'is 1 identical copy' : `are ${copies.length} identical copies`}.` : '') };
 }
 
 // where a quarantined file may come from or go back to: inside home or the temp folders, never Brynfort's own

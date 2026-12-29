@@ -1735,9 +1735,11 @@ async function fileScan(kind) {
   if (j.ok) loadFileScan();
 }
 async function fsAct(what, id, label) {
-  if (what === 'quarantine' && !confirm(`Quarantine ${label}?\n\nIt is moved into Brynfort's quarantine folder, where it can't run. Nothing is deleted, and Restore puts it back.`)) return;
-  if (what === 'false-positive' && !confirm(`Mark this as a false positive?\n\nThis rule won't flag this exact file again. If the file changes, it is checked again. Other checks still apply.`)) return;
+  const ids = id.split(','), all = ids.length > 1 ? `all ${ids.length} copies of ` : ''; // only Quarantine gets more than one
+  if (what === 'quarantine' && !confirm(`Quarantine ${all}${label}?\n\n${all ? 'Each' : 'It'} is moved into Brynfort's quarantine folder, where it can't run. Nothing is deleted, and Restore puts it back.`)) return;
+  if (what === 'false-positive' && !confirm(`Mark this as a false positive?\n\nThis rule won't flag this exact file, or an identical copy, again. If the file changes, it is checked again. Other checks still apply.`)) return;
   if (what === 'trash' && !confirm(`Move ${label} to the Trash?\n\nYou can put it back from the Trash until you empty it.`)) return;
+  if (all) { for (const one of ids) await post('/api/security/quarantine-file', { id: one }); await loadFileScan(); loadSecurity().catch(() => {}); return; }
   const j = what === 'quarantine' ? await post('/api/security/quarantine-file', { id }) : what === 'trash' ? await post('/api/security/trash-file', { id }) : await post('/api/security/incident', { id, action: what });
   if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
 }
@@ -1763,14 +1765,20 @@ function drawFileScan(v, inc) {
   const running = j?.status === 'running';
   document.querySelectorAll('.fs-bar button,.fs-bar select').forEach((b) => { b.disabled = running; });
   const openInc = new Set(inc.openFiles || []);
-  const found = (j?.found || []).filter((f) => !f.incident || openInc.has(f.incident));
+  // identical copies flagged by the same rule are one row (server.js scanToLookAt counts them the same way)
+  const found = [], same = new Map();
+  for (const f of (j?.found || []).filter((x) => !x.incident || openInc.has(x.incident))) {
+    const k = f.sha256 && !f.changed ? `${f.sha256}|${f.rule}` : null, was = k && same.get(k);
+    if (was) was.copies.push(f); else { const g = { ...f, copies: [f] }; found.push(g); if (k) same.set(k, g); }
+  }
   if (!running) secCount({ files: { serious: found.filter((f) => /^(high|critical)$/.test(f.severity)).length, toLookAt: found.length } });
   $('fsSum').textContent = running ? 'scanning…' : j ? (found.length ? `${found.length} to look at` : 'nothing found') : '';
   const row = (f, n) => { const name = short(f.path).split('/').pop(), id = f.incident && nq(f.incident);
-    return secRow({ key: `f-${f.incident || n}`, ic: 'file', lv: f.severity, name, kind: `${esc(f.title || f.rule)}${f.confidence ? `, ${esc(f.confidence)} confidence` : ''} (rule ${esc(f.rule)})`,
+    const many = f.copies.length, ids = f.copies.map((c) => c.incident && nq(c.incident)).filter(Boolean).join();
+    return secRow({ key: `f-${f.incident || n}`, ic: 'file', lv: f.severity, name: many > 1 ? `${name} ×${many}` : name, kind: `${esc(f.title || f.rule)}${f.confidence ? `, ${esc(f.confidence)} confidence` : ''} (rule ${esc(f.rule)})`,
       why: [f.title || f.rule, ...(f.evidence || []).slice(0, 4), f.signature && !/Unsigned|Signature|Impersonates/.test(f.rule) ? `Signed by: ${f.signature}` : '', f.changed ? 'The file changed while it was read: scan again before acting on it' : ''],
-      how: f.falsePositives ? `Can be harmless: ${f.falsePositives}` : '', more: [`<code>${esc(short(f.path))}${f.member ? ` ▸ ${esc(f.member)}` : ''}</code>`],
-      main: id && f.sha256 && !f.changed ? `<button type="button" class="danger" onclick="fsAct('quarantine','${id}','${nq(name)}')">Quarantine</button>` : id && !f.sha256 && /^\/(Users|home)\//.test(f.path) ? `<button type="button" class="danger" onclick="fsAct('trash','${id}','${nq(name)}')">Move to Trash</button>` : '',
+      how: f.falsePositives ? `Can be harmless: ${f.falsePositives}` : '', more: [many > 1 ? `<p>${many} identical copies. Not a problem and Reviewed count for all of them.</p>` : '', ...f.copies.map((c) => `<code>${esc(short(c.path))}${c.member ? ` ▸ ${esc(c.member)}` : ''}</code>`)],
+      main: id && f.sha256 && !f.changed ? `<button type="button" class="danger" onclick="fsAct('quarantine','${ids}','${nq(name)}')">Quarantine${many > 1 ? ` all ${many}` : ''}</button>` : id && !f.sha256 && /^\/(Users|home)\//.test(f.path) ? `<button type="button" class="danger" onclick="fsAct('trash','${id}','${nq(name)}')">Move to Trash</button>` : '',
       acts: [id && f.sha256 ? `<button type="button" onclick="fsAct('false-positive','${id}')">Not a problem</button>` : '', id ? `<button type="button" onclick="fsAct('reviewed','${id}')">Reviewed</button>` : '',
         id && f.team ? `<button type="button" title="Trust every app this developer signed, while the signature is intact" onclick="fsTrustDev('${id}','${nq(String(f.signature || f.team).replace(/\s*\([A-Z0-9]{10}\)$/, ''))}')">Trust this developer</button>` : ''] }); };
   const head = running

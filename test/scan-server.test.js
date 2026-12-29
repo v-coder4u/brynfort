@@ -473,3 +473,13 @@ test('a file with a very long path gets one alert, not a new one after each rest
   assert.equal(S.addIncident(f(a)).id, one.id); assert.notEqual(S.addIncident(f(b)).id, one.id);
   assert.ok(INC.keyOf(a).length <= 200);
 });
+
+test('identical copies are one thing to look at, and one answer covers them all', async () => {
+  freshDownloads({ 'a/dup.com': EICAR, 'b/dup.com': EICAR, 'c/dup.com': EICAR });
+  const v = await scan('downloads'), hits = v.found.filter((f) => f.rule === 'EICAR_Test_File'); assert.equal(hits.length, 3);
+  const before = S.securityView().files.toLookAt; assert.equal(before, new Set(v.found.map((f) => `${f.sha256}|${f.rule}`)).size);
+  const r = S.incidentAction(hits[1].incident, 'false-positive'); assert.ok(r.ok); assert.match(r.msg, /2 identical copies/);
+  const open = S.incidentsView().openFiles; for (const h of hits) assert.ok(!open.includes(h.incident));
+  assert.equal(S.securityView().files.toLookAt, before - 1);
+  assert.equal(S.incidentsView().chain.ok, true);
+});
