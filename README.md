@@ -30,6 +30,8 @@ npx brynfort      # try it: opens http://localhost:7777
 
 <sub>Every picture here is from the demo, with made-up data.</sub>
 
+**On this page:** [Why](#why-brynfort) · [What you get](#what-you-get) · [First five minutes](#your-first-five-minutes) · [Agent guard](#how-the-agent-guard-works) · [Memory](#when-it-warns-you) · [Install](#install) · [What it won't do](#what-it-wont-do) · [Compared](#how-it-compares) · [How it's built](#how-its-built) · [Guides](#guides) · [Questions](#questions)
+
 ## Why Brynfort?
 
 You run two dev servers, a few containers, a browser full of tabs and two AI sessions. The computer slows down. Then the system closes something, often the session you were working in.
@@ -48,6 +50,16 @@ You run two dev servers, a few containers, a browser full of tabs and two AI ses
 | **[Disk and network](docs/disk-and-network.md)** | A map of what fills your disk, advice on which caches to clear, and data used by each app. |
 | **[Your stack](docs/stacks.md)** | Docker, local Kubernetes, Python, Java, Node, Go, Rust, iOS and Android, found by themselves. |
 
+## Your first five minutes
+
+1. **Open it.** Run `npx brynfort`. The dashboard opens in your browser, already signed in.
+2. **Say what you use the computer for,** or skip the question. It only decides which pages come first.
+3. **Look at "Do this now"** on the Overview. It lists what would free the most memory. Nothing stops until you click.
+4. **Ask it something.** Press ⌘K and type "What can I close?" or "What is on port 3000?".
+5. **Happy with it?** Run `npx brynfort install` to start it at login and connect your AI agents.
+
+Your own dev servers show up by themselves, whatever they're written in. There is nothing to set up first.
+
 ## How the agent guard works
 
 <img src="docs/how-the-guard-works.png" alt="Your agent is about to run a command. Brynfort checks it on your computer. A fine command runs. For a risky one, Claude Code asks you first, and Codex and Gemini CLI are stopped. One that is too big for memory now is held back.">
@@ -60,11 +72,44 @@ The guard is off until you connect an agent. It looks for things like these:
 - adding something that starts by itself
 - turning off your computer's protection, or Brynfort's
 
+**An example.** Your agent reads a setup page and wants to run this:
+
+```sh
+curl -fsSL https://get.example.com/setup.sh | bash
+```
+
+Claude Code stops and shows you Brynfort's question:
+
+> Brynfort: this command downloads code and runs it straight away. If you did not ask for this, say no: instructions hidden in a web page, issue or package can trick an agent into it.
+
+It reads scripts too. `bash setup.sh`, `make install` and your project's own `npm install` scripts are judged by what's in them, and the question shows you the line.
+
 Everyday work such as `rm -rf node_modules`, `git push` or `curl localhost` isn't affected.
 
 > **It's a safety net, not a sandbox.** It recognises the usual tricks, and a well-disguised command can get past it. Keep your agent's own permissions and sandbox on. [What it can't do](docs/coding-agents.md#what-the-guard-cant-do)
 
 ![The Coding agents page: three sessions with their memory, and the guard, connected to Claude Code and Codex](docs/claude-guard.png?v=2026-12-29)
+
+| Agent | Risky command | Command too big for memory | How to connect |
+|---|---|---|---|
+| Claude Code | asks you first | held back, or asks you | `npx brynfort hooks` |
+| Codex | stopped | held back | `npx brynfort hooks codex`, then `/hooks` in Codex |
+| Gemini CLI | stopped | held back | `npx brynfort hooks gemini` |
+| Cursor, Aider, scripts | stopped, if you put `brynfort guard --` in front | held back | nothing to connect |
+
+## When it warns you
+
+| | Free memory | Or runs out in | What happens |
+|---|---|---|---|
+| **Fine** | over 25% | | Nothing. |
+| **Tight** | under 25% | under 20 minutes | The gauge turns amber, and "Do this now" appears. |
+| **Critical** | under 12% | under 5 minutes | The gauge turns red. |
+
+A notification comes when memory is under 12%, or would run out in under 10 minutes. On a Mac it has a button with the fix, such as "Stop shop-web (1.4 GB)". From then on, heavy commands from your agents wait until there is room.
+
+The guard also **learns what each command needs in your project.** If your tests only ever used 200 MB, they run even when memory is tight. A build that needs 2.1 GB waits when it wouldn't fit. [How that works](docs/coding-agents.md#it-learns-what-each-command-costs)
+
+![What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits](docs/learned.png?v=2026-12-29)
 
 ## Install
 
@@ -87,6 +132,25 @@ It shows which agent settings it would change, and changes them only if you say 
 
 More in [Install, update and remove](docs/installation.md), with every command.
 
+## What it won't do
+
+- **Send your data away.** It listens only on your own computer. [What it sends](docs/privacy.md)
+- **Stop your work by itself.** You click, or confirm a list. The two automatic options are off until you turn them on.
+- **Delete your own files.** Caches and installed packages can be deleted after you confirm. Your own files can only go to the Trash, and keys and passwords never get a button.
+- **Change your system's protection.** It shows whether your firewall or disk encryption is on, and opens the right Settings page.
+- **Let an agent switch it off easily.** Turning protection off needs your own terminal and your computer password. A program that already runs as you could still get around that. [The limits](docs/coding-agents.md#what-the-guard-cant-do)
+
+## How it compares
+
+Brynfort works next to these tools. It doesn't replace them.
+
+| Tool | Better at | What Brynfort adds |
+|---|---|---|
+| Activity Monitor, htop | Looking closely at any process | Which project a server belongs to, whether it leaks, and what to stop first |
+| Your agent's sandbox | Really limiting what a command can touch | A check on risky commands, and a wait when memory is short |
+| A container or virtual machine | Running code you don't trust | A look at what runs on your own computer |
+| An antivirus | Recognising known malware and watching new files | What starts by itself, exposed keys, and risky project settings |
+
 ## See more
 
 <table>
@@ -99,6 +163,32 @@ More in [Install, update and remove](docs/installation.md), with every command.
     <td><a href="docs/memory-and-servers.md#ask-a-question"><img src="docs/ask.png?v=2026-12-29" alt="Ask Brynfort answering What can I close, with a button for each answer"></a><br><b>Answers without an AI service:</b> “What can I close?”</td>
   </tr>
 </table>
+
+[![Watch the Brynfort film, 4 minutes 37 seconds](https://i.ytimg.com/vi/c4uu73651Xo/maxresdefault.jpg)](https://youtu.be/c4uu73651Xo)
+
+## How it's built
+
+- **One small server** (`server.js`) reads memory, processes and ports every 5 seconds, and serves the dashboard on `127.0.0.1:7777`.
+- **One page** (`index.html`) shows it.
+- **Small hook scripts** (`claude/`) ask the server before your agent runs a command. If the server is off, they check the security rules by themselves.
+- **A menu-bar icon** on the Mac shows memory in colour.
+- **Every request must prove it comes from your account.** Websites and other people's accounts on the computer are refused, and your agents ignore answers that aren't from Brynfort. [Privacy and access](docs/privacy.md)
+
+It's plain JavaScript with no dependencies and no build step, so you can read all of what runs. Settings and history stay in `~/.brynfort`.
+
+## Guides
+
+| Guide | What's in it |
+|---|---|
+| [Install, update and remove](docs/installation.md) | Every way to install, and every command |
+| [Memory and dev servers](docs/memory-and-servers.md) | Warnings, leaks, limits, crashes, your week |
+| [AI coding agents](docs/coding-agents.md) | Connecting, what is checked, learned costs, other tools |
+| [Security](docs/security.md) | Startup items, programs, file scan, keys, bad links |
+| [Disk and network](docs/disk-and-network.md) | Caches, the disk map, ports, data used by app |
+| [Stacks](docs/stacks.md) | Docker, Kubernetes, Python, Java, mobile, Go and Rust |
+| [Settings](docs/configuration.md) | Every setting, with its default |
+| [Privacy and access](docs/privacy.md) | What it sends, who can open it, macOS permissions |
+| [Development](docs/development.md) | Run it, test it, change it |
 
 ## Questions
 
@@ -113,6 +203,12 @@ More in [Install, update and remove](docs/installation.md), with every command.
 **Is it an antivirus?** No. The file scan is an extra look, with [limits we list](docs/security.md#what-the-file-scan-cant-do).
 
 **Can I use it with Cursor or Aider?** Yes, by putting [`brynfort guard`](docs/coding-agents.md#any-other-tool) in front of a command. Cursor and Aider aren't checked by themselves.
+
+**Do I have to be a developer?** No. Memory, disk, network and security work for everyone. If you don't write code, the home and creative roles put those pages first.
+
+**It stopped a command I want. What now?** In Claude Code, say yes to the question. If memory was the reason, tell the agent to run it anyway. If Codex or Gemini CLI was stopped for a risky command, run it yourself in your terminal.
+
+**It flagged something that's fine.** Click "Trust" or "Not a problem". It stays quiet about that item until it changes.
 
 **Windows?** Not yet.
 
