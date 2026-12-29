@@ -85,6 +85,35 @@ test('restore refuses a quarantined file that was changed, and never overwrites'
   assert.strictEqual(fs.readFileSync(path.join(DL, 't.com'), 'utf8'), 'new file in the way');
 });
 
+test('keychains, keys and logins are never quarantined or put in the Trash, however the path is written', async () => {
+  fs.mkdirSync(path.join(HOME, 'dotfiles/aws'), { recursive: true }); fs.symlinkSync(path.join(HOME, 'dotfiles/aws'), path.join(HOME, '.aws'));
+  const at = ['Library/Keychains/login.keychain-db', '.ssh/id_ed25519', '.config/gcloud/credentials.db', '.docker/config.json', '.npmrc', 'dotfiles/aws/credentials'];
+  if (fs.existsSync(BASE.replace('scanhome', 'SCANHOME'))) at.push('library/KEYCHAINS/login.keychain-db'); // a disk that ignores case
+  for (const rel of at) {
+    const f = path.join(HOME, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, EICAR);
+    assert.ok((await scan('file', f)).found.length, rel);
+    const inc = S.incidentsView().items.find((i) => i.path === f && i.rule === 'EICAR_Test_File' && i.status === 'open');
+    assert.match(inc.recommended, /will not move it/, rel);
+    for (const r of [await S.quarantineFile(inc.id), await S.trashScanItem(inc.id)]) { assert.ok(!r.ok, rel); assert.match(r.msg, /keys or passwords/, rel); }
+    assert.strictEqual(fs.readFileSync(f, 'latin1'), EICAR, rel);
+    assert.strictEqual(S.incidentsView().items.find((i) => i.id === inc.id).status, 'open', rel);
+  }
+  assert.ok(!S.securityView().quarantine.some((q) => at.some((rel) => q.from === path.join(HOME, rel))));
+  // a folder that only sounds like one is still handled
+  const near = path.join(HOME, 'Library/Keychains-old/e.com'); fs.mkdirSync(path.dirname(near), { recursive: true }); fs.writeFileSync(near, EICAR);
+  await scan('file', near);
+  assert.ok((await S.quarantineFile(S.incidentsView().items.find((i) => i.path === near && i.status === 'open').id)).ok);
+});
+
+test('a keychain an older version quarantined can still be restored', async () => {
+  freshDownloads({ 'old.com': EICAR });
+  await scan('downloads'); await S.quarantineFile(incFor('old.com').id);
+  const rec = S.securityView().quarantine.find((r) => r.from === path.join(DL, 'old.com')), to = path.join(HOME, 'Library/Keychains/old.keychain-db');
+  fs.writeFileSync(path.join(S.STATE_DIR, 'quarantine', rec.qid, 'record.json'), JSON.stringify({ ...rec, from: to }));
+  const r = await S.restoreItem(rec.qid);
+  assert.ok(r.ok, r.msg); assert.strictEqual(fs.readFileSync(to, 'latin1'), EICAR);
+});
+
 test('a quarantine record that points somewhere else is refused', async () => {
   freshDownloads({ 'r.com': EICAR });
   await scan('downloads');
@@ -242,7 +271,7 @@ test('a second scan keeps the incident of a finding that is still open, so its b
 });
 
 test('a file a quick scan skipped is still read when you scan it on purpose', async () => {
-  freshDownloads({ 'pool.bin': Buffer.concat([Buffer.alloc(300 << 10, 1), Buffer.from('\0stratum+tcp://pool.example:3333\0')]) });
+  freshDownloads({ 'pool.bin': Buffer.concat([Buffer.alloc(300 << 10, 1), Buffer.from('\0stratum' + '+tcp://pool.example:3333\0')]) });
   const q = await scan('downloads');
   assert.ok(!found(q).includes('pool.bin:Coin_Miner'));
   const f = await scan('folder', DL);

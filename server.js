@@ -2476,20 +2476,24 @@ async function runFileScan(job) {
       const where = f.path || file;
       const inc = addIncident({ category: f.provider === 'signature' ? 'application' : 'malware', source: 'file-scan', severity: f.severity, confidence: f.confidence, rule: f.rule, title: f.title,
         path: where, sha256: where === file ? r.sha256 : undefined, evidence: [...(f.member ? [`inside the archive: ${f.member}`] : []), ...f.evidence], signer: r.signature, team: r.team,
-        recommended: r.changed ? 'Scan again: the file changed while it was read.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
+        recommended: r.changed ? 'Scan again: the file changed while it was read.' : keyFileProblem(where) ? 'It sits where your keys or passwords are kept, so Brynfort will not move it. Check it yourself.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
       pushFound(job, { incident: inc?.id || null, path: where, rule: f.rule, title: f.title, severity: f.severity, confidence: f.confidence, evidence: f.evidence, member: f.member,
         sha256: where === file ? r.sha256 : undefined, signature: r.signature, team: f.rule === 'Impersonates_Known_App' ? undefined : r.team, changed: !!r.changed, falsePositives: f.falsePositives }); // a finding about a whole app has no file hash
     }
   }
 }
 
+// Keychains, SSH keys and cloud logins are never moved, whatever a scan says: losing one locks you out of your accounts.
+// Checked here and not in fileRootProblem, so one an older version quarantined can still be restored.
+const keyFileProblem = (p) => (DM.holdsKeys(p, SEC_HOME)
+  ? `${secShort(p)} is where your keys or passwords are kept, so Brynfort won't move it: you could be locked out of your accounts. If you're sure it doesn't belong there, move it yourself.` : null);
 // quarantine the file an incident points at, if it is still exactly what was scanned
 async function quarantineFile(incidentId) {
   const it = INC.list(INCIDENTS_FILE).find((i) => i.id === incidentId);
   if (!it || !it.path) return { ok: false, msg: 'That incident has no file to quarantine.' };
   if (it.status !== 'open' && it.status !== 'reviewed') return { ok: false, msg: `That incident is ${it.status} already.` };
   if (!it.sha256) return { ok: false, msg: `This finding is about ${it.path} as a whole (an app or installer). Move it to the Trash yourself if you don't want it.` };
-  const file = it.path, bad = fileRootProblem(file); if (bad) return { ok: false, msg: bad };
+  const file = it.path, bad = keyFileProblem(file) || fileRootProblem(file); if (bad) return { ok: false, msg: bad };
   let st; try { st = fs.lstatSync(file); } catch { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'the file is gone'); INC_KEYS = null; return { ok: true, msg: 'It is already gone.' }; }
   if (!st.isFile()) return { ok: false, msg: `${file} is not a regular file any more. Scan again.` };
   if (st.uid !== process.getuid()) return { ok: false, msg: 'That file belongs to another user, so Brynfort won\'t move it.' };
@@ -2529,7 +2533,7 @@ async function trashScanItem(incidentId) {
   let st; try { st = fs.lstatSync(it.path); } catch { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'it is gone'); INC_KEYS = null; return { ok: true, msg: 'It is already gone.' }; }
   if (st.isSymbolicLink()) return { ok: false, msg: 'That is a link now, not what was scanned. Scan again.' };
   if (st.isFile() && it.sha256) { let sha = null; try { sha = fileSha(it.path); } catch {} if (sha !== it.sha256) return { ok: false, msg: `${path.basename(it.path)} changed since the scan. Scan again first.` }; }
-  const bad = fileRootProblem(it.path); if (bad) return { ok: false, msg: bad.replace('quarantines', 'moves') };
+  const bad = keyFileProblem(it.path) || fileRootProblem(it.path); if (bad) return { ok: false, msg: bad.replace('quarantines', 'moves') };
   const r = await removeDiskItem(it.path, 'trash');
   if (r.ok) { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'moved to the Trash'); INC_KEYS = null; if (SCANJ.last) SCANJ.last.found = SCANJ.last.found.filter((f) => f.path !== it.path); }
   return r;

@@ -4,8 +4,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+// Every folder made here is removed when the test file ends. Many hold test "viruses", and a real scan of /tmp
+// reported the ones left behind: over a thousand alerts about Brynfort's own tests.
+const made = new Set();
+const removeLater = (dir) => { made.add(dir); return dir; };
+process.on('exit', () => { for (const d of made) try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 2 }); } catch {} });
 function tempDir(name) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `devmon-${name}-`));
+  return removeLater(fs.mkdtempSync(path.join(os.tmpdir(), `devmon-${name}-`)));
 }
 
 // prepare(dir): set up the state folder before the server first sees it (an older install, say)
@@ -22,7 +27,7 @@ function loadServer(name, config, prepare) {
   // the disk map scans and trashes inside these, never the real home folder
   if (!process.env.DEVMON_DISK_HOME) { process.env.DEVMON_DISK_HOME = path.join(dir, 'disk-home'); fs.mkdirSync(process.env.DEVMON_DISK_HOME, { recursive: true }); }
   process.env.DEVMON_TRASH = process.env.DEVMON_TRASH || path.join(process.env.DEVMON_DISK_HOME, '.Trash');
-  if (!process.env.DEVMON_SEC_HOME) { process.env.DEVMON_SEC_HOME = path.join(path.dirname(dir), path.basename(dir) + '-sechome'); fs.mkdirSync(process.env.DEVMON_SEC_HOME, { recursive: true }); } // the security scan never reads the real home
+  if (!process.env.DEVMON_SEC_HOME) { process.env.DEVMON_SEC_HOME = path.join(path.dirname(dir), path.basename(dir) + '-sechome'); removeLater(process.env.DEVMON_SEC_HOME); fs.mkdirSync(process.env.DEVMON_SEC_HOME, { recursive: true }); } // the security scan never reads the real home
   return require('../server.js');
 }
 
@@ -36,4 +41,4 @@ function fakeSnapshot({ freePct = 50, minutesLeft = null, total = 16 * 2 ** 30 }
   };
 }
 
-module.exports = { tempDir, loadServer, fakeSnapshot, ROOT: path.resolve(__dirname, '..') };
+module.exports = { tempDir, removeLater, loadServer, fakeSnapshot, ROOT: path.resolve(__dirname, '..') };

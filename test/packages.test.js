@@ -49,7 +49,7 @@ test('finds package versions stored in more than one project, and what sharing w
 const DM = require('../lib/disk-map.js');
 const pathM = require('path'), fsM = require('fs'), osM = require('os');
 test("review: a monorepo's root node_modules is never removed while an app inside it runs", () => {
-  const home = fsM.mkdtempSync(pathM.join(osM.tmpdir(), 'devmon-mono-'));
+  const home = require('./helpers.js').tempDir('mono');
   fsM.mkdirSync(pathM.join(home, 'mono/node_modules'), { recursive: true }); fsM.writeFileSync(pathM.join(home, 'mono/package.json'), '{}');
   const ctx = { home, trash: pathM.join(home, '.Trash'), own: [], safe: [], projectCaches: [], userRules: [], platform: 'darwin', running: [pathM.join(home, 'mono/apps/web')] };
   assert.match(DM.removeProblem(pathM.join(home, 'mono/node_modules'), 'delete', ctx) || '', /Stop the dev server/);

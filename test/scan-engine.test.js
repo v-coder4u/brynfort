@@ -48,7 +48,7 @@ test('download piped into a shell, base64 then run, reverse shells, Gatekeeper s
 });
 
 test('a browser-password and wallet collector is flagged; one or two paths are not', () => {
-  const many = ['Google/Chrome/Default/Login Data', 'BraveSoftware/Brave-Browser/Default/Cookies', 'Firefox/Profiles', 'logins.json', 'Exodus/exodus.wallet', 'Library/Keychains/login.keychain-db'].join('\0');
+  const many = ['Google/Chrome/Default/Login' + ' Data', 'BraveSoftware/Brave-Browser/Default/' + 'Cookies', 'Firefox/Profiles', 'logins' + '.json', 'Exodus/exodus' + '.wallet', 'Library/Keychains/login' + '.keychain-db'].join('\0');
   assert.ok(rules(scan(machO(many), 'svc')).includes('Credential_Store_Collector'));
   assert.ok(!rules(scan(machO('Google/Chrome/Default/Login Data'), 'chrome-helper')).includes('Credential_Store_Collector'));
 });
@@ -61,11 +61,25 @@ test('shell-command rules do not fire on JavaScript or Python source that only m
 test("Brynfort's own code and docs give no medium or high findings (false-positive check)", () => {
   const files = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (['node_modules', '.git'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (fs.statSync(p).size < 2 << 20) files.push(p); } };
-  for (const d of ['lib', 'claude', 'bin', 'docs', 'menubar']) walk(path.join(ROOT, d));
+  for (const d of ['lib', 'claude', 'bin', 'docs', 'menubar', 'test']) walk(path.join(ROOT, d));
   files.push(path.join(ROOT, 'server.js'), path.join(ROOT, 'index.html'), path.join(ROOT, 'install.sh'), path.join(ROOT, 'uninstall.sh'));
   const bad = [];
   for (const f of files) for (const x of E.scanBuffer(fs.readFileSync(f), { name: path.basename(f) }, B).findings) if (['medium', 'high', 'critical'].includes(x.severity)) bad.push(`${path.relative(ROOT, f)}: ${x.rule}`);
   assert.deepStrictEqual(bad, []);
+  // and packed the way a release is
+  const packed = zlib.gzipSync(tar(files.map((f) => ({ name: path.relative(ROOT, f).slice(-99), data: fs.readFileSync(f) }))));
+  assert.deepStrictEqual(scan(packed, 'brynfort.tgz').findings.filter((x) => ['medium', 'high', 'critical'].includes(x.severity)).map((x) => `${x.member}: ${x.rule}`), []);
+});
+
+test('a tar is judged by its members, and nothing in it goes unchecked', () => {
+  const pool = 'stratum' + '+tcp://pool.example:3333', has = (r) => rules(r).includes('Coin_Miner');
+  assert.ok(!has(scan(tar([{ name: 'rules.yar', data: `$s = "${pool}"` }]), 'a.tar')), 'text that only mentions it');
+  const miner = scan(tar([{ name: 'readme.txt', data: 'hi' }, { name: 'bin/m', data: machO(pool) }]), 'b.tar');
+  assert.strictEqual(miner.findings.find((f) => f.rule === 'Coin_Miner').member, 'bin/m');
+  const one = tar([{ name: 'readme.txt', data: 'hi' }]);
+  assert.ok(has(scan(Buffer.concat([one, Buffer.from(pool)]), 'c.tar')), 'bytes after the end');
+  assert.ok(has(scan(tar([{ name: 'a', data: 'hi' }, { name: 'big', data: machO(pool) }]), 'd.tar', { limits: { maxMembers: 1 } })), 'a member past the limits');
+  assert.ok(has(scan(tar([{ name: 'big', data: machO(pool) }]), 'e.tar', { limits: { maxDepth: 0 } })), 'a tar too deep to open');
 });
 
 test('archives are looked into: zip, tar.gz, nested zip, with the member named', () => {

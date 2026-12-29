@@ -65,6 +65,9 @@ Brynfort is a local macOS memory/CPU monitor and dev-server manager for an 8 GB 
   - Walks skip Brynfort's own folders, cloud and sandbox folders, TCC folders without FDA, and in smart scans `DEP_DIRS` (it says so in `notChecked`).
   - macOS signature checks (`_scanHooks.codesign/verify/xattr/pkgSig`) judge a file inside an app by the outermost `.app`: once per scan; a valid seal drops low-confidence hits inside it. `KNOWN_APPS` team ids must each be checked against a real signed copy or a public listing.
   - Findings go to `lib/security/incidents.js` (`<state>/incidents.jsonl`, append-only, SHA-256 chain, `verify()`; status changes are new lines). Agent-guard catches go there too.
+  - Keys are never moved: `keyFileProblem` (`DM.holdsKeys`, the disk map's `PROTECTED` list, any letter case, through links) refuses quarantine and Trash; restoring one is allowed.
+  - A tar or cpio is judged by its members: `scanBuffer` blanks the unpacked ones before running rules on the container.
+  - Tests make temp folders only with `tempDir`/`removeLater` (`test/helpers.js`), which remove them at exit; test source never spells out a rule's strings whole.
   - `quarantineFile` (re-hashes before moving; 700 folder, 600 file named `item`), `restoreFile` (hash check, never overwrites) and `recordProblem` (validates every `record.json` before a restore).
   - The cache is `<state>/scan-cache.json`: fingerprints keyed to the rules version, held in memory only during a scan.
   - Tests use `DEVMON_SEC_HOME`, `_scanHooks.tempRoots = []`, and fixtures built in memory (`test/scan-fixtures.js`: EICAR assembled at run time, zip/tar/cpio/xar builders).
