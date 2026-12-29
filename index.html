@@ -1738,14 +1738,19 @@ async function fileScan(kind) {
 // several copies at once: ask first which can be moved, name them, then say what happened to each kind in one message
 async function fsQuarantineAll(ids, label) {
   const ask = async (id, check) => { try { return await (await fetch('/api/security/quarantine-file', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify({ id, check }) })).json(); } catch { return { ok: false, msg: 'Brynfort did not answer' }; } };
-  const path = (id) => FS_PATHS.get(id) || label, can = [], cannot = [];
-  for (const id of ids) { const r = await ask(id, true); r.ok ? can.push(id) : cannot.push(r.msg); }
-  if (!can.length) return toast(`None of the ${ids.length} copies can be moved. ${cannot[0] || ''}`, false);
+  const path = (id) => FS_PATHS.get(id) || label, can = [], cannot = [], again = [], seen = new Set(); let gone = 0;
+  for (const id of ids) { // one file can have several findings: it is one copy
+    if (FS_PATHS.has(id) && seen.has(path(id))) { again.push(id); continue; }
+    seen.add(path(id)); const r = await ask(id, true); if (!r.ok) cannot.push(r.msg); else if (r.gone) { gone++; again.push(id); } else can.push(id);
+  }
+  const total = can.length + cannot.length + gone;
+  if (!can.length) { for (const id of cannot.length ? [] : again) await ask(id, false); toast(cannot.length ? `None of the copies can be moved. ${cannot[0]}` : 'They are already gone.', !cannot.length); return loadFileScan(); }
   const names = can.slice(0, 12).map(path).join('\n') + (can.length > 12 ? `\nand ${can.length - 12} more` : '');
   if (!confirm(`Quarantine ${can.length} ${can.length === 1 ? 'copy' : 'copies'} of ${label}?\n\n${names}\n\n${cannot.length ? `${cannot.length} can't be moved and ${cannot.length === 1 ? 'stays' : 'stay'} where ${cannot.length === 1 ? 'it is' : 'they are'}: ${cannot[0]}\n\n` : ''}Nothing is deleted, and Restore puts them back.`)) return;
-  let moved = 0; const bad = [...cannot];
-  for (const id of can) { const r = await ask(id, false); r.ok ? moved++ : bad.push(r.msg); }
-  toast(`Moved ${moved} of ${ids.length} copies to quarantine.${bad.length ? ` ${bad.length} not moved: ${bad[0]}` : ''}`, !bad.length);
+  let moved = 0, changed = 0; const bad = [...cannot];
+  for (const id of can) { const r = await ask(id, false); if (!r.ok) bad.push(r.msg); else if (r.gone) gone++; else { moved++; if (r.changed) changed++; } }
+  for (const id of again) await ask(id, false); // closes the alerts of files that are gone from there now
+  toast(`Moved ${moved} of ${total} ${total === 1 ? 'copy' : 'copies'} to quarantine.${changed ? ` ${changed} changed meanwhile, so what is in quarantine isn't what was scanned.` : ''}${gone ? ` ${gone} already gone.` : ''}${bad.length ? ` ${bad.length} not moved: ${bad[0]}` : ''}`, !bad.length);
   await loadFileScan(); loadSecurity().catch(() => {});
 }
 async function fsAct(what, id, label) {

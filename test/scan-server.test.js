@@ -594,8 +594,10 @@ test('a move cut short by a crash is sorted out at the next start, without losin
   S.settleQuarantine(); assert.strictEqual(inQuarantine('c1.com').state, 'done'); assert.ok((await S.restoreItem(rec.qid)).ok);
   rec = await cut('c2.com'); fs.renameSync(path.join(qdir(rec), 'item'), path.join(DL, 'c2.com')); // recorded, never moved
   S.settleQuarantine(); assert.ok(!inQuarantine('c2.com')); assert.ok(fs.existsSync(path.join(DL, 'c2.com')));
-  rec = await cut('c3.com'); fs.writeFileSync(path.join(DL, 'c3.com'), EICAR); fs.writeFileSync(path.join(qdir(rec), 'item'), EICAR.slice(0, 20)); // half a copy: kept, not trusted
-  S.settleQuarantine(); assert.strictEqual(inQuarantine('c3.com').changed, true); assert.ok(fs.existsSync(path.join(DL, 'c3.com')));
+  rec = await cut('c3.com'); fs.writeFileSync(path.join(DL, 'c3.com'), EICAR); fs.writeFileSync(path.join(qdir(rec), 'item'), EICAR.slice(0, 20)); // half a copy, and the original still whole: only the half goes
+  S.settleQuarantine(); assert.ok(!inQuarantine('c3.com')); assert.strictEqual(fs.readFileSync(path.join(DL, 'c3.com'), 'latin1'), EICAR);
+  rec = await cut('c6.com'); fs.writeFileSync(path.join(DL, 'c6.com'), EICAR); fs.writeFileSync(path.join(qdir(rec), 'item'), 'my own work'); // not a part of it: kept
+  S.settleQuarantine(); assert.strictEqual(inQuarantine('c6.com').changed, true); assert.strictEqual(fs.readFileSync(path.join(qdir(rec), 'item'), 'utf8'), 'my own work');
   rec = await cut('c5.com'); fs.writeFileSync(path.join(DL, 'c5.com'), EICAR); // copied from another disk, the original not removed yet: it stays, the copy goes
   S.settleQuarantine(); assert.ok(!inQuarantine('c5.com')); assert.strictEqual(fs.readFileSync(path.join(DL, 'c5.com'), 'latin1'), EICAR);
   rec = await cut('c4.com'); fs.writeFileSync(path.join(DL, 'c4.com'), 'something else'); // a new file took its place
@@ -604,4 +606,70 @@ test('a move cut short by a crash is sorted out at the next start, without losin
 test('asking whether a file can be moved moves nothing', async () => {
   const id = await ready('ask.com'); assert.ok((await S.quarantineFile(id, true)).ok);
   assert.ok(fs.existsSync(path.join(DL, 'ask.com'))); assert.ok(!inQuarantine('ask.com'));
+});
+
+// found by a second review: each of these lost a file, or left one that couldn't be put back
+const fail = (t, name, when, code) => t.mock.method(fs, name, ((real) => (...a) => { if (when(...a)) throw Object.assign(new Error(code), { code }); return real(...a); })(fs[name]));
+test('a disk that says "error" after removing the original does not cost the copy', async (t) => {
+  const id = await ready('nas.com'), file = path.join(DL, 'nas.com');
+  fail(t, 'renameSync', (a, b) => b.endsWith('/item'), 'EXDEV');
+  t.mock.method(fs, 'unlinkSync', ((real) => (f) => { real(f); if (f === file) throw Object.assign(new Error('EIO'), { code: 'EIO' }); })(fs.unlinkSync));
+  const r = await S.quarantineFile(id); t.mock.restoreAll();
+  assert.ok(r.ok, r.msg); const rec = inQuarantine('nas.com');
+  assert.strictEqual(fs.readFileSync(path.join(qdir(rec), 'item'), 'latin1'), EICAR); assert.ok((await S.restoreItem(rec.qid)).ok);
+});
+test('one read error after the move is not taken for a changed file', async (t) => {
+  const id = await ready('blip.com');
+  const r = await during('moved', (f, dest) => fail(t, 'openSync', (p, how) => p === dest && how !== 'r', 'EIO'), () => S.quarantineFile(id));
+  S.settleQuarantine(); assert.strictEqual(inQuarantine('blip.com').state, 'moving', 'still unreadable at the next start: left for later'); t.mock.restoreAll();
+  assert.ok(r.ok && !r.changed); S.settleQuarantine();
+  const rec = inQuarantine('blip.com'); assert.strictEqual(rec.state, 'done'); assert.ok(!rec.changed); assert.ok((await S.restoreItem(rec.qid)).ok);
+});
+test('a file swapped for a link is put back as that link; its target is never touched', async () => {
+  const mine = path.join(HOME, 'mine.txt'); fs.writeFileSync(mine, 'mine', { mode: 0o600 });
+  const id = await ready('ln.com'), file = path.join(DL, 'ln.com');
+  assert.ok((await during('moving', (f) => { fs.rmSync(f); fs.symlinkSync(mine, f); }, () => S.quarantineFile(id))).changed);
+  const r = await S.restoreItem(inQuarantine('ln.com').qid); assert.ok(r.ok, r.msg);
+  assert.strictEqual(fs.readlinkSync(file), mine); assert.strictEqual(fs.statSync(mine).mode & 0o777, 0o600); fs.rmSync(file);
+});
+test('a move another running Brynfort is in the middle of is left alone', async () => {
+  await S.quarantineFile(await ready('two.com')); const rec = inQuarantine('two.com'), f = path.join(qdir(rec), 'record.json');
+  const other = require('child_process').spawn(process.execPath, ['-e', 'setTimeout(()=>{},20000)']);
+  try {
+    fs.writeFileSync(f, JSON.stringify({ ...rec, state: 'moving', pid: other.pid })); fs.writeFileSync(path.join(DL, 'two.com'), EICAR);
+    S.settleQuarantine(); assert.ok(fs.existsSync(path.join(qdir(rec), 'item')));
+  } finally { other.kill(); }
+});
+test('restore where links do not work keeps the time and, on a Mac, the download mark', async (t) => {
+  const id = await ready('usb.com'), file = path.join(DL, 'usb.com'), sh = (...a) => require('child_process').execFileSync('/usr/bin/xattr', a, { encoding: 'utf8' }), mac = process.platform === 'darwin';
+  if (mac) sh('-w', 'com.apple.quarantine', '0083;0;Test;', file);
+  const was = fs.statSync(file).mtimeMs; await S.quarantineFile(id);
+  fail(t, 'linkSync', () => true, 'ENOTSUP'); const r = await S.restoreItem(inQuarantine('usb.com').qid); t.mock.restoreAll();
+  assert.ok(r.ok, r.msg); assert.ok(Math.abs(fs.statSync(file).mtimeMs - was) < 5);
+  if (mac) assert.match(sh('-p', 'com.apple.quarantine', file), /^0083;0;Test;/);
+});
+test('restore works when its folder is gone, and when only the entry was left', async (t) => {
+  freshDownloads({ 'sub/deep.com': EICAR }); await scan('downloads'); await S.quarantineFile(incFor('sub/deep.com').id);
+  fs.rmSync(path.join(DL, 'sub'), { recursive: true });
+  const rec = inQuarantine('sub/deep.com'); const r = await S.restoreItem(rec.qid); assert.ok(r.ok, r.msg);
+  fs.mkdirSync(qdir(rec)); fs.writeFileSync(path.join(qdir(rec), 'record.json'), JSON.stringify(rec));
+  assert.match((await S.restoreItem(rec.qid)).msg, /already back/); assert.ok(!inQuarantine('sub/deep.com')); assert.ok(fs.existsSync(path.join(DL, 'sub/deep.com')));
+});
+test('asking about a file that is gone changes nothing', async () => {
+  const id = await ready('went.com'); fs.rmSync(path.join(DL, 'went.com'));
+  const r = await S.quarantineFile(id, true); assert.ok(r.ok && r.gone);
+  assert.strictEqual(S.incidentsView().items.find((i) => i.id === id).status, 'open');
+});
+test('links and special files are counted, and every folder that cannot be opened', async (t) => {
+  freshDownloads({ 'a.sh': 'true' }); fs.symlinkSync('/etc', path.join(DL, 'etc'));
+  for (let i = 0; i < 60; i++) fs.mkdirSync(path.join(DL, `no${i}`), { mode: 0 });
+  const j = await scan('downloads');
+  for (let i = 0; i < 60; i++) fs.chmodSync(path.join(DL, `no${i}`), 0o700);
+  assert.match(j.notChecked, /1 link \(not followed\)/); if (process.getuid() !== 0) assert.strictEqual(j.errorCount, 60);
+});
+test('an entry logged before secrets were hidden is not shown with them', () => {
+  const INC = require('../lib/security/incidents.js'), f = path.join(S.STATE_DIR, 'data', 'incidents.jsonl'), log = fs.existsSync(f) ? f : path.join(S.STATE_DIR, 'incidents.jsonl');
+  const id = S.addIncident({ category: 'agent', severity: 'low', source: 'agent-guard', title: 'old', evidence: ['PLACEHOLDER'] })?.id || S.incidentsView().items[0].id;
+  fs.writeFileSync(log, fs.readFileSync(log, 'utf8').replace('PLACEHOLDER', 'API_TO' + 'KEN=abcdef123456'));
+  assert.match(fs.readFileSync(log, 'utf8'), /abcdef123456/); assert.doesNotMatch(JSON.stringify(S.incidentsView()), /abcdef123456/); assert.ok(id);
 });

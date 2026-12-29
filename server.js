@@ -1533,51 +1533,80 @@ function newQuarantine(record) {
   return { dir, rec, save: () => saveRecord(dir, rec) };
 }
 // written beside and renamed over, so a crash leaves the old record or the new one, never half of one
-function saveRecord(dir, rec) { const f = path.join(dir, 'record.json'), tmp = `${f}.tmp`; fs.writeFileSync(tmp, JSON.stringify(rec, null, 2), { mode: 0o600 }); fs.renameSync(tmp, f); }
+function saveRecord(dir, rec) { const f = path.join(dir, 'record.json'), tmp = `${f}.tmp`; fs.writeFileSync(tmp, JSON.stringify(rec, null, 2), { mode: 0o600 }); toDisk(tmp); fs.renameSync(tmp, f); }
+function toDisk(p) { const fd = fs.openSync(p, 'r'); try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); } } // so a power cut can't take it back
 // Moving something into quarantine and back. The rule: Brynfort never removes the last copy of anything. What it isn't
 // sure about stays in quarantine, listed, and is never overwritten, deleted or put back by itself.
 const _quarHooks = { moving: () => {}, moved: () => {} }; // tests: act just before and just after the move
 const there = (p) => { try { return fs.lstatSync(p); } catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return null; throw e; } };
-const sameFile = (a, b) => !!a && !!b && a.isFile() && b.isFile() && a.dev === b.dev && a.ino === b.ino && a.size === b.size && a.mtimeMs === b.mtimeMs;
+const sameFile = (a, b) => !!a && !!b && (a.isFile() || a.isSymbolicLink()) && a.mode === b.mode && a.dev === b.dev && a.ino === b.ino && a.size === b.size && a.mtimeMs === b.mtimeMs;
+// a file, or a link as a link, to a name that must still be free; with its times and, on a Mac, its marks ("downloaded from the internet")
+function copyNew(src, dest) {
+  const st = fs.lstatSync(src);
+  if (st.isSymbolicLink()) return fs.symlinkSync(fs.readlinkSync(src), dest);
+  if (!st.isFile()) throw new Error('it is not a regular file');
+  try { fs.copyFileSync(src, dest, fs.constants.COPYFILE_EXCL); } catch (e) { if (e.code !== 'EEXIST') try { fs.unlinkSync(dest); } catch {} throw e; } // no half copies
+  if (process.platform === 'darwin') try {
+    const x = (...a) => require('child_process').execFileSync('/usr/bin/xattr', a, { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
+    for (const n of x(src).split('\n').filter(Boolean).slice(0, 20)) try { x('-wx', n, x('-px', n, src).replace(/\s/g, ''), dest); } catch {}
+  } catch {}
+  try { fs.utimesSync(dest, st.atime, st.mtime); } catch {}
+  toDisk(dest);
+}
 // take away a quarantine folder that ended up holding nothing; one that holds something stays (rmdir refuses it)
 function dropEmpty(dir) { try { if (fs.readdirSync(dir).some((n) => !/^record\.json(\.tmp)?$/.test(n))) return; for (const n of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, n)); fs.rmdirSync(dir); } catch {} }
+// what is in quarantine isn't what was checked: the record says what it really is, so Restore can put that back
+function noteChanged(rec, item, now) {
+  const st = there(item);
+  Object.assign(rec, { expected: rec.sha256, sha256: now, changed: true, mode: st.isFile() ? st.mode & 0o7777 : rec.mode, link: st.isSymbolicLink() ? fs.readlinkSync(item) : undefined });
+}
 // file → q.dir/name. st: the file as it was when its contents (sha) were read. The record is on disk, marked "moving",
 // before anything moves; settleQuarantine() sorts out what a crash leaves behind.
 // → { ok, msg } when nothing was moved, or { ok: true, changed } when it is in quarantine; changed: it isn't what was checked
 function moveIn(q, file, name, st, sha) {
   const dest = path.join(q.dir, name);
   try {
-    q.rec.state = 'moving'; q.save(); _quarHooks.moving(file);
+    q.rec.state = 'moving'; q.rec.pid = process.pid; q.save(); _quarHooks.moving(file);
     try { fs.renameSync(file, dest); }
     catch (e) {
-      if (e.code !== 'EXDEV') throw e;
-      // another disk: copy, check the copy, and check the file is still the one copied before removing it
-      fs.copyFileSync(file, dest, fs.constants.COPYFILE_EXCL);
-      if ((sha && fileSha(dest) !== sha) || !sameFile(there(file), st)) { fs.unlinkSync(dest); throw new Error('it changed while it was being copied'); }
-      try { fs.unlinkSync(file); } catch (e2) { fs.unlinkSync(dest); throw e2; } // still in its place, so the copy isn't needed
+      if (e.code !== 'EXDEV') { if (there(file) || !there(dest)) throw e; } // an error from a network disk, though it did move
+      else {
+        // another disk: copy, check the copy, and check the file is still the one copied before removing it
+        copyNew(file, dest);
+        if ((sha && fileSha(dest) !== sha) || !sameFile(there(file), st)) { fs.unlinkSync(dest); throw new Error('it changed while it was being copied'); }
+        try { toDisk(q.dir); } catch {}
+        // the copy goes only when the file is certainly still in its place: a disk can say "error" and have removed it
+        try { fs.unlinkSync(file); } catch (e2) { if (sameFile(there(file), st)) { fs.unlinkSync(dest); throw e2; } }
+      }
     }
-  } catch (e) { dropEmpty(q.dir); return { ok: false, msg: `Couldn't move it: ${e.message}` }; }
+  } catch (e) { let at = null; try { at = there(dest); } catch {} dropEmpty(q.dir); return { ok: false, msg: `Couldn't move it: ${e.message}${at ? `. A copy is kept in ${secShort(q.dir)}` : ''}` }; }
   try { _quarHooks.moved(file, dest); } catch {}
   // from here on it is in quarantine, whatever goes wrong
-  let now = null; try { now = fileSha(dest); } catch {}
-  const changed = !!sha && now !== sha;
-  if (changed) Object.assign(q.rec, { expected: sha, sha256: now, changed: true }); // Restore puts back what is really in there
+  let now = null, file2 = true; try { file2 = fs.lstatSync(dest).isFile(); now = fileSha(dest); } catch {}
+  const unread = file2 && !now, changed = !!sha && !unread && now !== sha; // unread: a passing error says nothing about the file
+  if (changed) try { noteChanged(q.rec, dest, now); } catch {}
   if (q.rec.kind === 'file') try { if (fs.lstatSync(dest).isFile()) fs.chmodSync(dest, 0o600); } catch {} // can't be run from in here; the folder is private either way
-  q.rec.state = 'done'; try { q.save(); } catch {} // still "moving" on disk: the next start checks it
+  if (!unread) { q.rec.state = 'done'; try { q.save(); } catch {} } // still "moving" on disk: the next start checks it
   return { ok: true, changed };
+}
+// already back in its old place, by an earlier restore that was cut short: the same file, or a link to the same place
+function isBack(src, dest) {
+  const a = there(src), b = there(dest);
+  return !!a && !!b && (a.isSymbolicLink() ? b.isSymbolicLink() && fs.readlinkSync(src) === fs.readlinkSync(dest) : a.ino === b.ino && a.dev === b.dev);
 }
 // q.dir/name → its old place, and never over something that is there: making a link fails when the name is taken,
 // also when it was taken a moment ago. Where links don't work (another disk), a copy that refuses to overwrite, checked.
 function moveBack(src, dest) {
-  const s = fs.lstatSync(src);
-  if (s.isSymbolicLink()) { fs.symlinkSync(fs.readlinkSync(src), dest); fs.unlinkSync(src); return; } // a startup item can be one
-  try { fs.linkSync(src, dest); }
+  if (isBack(src, dest)) return fs.unlinkSync(src);
+  const link = fs.lstatSync(src).isSymbolicLink(); // a startup item can be one
+  try { if (link) copyNew(src, dest); else fs.linkSync(src, dest); }
   catch (e) {
-    if (e.code === 'EEXIST') throw e;
+    if (link || e.code === 'EEXIST') throw e;
     const sha = fileSha(src);
-    fs.copyFileSync(src, dest, fs.constants.COPYFILE_EXCL);
+    copyNew(src, dest);
     const st = there(dest);
     if (fileSha(dest) !== sha) { if (sameFile(there(dest), st)) fs.unlinkSync(dest); throw new Error('the copy did not match'); }
+    try { toDisk(path.dirname(dest)); } catch {}
   }
   fs.unlinkSync(src);
 }
@@ -1586,28 +1615,44 @@ function settleQuarantine() {
   let n = 0;
   for (const rec of quarantineList()) {
     if (rec.state !== 'moving' || typeof rec.name !== 'string' || path.basename(rec.name) !== rec.name) continue;
+    if (Number.isInteger(rec.pid) && rec.pid > 0 && rec.pid !== process.pid && Date.now() - rec.at < 600e3 && alive(rec.pid)) continue; // another Brynfort is moving it right now
     const dir = path.join(QUARANTINE, rec.qid), item = path.join(dir, rec.name); n++;
     try {
-      if (!there(item)) { dropEmpty(dir); continue; } // it never moved
-      const hash = (f) => { try { return fileSha(f); } catch { return null; } }, now = hash(item);
-      if (now && now === rec.sha256 && !recordProblem(rec) && there(rec.from)?.ino !== there(item).ino && hash(rec.from) === now) { fs.unlinkSync(item); dropEmpty(dir); continue; }
-      const { qid, ...keep } = rec;
-      if (now !== rec.sha256) Object.assign(keep, { expected: rec.sha256, sha256: now, changed: true });
+      const st = there(item);
+      if (!st) { dropEmpty(dir); continue; } // it never moved
+      const hash = (f, len) => { try { return fileSha(f, len); } catch { return null; } }, now = hash(item);
+      if (st.isFile() && !now) continue; // can't be read just now: the record stays as it is, for the next start
+      const from = there(rec.from);
+      // the original is whole and in its place, and this is a copy of it, or the first part of one: the copy goes
+      if (now && from?.isFile() && !(from.ino === st.ino && from.dev === st.dev) && !recordProblem(rec) && hash(rec.from) === rec.sha256 && (now === rec.sha256 || (st.size < from.size && hash(rec.from, st.size) === now))) { fs.unlinkSync(item); dropEmpty(dir); continue; }
+      const { qid, ...keep } = rec, same = rec.sha256 ? now === rec.sha256 : true;
+      if (!same) noteChanged(keep, item, now);
       if (rec.kind === 'file' && now) try { fs.chmodSync(item, 0o600); } catch {}
       saveRecord(dir, { ...keep, qid, state: 'done' });
-      if (rec.incident) { try { INC.setStatus(INCIDENTS_FILE, rec.incident, 'quarantined', 'the move was cut short; Brynfort finished it when it started again'); } catch {} INC_KEYS = null; }
+      if (rec.incident && (same || !from)) { try { INC.setStatus(INCIDENTS_FILE, rec.incident, 'quarantined', 'the move was cut short; Brynfort finished it when it started again'); } catch {} INC_KEYS = null; }
     } catch (e) { console.error('quarantine:', rec.qid, e.message); }
   }
   return n;
 }
-const fileSha = (f) => { const h = crypto.createHash('sha256'), fd = fs.openSync(f, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW); try { const b = Buffer.alloc(1 << 20); let n; while ((n = fs.readSync(fd, b, 0, b.length, null))) h.update(b.subarray(0, n)); } finally { fs.closeSync(fd); } return h.digest('hex'); };
+// len: only the first so many bytes
+const fileSha = (f, len = Infinity) => { const h = crypto.createHash('sha256'), fd = fs.openSync(f, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW); try { const b = Buffer.alloc(1 << 20); let n; while (len > 0 && (n = fs.readSync(fd, b, 0, Math.min(b.length, len), null))) { h.update(b.subarray(0, n)); len -= n; } } finally { fs.closeSync(fd); } return h.digest('hex'); };
+// one of your shell files, all of it or not at all (a full disk must not leave it empty). cur: what it held when it was read
+function replaceShell(file, cur, text) {
+  const real = fs.realpathSync(file), st = fs.statSync(real), tmp = `${real}.brynfort-${crypto.randomBytes(4).toString('hex')}`;
+  fs.accessSync(real, fs.constants.W_OK);
+  try {
+    fs.writeFileSync(tmp, text, { encoding: 'latin1', mode: 0o600, flag: 'wx' }); fs.chmodSync(tmp, st.mode & 0o7777); toDisk(tmp);
+    if (readShell(real) !== cur) throw new Error('it changed just now');
+    fs.renameSync(tmp, real);
+  } catch (e) { try { fs.unlinkSync(tmp); } catch {} throw e; }
+}
 // Restore trusts nothing in record.json it doesn't check: where it goes back to, and under what name.
 function recordProblem(rec) {
   const clean = (p) => typeof p === 'string' && path.isAbsolute(p) && path.normalize(p) === p && !p.split('/').includes('..');
   if (rec.kind === 'cron') return null;
   if (rec.kind === 'shell') return userShellFiles().includes(rec.from) ? null : 'This quarantine record points at a file Brynfort never disables. Nothing was restored.';
   if (['launchagent', 'systemd', 'autostart'].includes(rec.kind)) return clean(rec.from) && userDirs().includes(path.dirname(rec.from)) && rec.name === path.basename(rec.from) ? null : 'This quarantine record points outside your startup folders. Nothing was restored.';
-  if (rec.kind === 'file') return clean(rec.from) && rec.name === 'item' && /^[0-9a-f]{64}$/.test(rec.sha256 || '') && !fileRootProblem(rec.from) ? null : 'This quarantine record has been changed or points outside your home folder. Nothing was restored.';
+  if (rec.kind === 'file') return clean(rec.from) && rec.name === 'item' && (/^[0-9a-f]{64}$/.test(rec.sha256 || '') || (rec.changed === true && rec.sha256 === null)) && !fileRootProblem(rec.from) ? null : 'This quarantine record has been changed or points outside your home folder. Nothing was restored.';
   return 'Unknown kind of quarantine record. Nothing was restored.';
 }
 // Comment out one exact line of text (still where the scan saw it). Returns the new text, null if it changed, or
@@ -1635,10 +1680,11 @@ async function quarantineItem(id) {
     if (d?.refused) return { ok: false, msg: d.refused };
     if (!d) return { ok: false, msg: `${it.kind === 'shell' ? it.shortFile : 'Your crontab'} changed since the scan. Scan again.` };
     const q = newQuarantine({ kind: it.kind, from: it.file, label: it.label, text: it.text, raw: d.raw, off: d.off, reasons: it.reasons });
-    fs.writeFileSync(path.join(q.dir, 'original'), cur, 'latin1');
-    if (it.kind === 'shell') fs.writeFileSync(it.file, d.text, 'latin1');
-    else { const w = await _secHooks.crontabWrite(d.text); if (!w.ok) { fs.rmSync(q.dir, { recursive: true, force: true }); return { ok: false, msg: w.err.split('\n')[0] }; } }
-    q.save(); gone();
+    const undo = (msg) => { fs.rmSync(q.dir, { recursive: true, force: true }); return { ok: false, msg }; };
+    try { fs.writeFileSync(path.join(q.dir, 'original'), cur, 'latin1'); q.save(); if (it.kind === 'shell') replaceShell(it.file, cur, d.text); } // the record first: what is changed can always be found
+    catch (e) { return undo(`Couldn't change ${it.shortFile || it.label}: ${e.message}. Nothing was changed.`); }
+    if (it.kind === 'cron') { const w = await _secHooks.crontabWrite(d.text); if (!w.ok) return undo(w.err.split('\n')[0]); }
+    gone();
     return { ok: true, msg: `Disabled ${it.label}. It's commented out; Restore puts it back. Open a new terminal for it to take effect.` };
   }
   // a file: re-read it, so what moves is exactly what was judged
@@ -1646,20 +1692,26 @@ async function quarantineItem(id) {
   if (SEC.itemId(it.file, raw) !== id) return { ok: false, msg: `${it.shortFile} changed since the scan. Scan again.` };
   if (!userDirs().includes(path.dirname(it.file))) return { ok: false, msg: 'Brynfort only quarantines items in your own folders.' };
   const unit = path.basename(it.file);
+  let sha = null, st = null; try { st = fs.lstatSync(it.file); sha = fileSha(it.file); } catch {} // before it is stopped: a program can rewrite its own file on the way out
   if (it.kind === 'launchagent') await _secHooks.launchctl(['bootout', `gui/${process.getuid()}/${it.label}`]); // may not be loaded: fine
   if (it.kind === 'systemd') await _secHooks.systemctl(['disable', '--now', unit]);
-  let sha = null, st = null; try { st = fs.lstatSync(it.file); sha = fileSha(it.file); } catch {}
   const q = newQuarantine({ kind: it.kind, from: it.file, label: it.label, name: unit, reasons: it.reasons, sha256: sha });
-  const m = moveIn(q, it.file, unit, st, sha); if (!m.ok) return m;
+  const m = moveIn(q, it.file, unit, st, sha); if (!m.ok) return { ok: false, msg: `${m.msg}. It was stopped, but its file is still in place, so it can start again.` };
   gone();
   if (it.kind === 'systemd') await _secHooks.systemctl(['daemon-reload']);
-  return { ok: true, msg: `Stopped and quarantined ${it.label}. Nothing was deleted; Restore puts it back.` };
+  return { ok: true, changed: m.changed || undefined, msg: `Stopped and quarantined ${it.label}${m.changed ? ', which changed while it was being stopped' : ''}. Nothing was deleted; Restore puts it back.` };
 }
 async function restoreItem(qid) {
   const rec = quarantineList().find((r) => r.qid === qid);
   if (!rec) return { ok: false, msg: 'Nothing like that in quarantine.' };
   const bad = recordProblem(rec); if (bad) return { ok: false, msg: bad };
   const dir = path.join(QUARANTINE, rec.qid);
+  // an earlier restore put it back and only this entry was left
+  if (rec.name && rec.sha256 && !there(path.join(dir, rec.name))) {
+    let now = null; try { now = fileSha(rec.from); } catch {}
+    if (now !== rec.sha256) return { ok: false, msg: `The quarantined copy of ${rec.label} is missing, so there is nothing to put back.` };
+    fs.rmSync(dir, { recursive: true, force: true }); return { ok: true, msg: `${rec.label} was already back in its place.` };
+  }
   if (rec.kind === 'file') return restoreFile(rec, dir);
   if (rec.sha256 && rec.kind !== 'shell' && rec.kind !== 'cron') {
     let now = null; try { now = fileSha(path.join(dir, rec.name)); } catch {}
@@ -1670,12 +1722,13 @@ async function restoreItem(qid) {
     if (rec.kind === 'shell') cur = readShell(rec.from);
     else { const r = await _secHooks.crontabRead(); if (!r.ok) return { ok: false, msg: `Couldn't read your crontab; nothing was changed.` }; cur = r.out; }
     const lines = cur == null ? [] : cur.split('\n'), i = lines.findIndex((l) => l === rec.off);
+    if (i < 0 && lines.includes(rec.raw ?? rec.text)) { fs.rmSync(dir, { recursive: true, force: true }); return { ok: true, msg: `${rec.label} was already back in its place.` }; }
     if (i < 0) return { ok: false, msg: `Couldn't find the disabled line in ${rec.kind === 'shell' ? rec.from : 'your crontab'} any more; nothing was changed.` };
     lines[i] = rec.raw ?? rec.text;
-    if (rec.kind === 'shell') fs.writeFileSync(rec.from, lines.join('\n'), 'latin1');
+    if (rec.kind === 'shell') try { replaceShell(rec.from, cur, lines.join('\n')); } catch (e) { return { ok: false, msg: `Couldn't change ${rec.from}: ${e.message}. Nothing was changed.` }; }
     else { const w = await _secHooks.crontabWrite(lines.join('\n')); if (!w.ok) return { ok: false, msg: w.err.split('\n')[0] }; }
   } else {
-    if (fs.existsSync(rec.from)) return { ok: false, msg: `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` };
+    if (there(rec.from) && !isBack(path.join(dir, rec.name), rec.from)) return { ok: false, msg: `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` };
     fs.mkdirSync(path.dirname(rec.from), { recursive: true });
     try { moveBack(path.join(dir, rec.name), rec.from); } catch (e) { return { ok: false, msg: e.code === 'EEXIST' ? `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` : `Couldn't put it back: ${e.message}` }; }
     if (rec.kind === 'launchagent') await _secHooks.launchctl(['bootstrap', `gui/${process.getuid()}`, rec.from]);
@@ -2300,7 +2353,7 @@ function agentGroups(items) {
     if (i.status !== 'open' || i.source !== 'agent-guard') continue;
     const g = by.get(i.rule) || { rule: i.rule, title: AGENT_WHY[i.rule] || i.title, severity: i.severity, count: 0, last: i.at, examples: [] };
     g.count++; if (INC.SEVERITY.indexOf(i.severity) > INC.SEVERITY.indexOf(g.severity)) g.severity = i.severity;
-    if (g.examples.length < 3) g.examples.push({ at: i.at, text: String(i.evidence?.[0] || i.title).slice(0, 200) });
+    if (g.examples.length < 3) g.examples.push({ at: i.at, text: String(shown(i).evidence?.[0] || shown(i).title).slice(0, 200) });
     by.set(i.rule, g);
   }
   return [...by.values()].sort((a, b) => INC.SEVERITY.indexOf(b.severity) - INC.SEVERITY.indexOf(a.severity) || b.count - a.count);
@@ -2313,7 +2366,14 @@ function reviewAgentGroup(rule, upTo) {
   const n = INC.setStatusAll(INCIDENTS_FILE, ids, 'reviewed', 'marked by you, together with others of its kind'); INC_KEYS = null;
   return { ok: true, msg: `Marked ${n} alert${n === 1 ? '' : 's'} as reviewed. They stay in the history.` };
 }
-const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500), total: items.length, open: items.filter((i) => i.status === 'open').length, groups: agentGroups(items),
+// entries written before secrets were hidden stay in the log as they are (each line seals the one before), but aren't shown so
+const SHOWN = new Map();
+function shown(i) {
+  let c = SHOWN.get(i.id);
+  if (!c) { if (SHOWN.size > 2000) SHOWN.clear(); SHOWN.set(i.id, c = { title: i.title && SECRETS.redact(i.title), evidence: i.evidence?.map((e) => SECRETS.redact(e)), recommended: i.recommended && SECRETS.redact(i.recommended) }); }
+  return { ...i, ...c };
+}
+const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500).map(shown), total: items.length, open: items.filter((i) => i.status === 'open').length, groups: agentGroups(items),
   openFiles: items.filter((i) => i.status === 'open' && i.source === 'file-scan').map((i) => i.id), // all of them: the page hides a finding that isn't open, and items stops at 500
   chain: INC.verify(INCIDENTS_FILE) }; };
 function incidentAction(id, action, reason) {
@@ -2338,7 +2398,8 @@ function incidentAction(id, action, reason) {
 // where a quarantined file may come from or go back to: inside home or the temp folders, never Brynfort's own
 function fileRootProblem(p) {
   const real = (x) => { try { return fs.realpathSync(x); } catch { return null; } };
-  const dir = real(path.dirname(p)) || path.dirname(p);
+  // a folder that is gone (Restore makes it again): the part of the path that is still there decides
+  const near = (d) => real(d) || (path.dirname(d) === d ? d : path.join(near(path.dirname(d)), path.basename(d))), dir = near(path.dirname(p));
   // a shared /tmp is left out: another user could swap a folder there for a link between the check and the move
   const mine = (d) => { try { const st = fs.statSync(d); return st.uid === process.getuid() && !(st.mode & 0o022); } catch { return false; } };
   const roots = [SEC_HOME, ...(_scanHooks.tempRoots || [os.tmpdir()]).filter(mine)].map(real).filter(Boolean);
@@ -2427,7 +2488,7 @@ function leftOutText(j) {
   const n = (k) => L[k]?.n || 0, some = (k) => `${L[k].eg.join(', ')}${n(k) > L[k].eg.length ? ` and ${n(k) - L[k].eg.length} more` : ''}`, count = (k, one, many) => (n(k) ? `${n(k)} ${n(k) === 1 ? one : many}` : null);
   return [n('private') ? `${some('private')} (macOS protects ${n('private') === 1 ? 'it' : 'these'}: Brynfort needs Full Disk Access)` : null, n('own') ? `Brynfort's own folder${n('own') === 1 ? '' : 's'} (${some('own')})` : null,
     n('cloud') ? 'iCloud Drive and other cloud folders' : null, n('apps') ? "apps' own data (Library/Containers)" : null, n('trash') ? 'the Trash' : null, n('caches') ? 'Library/Caches' : null, n('system') ? some('system') : null,
-    count('git', "project's .git folder", "projects' .git folders"), count('photos', 'photo library', 'photo libraries'), count('disk', 'folder on another disk', 'folders on other disks'), count('deep', 'folder more than two deep on the Desktop', 'folders more than two deep on the Desktop')];
+    count('git', "project's .git folder", "projects' .git folders"), count('photos', 'photo library', 'photo libraries'), count('disk', 'folder on another disk', 'folders on other disks'), count('deep', 'folder more than two deep on the Desktop', 'folders more than two deep on the Desktop'), count('link', 'link (not followed)', 'links (not followed)'), count('special', "socket, pipe or device (not a file)", 'sockets, pipes or devices (not files)')];
 }
 const leaveOut = (job, why, p) => { const x = job.leftOut[why] = job.leftOut[why] || { n: 0, eg: [] }; x.n++; if (x.eg.length < 6) x.eg.push(secShort(p)); };
 // what you chose to skip, for the scans Brynfort picks the places for
@@ -2438,15 +2499,15 @@ async function* walk(roots, job) {
     if (mine.has(root)) { job.userSkipped++; continue; }
     let st; try { st = fs.lstatSync(root); } catch (e) { job.errors.push({ path: root, error: e.code || e.message }); continue; }
     if (st.isFile()) { yield root; continue; }
-    if (!st.isDirectory()) continue;
+    if (!st.isDirectory()) { leaveOut(job, st.isSymbolicLink() ? 'link' : 'special', root); continue; }
     const stack = [[root, 0]];
     while (stack.length) {
       if (job.cancelled) return;
       const [dir, depth] = stack.pop(); let ents;
-      try { ents = await fs.promises.readdir(dir, { withFileTypes: true }); } catch (e) { if (dir === root || job.errors.length < 50) job.errors.push({ path: dir, error: e.code === 'EPERM' || e.code === 'EACCES' ? 'no permission to look inside' : e.code }); continue; }
+      try { ents = await fs.promises.readdir(dir, { withFileTypes: true }); } catch (e) { job.errors.push({ path: dir, error: e.code === 'EPERM' || e.code === 'EACCES' ? 'no permission to look inside' : e.code }); continue; }
       for (const e of ents) {
         const p = path.join(dir, e.name);
-        if (e.isSymbolicLink()) continue;
+        if (e.isSymbolicLink()) { leaveOut(job, 'link', p); continue; }
         if (mine.has(p)) { job.userSkipped++; continue; }
         if (e.isDirectory()) {
           const why = skip.get(p) || (e.name === '.git' ? 'git' : /\.photoslibrary$/.test(e.name) ? 'photos' : null);
@@ -2455,7 +2516,7 @@ async function* walk(roots, job) {
           if (depth >= (job.depthOf(root) ?? Infinity)) { leaveOut(job, 'deep', p); continue; }
           try { if (fs.lstatSync(p).dev !== st.dev) { leaveOut(job, 'disk', p); continue; } } catch { continue; } // another disk
           stack.push([p, depth + 1]);
-        } else if (e.isFile()) yield p;
+        } else if (e.isFile()) yield p; else leaveOut(job, 'special', p);
       }
     }
   }
@@ -2474,6 +2535,7 @@ function scanCache() {
 function saveScanCache() {
   const c = SCANJ.cache; if (!c) return;
   const last = (set, n) => [...set].slice(-n); // insertion order: the newest last
+  if (c.partly.size > 50000) for (const k of [...c.partly.keys()].slice(0, -50000)) { c.partly.delete(k); c.clean.delete(k); } // read again, rather than remembered as fully checked
   try { const tmp = SCAN_CACHE_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ version: c.version, clean: last(c.clean, 300000), skipped: last(c.skipped, 300000), partly: Object.fromEntries([...c.partly].slice(-50000)), flagged: Object.fromEntries([...c.flagged].slice(-5000)) }), { mode: 0o600 }); fs.renameSync(tmp, SCAN_CACHE_FILE); } catch {}
 }
 
@@ -2661,7 +2723,7 @@ async function quarantineFile(incidentId, check) {
   if (it.status !== 'open' && it.status !== 'reviewed') return { ok: false, msg: `That incident is ${it.status} already.` };
   if (!it.sha256) return { ok: false, msg: `This finding is about ${it.path} as a whole (an app or installer). Move it to the Trash yourself if you don't want it.` };
   const file = it.path, bad = keyFileProblem(file) || fileRootProblem(file); if (bad) return { ok: false, msg: bad };
-  let st; try { st = fs.lstatSync(file); } catch { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'the file is gone'); INC_KEYS = null; return { ok: true, msg: 'It is already gone.' }; }
+  let st; try { st = fs.lstatSync(file); } catch { if (!check) { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'the file is gone'); INC_KEYS = null; } return { ok: true, gone: true, msg: 'It is already gone.' }; }
   if (!st.isFile()) return { ok: false, msg: `${file} is not a regular file any more. Scan again.` };
   if (st.uid !== process.getuid()) return { ok: false, msg: 'That file belongs to another user, so Brynfort won\'t move it.' };
   if (st.nlink > 1) return { ok: false, msg: `${path.basename(file)} is hard-linked from somewhere else too, so moving it wouldn't remove it. Move it to the Trash yourself, or delete every copy.` };
@@ -2677,13 +2739,14 @@ async function quarantineFile(incidentId, check) {
 }
 async function restoreFile(rec, dir) {
   const src = path.join(dir, 'item');
-  let sha = null; try { sha = fileSha(src); } catch {}
+  const link = !rec.sha256 && !!there(src)?.isSymbolicLink();
+  if (!rec.sha256 && !(link && fs.readlinkSync(src) === rec.link)) return { ok: false, msg: `${rec.label} was swapped for something else before it was moved, so Brynfort won't put it back by itself. It is in ${secShort(dir)}.` };
+  let sha = null; try { sha = link ? null : fileSha(src); } catch (e) { return { ok: false, msg: `Couldn't read the quarantined copy: ${e.code || e.message}. Try again.` }; }
   if (sha !== rec.sha256) return { ok: false, msg: `The quarantined copy of ${rec.label} changed since it was put there, so Brynfort won't put it back.` };
-  const at = there(rec.from), put = !!at && at.ino === there(src).ino && at.dev === there(src).dev; // an earlier restore was cut short after putting it back
-  if (at && !put) return { ok: false, msg: `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` };
-  if (!put) try { fs.mkdirSync(path.dirname(rec.from), { recursive: true }); _quarHooks.moving(rec.from); moveBack(src, rec.from); }
+  if (there(rec.from) && !isBack(src, rec.from)) return { ok: false, msg: `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` };
+  try { fs.mkdirSync(path.dirname(rec.from), { recursive: true }); _quarHooks.moving(rec.from); moveBack(src, rec.from); }
   catch (e) { return { ok: false, msg: e.code === 'EEXIST' ? `Something is already at ${rec.from}; nothing was overwritten. Move it away, then restore.` : `Couldn't put it back: ${e.message}` }; }
-  try { fs.chmodSync(rec.from, (rec.mode ?? 0o644) & 0o777); } catch {}
+  if (!link) try { fs.chmodSync(rec.from, (rec.mode ?? 0o644) & 0o777); } catch {}
   fs.rmSync(dir, { recursive: true, force: true });
   if (rec.incident) { try { INC.setStatus(INCIDENTS_FILE, rec.incident, 'restored', 'restored by you'); } catch {} INC_KEYS = null; }
   addIncident({ category: 'quarantine', severity: 'info', source: 'you', title: `Restored ${rec.label} from quarantine`, path: rec.from, sha256: rec.sha256, rule: rec.rule });
@@ -3341,7 +3404,7 @@ async function countDuplicates() {
 let EVENTS = readJsonl(EVENTS_FILE).slice(-100);
 { // the last lines of a server's log, saved by a version that didn't hide keys in them
   const was = JSON.stringify(EVENTS);
-  for (const e of EVENTS) if (Array.isArray(e.logTail)) e.logTail = e.logTail.map((l) => SECRETS.redact(l));
+  for (const e of EVENTS) if (Array.isArray(e.logTail)) e.logTail = SECRETS.redact(e.logTail.join('\n')).split('\n');
   if (JSON.stringify(EVENTS) !== was) try { const tmp = `${EVENTS_FILE}.tmp`; fs.writeFileSync(tmp, EVENTS.map((x) => JSON.stringify(x)).join('\n') + '\n', { mode: 0o600 }); fs.renameSync(tmp, EVENTS_FILE); } catch {}
 }
 function addEvent(e) {
@@ -3388,7 +3451,11 @@ function detectExits(prev, cur) {
     if (!wasUp || isUp) continue;
     if (recentStops[s.id] && now - recentStops[s.id] < 120000) continue;
     let logTail = [];
-    try { logTail = SECRETS.redact(readChunk(path.join(LOG_DIR, s.id + '.log'), Math.max(0, fs.statSync(path.join(LOG_DIR, s.id + '.log')).size - 4000), 4000)).split('\n').filter((l) => l.trim()).slice(-8); } catch {}
+    try {
+      const f = path.join(LOG_DIR, s.id + '.log'), size = fs.statSync(f).size; let text = readChunk(f, Math.max(0, size - 4000), 4000);
+      if (size > 4000) text = text.slice(text.indexOf('\n') + 1); // the first line is only the end of one: a key's name may be missing
+      logTail = SECRETS.redact(text).split('\n').filter((l) => l.trim()).slice(-8);
+    } catch {}
     const ev = { t: now, kind: 'service', id: s.id, title: `${s.name} ${s.running ? 'stopped unexpectedly' : 'failed to start'}`, rss: s.rss, growth: s.growth, logTail,
       likely: tight || s.rss > s.capMb * MB, reason: tight ? `memory was tight (${prev.mem.freePct}% free)` : s.rss > s.capMb * MB ? `it was over its ${s.capMb} MB limit (${mbOrGb(s.rss)})` : 'see its log', ...context };
     checkJetsam(ev);

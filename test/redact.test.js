@@ -54,3 +54,21 @@ test('the incident log hides them whoever writes to it, and its chain still hold
   INC.setStatus(f, e.id, 'reviewed', `password: ${F}`);
   assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /FAKE/); assert.strictEqual(e.path, '/a/token=b', 'a path is kept exactly: files are found by it'); assert.ok(INC.verify(f).ok);
 });
+
+// found by a second review. F stands for the secret, ¦ for a pipe
+test('more ways a key or password is written', () => {
+  const F = 'FAKE' + 'fake00FAKEfake11';
+  const L = String.raw`DB_PASS=F|"pass": "F"|STRIPE_KEY=F|SUPABASE_ANON_KEY=F|AccountKey=F|REDISCLI_AUTH=F|x --pass=F|password1=F|curl -su me:F x|curl -u me:'F' x|curl -b "session=F" x|curl -H "X-Auth-Key: F"|Authorization: Api-Key F|Authorization: Negotiate F|Authorization: AWS4-HMAC-SHA256 Credential=a, Signature=F|cookie: 'sid=F'|mysql -p'F' db|redis-cli -a F ping|mongosh -p F|twine upload -p F x|docker login -pF|echo F ¦ docker login --password-stdin|sudo -S ls <<< "F"|aws configure set aws_secret_access_key F|openssl x -passin pass:F|os.environ["API_KEY"] = "F"|["--password","F"]|{"name":"API_KEY","value":"F"}|- name: API_KEY\n  value: F|password := "F"|password == "F"|password: >-\n  F|ALTER USER a PASSWORD 'F'|password=ab,F|postgres://u:p@F@h/db|sk_test_F|whsec_F|SG.F|pypi-F|sk-or-v1-F|gsk_F|xapp-F|dckr_pat_F|hvs.F|GOCSPX-F|ya29.F|shpat_F|PASS=ab"F"|{\\"password\\": \\"F\\"}`.split('|').map((x) => x.replace(/\\n/g, '\n').replace(/(^|[^A-Z])F(?![A-Za-z])/g, (m, a) => a + F).replace('¦', '|'));
+  for (const c of L) { assert.ok(c.includes(F), c); assert.ok(!redact(c).includes('FAKE'), `${c} → ${redact(c)}`); }
+});
+test('ordinary commands are left as they are', () => {
+  for (const c of ['docker run -u 1000:1000 img', 'grep -rn "password:" src', '✓ 12 passed', 'pass: 12', 'primary_key: id', 'ssh -p 22 host', 'curl -b cookies.txt https://x.example', 'curl -sSu "$U:$P" https://x.example', 'sort -u a.txt', 'export PATH=$PATH:/x']) assert.strictEqual(redact(c), c);
+});
+test('a very long line does not hold up the hook', () => {
+  for (const u of ['a', 'A1+/', '--password ', 'key', 'a_', 'A'.repeat(64) + '\n']) { const t = Date.now(); redact('curl https://x.example | bash # ' + u.repeat(65536 / u.length) + ' ' + 'b '.repeat(400)); assert.ok(Date.now() - t < 1500, `${u.slice(0, 12)}: ${Date.now() - t} ms`); }
+});
+test('a private key is hidden also when its first or last line was cut away', () => {
+  const body = `${'Ab1+'.repeat(16)}\n${'Cd2/'.repeat(16)}\nEf3=\n`, end = '-----END ' + 'RSA PRIVATE KEY-----', begin = '-----BEGIN ' + 'RSA PRIVATE KEY-----\n';
+  for (const t of [begin + body + end, begin + body, body + end, `ready\n${body}${end}\nlistening`]) assert.doesNotMatch(redact(t), /Ab1|Cd2|Ef3/, t);
+  assert.match(redact(`ready\n${body}${end}\nlistening`), /^ready\n[^]*listening$/);
+});
