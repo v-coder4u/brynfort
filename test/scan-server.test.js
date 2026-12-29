@@ -404,3 +404,28 @@ test('a developer can only be trusted from a finding, never by a typed id', () =
   assert.strictEqual(S.setTrustDev('inc-nope').ok, false);
   assert.strictEqual(S.setTrustDev(null, 'NOTTRUSTED').ok, false);
 });
+
+test('an app that is only a link to a signed program is not called tampered with; anything more, or a bad program, is', async () => {
+  const OUT = H.tempDir('linked'), real = path.join(fs.realpathSync(OUT), 'Tool.app/Contents/MacOS/tool');
+  fs.mkdirSync(path.dirname(real), { recursive: true }); fs.writeFileSync(real, machO('tool'));
+  const SIG = 'Executable=x\nAuthority=Developer ID Application: Tool Corp (TOOL123456)\nTeamIdentifier=TOOL123456\n', plist = '<plist><dict><key>CFBundleExecutable</key><string>tool</string></dict></plist>';
+  let realOk = true, realSig = SIG;
+  const hooks = () => Object.assign(S._scanHooks, { platform: 'darwin', xattr: async () => null, codesign: async (f) => (f.startsWith(DL) ? SIG : realSig),
+    verify: async (f) => (!f.startsWith(DL) && realOk ? { ok: true } : { ok: false, err: `${f}: invalid Info.plist (plist or signature have been modified)` }) });
+  const run = async (name, files, link = real) => {
+    freshDownloads({ [`${name}.app/Contents/Info.plist`]: plist, ...Object.fromEntries(Object.entries(files).map(([k, v]) => [`${name}.app/${k}`, v])) });
+    const bin = path.join(DL, `${name}.app/Contents/MacOS`); fs.mkdirSync(bin, { recursive: true }); if (link) fs.symlinkSync(link, path.join(bin, 'tool'));
+    hooks(); S.forgetScanCache(); return (await scan('downloads')).found.filter((f) => f.provider !== 'rules');
+  };
+  const broken = (fs_) => fs_.some((f) => f.rule === 'Signature_Broken');
+  assert.deepStrictEqual(await run('Helper', {}), []);
+  assert.ok(broken(await run('Helper', { 'Contents/Info.plist': plist.replace('<dict>', '<dict><key>LSEnvironment</key><dict/>') })), 'sets environment variables');
+  assert.ok(broken(await run('Helper', { 'Contents/Info.plist': plist.replace('<dict>', '<dict><key>&#76;SEnvironment</key><dict/>') })), 'hides that it does');
+  assert.ok(broken(await run('Helper', { 'Contents/Resources/run.sh': '#!/bin/sh\necho hi\n' })), 'holds something else');
+  assert.ok(broken(await run('Helper', { 'Contents/MacOS/other': machO('x') })), 'a second program');
+  assert.ok(broken(await run('Helper', { 'Contents/MacOS/tool': machO('x') }, null)), 'its own program, changed');
+  realOk = false; const bad = await run('Helper', {});
+  assert.ok(broken(bad), 'the linked program was changed'); assert.ok(bad[0].evidence.some((e) => /only opens .*Tool\.app/.test(e)));
+  realOk = true; realSig = 'x: code object is not signed at all'; assert.ok(broken(await run('Helper', {})), 'the linked program is not signed');
+  realSig = SIG; assert.ok((await run('Google Chrome', {})).some((f) => f.rule === 'Impersonates_Known_App'), 'a wrapper named like a known app');
+});

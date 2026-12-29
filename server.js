@@ -2387,12 +2387,38 @@ async function signatureOf(target) {
   const dl = q ? `downloaded${q.agent ? ` by ${q.agent}` : ''}${q.at ? ` on ${new Date(q.at).toISOString().slice(0, 10)}` : ''}` : null;
   return { q, sig, v, broken, label, dl, trusted: !!(sig && sig.signed && v && v.ok) };
 }
+// An app with no program of its own: a settings file and a link to a program installed elsewhere (Claude Code's link
+// helper is one). codesign reads the linked program's signature and finds it doesn't cover this app's settings, which
+// looks like tampering and never is. Returns the program it links to, or null when it is anything more than that. A
+// settings file that sets environment variables is more than that: they can make a trusted program run other code.
+function wrapperTarget(app) {
+  try {
+    const C = path.join(app, 'Contents'), names = (d) => fs.readdirSync(d).filter((n) => n !== '.DS_Store');
+    if (names(app).join() !== 'Contents' || names(C).some((n) => !['Info.plist', 'MacOS', 'PkgInfo'].includes(n))) return null;
+    const bins = names(path.join(C, 'MacOS')), plist = path.join(C, 'Info.plist'), st = fs.lstatSync(plist);
+    if (bins.length !== 1 || !st.isFile() || st.size > 64 << 10) return null;
+    const text = fs.readFileSync(plist, 'latin1');
+    if (!text.includes('CFBundleExecutable') || /LSEnvironment|&#|<!ENTITY/i.test(text)) return null; // the last two can spell a name so it isn't seen
+    const link = path.join(C, 'MacOS', bins[0]); if (!fs.lstatSync(link).isSymbolicLink()) return null;
+    const real = fs.realpathSync(link);
+    if (!fs.statSync(real).isFile() || real.startsWith(fs.realpathSync(app) + path.sep)) return null;
+    return /^(.*?\.app)(?=\/)/.exec(real)?.[1] || real; // a program inside an app is judged as that app
+  } catch { return null; }
+}
+// an app's signature; for a wrapper, the program it links to decides whether anything was changed
+async function appSignature(app) {
+  const s = await signatureOf(app); if (!s.broken) return s;
+  const target = wrapperTarget(app); if (!target) return s;
+  const t = await signatureOf(target), name = path.basename(target);
+  if (t.trusted && t.sig.team && t.sig.team === s.sig.team) return { ...s, broken: false, label: `a wrapper that opens ${name}, signed by ${t.label}` };
+  return { ...s, wraps: `it only opens ${target}, and that program's signature could not be confirmed either` };
+}
 function signatureFindings(target, s, isApp) {
   const out = [];
   if (s.dl && s.sig && !s.sig.signed) out.push({ provider: 'signature', rule: 'Unsigned_Downloaded_Program', severity: 'medium', confidence: 'medium', title: `${isApp ? 'An app' : 'A program'} from the internet that isn't signed by any developer`, path: target,
     evidence: [s.dl, s.sig.adhoc ? 'signed only "ad hoc": no developer identity' : 'not signed at all', 'macOS blocks these the first time unless you are talked into opening them anyway'] });
   if (s.broken) out.push({ provider: 'signature', rule: 'Signature_Broken', severity: 'medium', confidence: 'medium', title: 'Changed after it was signed', path: target,
-    evidence: [`signed by ${s.label}`, `codesign: ${(s.v.err || '').split('\n').find((l) => l.trim()) || 'verification failed'}`.slice(0, 250)],
+    evidence: [`signed by ${s.label}`, `codesign: ${(s.v.err || '').split('\n').find((l) => l.trim()) || 'verification failed'}`.slice(0, 250)].concat(s.wraps ? [s.wraps.slice(0, 300)] : []),
     falsePositives: 'some apps rewrite their own settings after they are set up; reinstalling it from its maker fixes the signature either way' });
   const known = isApp && KNOWN_APPS[path.basename(target, '.app').toLowerCase()];
   if (known && (!s.sig || !s.sig.signed || s.sig.team !== known[0])) out.push({ provider: 'signature', rule: 'Impersonates_Known_App', severity: 'high', confidence: s.sig ? 'high' : 'medium', title: `Named like ${known[1]}'s app, but not signed by ${known[1]}`, path: target,
@@ -2404,7 +2430,7 @@ async function osChecks(file, r, job) {
   const app = /^(.*?\.app)(?=\/)/.exec(file)?.[1];
   if (app) {
     let b = job.bundles.get(app), first = false;
-    if (!b) { first = true; b = await signatureOf(app); job.bundles.set(app, b); }
+    if (!b) { first = true; b = await appSignature(app); job.bundles.set(app, b); }
     r.signature = b.label; if (b.trusted) r.team = b.sig.team || undefined;
     if (b.trusted && devTrusted(b.sig.team)) { r.findings = []; r.trustedDev = true; return first ? signatureFindings(app, b, true).filter((f) => f.rule === 'Impersonates_Known_App') : []; }
     if (b.trusted) r.findings = (r.findings || []).filter((f) => f.confidence !== 'low').map((f) => ({ ...f, evidence: [...f.evidence, `part of ${path.basename(app)}, which is signed by ${b.label} and unchanged since`] }));
