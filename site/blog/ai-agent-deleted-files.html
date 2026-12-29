@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code deleted my files: how to recover them</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Claude Code or another AI agent deleted your files? Stop it, then try /rewind, git, editor history and backups, in that order. Plus how to prevent it.">
+<link rel="canonical" href="https://brynfort.com/blog/ai-agent-deleted-files">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/ai-agent-deleted-files">
+<meta property="og:title" content="Claude Code deleted my files: how to get them back, step by step">
+<meta property="og:description" content="Claude Code or another AI agent deleted your files? Stop it, then try /rewind, git, editor history and backups, in that order. Plus how to prevent it.">
+<meta property="og:image" content="https://brynfort.com/img/blog/ai-agent-deleted-files.png">
+<meta property="og:image:alt" content="Claude Code deleted my files: how to get them back, step by step">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Claude Code deleted my files: how to get them back, step by step", "description": "Claude Code or another AI agent deleted your files? Stop it, then try /rewind, git, editor history and backups, in that order. Plus how to prevent it.", "image": "https://brynfort.com/img/blog/ai-agent-deleted-files.png", "inLanguage": "en", "citation": ["https://code.claude.com/docs/en/checkpointing", "https://code.claude.com/docs/en/permissions", "https://code.claude.com/docs/en/permission-modes", "https://code.claude.com/docs/en/sandboxing", "https://git-scm.com/docs/git-restore", "https://code.visualstudio.com/docs/editing/getting-started/userinterface", "https://support.apple.com/en-us/102154", "https://eclecticlight.co/2025/03/25/better-security-means-less-recoverability/"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1234, "keywords": "AI agents", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/ai-agent-deleted-files"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Claude Code deleted my files: how to get them back, step by step", "item": "https://brynfort.com/blog/ai-agent-deleted-files"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I undo changes made by Claude Code?", "acceptedAnswer": {"@type": "Answer", "text": "Type /rewind, choose the message from before the change, then choose Restore code. This covers files Claude changed with its own editing tools. For files changed only by shell commands, use git."}}, {"@type": "Question", "name": "Can /rewind bring back a file deleted with rm?", "acceptedAnswer": {"@type": "Answer", "text": "Only if Claude had already edited that file with its editing tools in the same conversation. Otherwise, look in git, your editor’s history or a backup."}}, {"@type": "Question", "name": "Are files deleted by an AI agent in the Trash?", "acceptedAnswer": {"@type": "Answer", "text": "Usually not. The rm command deletes files directly and doesn’t use the Trash. It still takes only a moment to look."}}, {"@type": "Question", "name": "Can git recover a file I never committed?", "acceptedAnswer": {"@type": "Answer", "text": "Sometimes. If you ran git add on it, git may still hold a copy. If git never saw the file, it can’t help."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Claude Code deleted my files: how to get them back, step by step</h1>
+  <p class="lede">Stop the agent first. Then work through the places where a copy may still exist, starting with the safest one.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>AI agents</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#stop-first">Stop first</a></li><li><a href="#rewind">Undo with /rewind</a></li><li><a href="#git">Get files from git</a></li><li><a href="#other-copies">Editor, backups, Trash</a></li><li><a href="#cannot-recover">What can’t come back</a></li><li><a href="#prevent">Prevent it next time</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>If Claude Code deleted your files, press <b>Esc</b> to stop it. Then type <code>/rewind</code> and choose <b>Restore code</b>. If that doesn’t bring them back, look in git, then your editor’s history, then your backups. Don’t ask the agent to fix it yet.</div>
+
+<p>You asked an AI agent to tidy up a project. Now a folder is missing, and the agent is still working. Go slowly: a rushed fix can overwrite the copy you need.</p>
+
+<h2 id="stop-first"><span class="n" aria-hidden="true">1</span>Stop the agent before you do anything else</h2>
+<figure class="dia"><p class="d-t">The order to try</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/></svg></span><b>Stop the agent</b><span>Press Esc, and leave the session open</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/></svg></span><b><code>/rewind</code></b><span>Undoes edits Claude made with its own tools</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><b>Git</b><span>Has what you committed, and some of what you added</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><b>Editor history</b><span>Versions you saved in the editor</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><b>Backups</b><span>Time Machine, snapshots, another disk</span></li></ol><figcaption>Stop as soon as the files are back. Copy newer work somewhere safe before you restore over it.</figcaption></figure>
+<ol>
+  <li><b>Press Esc</b> in Claude Code. It stops the current step and keeps the work done so far. Leave the session open.</li>
+  <li><b>Write as little as possible to that disk.</b> Stop builds, downloads and installs. New data can take the place of a deleted file.</li>
+  <li><b>Look at what the agent ran.</b> Scroll up, and note the file names and the time.</li>
+  <li><b>Copy files you still need</b> to another disk, if you have one. Some steps below replace files.</li>
+</ol>
+
+<h2 id="rewind"><span class="n" aria-hidden="true">2</span>Undo Claude Code changes with /rewind</h2>
+<p>Claude Code keeps copies of files it edits, called checkpoints. This command opens a list of your messages:</p>
+<pre data-copy>/rewind</pre>
+<p>Choose the message from before the damage, then <b>Restore code</b>. If the files are back, you’re done. If that option is missing, there are no tracked file changes to undo at that point.</p>
+<div class="note"><b>Restoring can remove newer work.</b> If you changed the same files after that message, copy them somewhere else first.</div>
+<p>The main limit is shell commands, such as <code>rm</code> (delete) or <code>mv</code> (move). A file that <em>only</em> shell commands changed isn’t tracked, so <code>/rewind</code> leaves it as it is. But if Claude had already edited the file with its editing tools in this conversation, it can come back.</p>
+<details class="more"><summary>More detail: other limits of checkpoints</summary>
+<ul>
+  <li>Edits made by subagents (helpers that Claude starts) are usually not restored.</li>
+  <li>Files that are symbolic or hard links are skipped.</li>
+  <li>File copies are kept for the 100 latest checkpoints in a session. They’re deleted about 30 days after the session last saved one, by default.</li>
+  <li>If you closed the session, resume it with <code>claude --resume</code>. You can still use <code>/rewind</code> there.</li>
+</ul>
+</details>
+
+<h2 id="git"><span class="n" aria-hidden="true">3</span>Get deleted files back from git</h2>
+<p>Git is a tool that keeps the versions of a project you save, called commits. In the project’s folder, this shows what changed. It restores nothing:</p>
+<pre data-copy>git status</pre>
+<p>A line such as <code>deleted: app.js</code> is good news: git knows the file. If a missing file isn’t listed, git may never have had it.</p>
+<p><b><code>git restore</code> throws away the current changes in the files you name, and git doesn’t keep a copy of them.</b> So name one deleted file at a time, and not the whole folder. This brings back <code>app.js</code>:</p>
+<pre data-copy>git restore app.js</pre>
+<p>No message means that it worked. If git says the path “did not match any file(s)”, the deletion may be staged (marked for the next commit). This version takes the file from your last commit:</p>
+<pre data-copy>git restore --staged --worktree app.js</pre>
+<p>If whole commits or changes are missing, these two commands only show lists:</p>
+<pre data-copy>git reflog
+git stash list</pre>
+<ul>
+  <li><code>git reflog</code> lists where your project recently pointed, including commits that seem lost.</li>
+  <li><code>git stash list</code> shows changes that were put aside. The agent may have done that.</li>
+</ul>
+<details class="more"><summary>More detail: bring back a commit, a stash or a staged file</summary>
+<p>We ran these in a small test project with git 2.32 on macOS.</p>
+<p><b>A lost commit.</b> Find its line in the reflog. This puts a new branch on it and leaves your files alone:</p>
+<pre data-copy>git branch rescue 'HEAD@{1}'</pre>
+<p><b>A stash.</b> Look at it first, then apply it. <code>apply</code> keeps the stash, in case something goes wrong:</p>
+<pre data-copy>git stash show -p 'stash@{0}'
+git stash apply 'stash@{0}'</pre>
+<p><b>A deletion that was committed.</b> The first command finds the commit. In the second, replace <code>COMMIT</code> with its number. The <code>~1</code> means “the one before”:</p>
+<pre data-copy>git log --diff-filter=D --name-only --oneline -- app.js
+git restore --source=COMMIT~1 -- app.js</pre>
+<p><b>A file you added with <code>git add</code> but never committed.</b> This saves unconnected pieces, without their names, in <code>.git/lost-found/other</code>. It writes to the disk, so try backups first:</p>
+<pre data-copy>git fsck --lost-found</pre>
+<p>Don’t run <code>git gc</code> or <code>git clean</code> now. They can delete what you are looking for.</p>
+</details>
+
+<h2 id="other-copies"><span class="n" aria-hidden="true">4</span>Check your editor, backups and Trash</h2>
+<ol>
+  <li><b>VS Code.</b> Open the Timeline view in the Explorer. In its <b>…</b> menu, choose <b>Local History: Find Entry to Restore</b>. It has versions saved in the editor, so a file you never saved there may be missing.</li>
+  <li><b>JetBrains editors</b>, such as IntelliJ IDEA. Right-click the project’s folder and choose <b>Local History › Show History</b>. It can restore deleted files, even without git.</li>
+  <li><b>Time Machine on a Mac.</b> Open the folder that held the file, then open Time Machine. Go back in time, select the file and click <b>Restore</b>.</li>
+  <li><b>Backups on Linux.</b> Use your own backup tool or disk snapshots, if you set them up.</li>
+  <li><b>The Trash.</b> Take a look, but <code>rm</code> doesn’t use it.</li>
+</ol>
+<p>Time Machine also keeps snapshots (pictures of the disk at one moment) on the Mac itself. They are made about every hour and kept for 24 hours, if there is room. This lists them:</p>
+<pre data-copy>tmutil listlocalsnapshots /</pre>
+<p>Names with a date from before the deletion are a good sign. A heading with nothing under it means there are none.</p>
+
+<h2 id="cannot-recover"><span class="n" aria-hidden="true">5</span>What you probably can’t recover</h2>
+<figure class="dia"><p class="d-t">Where a copy may still be</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1M15 13.500v1"/></svg></span><div><b>Claude’s tools edited it</b><span>Checkpoints hold older versions</span><em>Try <code>/rewind</code></em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><div><b>Deleted, but committed</b><span>Git still has the last commit</span><em>Use <code>git restore</code></em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>Never committed</b><span>Your editor or a backup may have it</span><em>Look there next</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><div><b>No copy anywhere</b><span>Not in git, an editor or a backup</span><em>Probably gone</em></div></li></ul><figcaption>What matters is whether a second copy existed before the delete.</figcaption></figure>
+<p>A file is probably gone if it was never in git, a checkpoint, your editor’s history or a backup. Files that git ignores, such as <code>.env</code>, are often in this group.</p>
+<p>Recovery apps are a last resort. On Macs with Apple silicon or a T2 chip, they have <a href="https://eclecticlight.co/2025/03/25/better-security-means-less-recoverability/">very little chance without a snapshot</a>. On Linux it depends on the disk. If the file is worth a lot, stop using the computer and ask a recovery company.</p>
+
+<h2 id="prevent"><span class="n" aria-hidden="true">6</span>Stop an AI agent deleting files next time</h2>
+<p><b>1. Commit before each session.</b> First run <code>git status</code>, and check that no passwords or keys are listed. Then this saves everything git doesn’t ignore on a new branch (a separate line of work):</p>
+<pre data-copy>git switch -c agent-work
+git add -A
+git commit -m "Before agent session"</pre>
+<p><b>2. Or give the agent its own copy.</b> This starts Claude in a worktree, a second folder with its own branch. Uncommitted work isn’t copied there:</p>
+<pre data-copy>claude --worktree try-idea</pre>
+<p><b>3. Make it ask first.</b> New versions of Claude Code start in auto mode, where most actions run without asking you. Add these rules to <code>~/.claude/settings.json</code>. If it already has a <code>permissions</code> part, add the lines there:</p>
+<pre data-copy>{
+  "permissions": {
+    "ask": [
+      "Bash(rm *)",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(git checkout *)"
+    ]
+  }
+}</pre>
+<p>These rules match how a command is written. <code>/bin/rm</code>, or a script that deletes files, gets past them.</p>
+<p><b>4. Turn on the sandbox.</b> Type <code>/sandbox</code>. It limits where shell commands can write, usually to the project’s folder. Files <em>inside</em> that folder aren’t protected. In auto mode, Claude can also rerun a blocked command outside the sandbox without asking you.</p>
+<p><b>5. Add a hook</b>, a small script that checks commands before they run. Our <a href="claude-code-hooks-guide">hooks guide</a> has one to copy. You must add your own rule for deletes.</p>
+<p><b>6. Keep a backup on another disk.</b> It still helps when everything else fails.</p>
+<p>Text that an agent reads can also trick it: see <a href="../fix/prompt-injection-coding-agents">prompt injection</a>.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>How do I undo changes made by Claude Code?</summary><p>Type /rewind, choose the message from before the change, then choose Restore code. This covers files Claude changed with its own editing tools. For files changed only by shell commands, use git.</p></details><details><summary>Can /rewind bring back a file deleted with rm?</summary><p>Only if Claude had already edited that file with its editing tools in the same conversation. Otherwise, look in git, your editor’s history or a backup.</p></details><details><summary>Are files deleted by an AI agent in the Trash?</summary><p>Usually not. The rm command deletes files directly and doesn’t use the Trash. It still takes only a moment to look.</p></details><details><summary>Can git recover a file I never committed?</summary><p>Sometimes. If you ran git add on it, git may still hold a copy. If git never saw the file, it can’t help.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://code.claude.com/docs/en/checkpointing" rel="noopener">Claude Code docs: Checkpointing</a></li><li><a href="https://code.claude.com/docs/en/permissions" rel="noopener">Claude Code docs: Permissions</a></li><li><a href="https://code.claude.com/docs/en/permission-modes" rel="noopener">Claude Code docs: Permission modes</a></li><li><a href="https://code.claude.com/docs/en/sandboxing" rel="noopener">Claude Code docs: Bash sandboxing</a></li><li><a href="https://git-scm.com/docs/git-restore" rel="noopener">Git: git-restore</a></li><li><a href="https://code.visualstudio.com/docs/editing/getting-started/userinterface" rel="noopener">VS Code docs: Local file history</a></li><li><a href="https://support.apple.com/en-us/102154" rel="noopener">Apple: About Time Machine local snapshots</a></li><li><a href="https://eclecticlight.co/2025/03/25/better-security-means-less-recoverability/" rel="noopener">Eclectic Light: Better security means less recoverability</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">A question before the worst deletes</h2>
+  <p>Brynfort checks commands from Claude Code, Codex and Gemini CLI. It <b>asks or refuses before a command it recognises deletes your whole home folder, or a main folder such as Documents</b>. It doesn’t stop deletes inside a project or <code>git reset --hard</code>, a disguised command can get past it, and it can’t bring files back.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

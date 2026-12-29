@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which app is using my internet on Mac? How to check</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Find out which app is using your internet on a Mac: read Activity Monitor and nettop, understand system names, save hotspot data and check an unknown upload.">
+<link rel="canonical" href="https://brynfort.com/blog/which-app-is-using-internet-mac">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/which-app-is-using-internet-mac">
+<meta property="og:title" content="Which app is using the internet on my Mac? How to find out">
+<meta property="og:description" content="Find out which app is using your internet on a Mac: read Activity Monitor and nettop, understand system names, save hotspot data and check an unknown upload.">
+<meta property="og:image" content="https://brynfort.com/img/blog/which-app-is-using-internet-mac.png">
+<meta property="og:image:alt" content="Which app is using the internet on my Mac? How to find out">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Which app is using the internet on my Mac? How to find out", "description": "Find out which app is using your internet on a Mac: read Activity Monitor and nettop, understand system names, save hotspot data and check an unknown upload.", "image": "https://brynfort.com/img/blog/which-app-is-using-internet-mac.png", "inLanguage": "en", "citation": ["https://support.apple.com/guide/activity-monitor/view-network-activity-actmntr1006/mac", "https://support.apple.com/guide/mac-help/wi-fi-settings-on-mac-mh11935/mac", "https://support.apple.com/guide/mac-help/iphone-ipad-connect-mac-internet-mchl7594e36f/mac", "https://developer.apple.com/videos/play/wwdc2019/712/", "https://developer.apple.com/documentation/foundation/urlsessionconfiguration/background(withidentifier:)", "https://support.apple.com/guide/mac-help/check-icloud-drive-file-folder-status-mac-mchlc994344b/mac", "https://support.apple.com/en-us/119921", "https://support.apple.com/guide/security/signed-system-volume-security-secd698747c9/web"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1071, "keywords": "Network", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/which-app-is-using-internet-mac"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Which app is using the internet on my Mac? How to find out", "item": "https://brynfort.com/blog/which-app-is-using-internet-mac"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I see Mac data usage per app for the whole month?", "acceptedAnswer": {"@type": "Answer", "text": "Not with the tools in this post. Activity Monitor and nettop don’t keep a daily or monthly history. You need a program that records the numbers while your Mac is on."}}, {"@type": "Question", "name": "What is nsurlsessiond, and why is it using data?", "acceptedAnswer": {"@type": "Answer", "text": "It’s a part of macOS that does background downloads and uploads for apps. The traffic belongs to an app that asked for it. Look for an app that is syncing or updating."}}, {"@type": "Question", "name": "Why is my Mac uploading in the background?", "acceptedAnswer": {"@type": "Answer", "text": "Common reasons are iCloud, photo libraries, cloud folders and online backups. Check whether one of them is syncing. If nothing explains it, follow the steps for an unknown upload."}}, {"@type": "Question", "name": "Can I see what an app is sending?", "acceptedAnswer": {"@type": "Answer", "text": "Not with these tools. They show how much is sent and to which address. The content is usually encrypted, which means scrambled so that others can’t read it."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Which app is using the internet on my Mac? How to find out</h1>
+  <p class="lede">Your Mac can show how much each app sends and receives. It takes two minutes, and you don’t need to install anything.</p>
+  <p class="g-meta"><span>macOS</span><span>Network</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#activity-monitor">Use Activity Monitor</a></li><li><a href="#live-view">Watch it live</a></li><li><a href="#system-names">What system names mean</a></li><li><a href="#save-data">Save hotspot data</a></li><li><a href="#unknown-upload">Check an unknown upload</a></li><li><a href="#limits">What you can’t see</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>To see which app is using your internet on a Mac, open Activity Monitor and click <b>Network</b>. Click <b>Sent Bytes</b> to find uploads, or <b>Rcvd Bytes</b> to find downloads. The numbers are totals, so wait a minute and look again. The app whose number grows fastest is using your connection now.</div>
+
+<p>You’re on a video call, and your picture keeps freezing. Or you’re on your phone’s hotspot, and half your data is gone by lunch. You only had a few tabs open, so something else is using the connection.</p>
+
+<h2 id="activity-monitor"><span class="n" aria-hidden="true">1</span>Find which app is using your internet</h2>
+<ol>
+  <li>Press Command and Space, type <em>Activity Monitor</em>, and press Return.</li>
+  <li>Click <b>Network</b> at the top.</li>
+  <li>Click the <b>Sent Bytes</b> heading. Click again if the smallest numbers are on top.</li>
+  <li>Write down the top three numbers, wait one minute, and compare.</li>
+  <li>Do the same with <b>Rcvd Bytes</b>, which means received, or downloaded.</li>
+</ol>
+<p>A big number that doesn’t move is old traffic. A number that keeps growing is happening now. Below the list, <em>Data sent/sec</em> shows the speed for the whole Mac.</p>
+<p>Look at the direction too. A large download is often a video, an update or a game. A large upload is often a backup, a synced folder or a call.</p>
+<div class="note">The list shows programs that are running now. If an app has quit, its traffic is no longer there.</div>
+
+<h2 id="live-view"><span class="n" aria-hidden="true">2</span>Watch the traffic live with nettop</h2>
+<figure class="dia"><p class="d-t">Which tool answers which question?</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><div><b>Activity Monitor</b><span>Which app has moved the most data?</span><em>Start here</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/></svg></span><div><b><code>nettop</code></b><span>Which app is moving data right now?</span><em>Best for a slow connection</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></span><div><b><code>lsof</code></b><span>Which address is it connected to?</span><em>An address, not always a name</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>None of them</b><span>Which files or words were sent?</span><em>They can’t show you this</em></div></li></ul><figcaption>The first two are enough for most problems. You see the amount and the direction, but never the content.</figcaption></figure>
+<p><code>nettop</code> comes with macOS and runs in Terminal. This command shows what each program moved in the last five seconds. It only watches:</p>
+<pre data-copy>nettop -P -d -s 5 -t external</pre>
+<p>Wait for the second update, because the first can include older traffic. Then look at <code>bytes_in</code> (downloaded) and <code>bytes_out</code> (uploaded). Zeros or small numbers mean a program is quiet. The same name with a large <code>bytes_out</code> each time is your uploader. Press <code>q</code> to quit.</p>
+<details class="more"><summary>More detail: what the options mean</summary>
+<ul>
+  <li><code>-P</code> shows one line per program, not one per connection.</li>
+  <li><code>-d</code> shows the change since the last update, not a total.</li>
+  <li><code>-s 5</code> updates every five seconds.</li>
+  <li><code>-t external</code> leaves out traffic that stays inside your Mac, such as a browser talking to your own dev server.</li>
+</ul>
+<p>The number after a program’s name is its process ID, or PID. You can use it to look closer.</p>
+</details>
+<details class="more"><summary>More detail: see which addresses a program is connected to</summary>
+<p><code>lsof</code> lists open files and connections. This shows the open connections of your programs, with full names:</p>
+<pre data-copy>lsof +c 0 -nP -iTCP -sTCP:ESTABLISHED</pre>
+<p>Example line, shortened:</p>
+<pre>Dropbox  4242  you  TCP 192.168.1.20:51544->203.0.113.10:443 (ESTABLISHED)</pre>
+<p>The part after the arrow is the other computer. Port 443 is normal for secure web traffic. Addresses starting with <code>192.168.</code> or <code>10.</code> are on a private network, such as your home. <code>127.0.0.1</code> is your own Mac.</p>
+<p>To see one program only, use its PID in place of 4242:</p>
+<pre data-copy>lsof -a -p 4242 -nP -i</pre>
+<p>Many connections aren’t a bad sign: browsers open lots. An address often belongs to a large hosting company, so it may not tell you who runs the service. Connections of system programs may be missing unless you use <code>sudo</code>.</p>
+</details>
+
+<h2 id="system-names"><span class="n" aria-hidden="true">3</span>What the system names mean</h2>
+<p>Some names aren’t apps you installed. They’re parts of macOS that work in the background, often for an app.</p>
+<figure class="dia"><p class="d-t">Why you see a system name, not the app</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16"/></svg></span><b>An app has a big file</b><span>For example, a video to upload</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><b>It hands the job to macOS</b><span>So the app doesn’t have to do it</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 20h14"/></svg></span><b><code>nsurlsessiond</code> sends it</b><span>This is the name you see</span></li></ol><figcaption>The name shows who carries the data, not who asked for it. Look for an app that is syncing or updating.</figcaption></figure>
+<div class="tw"><table>
+<thead><tr><th>Name</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>nsurlsessiond</code></td><td>Background downloads and uploads for apps</td></tr>
+<tr><td><code>cloudd</code>, <code>bird</code></td><td>iCloud data and iCloud Drive</td></tr>
+<tr><td><code>cloudphotod</code></td><td>iCloud Photos</td></tr>
+<tr><td><code>softwareupdated</code></td><td>macOS updates</td></tr>
+<tr><td><code>backupd</code></td><td>Time Machine backups, perhaps to a disk on your network</td></tr>
+<tr><td><code>mDNSResponder</code></td><td>Turns names such as example.com into addresses</td></tr>
+<tr><td><code>apsd</code></td><td>Push notifications</td></tr>
+<tr><td><code>sharingd</code>, <code>rapportd</code></td><td>AirDrop, Handoff and other links between your devices</td></tr>
+</tbody></table></div>
+<p>The first four can move a lot of data after you add photos, or when an update arrives. We’d expect <code>mDNSResponder</code> and <code>apsd</code> to stay small.</p>
+<p>To check iCloud Drive, open it in Finder. A small pie chart shows progress. For iCloud Photos, open Photos and look at the bottom of your library. You may also find a Pause button there.</p>
+
+<h2 id="save-data"><span class="n" aria-hidden="true">4</span>Use less data on a hotspot</h2>
+<p><b>Low Data Mode</b> asks your Mac and its apps to use less data on one network. To turn it on:</p>
+<ol>
+  <li>Connect to the hotspot or Wi-Fi network.</li>
+  <li>Open <em>System Settings › Wi-Fi</em>, and click <b>Details</b> next to the network.</li>
+  <li>Turn on <b>Low data mode</b>.</li>
+</ol>
+<p>If your iPhone is connected by USB cable, the setting is under <em>Network</em>, in the details for the iPhone.</p>
+<p>macOS then delays background work that can wait. But each app decides how much it saves, and some may ignore the setting. So also pause cloud folders and online backups, and quit apps you don’t need.</p>
+
+<h2 id="unknown-upload"><span class="n" aria-hidden="true">5</span>When an unknown upload needs a closer look</h2>
+<p>Most uploads are harmless. A new Mac, new photos or a new backup can upload for hours. Look closer if you don’t know the name, nothing is syncing, and the number keeps growing.</p>
+<ol>
+  <li><b>Find the program.</b> In Activity Monitor, note its PID. This command shows where the program is stored. Use your number in place of 4242:
+<pre data-copy>ps -p 4242 -o comm=</pre></li>
+  <li><b>Read the path.</b> <code>/System/Library/…</code> and <code>/usr/libexec/…</code> are on the protected part of macOS, so the program came with your Mac. <code>/Applications/…</code> usually names the app. A program in <code>/tmp</code> or a hidden folder deserves more care, though developer tools use hidden folders too.</li>
+  <li><b>Check who made it.</b> See <a href="is-this-mac-app-safe">how to check if a Mac app is safe</a>.</li>
+  <li><b>Quit it and watch.</b> Save your work first. If it comes back by itself, <a href="../fix/unknown-launch-agent-mac">find what starts it</a>.</li>
+</ol>
+<div class="note"><b>Still worried?</b> Turn off Wi-Fi and unplug any network cable. This stops the upload while you check. On a work Mac, tell your IT team before you delete anything. If it began after you pasted a command from a website, <a href="paste-this-in-terminal-scam-mac">follow these steps now</a>.</div>
+
+<h2 id="limits"><span class="n" aria-hidden="true">6</span>What these tools can’t tell you</h2>
+<ul>
+  <li><b>The content.</b> You see how much was sent, not which files. Most traffic is encrypted, or scrambled so that others can’t read it.</li>
+  <li><b>The past.</b> They don’t keep a history for each day.</li>
+  <li><b>The reason.</b> A known app can upload more than you want, and a harmful one can send very little. Stolen passwords fit in a tiny file.</li>
+  <li><b>Other devices.</b> If your Mac is quiet but the internet is slow, a phone, TV or another computer may be using it.</li>
+</ul>
+<p>So a quiet list doesn’t prove that your Mac is safe. It only tells you what is using the connection now.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Can I see Mac data usage per app for the whole month?</summary><p>Not with the tools in this post. Activity Monitor and nettop don’t keep a daily or monthly history. You need a program that records the numbers while your Mac is on.</p></details><details><summary>What is nsurlsessiond, and why is it using data?</summary><p>It’s a part of macOS that does background downloads and uploads for apps. The traffic belongs to an app that asked for it. Look for an app that is syncing or updating.</p></details><details><summary>Why is my Mac uploading in the background?</summary><p>Common reasons are iCloud, photo libraries, cloud folders and online backups. Check whether one of them is syncing. If nothing explains it, follow the steps for an unknown upload.</p></details><details><summary>Can I see what an app is sending?</summary><p>Not with these tools. They show how much is sent and to which address. The content is usually encrypted, which means scrambled so that others can’t read it.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://support.apple.com/guide/activity-monitor/view-network-activity-actmntr1006/mac" rel="noopener">Apple: View network activity in Activity Monitor</a></li><li><a href="https://support.apple.com/guide/mac-help/wi-fi-settings-on-mac-mh11935/mac" rel="noopener">Apple: Wi-Fi settings on Mac</a></li><li><a href="https://support.apple.com/guide/mac-help/iphone-ipad-connect-mac-internet-mchl7594e36f/mac" rel="noopener">Apple: Use an iPhone or iPad to connect your Mac</a></li><li><a href="https://developer.apple.com/videos/play/wwdc2019/712/" rel="noopener">Apple WWDC19: Advances in Networking, Low Data Mode</a></li><li><a href="https://developer.apple.com/documentation/foundation/urlsessionconfiguration/background(withidentifier:)" rel="noopener">Apple: Background URL sessions</a></li><li><a href="https://support.apple.com/guide/mac-help/check-icloud-drive-file-folder-status-mac-mchlc994344b/mac" rel="noopener">Apple: Check your iCloud Drive file status on Mac</a></li><li><a href="https://support.apple.com/en-us/119921" rel="noopener">Apple: Check the status of your library in Photos</a></li><li><a href="https://support.apple.com/guide/security/signed-system-volume-security-secd698747c9/web" rel="noopener">Apple Platform Security: Signed system volume</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Data used by each app, day by day</h2>
+  <p>Brynfort adds up what each app downloads and uploads: today, yesterday and over the last 7 days. It counts only <b>while it’s running</b>, and shows what it can’t match to an app. It never looks up addresses, and it doesn’t show what was sent.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="is-this-mac-app-safe"><em>Security · 5 min</em><b>Is this Mac app safe? How to check before you open it</b><span>What the Apple warning means, how to check an app before you open it, and when to delete it.</span></a></li><li><a href="../fix/unknown-launch-agent-mac"><b>Something unknown starts when you log in</b><span>See what starts by itself, check who made it, and turn it off safely.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>
