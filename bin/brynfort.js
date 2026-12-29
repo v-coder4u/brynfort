@@ -187,7 +187,7 @@ async function security(args) {
         console.log(`${f.severity.toUpperCase().padEnd(8)} ${short(f.path)}${f.member ? ` ▸ ${plain(f.member)}` : ''}  ${plain(f.rule)}`);
         console.log(`         ${plain(f.title)}`);
         for (const e of f.evidence.slice(0, 3)) console.log(`         · ${plain(e)}`);
-        if (f.incident) console.log(`         incident ${f.incident}: brynfort security quarantine add ${f.incident}`);
+        if (f.incident) console.log(`         incident ${f.incident}: ${f.cantMove ? plain(f.cantMove) : `brynfort security quarantine add ${f.incident}`}`);
       }
       const secs = ((v.endedAt - v.startedAt) / 1000).toFixed(1);
       console.log(`${found.length ? `Found ${found.length} thing${found.length > 1 ? 's' : ''} to look at${v.foundMore ? `, and ${v.foundMore} more in the incident history` : ''}.` : 'Nothing found.'} Checked ${v.scanned} file${v.scanned === 1 ? '' : 's'} (${v.scanned - (v.cached || 0)} read now, ${v.cached || 0} unchanged since an earlier scan) and skipped ${v.skipped} by type in ${secs} s${v.status === 'cancelled' ? '; the scan was cancelled' : ''}.`);

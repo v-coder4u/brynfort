@@ -78,7 +78,7 @@ rule Reverse_Shell {
     false_positives = "security training material"
   strings:
     $tcp = /(ba)?sh\s+-i[>&0-9 ]{0,20}\/dev\/(tcp|udp)\//
-    $nc = /\bnc(at)?\s[-\w ]{0,40}-\w*e\s+\/bin\/(ba|z)?sh/
+    $nc = /\bnc(at)?\s[-\w .:]{0,80}-\w*e\s+\/bin\/(ba|z)?sh/
     $pty = "pty.spawn("
     $sock = "socket.socket("
     $dup = "os.dup2("

@@ -660,12 +660,14 @@ async function sample() {
 
   await cwds(list.filter((p) => (p.group === 'Claude Code' || p.group === 'Other AI agents') && p.mine).map((p) => p.pid));
 
+  // what the page shows of a command line: without the keys in it, worked out once per process
+  const shownCommand = (h, c) => { if (!h) return SECRETS.redact(c).slice(0, 400); if (h.raw !== c) { h.raw = c; h.shown = SECRETS.redact(c).slice(0, 400); } return h.shown; };
   const decorate = (p) => {
     const h = PROC_HIST.get(p.pid);
     const xmx = p.command.match(/-Xmx(\S+)/), heap = p.command.match(/max-old-space-size=(\d+)/);
     return {
       pid: p.pid, ppid: p.ppid, name: p.name, group: p.group, rss: p.rss, cpu: p.cpu, etime: p.etime, mine: p.mine,
-      command: p.command.slice(0, 400), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
+      command: shownCommand(h, p.command), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
       trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now }) : null,
@@ -1523,7 +1525,7 @@ function quarantineList() {
   // the id is the folder's own name (checked), never what record.json claims, so it is safe to put in the page
   return dirs.filter((q) => QID.test(q)).map((q) => { try { return { ...JSON.parse(fs.readFileSync(path.join(QUARANTINE, q, 'record.json'), 'utf8')), qid: q }; } catch { return null; } }).filter(Boolean).sort((a, b) => b.at - a.at);
 }
-const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, ...(() => { const v = incidentsView(), files = fileScanView(); return { files: { ...files, ...scanToLookAt(files.job, v.openFiles) }, incidents: { open: v.open, total: v.total, chainOk: v.chain.ok } }; })() });
+const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, starts: startsView(), system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, ...(() => { const v = incidentsView(), files = fileScanView(); return { files: { ...files, ...scanToLookAt(files.job, v.openFiles) }, incidents: { open: v.open, total: v.total, chainOk: v.chain.ok } }; })() });
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 function newQuarantine(record) {
   lockDir(QUARANTINE);
@@ -1738,12 +1740,15 @@ async function restoreItem(qid) {
   SECV.view = null; // what's on the list changed: the page scans again
   return { ok: true, msg: `Restored ${rec.label}.` };
 }
-const findSecItem = (id) => SECV.view?.items.find((i) => i.id === id) || PROGV.view?.items.find((i) => i.id === id) || SECRETS_V.view?.items.find((i) => i.id === id) || LINKV.view?.items.find((i) => i.id === id);
+const findSecItem = (id) => SECV.view?.items.find((i) => i.id === id) || PROGV.view?.items.find((i) => i.id === id) || SECRETS_V.view?.items.find((i) => i.id === id) || LINKV.view?.items.find((i) => i.id === id) || STARTS_V.view?.items.find((i) => i.id === id);
 function trustItem(id) {
   const it = findSecItem(id);
   if (!it) return { ok: false, msg: 'That item is not in the latest scan. Scan again.' };
-  config.securityTrust = [...(config.securityTrust || []).filter((t) => t.id !== id), { id, file: it.file, label: String(it.label).slice(0, 200), at: Date.now() }];
+  // a project's agent settings: what it starts now is remembered, so a later check can say what is new
+  const starts = it.kind === 'agent-start' ? { starts: it.marks } : null;
+  config.securityTrust = [...(config.securityTrust || []).filter((t) => t.id !== id && !(starts && t.starts && t.file === it.file)), { id, file: it.file, label: String(it.label).slice(0, 200), at: Date.now(), ...starts }];
   saveConfig(); it.trusted = true;
+  if (starts) Object.assign(it, { level: null, reasons: [], approved: true, entries: it.entries.map((e) => ({ ...e, fresh: false, risky: false })) });
   return { ok: true, msg: `Brynfort won't flag ${it.label} again, unless it changes.` };
 }
 async function revealSecurityItem(id) {
@@ -2007,6 +2012,67 @@ function secretsScan() { // not async: a scan already running is returned as is
     } finally { SECRETS_V.running = null; }
   })();
   return SECRETS_V.running;
+}
+
+// ---------- what projects start with a coding agent (lib/security/starts.js) ----------
+// On demand and read-only: the agent settings files inside your projects, looked for in the same place as the secrets scan.
+// Unlike that scan it includes projects you only cloned. Nothing it finds is run, changed, or sent anywhere, and there is
+// no notification: having hooks is normal. Links are never followed.
+const STARTS = require('./lib/security/starts.js');
+let STARTS_V = { view: null, running: null };
+const _startsHooks = { maxDirs: 20000, maxFiles: 500, maxMs: 20e3, bytes: 1024 * 1024 };
+const startsView = () => { const v = STARTS_V.view; return v ? { ...v, items: v.items.map(({ marks, ...i }) => i) } : { idle: true, items: [], failed: [] }; };
+// a regular file inside dir → its text, null when there is none; throws when it's there but can't be read safely
+function readInside(dir, rel, max) {
+  const f = path.join(dir, rel); let st;
+  try { st = fs.lstatSync(f); } catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return null; throw new Error("Brynfort isn't allowed to read it"); }
+  let d = path.dirname(f); while (d !== dir && d.startsWith(dir + path.sep)) { if (fs.lstatSync(d).isSymbolicLink()) throw new Error('its folder is a link'); d = path.dirname(d); }
+  if (st.isSymbolicLink()) throw new Error('it is a link');
+  if (!st.isFile()) throw new Error('it is not a regular file');
+  if (st.size > max) throw new Error('it is too big');
+  let fd; try { fd = fs.openSync(f, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); } catch { throw new Error("Brynfort isn't allowed to read it"); }
+  try { const now = fs.fstatSync(fd); if (!now.isFile() || now.size > max) throw new Error('it changed while it was read'); return fs.readFileSync(fd, 'utf8'); } finally { fs.closeSync(fd); }
+}
+function startsScan() {
+  if (STARTS_V.running) return STARTS_V.running;
+  STARTS_V.running = (async () => {
+    await breathe(); // first, so it never ends before STARTS_V.running is set
+    try {
+      const root = secretsRoot(), t0 = Date.now(), items = [], failed = [], own = new Set(require('./claude/install-hooks.js').commands(PORT)), ids = trustedIds();
+      const before = new Map((config.securityTrust || []).filter((t) => Array.isArray(t.starts)).map((t) => [t.file, t.starts]));
+      const H = _startsHooks, names = new Set(Object.keys(STARTS.FILES).map((f) => f.split('/')[0]));
+      let dirs = 0, files = 0, stopped = '';
+      if (!there(root)) failed.push({ file: secShort(root), why: 'the projects folder is missing' });
+      // up to 4 folders deep like the secrets scan, and 4 more inside a git project (packages/web/.claude)
+      const todo = [{ d: root, left: 4, git: false }];
+      while (todo.length && !stopped) {
+        const { d, left, git } = todo.shift();
+        if (++dirs > H.maxDirs) { stopped = `${H.maxDirs.toLocaleString('en-US')} folders`; break; }
+        if (Date.now() - t0 > H.maxMs) { stopped = `${Math.round(H.maxMs / 1000)} seconds`; break; }
+        if (dirs % 100 === 0) await breathe();
+        let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { if (e.code !== 'ENOENT') failed.push({ file: secShort(d), why: "Brynfort isn't allowed to open this folder" }); continue; }
+        const isRepo = ents.some((e) => e.name === '.git');
+        if (d !== SEC_HOME && ents.some((e) => names.has(e.name))) for (const rel of Object.keys(STARTS.FILES)) { // in home itself they are your own settings, not a project's
+          const file = path.join(d, rel);
+          try {
+            const text = readInside(d, rel, H.bytes); if (text == null) continue;
+            if (++files > H.maxFiles) { stopped = `${H.maxFiles} files`; break; }
+            const script = (p) => { const f = path.resolve(d, String(p)), r = path.relative(d, f); if (!r || r.startsWith('..') || path.isAbsolute(r)) return null; try { return readInside(d, r, 256 * 1024); } catch { return null; } };
+            const c = STARTS.check({ rel, text, dir: d, home: SEC_HOME, own, script, ok: before.get(file) || null }); if (!c) continue;
+            const id = SEC.itemId(file, c.marks.join());
+            items.push({ id, kind: 'agent-start', agent: STARTS.FILES[rel], file, shortFile: secShort(file), label: `${path.basename(d)}: ${rel}`, ...c, trusted: ids.has(id) });
+          } catch (e) { failed.push({ file: secShort(file), why: e instanceof SyntaxError ? "it isn't valid JSON" : String(e.message).slice(0, 120) }); }
+        }
+        const deep = isRepo && !git ? 4 : left;
+        if (deep > 0) for (const e of ents) if (e.isDirectory() && !e.name.startsWith('.') && !SKIP_DIRS.has(e.name)) todo.push({ d: path.join(d, e.name), left: deep - 1, git: git || isRepo });
+      }
+      const rank = { high: 0, medium: 1 };
+      items.sort((a, b) => (rank[a.level] ?? 2) - (rank[b.level] ?? 2) || a.shortFile.localeCompare(b.shortFile));
+      STARTS_V.view = { scannedAt: Date.now(), items, failed: failed.slice(0, 200), failedMore: Math.max(0, failed.length - 200), files, root: secShort(root), stopped };
+      return securityView();
+    } finally { STARTS_V.running = null; }
+  })();
+  return STARTS_V.running;
 }
 const secretIn = (id) => SECRETS_V.view?.items.find((i) => i.id === id);
 async function fixSecret(id) {
@@ -2392,7 +2458,7 @@ function incidentAction(id, action, reason) {
     addIncident({ category: 'exclusion', severity: 'info', rule: it.rule, sha256: it.sha256, path: it.path, title: `You marked ${it.rule} as a false positive for this file`, source: 'you' });
   } else INC.setStatusAll(INCIDENTS_FILE, [id, ...copies], action, why || null);
   INC_KEYS = null;
-  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive. This rule won't flag this exact file again, unless it is inside an archive or the warning is about its signature.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] + (copies.length ? ` So ${copies.length === 1 ? 'is 1 identical copy' : `are ${copies.length} identical copies`}.` : '') };
+  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive. This rule won't flag this exact file again.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] + (copies.length ? ` So ${copies.length === 1 ? 'is 1 identical copy' : `are ${copies.length} identical copies`}.` : '') };
 }
 
 // where a quarantined file may come from or go back to: inside home or the temp folders, never Brynfort's own
@@ -2523,8 +2589,9 @@ async function* walk(roots, job) {
 }
 
 // Files unchanged since an earlier scan with the same rules aren't read again. Clean and skipped files are kept as a
-// 12-character fingerprint of path + inode + size + modification time; only files with findings keep their details.
-const fp = (file, st) => crypto.createHash('sha1').update(`${file}\0${st.dev}:${st.ino}:${st.size}:${st.mtimeMs}`).digest('base64').slice(0, 12);
+// 12-character fingerprint of path + inode + size + modification time + change time (a program can set the first time
+// back after changing a file, but not the second); only files with findings keep their details.
+const fp = (file, st) => crypto.createHash('sha1').update(`${file}\0${st.dev}:${st.ino}:${st.size}:${st.mtimeMs}:${st.ctimeMs}`).digest('base64').slice(0, 12);
 function scanCache() {
   if (SCANJ.cache) return SCANJ.cache;
   let c = null; try { c = JSON.parse(fs.readFileSync(SCAN_CACHE_FILE, 'utf8')); } catch {}
@@ -2671,6 +2738,9 @@ function cancelFileScan() { if (!SCANJ.job) return { ok: false, msg: 'No scan is
 // the page polls this list: past MAX_FOUND, findings are counted (they're all in the incident log) but not listed
 const MAX_FOUND = 1000;
 const pushFound = (job, f) => { if (job.found.length < MAX_FOUND) job.found.push(f); else job.foundMore++; };
+// "Not a problem" is about one exact file and one rule. The worker knows it too, but only by what it is reading: inside
+// an archive that is the member, and signatures are checked here.
+const notAProblem = (sha, rule) => !!sha && (config.scanExclusions || []).some((x) => x.sha256 === sha && x.rule === rule);
 async function runFileScan(job) {
   const cache = scanCache();
   for await (const file of walk(job.roots, job)) {
@@ -2678,16 +2748,16 @@ async function runFileScan(job) {
     job.files++; job.current = file.startsWith(SEC_HOME + '/') ? '~' + file.slice(SEC_HOME.length) : file;
     if (job.smart && BORING.test(file)) { job.skipped++; continue; }
     let st; try { st = fs.lstatSync(file); } catch { job.files--; continue; } // gone since the folder was listed
-    const key = fp(file, st);
+    const key = fp(file, st), again = job.kind === 'file'; // the one file you picked is always read
     let r;
-    if (cache.clean.has(key)) { r = { path: file, findings: [], partly: cache.partly.get(key) }; job.cached++; }
+    if (!again && cache.clean.has(key)) { r = { path: file, findings: [], partly: cache.partly.get(key) }; job.cached++; }
     else if (job.smart && cache.skipped.has(key)) r = { path: file, skipped: 'unchanged' }; // a scan you aim at a file reads it whatever it is
-    else if (cache.flagged.has(key)) { r = { path: file, ...cache.flagged.get(key) }; job.cached++; }
+    else if (!again && cache.flagged.has(key)) { r = { path: file, ...cache.flagged.get(key) }; job.cached++; }
     else {
       if (++job.sinceWorker >= 3000 && SCANJ.worker) { job.sinceWorker = 0; await SCANJ.worker.terminate().catch(() => {}); SCANJ.worker = null; } // hand its memory back
       r = await workerScan(file, job.smart);
       if (job.cancelled) { job.files--; break; } // stopped before its result counted
-      if (!r.error) { const extra = await osChecks(file, r, job); r.findings = [...(r.findings || []), ...extra]; if (!r.changed) { if (r.skipped) cache.skipped.add(key); else if (!r.findings.length) { cache.clean.add(key); if (r.partly) cache.partly.set(key, r.partly); } else cache.flagged.set(key, { sha256: r.sha256, findings: r.findings, signature: r.signature, team: r.team, partly: r.partly }); } }
+      if (!r.error) { const extra = await osChecks(file, r, job); r.findings = [...(r.findings || []), ...extra].filter((f) => f.path && f.path !== file || !notAProblem(r.sha256, f.rule)); if (again) { cache.clean.delete(key); cache.flagged.delete(key); cache.partly.delete(key); } if (!r.changed) { if (r.skipped) cache.skipped.add(key); else if (!r.findings.length) { cache.clean.add(key); if (r.partly) cache.partly.set(key, r.partly); } else cache.flagged.set(key, { sha256: r.sha256, findings: r.findings, signature: r.signature, team: r.team, partly: r.partly }); } }
     }
     if (r.error) {
       job.failed++; job.errors.push({ path: file, error: r.error });
@@ -2701,12 +2771,12 @@ async function runFileScan(job) {
     job.scanned++;
     if (r.partly) { job.partly[r.partly]++; if (job.partlyList.length < 200) job.partlyList.push({ path: file, why: r.partly }); }
     for (const f of r.findings || []) {
-      const where = f.path || file;
+      const where = f.path || file, cantMove = (where === file && quarantineProblem(file, st)) || undefined;
       const inc = addIncident({ category: f.provider === 'signature' ? 'application' : 'malware', source: 'file-scan', severity: f.severity, confidence: f.confidence, rule: f.rule, title: f.title,
         path: where, sha256: where === file ? r.sha256 : undefined, evidence: [...(f.member ? [`inside the archive: ${f.member}`] : []), ...f.evidence], signer: r.signature, team: r.team,
-        recommended: r.changed ? 'Scan again: the file changed while it was read.' : keyFileProblem(where) ? 'It sits where your keys or passwords are kept, so Brynfort will not move it. Check it yourself.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
+        recommended: r.changed ? 'Scan again: the file changed while it was read.' : keyFileProblem(where) ? 'It sits where your keys or passwords are kept, so Brynfort will not move it. Check it yourself.' : cantMove ? 'Brynfort can\'t move this one. Delete it yourself unless you know exactly what it is.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
       pushFound(job, { incident: inc?.id || null, path: where, rule: f.rule, title: f.title, severity: f.severity, confidence: f.confidence, evidence: f.evidence, member: f.member,
-        sha256: where === file ? r.sha256 : undefined, signature: r.signature, team: f.rule === 'Impersonates_Known_App' ? undefined : r.team, changed: !!r.changed, falsePositives: f.falsePositives }); // a finding about a whole app has no file hash
+        sha256: where === file ? r.sha256 : undefined, signature: r.signature, team: f.rule === 'Impersonates_Known_App' ? undefined : r.team, changed: !!r.changed, falsePositives: f.falsePositives, cantMove }); // a finding about a whole app has no file hash
     }
   }
 }
@@ -2715,6 +2785,10 @@ async function runFileScan(job) {
 // Checked here and not in fileRootProblem, so one an older version quarantined can still be restored.
 const keyFileProblem = (p) => (DM.holdsKeys(p, SEC_HOME)
   ? `${secShort(p)} is where your keys or passwords are kept, so Brynfort won't move it: you could be locked out of your accounts. If you're sure it doesn't belong there, move it yourself.` : null);
+// why Quarantine would refuse this file, or null; the page then says so instead of showing the button
+const quarantineProblem = (file, st) => keyFileProblem(file) || fileRootProblem(file)
+  || (st.uid !== process.getuid() ? 'That file belongs to another user, so Brynfort won\'t move it.' : null)
+  || (st.nlink > 1 ? `${path.basename(file)} is hard-linked from somewhere else too, so moving it wouldn't remove it. Move it to the Trash yourself, or delete every copy.` : null);
 // quarantine the file an incident points at, if it is still exactly what was scanned
 // check: only say whether it could be moved, and move nothing
 async function quarantineFile(incidentId, check) {
@@ -2725,8 +2799,7 @@ async function quarantineFile(incidentId, check) {
   const file = it.path, bad = keyFileProblem(file) || fileRootProblem(file); if (bad) return { ok: false, msg: bad };
   let st; try { st = fs.lstatSync(file); } catch { if (!check) { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'the file is gone'); INC_KEYS = null; } return { ok: true, gone: true, msg: 'It is already gone.' }; }
   if (!st.isFile()) return { ok: false, msg: `${file} is not a regular file any more. Scan again.` };
-  if (st.uid !== process.getuid()) return { ok: false, msg: 'That file belongs to another user, so Brynfort won\'t move it.' };
-  if (st.nlink > 1) return { ok: false, msg: `${path.basename(file)} is hard-linked from somewhere else too, so moving it wouldn't remove it. Move it to the Trash yourself, or delete every copy.` };
+  const no = quarantineProblem(file, st); if (no) return { ok: false, msg: no };
   let sha; try { sha = fileSha(file); } catch (e) { return { ok: false, msg: `Couldn't read it: ${e.code || e.message}` }; }
   if (sha !== it.sha256) return { ok: false, msg: `${path.basename(file)} changed since the scan. Scan again before quarantining it.` };
   if (check) return { ok: true, msg: 'It can be moved.' };
@@ -4255,6 +4328,7 @@ const server = http.createServer(async (req, res) => {
         '/api/patterns/save-profile': () => saveProfile(b.services, b.name),
         '/api/security/open-settings': () => openSettings(String(b.id || '')),
         '/api/security/secrets-scan': async () => { clearSecrets(); const v = await secretsScan(); const n = v.secrets.items.filter((i) => !i.trusted).length; return { ok: true, msg: n ? `Found ${n} thing${n > 1 ? 's' : ''} to fix.` : `Nothing exposed in ${v.secrets.repos} project${v.secrets.repos === 1 ? '' : 's'}.` }; },
+        '/api/security/starts-scan': async () => { const s = (await startsScan()).starts, n = s.items.filter((i) => i.level).length, x = s.failed.length + s.failedMore; return { ok: true, msg: `${n ? `Found ${n} file${n > 1 ? 's' : ''} to look at.` : 'No risky or changed commands found.'}${x ? ` Couldn't check ${x}.` : ''}` }; },
         '/api/security/fix': () => fixSecret(String(b.id || '')),
         '/api/security/ignore': () => ignoreSecret(String(b.id || '')),
         '/api/security/ignore-all': () => ignoreSecrets(Array.isArray(b.ids) ? b.ids.slice(0, 500) : []),
@@ -4326,7 +4400,7 @@ module.exports = {
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
-  watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
+  startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
   startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, reviewAgentGroup, recordCatch, closeGone, fileGone, addIncident, readLastScan, quarantineFile, settleQuarantine, _quarHooks, trashScanItem, forgetScanCache, _scanHooks, scanRoots,

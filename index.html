@@ -96,7 +96,7 @@
   .sr>summary>:first-child{width:30px;height:30px}.sr>summary>b{font-size:13.5px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}.sr-why{font-size:13px;color:var(--soft-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sr[open] .sr-why{visibility:hidden}.sr>summary:hover>b{color:var(--acc)}.sr>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
   .sr-in{margin:0 24px 14px 44px;font-size:13px;line-height:1.5;color:var(--soft-tx)}.sr-in p{margin:0 0 6px;overflow-wrap:anywhere}.sr-in ul{margin:0 0 8px;padding-left:17px}.sr-kind{color:var(--mut)}.sr-in code{display:block;margin:6px 0 8px;padding:8px 10px;border-radius:var(--r-sm);background:var(--inset);color:var(--tx);font-size:12px;overflow-wrap:anywhere}.sr-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sr-lead{margin:0;font-size:13px;line-height:1.5;color:var(--soft-tx)}
   .sc-folds{display:flex;flex-wrap:wrap;gap:0 28px;margin:10px 0 0;padding-top:4px}.sc-folds .sc-fold{border:0}.sc-folds .sc-fold[open]{flex:1 0 100%}.sc-folds .sc-fold>summary{font-size:13px;font-weight:500;padding:9px 0;color:var(--mut)}.sc-folds .sc-fold>summary:hover{color:var(--acc)}.sc-folds .sc-fold[open]>summary{color:var(--tx);font-weight:600}
-  #sec-secrets,#sec-files{font-size:13px}#secrets,#fileScan{color:var(--soft-tx);font-size:13px}.sc-folds:last-child{margin-bottom:0}.sc-folds:last-child .sc-fold:last-child{border-bottom:0}
+  #sec-secrets,#sec-starts,#sec-files{font-size:13px}#secrets,#starts,#fileScan{color:var(--soft-tx);font-size:13px}.sc-folds:last-child{margin-bottom:0}.sc-folds:last-child .sc-fold:last-child{border-bottom:0}
   @media (max-width:640px){.sr>summary{grid-template-columns:30px minmax(0,1fr) auto 10px;gap:2px 12px}.sr>summary>:first-child,.sr-act,.sr>summary::after{grid-row:1/3}.sr>summary::after{grid-column:4}.sr>summary>b{grid-column:2}.sr-act{grid-column:3;grid-row:1/3}.sr-why{grid-column:2;grid-row:2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.sr[open] .sr-why{display:none}.sr-in{margin:0 0 14px 42px}}
   /* Servers & Network: one line each, on the shared .sr row */
   #profileRow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}#profileRow[hidden],#autoRow[hidden]{display:none}#profiles{display:flex;flex-wrap:wrap;gap:6px}#profileJob:empty{display:none}
@@ -1068,6 +1068,10 @@
     <h2>Keys and passwords in files <span class="sp"></span><span class="sub" id="kSum"></span><button id="kScan" onclick="secretsScan()">Scan</button></h2>
     <div id="secrets"></div>
   </section>
+  <section class="card c12" id="sec-starts" data-fold="starts">
+    <h2>What projects start with your coding agent <span class="sp"></span><span class="sub" id="aSum"></span><button id="aScan" onclick="startsScan()">Scan</button></h2>
+    <div id="starts"></div>
+  </section>
   </div>
   <div class="blk" data-blk="filescan">
   <section class="card c12" id="sec-files" data-fold="filescan">
@@ -1627,6 +1631,10 @@ async function secScan() {
   await post('/api/security/scan');
   await loadSecurity();
 }
+async function startsScan() {
+  unfold('sec-starts'); $('aScan').disabled = true; $('aScan').textContent = 'Scanning…';
+  post('/api/security/starts-scan').then(loadSecurity).finally(() => { $('aScan').disabled = false; if ($('aScan').textContent === 'Scanning…') $('aScan').textContent = 'Scan'; });
+}
 async function secretsScan() {
   unfold('sec-secrets'); $('kScan').disabled = true; $('kScan').textContent = 'Scanning…';
   post('/api/security/secrets-scan').then(loadSecurity).finally(() => { $('kScan').disabled = false; });
@@ -1641,7 +1649,7 @@ function secCount(change) {
 async function loadSecurity() {
   const v = await (await fetch('/api/security')).json();
   window._secView = v; // before any early return: "I clicked a bad link" reads it
-  drawSecrets(v.secrets || { idle: true, items: [] });
+  drawSecrets(v.secrets || { idle: true, items: [] }); drawStarts(v.starts || { idle: true, items: [], failed: [] });
   secCount({ files: { serious: v.files?.serious || 0, toLookAt: v.files?.toLookAt || 0 } });
   if (v.idle && !v.quarantine.length) return;
   const open = v.items.filter((i) => i.level && !i.trusted), fine = v.items.filter((i) => !i.level || i.trusted);
@@ -1711,6 +1719,26 @@ function drawSecrets(K) {
     : `${bulk}${files.map(row).join('')}${files.length ? '' : '<p class="sc-none">No exposed keys found.</p>'}<div class="sc-folds">${untrack}${secFold('kchecked', 'What was checked', `<p>${Number(K.repos)} git project${K.repos === 1 ? '' : 's'} in ${esc(K.root || '~')} (${Number(K.files).toLocaleString()} files) ${ago(K.scannedAt)}${K.skipped ? `; skipped ${Number(K.skipped)} you haven't committed to` : ''}. Keys are shown masked and never leave your ${IS_MAC() ? 'Mac' : 'computer'}. ${esc(K.note || '')}</p>`)}</div>`);
 }
 
+// what a project's settings start with a coding agent: hooks are normal, so only a risky or changed one asks for a look
+function drawStarts(K) {
+  const lines = (i) => `${i.entries.map((e) => `<p>${e.fresh ? '<b>New or changed.</b> ' : ''}${e.risky ? '<b>Look at this one.</b> ' : ''}${esc(e.when)}</p><code>${esc(e.text)}</code>`).join('')}${i.more ? `<p>and ${Number(i.more)} more in the file</p>` : ''}`;
+  const say = (i) => { const n = (k) => i.entries.filter((e) => e.kind === k).length, c = n('command'), a = n('address'), s = n('setting');
+    return [c && `starts ${c} command${c > 1 ? 's' : ''}`, a && `sets ${a} address${a > 1 ? 'es' : ''}`, s && `changes ${s} setting${s > 1 ? 's' : ''}`].filter(Boolean).join(', '); };
+  const row = (i) => secRow({ key: i.id, ic: 'term', lv: i.level || 'note', name: i.label, kind: esc(i.agent), why: i.level ? i.reasons : [say(i)],
+    how: i.level ? 'If you or your team wrote it, mark it as OK. If not, don\'t open this project with an agent or VS Code until you have read the file.' : '',
+    more: [`<p><code>${esc(i.shortFile)}</code></p>`, lines(i)], acts: [secReveal(i.id), i.approved ? '' : `<button type="button" onclick="secAct('trust','${nq(i.id)}')">Mark as OK</button>`] });
+  const look = K.items.filter((i) => i.level), plain = K.items.filter((i) => !i.level && !i.approved), ok = K.items.filter((i) => i.approved), failed = K.failed || [], bad = failed.length + (K.failedMore || 0);
+  $('aScan').textContent = K.idle ? 'Scan' : 'Scan again';
+  $('aSum').textContent = K.idle ? '' : [look.length ? `${look.length} to look at` : '', bad ? `couldn't check ${bad}` : ''].filter(Boolean).join(', ') || 'nothing risky or changed';
+  const el = $('starts'); el._h = null;
+  putHtml(el, K.idle ? '<p class="sr-lead">Some projects start commands by themselves when you open them with Claude Code, Codex, Gemini CLI or VS Code. Most are normal. This lists them, and shows what changed since you marked a file as OK. It only reads files.</p>'
+    : `${look.map(row).join('')}${look.length ? '' : `<p class="sc-none">No risky or changed commands found${bad || K.stopped ? ' in the files that could be checked' : ''}. That isn't proof that a project is safe.</p>`}
+      <div class="sc-folds">${bad ? secFold('sfailed', `Couldn't check (${bad})`, failed.map((f) => `<div class="sc-ok"><b>${esc(f.file)}</b><span>${esc(f.why)}</span></div>`).join('')) : ''}
+      ${plain.length ? secFold('splain', `These start something with your agent (${plain.length})`, `<p>Nothing here matches a risky pattern. Read each once, then mark it as OK. The next scan then shows what changed.</p>${plain.map(row).join('')}`) : ''}
+      ${ok.length ? secFold('sok', `You marked as OK (${ok.length})`, ok.map(row).join('')) : ''}
+      ${secFold('schecked', 'What was checked', `<p>${Number(K.files)} settings file${K.files === 1 ? '' : 's'} in ${esc(K.root || '~')}, ${ago(K.scannedAt)}, also in projects you only cloned. ${K.stopped ? `Brynfort stopped after ${esc(K.stopped)}, so some projects weren't checked. Set a smaller projects folder in Settings. ` : ''}Not checked: your own settings in your home folder, plugins, earlier versions in git, other branches, and what a program does once it runs. Keys are hidden.</p>`)}</div>`);
+}
+
 // ---------- security: scanning files ----------
 let FS_TIMER = null;
 const FS_KIND = { file: 'a file', folder: 'a folder', downloads: 'Downloads', apps: 'Applications', quick: 'quick scan', full: 'full scan' };
@@ -1757,7 +1785,7 @@ async function fsAct(what, id, label) {
   const ids = id.split(','), all = ids.length > 1; // only Quarantine gets more than one
   if (all) return fsQuarantineAll(ids, label);
   if (what === 'quarantine' && !confirm(`Quarantine ${label}?\n\nIt is moved into Brynfort's quarantine folder, where it can't run. Nothing is deleted, and Restore puts it back.`)) return;
-  if (what === 'false-positive' && !confirm(`Mark this as a false positive?\n\nThis rule won't flag this exact file, or an identical copy, again. If the file changes, it is checked again. Files inside archives and code-signature warnings can still come back. Other checks still apply.`)) return;
+  if (what === 'false-positive' && !confirm(`Mark this as a false positive?\n\nThis rule won't flag this exact file, or an identical copy, again. If the file changes, it is checked again. Other checks still apply.`)) return;
   if (what === 'trash' && !confirm(`Move ${label} to the Trash?\n\nYou can put it back from the Trash until you empty it.`)) return;
   const j = what === 'quarantine' ? await post('/api/security/quarantine-file', { id }) : what === 'trash' ? await post('/api/security/trash-file', { id }) : await post('/api/security/incident', { id, action: what });
   if (j.ok) { await loadFileScan(); loadSecurity().catch(() => {}); }
@@ -1794,11 +1822,11 @@ function drawFileScan(v, inc) {
   if (!running) secCount({ files: { serious: found.filter((f) => /^(high|critical)$/.test(f.severity)).length, toLookAt: found.length } });
   $('fsSum').textContent = running ? 'scanning…' : j ? (found.length ? `${found.length} to look at` : 'nothing found') : '';
   const row = (f, n) => { const name = short(f.path).split('/').pop(), id = f.incident && nq(f.incident);
-    const many = f.copies.length, ids = f.copies.map((c) => c.incident && nq(c.incident)).filter(Boolean).join();
+    const many = f.copies.length, can = f.copies.filter((c) => c.incident && !c.cantMove), ids = can.map((c) => nq(c.incident)).join(), why = f.copies.find((c) => c.cantMove)?.cantMove;
     return secRow({ key: `f-${f.incident || n}`, ic: 'file', lv: f.severity, name: many > 1 ? `${name} ×${many}` : name, kind: `${esc(f.title || f.rule)}${f.confidence ? `, ${esc(f.confidence)} confidence` : ''} (rule ${esc(f.rule)})`,
       why: [f.title || f.rule, ...(f.evidence || []).slice(0, 4), f.signature && !/Unsigned|Signature|Impersonates/.test(f.rule) ? `Signed by: ${f.signature}` : '', f.changed ? 'The file changed while it was read: scan again before acting on it' : ''],
-      how: f.falsePositives ? `Can be harmless: ${f.falsePositives}` : '', more: [many > 1 ? `<p>${many} identical copies. Not a problem and Reviewed count for all of them.</p>` : '', ...f.copies.map((c) => `<code>${esc(short(c.path))}${c.member ? ` ▸ ${esc(c.member)}` : ''}</code>`)],
-      main: id && f.sha256 && !f.changed ? `<button type="button" class="danger" onclick="fsAct('quarantine','${ids}','${nq(name)}')">Quarantine${many > 1 ? ` all ${many}` : ''}</button>` : id && !f.sha256 && /^\/(Users|home)\//.test(f.path) ? `<button type="button" class="danger" onclick="fsAct('trash','${id}','${nq(name)}')">Move to Trash</button>` : '',
+      how: f.falsePositives ? `Can be harmless: ${f.falsePositives}` : '', more: [many > 1 ? `<p>${many} identical copies. Not a problem and Reviewed count for all of them.</p>` : '', why ? `<p>${can.length ? `${many - can.length} of them can't be quarantined: ` : 'No Quarantine button: '}${esc(why)}</p>` : '', ...f.copies.map((c) => `<code>${esc(short(c.path))}${c.member ? ` ▸ ${esc(c.member)}` : ''}</code>`)],
+      main: can.length && f.sha256 && !f.changed ? `<button type="button" class="danger" onclick="fsAct('quarantine','${ids}','${nq(name)}')">Quarantine${many > 1 ? (can.length === many ? ` all ${many}` : ` ${can.length} of ${many}`) : ''}</button>` : id && !f.sha256 && /^\/(Users|home)\//.test(f.path) ? `<button type="button" class="danger" onclick="fsAct('trash','${id}','${nq(name)}')">Move to Trash</button>` : '',
       acts: [id && f.sha256 ? `<button type="button" onclick="fsAct('false-positive','${id}')">Not a problem</button>` : '', id ? `<button type="button" onclick="fsAct('reviewed','${id}')">Reviewed</button>` : '',
         id && f.team ? `<button type="button" title="Trust every app this developer signed, while the signature is intact" onclick="fsTrustDev('${id}','${nq(String(f.signature || f.team).replace(/\s*\([A-Z0-9]{10}\)$/, ''))}')">Trust this developer</button>` : ''] }); };
   const head = running
@@ -1847,12 +1875,13 @@ async function secTrustAll(ids, label) {
 }
 async function secAct(what, id) {
   const sv = what === 'restore' ? null : await (await fetch('/api/security')).json();
-  const it = sv && [...sv.items, ...(sv.programs?.items || []), ...(sv.secrets?.items || []), ...(sv.afterLink?.items || [])].find((i) => i.id === id);
+  const it = sv && [...sv.items, ...(sv.programs?.items || []), ...(sv.secrets?.items || []), ...(sv.afterLink?.items || []), ...(sv.starts?.items || [])].find((i) => i.id === id);
   if (what === 'trash' && !confirm(`Move ${it?.label} to the Trash?\n\nYou can put it back from the Trash until you empty it.`)) return;
   if (what === 'ignore' && !confirm(`Add ${it?.label} to the project's .gitignore?\n\nBrynfort adds one line to the .gitignore at the top of that git project.`)) return;
   if (what === 'quit' && !confirm(`Quit ${it?.label}${it?.pids?.length > 1 ? ` (${it.pids.length} copies)` : ''}?\n\nBrynfort asks it to stop (like closing it), after checking it is still the same program. Anything unsaved in it may be lost.`)) return;
   if (what === 'quarantine' && !confirm(`Disable ${it?.label}?\n\n${it?.kind === 'shell' || it?.kind === 'cron' ? 'The line is commented out' : 'It is stopped and its file moved to Brynfort\'s quarantine folder'}; nothing is deleted, and Restore puts it back.`)) return;
-  if (what === 'trust' && !confirm(`Trust ${it?.label}?\n\nBrynfort won't flag it again unless ${it?.kind === 'program' ? 'its program is updated or rebuilt' : String(it?.id).startsWith('link:') ? 'it changes' : 'its file changes'}.`)) return;
+  if (what === 'trust' && it?.kind === 'agent-start' && !confirm(`Mark ${it.label} as OK?\n\nBrynfort shows it here again if one of these commands, or a script it names in the project, changes.`)) return;
+  if (what === 'trust' && it?.kind !== 'agent-start' && !confirm(`Trust ${it?.label}?\n\nBrynfort won't flag it again unless ${it?.kind === 'program' ? 'its program is updated or rebuilt' : String(it?.id).startsWith('link:') ? 'it changes' : 'its file changes'}.`)) return;
   const j = await post(`/api/security/${what}`, what === 'restore' ? { qid: id } : { id });
   if (j.ok) { if (what === 'restore') await post('/api/security/scan'); await loadSecurity(); }
 }
@@ -3119,7 +3148,7 @@ function drawSettings() {
     <details class="set-adv" id="setAdv"${SET_ADV ? ' open' : ''} ontoggle="SET_ADV = this.open"><summary>Port and project folders</summary>
     <div class="grid"><label>Port (Brynfort restarts, hooks follow)${field('port', S.port, 'number', 'min="1024" max="65535"')}</label>
       <label style="grid-column:span 2">Projects folder for the cache scan (optional)${field('root', S.root, 'text', 'placeholder="the folders of your dev servers"')}</label>
-      <label style="grid-column:span 2">Projects folder for the secrets scan (optional)${field('secretsRoot', S.secretsRoot, 'text', 'placeholder="your home folder (git projects up to 4 folders deep)"')}</label></div></details>
+      <label style="grid-column:span 2">Projects folder for the secrets and agent settings scans (optional)${field('secretsRoot', S.secretsRoot, 'text', 'placeholder="your home folder (git projects up to 4 folders deep)"')}</label></div></details>
 
     ${pane('memory')}
     <h3>When memory counts as low</h3>
