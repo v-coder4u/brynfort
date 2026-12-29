@@ -1,6 +1,6 @@
 /* The hero mock: Brynfort's own dashboard in its light theme, copied from the real page (index.html of the app). */
-.dw { --d-bg: #fff; --d-side: #F7F7F9; --d-line: #E6E8EC; --d-tx: #1F2328; --d-soft: #6B7280; --d-chip: #EEF0F4; --d-acc: #2160C4;
-  --d-warn: #8A5A0B; --d-warn-bg: #F4E7D0; --d-bad: #C0392B; --d-bad-bg: #FBE9E7; --d-ok: #2E7D4F; --d-ok-bg: #E2F1E8;
+.dw { --d-bg: #fff; --d-side: #F7F7F9; --d-line: #E6E8EC; --d-tx: #1F2328; --d-soft: #5F6672; --d-chip: #EEF0F4; --d-acc: #2160C4;
+  --d-warn: #8A5A0B; --d-warn-bg: #F4E7D0; --d-bad: #B0322A; --d-bad-bg: #FBE9E7; --d-ok: #276B44; --d-ok-bg: #E2F1E8;
   --d-mono: ui-monospace, "SF Mono", Menlo, monospace;
   position: relative; margin: 0; border-radius: 12px; overflow: hidden; background: var(--d-bg); color: var(--d-tx);
   font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; text-align: left;

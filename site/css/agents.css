@@ -11,7 +11,7 @@
 .ar-who { font-size: .82rem; color: var(--ink-soft); }
 .ar-list code { grid-column: 1; font: 500 .86rem/1.4 var(--code); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-v { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: .8rem; font-weight: 600; padding: .2rem .6rem; border-radius: 999px; white-space: nowrap; }
-.pass .ar-v, .pass .ar-badge { color: #1E8A5B; background: #E6F4ED; } .ask .ar-v, .ask .ar-badge { color: #93560C; background: #FCF1E0; } .deny .ar-v, .deny .ar-badge { color: #B0322A; background: #FBE9E7; }
+.pass .ar-v, .pass .ar-badge { color: #1E6B45; background: #E6F4ED; } .ask .ar-v, .ask .ar-badge { color: #93560C; background: #FCF1E0; } .deny .ar-v, .deny .ar-badge { color: #B0322A; background: #FBE9E7; }
 .ar-detail { padding: clamp(1.3rem, 3vw, 2.2rem); background: #fff; min-height: 25rem; display: flex; flex-direction: column; }
 .ar-ask { margin: 0; color: var(--ink-soft); font-size: .95rem; } .ar-ask span { color: var(--ink); font-weight: 600; }
 .ar-cmd { margin: .5rem 0 0; padding: .85rem 1rem; background: #111827; color: #E5E7EB; border-radius: 12px; font: 500 .95rem/1.5 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }

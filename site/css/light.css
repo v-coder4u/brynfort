@@ -150,7 +150,7 @@ main p a, main dd a, main li a:not(.rail a), .fails a { text-decoration: underli
 /* what it costs: said plainly, not shouted from a red block */
 
 /* the walls show the app's white dashboard, so their window is light too (the hero's .dw window) */
-.wall .window { background: #fff !important; box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 30px 60px -28px rgba(15, 23, 42, .35) !important; }
+.wall .window { border: 0; background: #fff !important; box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 30px 60px -28px rgba(15, 23, 42, .35) !important; }
 .wall .window .bar { background: #F1F2F5; border-bottom: 1px solid #E6E8EC; }
 .wall .window .bar i { background: #D5D8DE; } .wall .window .bar span { background: #fff; color: #6B7280; }
 
@@ -235,3 +235,6 @@ main p a, main dd a, main li a:not(.rail a), .fails a { text-decoration: underli
 .last .run button { background: #fff !important; color: var(--rampart) !important; }
 .last .last-in .last-need { margin: 1rem auto 1.5rem !important; font-size: .95rem !important; }
 .last .last-go { font-weight: 600; color: var(--rampart); text-decoration: none; } .last .last-go:hover { text-decoration: underline; }
+/* phones: a readable part of the screenshot, without the sidebar; Enlarge shows all of it */
+@media (max-width: 600px) { .wall .zoomable img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 34% 0; } }
+.wall .zoomable::after { background: var(--rampart); border: 0; border-radius: 999px; padding: .35rem .8rem; font-weight: 600; }

@@ -42,3 +42,5 @@
 .drd .drd-go { text-decoration: none !important; margin-top: .75rem; } .drd .drd-go:hover { text-decoration: underline !important; }
 @media (min-width: 981px) { .drd-steps > li > p { min-height: 4.7em; } }
 .dw.drd-shot { grid-template-rows: auto 1fr; } .drd-shot > .dw-card { height: auto; align-self: stretch; }
+/* stacked: room between one step's link and the next step */
+@media (max-width: 980px) { .drd-steps { gap: 3rem !important; } }

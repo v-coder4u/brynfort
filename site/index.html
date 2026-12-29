@@ -32,18 +32,18 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/light.css?v=2">
+<link rel="stylesheet" href="css/light.css?v=3">
 <link rel="stylesheet" href="css/checkup.css">
-<link rel="stylesheet" href="css/agents.css">
+<link rel="stylesheet" href="css/agents.css?v=2">
 <link rel="stylesheet" href="css/hero-split.css">
-<link rel="stylesheet" href="css/dash.css">
+<link rel="stylesheet" href="css/dash.css?v=2">
 <link rel="stylesheet" href="css/film.css?v=3">
 <link rel="stylesheet" href="css/donate.css">
 <link rel="stylesheet" href="css/who.css">
 <link rel="stylesheet" href="css/problem.css?v=2">
-<link rel="stylesheet" href="css/drd.css">
+<link rel="stylesheet" href="css/drd.css?v=2">
 <link rel="stylesheet" href="css/netsec.css">
-<link rel="stylesheet" href="css/header.css">
+<link rel="stylesheet" href="css/header.css?v=2">
 <link rel="stylesheet" href="css/footer.css">
 </head>
 <body id="top">
@@ -64,6 +64,7 @@
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
     <a class="nav-cta" href="#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="#heroVisual">Product</a><a href="#how">AI agent security</a><a href="how">How it works</a><a href="fix/">Fixes by hand</a><a href="#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
     <button type="button" class="theme" id="theme" aria-label="Switch to dark mode">
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1Z"/></svg>
@@ -115,7 +116,7 @@
                 <div class="dw-card"><h4 class="dw-h">Processor <small>(CPU)</small></h4><p class="dw-n">37 <small>% busy</small></p><p class="dw-v"><b>Nothing is waiting.</b></p></div>
                 <div class="dw-card"><h4 class="dw-h">Disk <small>of 494 GB</small></h4><p class="dw-n">103 <small>GB free</small></p><p class="dw-v"><b>Enough room</b></p></div>
               </div>
-              <p class="dw-card dw-net"><span><b>Network today: 2.05 GB</b> · Chrome used the most (1.46 GB)</span><code>↓ 319 KB/s ↑ 59 KB/s</code></p>
+              <p class="dw-card dw-net"><span><b>Network today: 2.07 GB</b> · Chrome used the most (1.48 GB)</span><code>↓ 319 KB/s ↑ 59 KB/s</code></p>
               <div class="dw-tiles"><div class="dw-tile w"><p><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="5" rx="1.5"/><rect x="3" y="11.5" width="14" height="5" rx="1.5"/><path d="M6 6h.01M6 14h.01"/></svg>Servers &amp; ports</p><b id=dwSrvT>3 running</b></div><div class="dw-tile c"><p><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="10" rx="2"/><path d="m6.5 8 2 1.5-2 1.5M10.5 11h3M7 17h6"/></svg>Coding agents</p><b>3 sessions</b></div><div class="dw-tile "><p><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="5.5" rx="6.5" ry="2.5"/><path d="M3.5 5.5v9c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-9M3.5 10c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/></svg>Disk &amp; caches</p><b>103 GB free</b></div><div class="dw-tile w"><p><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 4 5v4.6c0 3.7 2.6 6.5 6 7.6 3.4-1.1 6-3.9 6-7.6V5z"/><path d="m7.4 10 1.8 1.8 3.5-3.6"/></svg>Security</p><b id=dwSecT>13 to look at</b></div></div>
             </section>
             <section class="dw-page" data-page="security" hidden>
@@ -562,7 +563,7 @@ kernel: Swap: 2097148kB total, 1180kB free
       <figure class="stage"><p class="who-stage-h wall-stage"><span>Brynfort · Overview</span><em>Simulated</em></p>
         <div class="shotbox"><div class="window">
           <div class="bar"><i></i><i></i><i></i><span>localhost:7777</span></div>
-          <a class="zoomable" href="img/overview-2000.webp" aria-label="Enlarge: Brynfort's Overview: a gauge of available memory, a Do this now list with buttons to compact a Claude session and restart a leaking server, and cards for memory, swap, processor and disk"><picture><source type="image/webp" srcset="img/overview-1000.webp 1000w, img/overview-2000.webp 2000w" sizes="(max-width: 880px) 100vw, 72rem"><img src="img/overview-2000.webp" width="2000" height="1250" loading="lazy" alt="Brynfort's Overview: a gauge of available memory, a Do this now list with buttons to compact a Claude session and restart a leaking server, and cards for memory, swap, processor and disk"></picture></a>
+          <a class="zoomable" href="img/overview-2000.webp" aria-label="Enlarge: Brynfort's Overview: a gauge of available memory, a Do this now list with buttons to compact a Claude session and restart a leaking server, and cards for memory, swap, processor and disk"><picture><source type="image/webp" srcset="img/overview-1000.webp 1000w, img/overview-2000.webp 2000w" sizes="(max-width: 600px) 200vw, (max-width: 880px) 100vw, 72rem"><img src="img/overview-2000.webp" width="2000" height="1250" loading="lazy" alt="Brynfort's Overview: a gauge of available memory, a Do this now list with buttons to compact a Claude session and restart a leaking server, and cards for memory, swap, processor and disk"></picture></a>
         </div>
         </div>
         
@@ -582,7 +583,7 @@ kernel: Swap: 2097148kB total, 1180kB free
       <figure class="stage"><p class="who-stage-h wall-stage"><span>Brynfort · Security</span><em>Simulated</em></p>
         <div class="shotbox"><div class="window">
           <div class="bar"><i></i><i></i><i></i><span>localhost:7777/#/security</span></div>
-          <a class="zoomable" href="img/security-2000.webp" aria-label="Enlarge: Brynfort's Security page: system protections with the firewall off and an Open Settings button, and findings after a bad link, such as a downloaded .command script and a browser extension added from outside the store"><picture><source type="image/webp" srcset="img/security-1000.webp 1000w, img/security-2000.webp 2000w" sizes="(max-width: 880px) 100vw, 72rem"><img src="img/security-2000.webp" width="2000" height="1250" loading="lazy" alt="Brynfort's Security page: system protections with the firewall off and an Open Settings button, and findings after a bad link, such as a downloaded .command script and a browser extension added from outside the store"></picture></a>
+          <a class="zoomable" href="img/security-2000.webp" aria-label="Enlarge: Brynfort's Security page: system protections with the firewall off and an Open Settings button, and findings after a bad link, such as a downloaded .command script and a browser extension added from outside the store"><picture><source type="image/webp" srcset="img/security-1000.webp 1000w, img/security-2000.webp 2000w" sizes="(max-width: 600px) 200vw, (max-width: 880px) 100vw, 72rem"><img src="img/security-2000.webp" width="2000" height="1250" loading="lazy" alt="Brynfort's Security page: system protections with the firewall off and an Open Settings button, and findings after a bad link, such as a downloaded .command script and a browser extension added from outside the store"></picture></a>
         </div>
         </div>
         
@@ -712,5 +713,6 @@ kernel: Swap: 2097148kB total, 1180kB free
 <script src="js/dash.js" defer></script>
 <script src="js/who.js" defer></script>
 <script src="js/agents.js" defer></script>
+<script src="js/menu.js" defer></script>
 </body>
 </html>
