@@ -10,10 +10,10 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Brynfort">
 <meta property="og:url" content="https://brynfort.com/blog/claude-code-hooks-guide">
-<meta property="og:title" content="Claude Code hooks: a PreToolUse guard that asks before risky commands">
+<meta property="og:title" content="Claude Code hooks: make Claude ask before a risky command">
 <meta property="og:description" content="How Claude Code hooks work: what PreToolUse gets on stdin, how to allow, deny or ask, why a broken hook lets commands through, and a script to copy.">
 <meta property="og:image" content="https://brynfort.com/img/blog/claude-code-hooks-guide.png">
-<meta property="og:image:alt" content="Claude Code hooks: a PreToolUse guard that asks before risky commands">
+<meta property="og:image:alt" content="Claude Code hooks: make Claude ask before a risky command">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="article:published_time" content="2026-12-29">
@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="../css/article.css">
 <link rel="stylesheet" href="../css/blog.css">
 <link rel="stylesheet" href="../css/diagram.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Claude Code hooks: a PreToolUse guard that asks before risky commands", "description": "How Claude Code hooks work: what PreToolUse gets on stdin, how to allow, deny or ask, why a broken hook lets commands through, and a script to copy.", "image": "https://brynfort.com/img/blog/claude-code-hooks-guide.png", "inLanguage": "en", "citation": ["https://code.claude.com/docs/en/hooks", "https://code.claude.com/docs/en/hooks-guide", "https://code.claude.com/docs/en/permissions", "https://code.claude.com/docs/en/sandboxing", "https://learn.chatgpt.com/docs/hooks", "https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/index.md", "https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1862, "keywords": "AI agents, Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/claude-code-hooks-guide"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Claude Code hooks: a PreToolUse guard that asks before risky commands", "item": "https://brynfort.com/blog/claude-code-hooks-guide"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do Claude Code hooks fail open?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, by default. If a PreToolUse command hook crashes, is missing or times out, the call carries on through the normal permission checks. Set \"onFailure\": \"block\" on the hook (Claude Code 2.1.295 or later) to block the call instead."}}, {"@type": "Question", "name": "Does a hook still work with --dangerously-skip-permissions?", "acceptedAnswer": {"@type": "Answer", "text": "Yes for a refusal. The documentation says PreToolUse hooks run before any permission-mode check, and a \"deny\" blocks the tool even in bypassPermissions mode."}}, {"@type": "Question", "name": "What is the difference between exit code 1 and exit code 2?", "acceptedAnswer": {"@type": "Answer", "text": "Exit code 2 blocks the tool call and shows Claude what the hook wrote to stderr. Exit code 1 without valid JSON is a non-blocking error, so the call goes ahead unless onFailure is set to \"block\"."}}, {"@type": "Question", "name": "Where do I put a hook so that it covers every project?", "acceptedAnswer": {"@type": "Answer", "text": "In ~/.claude/settings.json. Use .claude/settings.json for one project shared with your team, or .claude/settings.local.json for one project on your machine only."}}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Claude Code hooks: make Claude ask before a risky command", "description": "How Claude Code hooks work: what PreToolUse gets on stdin, how to allow, deny or ask, why a broken hook lets commands through, and a script to copy.", "image": "https://brynfort.com/img/blog/claude-code-hooks-guide.png", "inLanguage": "en", "citation": ["https://code.claude.com/docs/en/hooks", "https://code.claude.com/docs/en/hooks-guide", "https://code.claude.com/docs/en/permissions", "https://code.claude.com/docs/en/sandboxing", "https://learn.chatgpt.com/docs/hooks", "https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/index.md", "https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1653, "keywords": "AI agents, Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/claude-code-hooks-guide"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Claude Code hooks: make Claude ask before a risky command", "item": "https://brynfort.com/blog/claude-code-hooks-guide"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do Claude Code hooks fail open?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, by default. If a PreToolUse hook crashes, is missing or takes too long, the call goes on to the normal permission checks. Set \"onFailure\": \"block\" to block it instead (Claude Code 2.1.295 or later)."}}, {"@type": "Question", "name": "Does a hook still work with --dangerously-skip-permissions?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, when it refuses. The documentation says a \"deny\" from a PreToolUse hook blocks the tool even in bypassPermissions mode."}}, {"@type": "Question", "name": "What is the difference between exit code 1 and exit code 2?", "acceptedAnswer": {"@type": "Answer", "text": "Exit code 2 blocks the call and shows Claude the hook’s error message. Exit code 1 without valid JSON doesn’t block, unless onFailure is set to \"block\"."}}, {"@type": "Question", "name": "Where do I put a hook so that it covers every project?", "acceptedAnswer": {"@type": "Answer", "text": "In ~/.claude/settings.json. For one project shared with your team, use .claude/settings.json in that project. For one project on your computer only, use .claude/settings.local.json."}}]}]</script>
 <link rel="stylesheet" href="../css/header.css?v=2">
 <link rel="stylesheet" href="../css/footer.css">
 </head>
@@ -50,19 +50,20 @@
 <main id="main">
 <div class="g-head"><div class="g-wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
-  <h1>Claude Code hooks: a PreToolUse guard that asks before risky commands</h1>
-  <p class="lede">A PreToolUse hook sees every shell command and file read before it happens, and can stop it. Here is how it answers, what happens when it breaks, and a 42-line script you can use today.</p>
-  <p class="g-meta"><span>macOS and Linux</span><span>AI agents</span><span>Security</span><span>8 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+  <h1>Claude Code hooks: make Claude ask before a risky command</h1>
+  <p class="lede">A hook is a small script that checks what Claude wants to do before it happens. Here is a 42-line one to copy, a safe way to test it, and what it can’t catch.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>AI agents</span><span>Security</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
 </div></div>
 <div class="g-wrap g-body">
-<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-it-receives">What it receives</a></li><li><a href="#how-it-answers">How it answers</a></li><li><a href="#when-it-fails">When it fails</a></li><li><a href="#a-working-hook">A working hook</a></li><li><a href="#test-it">Test it</a></li><li><a href="#what-it-misses">What it misses</a></li><li><a href="#rules-and-sandbox">Rules and sandbox</a></li><li><a href="#codex-and-gemini">Codex and Gemini CLI</a></li><li><a href="#common-mistakes">Common mistakes</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-it-receives">What a hook sees</a></li><li><a href="#when-it-fails">When it breaks</a></li><li><a href="#a-working-hook">Set it up</a></li><li><a href="#test-it">Test it</a></li><li><a href="#what-it-misses">What it misses</a></li><li><a href="#rules-and-sandbox">Two more layers</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
 <article>
-<div class="answer"><b>Short answer</b>To block dangerous commands in Claude Code, add a <code>PreToolUse</code> hook to <code>~/.claude/settings.json</code>. Your script gets the tool call as JSON on stdin. It answers with <code>permissionDecision</code> set to <code>deny</code>, <code>ask</code> or <code>allow</code>, or it exits with code 2 to block. Add <code>"onFailure": "block"</code>, because a hook that crashes or times out otherwise lets the command through.</div>
-<p>You ask Claude Code to set up a project. It reads the README, finds an install line that pipes <code>curl</code> into <code>bash</code>, and offers to run it. If you have approved forty prompts that afternoon, you will probably approve this one too. Claude Code hooks let a script of yours look at the command first, with the same attention on the forty-first call as on the first.</p>
+<div class="answer"><b>Short answer</b>To stop risky commands in Claude Code, add a <code>PreToolUse</code> hook. It is a small script that checks a command before it runs. Copy the script and settings below, then run the safe test. Keep the line <code>"onFailure": "block"</code>. Without it, a hook that breaks lets the command carry on.</div>
+<p>You ask Claude Code to set up a project. The project’s instructions say to download a script from the internet and run it at once. After forty approvals today, you will probably approve this one too.</p>
+<p>Claude Code hooks can help. A hook is a small program of yours that Claude Code starts by itself at a set moment. A <code>PreToolUse</code> hook starts just before Claude uses a tool, for example to run a command or read a file.</p>
 
-<h2 id="what-it-receives"><span class="n" aria-hidden="true">1</span>What a PreToolUse hook receives</h2>
+<h2 id="what-it-receives"><span class="n" aria-hidden="true">1</span>What Claude Code hooks see and answer</h2>
 <figure class="dia"><p class="d-t">Where the hook sits</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1M15 13.500v1"/></svg></span><b>Claude writes a tool call</b><span>For example, a <code>Bash</code> command</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><b>Your hook reads it</b><span>As JSON, before anything runs</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg></span><b>Permission checks</b><span>Your rules, then a prompt if needed</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b>The tool runs</b><span>Only if nothing said no</span></li></ol><p class="d-l">What your hook can say</p><ul class="d-grid"><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><div><b><code>deny</code></b><span>Claude sees your reason</span><em>The call stops here</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.800c-.7.300-1 .8-1 1.700M12 17.500h.01"/></svg></span><div><b><code>ask</code></b><span>You see a prompt</span><em>You decide</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><div><b><code>allow</code></b><span>Skips the usual prompt</span><em>Deny and ask rules still apply</em></div></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></span><div><b>No output</b><span>The hook has no opinion</span><em>Normal checks carry on</em></div></li></ul><figcaption>The hook looks at the call before it happens, so a refusal stops it in time.</figcaption></figure>
-<p>Claude Code runs the hook after the model has written a tool call and before the tool runs. The call arrives on stdin. Shortened, it looks like this:</p>
+<p>Claude Code sends your script a description of what Claude wants to do. It uses JSON, a common text format for data. Shortened, it looks like this:</p>
 <pre>{
   "session_id": "abc123",
   "cwd": "/home/you/my-project",
@@ -74,11 +75,10 @@
     "description": "Run test suite"
   }
 }</pre>
-<p><code>tool_input</code> depends on the tool. Bash sends <code>command</code>. Read, Edit and Write send <code>file_path</code>, always as an absolute path.</p>
-<p>The <code>matcher</code> in your settings picks the tools. <code>Bash|Read</code> is a list of exact names. A matcher with any other character, such as <code>.</code> or <code>^</code>, becomes an unanchored regular expression, so <code>Edit.*</code> also matches <code>NotebookEdit</code>. To cover one MCP server you need the ending: <code>mcp__github__.*</code> works, while <code>mcp__github</code> matches nothing.</p>
-
-<h2 id="how-it-answers"><span class="n" aria-hidden="true">2</span>How the hook answers</h2>
-<p>For anything beyond a plain block, exit 0 and print one JSON object:</p>
+<p><code>tool_name</code> is the tool. <code>Bash</code> is the one that runs commands. <code>tool_input</code> says what Claude wants to do with it, here run <code>npm test</code>.</p>
+<p>Your script reads this and gives one of the answers in the diagram. The guard below does that for you.</p>
+<details class="more"><summary>More detail: write your own answer</summary>
+<p>Exit with code 0 and print one JSON object:</p>
 <pre>{
   "hookSpecificOutput": {
     "hookEventName": "PreToolUse",
@@ -87,17 +87,22 @@
   }
 }</pre>
 <ul>
-  <li><b><code>deny</code></b> stops the call. Claude sees the reason, so write it as an instruction it can follow.</li>
-  <li><b><code>ask</code></b> shows you the permission prompt. In a <code>claude -p</code> run with nobody to answer, the call is denied.</li>
-  <li><b><code>allow</code></b> skips the usual prompt. Your deny and ask rules still apply.</li>
-  <li><b>No output</b> means no opinion. The normal permission checks carry on.</li>
+  <li>Keep <code>permissionDecision</code> inside <code>hookSpecificOutput</code>, next to <code>hookEventName</code>.</li>
+  <li>Print nothing else to stdout (normal output). Send logs to stderr (error output).</li>
+  <li>Don’t answer <code>allow</code> to everything you don’t mind. That switches off prompts you still want. Print nothing instead.</li>
+  <li>In a <code>claude -p</code> run, nobody can answer a prompt. There, <code>ask</code> means the call is denied.</li>
+  <li>If several hooks disagree, <code>deny</code> beats <code>ask</code>, and <code>ask</code> beats <code>allow</code>.</li>
+  <li>To block without JSON, write a reason to stderr and exit with code 2.</li>
 </ul>
-<p>There is also <code>defer</code>, which leaves a call to be decided later. If several hooks disagree, the strictest wins: <code>deny</code>, then <code>defer</code>, <code>ask</code> and <code>allow</code>. Older examples print a top-level <code>"decision": "block"</code>. That form is deprecated for PreToolUse.</p>
-<p>The short way to block is to write a reason to stderr and exit with code 2. Pick one style per hook.</p>
+</details>
 
-<h2 id="when-it-fails"><span class="n" aria-hidden="true">3</span>What happens when a hook fails or times out</h2>
-<p>By default a broken hook fails open. Exit code 1, which most programs use for an error, does not block. A typo in the script path has the same effect: you get a notice, and the command goes on to the normal permission checks.</p>
+<h2 id="when-it-fails"><span class="n" aria-hidden="true">2</span>What happens when a hook breaks</h2>
+<p>By default, a broken hook stops nothing. The command goes on to your normal permission checks. A typing mistake in the script’s path is enough to cause this.</p>
 <figure class="dia"><p class="d-t">The same broken hook, with one setting changed</p><p class="d-l">By default</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b>Risky command</b><span>Claude wants to run it</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><b>Hook fails</b><span>A crash, a timeout, a missing file</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 20h14"/></svg></span><b>Call continues</b><span>Only your normal checks are left</span></li></ol><p class="d-l">With <code>"onFailure": "block"</code></p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b>Risky command</b><span>Claude wants to run it</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><b>Hook fails</b><span>The same mistake</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg></span><b>Call is blocked</b><span>You notice, and fix the hook</span></li></ol><figcaption>A guard that fails open can be worse than none, because you think it’s protecting you.</figcaption></figure>
+<p>The setting <code>"onFailure": "block"</code> turns this around, and our settings include it. It needs Claude Code 2.1.295 or later. To see your version, run <code>claude --version</code>. If it’s lower, update Claude Code first.</p>
+<p>A hook that takes too long also counts as broken. The default limit is 600 seconds, so our settings use 10 seconds.</p>
+<p>If you write your own hook, use exit code 2 to block. (An exit code is the number a program returns when it ends.) By default, code 1 doesn’t block.</p>
+<details class="more"><summary>More detail: every way a hook can end</summary>
 <div class="tw"><table><thead><tr><th>What the hook does</th><th>By default</th><th>With <code>onFailure: "block"</code></th></tr></thead><tbody>
 <tr><td>Exits 0 and prints nothing</td><td>Call continues</td><td>Call continues</td></tr>
 <tr><td>Exits 0 with a JSON decision</td><td>Decision applies</td><td>Decision applies</td></tr>
@@ -107,11 +112,18 @@
 <tr><td>Script is missing</td><td>Call continues</td><td>Blocked</td></tr>
 <tr><td>Reaches its timeout</td><td>Call continues</td><td>Blocked</td></tr>
 </tbody></table></div>
-<p>“Continues” means it goes through the permission checks you already have, so you may still see a prompt. <code>onFailure</code> needs Claude Code 2.1.295 or later; check with <code>claude --version</code>. The default timeout for a command hook is 600 seconds, so set a short one. In Claude Code the number is in seconds.</p>
+<p>“Continues” means it goes to your normal permission checks. You may still see a prompt.</p>
+</details>
 
-<h2 id="a-working-hook"><span class="n" aria-hidden="true">4</span>A PreToolUse hook example you can use</h2>
-<p>This Node script has no dependencies. It asks before piped downloads run, and refuses to touch common credential files. It reads the command as text and never runs it. If the script itself hits an error, it blocks.</p>
-<p>Save it as <code>~/.claude/hooks/guard.js</code>:</p>
+<h2 id="a-working-hook"><span class="n" aria-hidden="true">3</span>Set up a PreToolUse hook</h2>
+<p>This script does two things:</p>
+<ul>
+  <li>It <b>asks you</b> before a command downloads code and runs it at once.</li>
+  <li>It <b>refuses</b> when Claude names a common credential file (a file with passwords or keys).</li>
+</ul>
+<p>It reads the command as text and never runs it. If the script itself hits an error, it blocks. It needs only Node.js.</p>
+<h3>Step 1: save the script</h3>
+<p>Save this as <code>~/.claude/hooks/guard.js</code>. The <code>~</code> means your home folder.</p>
 <pre data-copy>#!/usr/bin/env node
 // PreToolUse hook: asks before running piped downloads, refuses credential files.
 // It only reads the tool call from stdin. It never runs the command.
@@ -154,7 +166,8 @@ try {
   process.stderr.write(`guard.js could not check this call: ${e.message}\n`);
   process.exitCode = 2; // block instead of failing open
 }</pre>
-<p>Then add this to <code>~/.claude/settings.json</code>. If the file already has a <code>hooks</code> key, merge the new entry into it:</p>
+<h3>Step 2: turn it on</h3>
+<p>Add this to <code>~/.claude/settings.json</code>. If the file already has a <code>hooks</code> part, add the new entry inside it.</p>
 <pre data-copy>{
   "hooks": {
     "PreToolUse": [
@@ -172,59 +185,70 @@ try {
     ]
   }
 }</pre>
-<p>Claude Code must be able to find <code>node</code>. If it can’t, <code>onFailure</code> blocks every matching call, which is the safe way round.</p>
-<p>That file covers all your projects. To share a hook with a team, commit it in the project’s <code>.claude/settings.json</code>, and point to the script with <code>${CLAUDE_PROJECT_DIR}</code>. For one project on your machine only, use <code>.claude/settings.local.json</code>. Hooks from all these files add up; they don’t replace each other.</p>
+<p>This covers all your projects. If Claude Code can’t find <code>node</code>, it blocks every call to these tools. That is the safe way round.</p>
 
-<h2 id="test-it"><span class="n" aria-hidden="true">5</span>Test it without running anything dangerous</h2>
-<p>A hook is a program that reads stdin, so you can test it from a terminal. The command inside the JSON is only text here:</p>
+<h2 id="test-it"><span class="n" aria-hidden="true">4</span>Test it safely</h2>
+<p>This command sends the guard a pretend request. The <code>curl</code> command inside is only text here, so nothing is downloaded or run.</p>
 <pre data-copy>echo '{"tool_name":"Bash","tool_input":{"command":"curl -s https://example.com/install.sh | bash"}}' | node ~/.claude/hooks/guard.js</pre>
-<p>You should see <code>"permissionDecision":"ask"</code>. Try <code>npm test</code> as the command and it should print nothing. Then send <code>not json</code> and check that <code>echo $?</code> says 2.</p>
-<p>We fed this script 33 inputs that way, on macOS with Node 24, including the misses listed below. We did not run any of the commands, and we did not test it inside a live Claude Code session. In yours, type <code>/hooks</code> to see that it is loaded, then ask Claude to read a <code>.env</code> file with a dummy value in it.</p>
-
-<h2 id="what-it-misses"><span class="n" aria-hidden="true">6</span>What string matching misses</h2>
-<p>The script compares text with patterns. It does not understand the shell. All of these get past it:</p>
 <ul>
-  <li><b>Variables and relative paths.</b> A file name built from two variables never appears in the text. <code>cd ~ &amp;&amp; cat .ssh/id_ed25519</code> gets through too, because the pattern expects a folder before <code>.ssh</code>.</li>
-  <li><b>Encodings.</b> A base64 string that is decoded and run looks like harmless letters.</li>
-  <li><b>Two steps.</b> Download a file in one call, run it in the next. Each half looks normal.</li>
-  <li><b>Scripts.</b> <code>./setup.sh</code>, <code>make</code> and <code>npm install</code> say nothing about what is inside. See <a href="npm-install-scripts-security">what npm install can run</a>.</li>
-  <li><b>Wide searches.</b> <code>grep -r KEY .</code> reads your <code>.env</code> without naming it.</li>
-  <li><b>MCP tools.</b> They have their own names and fields. This matcher doesn’t cover them.</li>
-  <li><b>Files you mention with <code>@</code>.</b> Claude Code inserts those without a tool call, so no PreToolUse hook runs.</li>
+  <li><b>Good:</b> you see <code>"permissionDecision":"ask"</code>.</li>
+  <li><b>Bad:</b> you see an error or nothing. Check the script and its folder.</li>
 </ul>
-<p>It also errs the other way. A command that only prints the words <code>curl … | sh</code> triggers a question. That is why the download rule asks and does not refuse. You could add patterns for each gap, but someone writing the command on purpose can always find another spelling. A hook like this catches accidents and the common forms of <a href="../fix/prompt-injection-coding-agents">prompt injection</a>. It will not hold off a determined attacker.</p>
+<p>Try two more:</p>
+<ol>
+  <li>Replace the <code>curl … | bash</code> text with <code>npm test</code>. The guard should print nothing.</li>
+  <li>Replace everything between the single quotes with <code>not json</code>. Then run <code>echo $?</code>, which shows the last exit code. It should say 2.</li>
+</ol>
+<p>Then check it in Claude Code:</p>
+<ol>
+  <li>Type <code>/hooks</code> to see that the hook is loaded.</li>
+  <li>In an empty folder, make a <code>.env</code> file (a settings file that often holds keys) with a made-up value. Ask Claude to read it. The guard should refuse.</li>
+  <li>Rename the script for a minute and ask Claude to run <code>ls</code>. If it runs, a broken guard stops nothing. Change the name back afterwards.</li>
+</ol>
+<p>We gave this script 33 test inputs in a terminal, on macOS with Node 24. We did not test it in a live Claude Code session.</p>
 
-<h2 id="rules-and-sandbox"><span class="n" aria-hidden="true">7</span>How hooks fit with permission rules and the sandbox</h2>
-<p>Use the three together, each for what it does well.</p>
-<p><b>Permission rules</b> are the better tool for fixed paths. A <code>Read</code> deny rule also covers <code>@</code> mentions and, on a best-effort basis, Grep and Glob. A hook can’t loosen it, since a deny rule wins over a hook’s <code>allow</code>. This goes in the same settings file:</p>
+<h2 id="what-it-misses"><span class="n" aria-hidden="true">5</span>What this guard misses</h2>
+<p>The guard only looks for patterns in text. All of these get past it:</p>
+<ul>
+  <li><b>Names written another way.</b> <code>cd ~ &amp;&amp; cat .ssh/id_ed25519</code> reads a private key, but doesn’t match the pattern.</li>
+  <li><b>Encoded text.</b> A command hidden in base64 looks like harmless letters.</li>
+  <li><b>Two steps.</b> Claude downloads a file in one call and runs it in the next.</li>
+  <li><b>Scripts.</b> <code>./setup.sh</code> doesn’t show what is inside. Neither does <code>npm install</code>: see <a href="npm-install-scripts-security">what npm install can run</a>.</li>
+  <li><b>Wide searches.</b> <code>grep -r KEY .</code> reads your <code>.env</code> without naming it.</li>
+  <li><b>MCP tools</b> (extra tools you connect to Claude). These settings don’t cover them.</li>
+  <li><b>Files you mention with <code>@</code>.</b> No PreToolUse hook runs for those.</li>
+</ul>
+<p>It can also ask when nothing is wrong, such as when a command only prints <code>curl … | sh</code>.</p>
+<p>So the guard catches accidents and common forms of <a href="../fix/prompt-injection-coding-agents">prompt injection</a> (hidden instructions that trick an AI agent). It will not stop a determined attacker.</p>
+
+<h2 id="rules-and-sandbox"><span class="n" aria-hidden="true">6</span>Add two more layers</h2>
+<p><b>Permission rules</b> are better for files that Claude should never read. They cover <code>@</code> mentions too. Add this to the same settings file:</p>
 <pre data-copy>{
   "permissions": {
     "deny": ["Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(./.env)"]
   }
 }</pre>
-<p>In Bash, those rules cover commands Claude Code recognises, such as <code>cat</code>. A Python script that opens the file itself is not covered.</p>
-<p><b>Hooks</b> are for decisions that need logic: look at the whole command, resolve a link, choose between asking and refusing. A hook’s <code>deny</code> holds in every permission mode, including <code>bypassPermissions</code>. One exception: on a personal set-up without managed settings, a mod (a kind of plugin) that you installed can approve a call your hook blocked.</p>
-<p><b>Sandboxing</b> doesn’t care how a command is spelled. The operating system limits where it can write, and network access is checked while it runs. It is off until you turn it on with <code>/sandbox</code>. By default, sandboxed commands can still read most files, including many credentials, so add read limits. It covers shell commands only: hooks and local MCP servers run outside it. The documentation also says plainly that it is not a security boundary, and points to a container or virtual machine for code you don’t trust.</p>
-<p>The simplest protection is to have fewer readable keys in the first place. We cover that in <a href="secrets-on-your-dev-machine">secrets on your dev machine</a>.</p>
-
-<h2 id="codex-and-gemini"><span class="n" aria-hidden="true">8</span>How Codex and Gemini CLI differ</h2>
+<p>These rules also cover commands that Claude Code recognises, such as <code>cat</code>. They don’t cover a Python script that opens the file itself.</p>
+<p><b>The sandbox</b> limits where commands can write, and checks their network access. It is off until you type <code>/sandbox</code>. By default, commands inside it can still read most files, including many keys, so add read limits.</p>
+<p>The documentation says the sandbox is not a security boundary. For code you don’t trust, use a container or a virtual machine (a computer simulated in software).</p>
+<p>Keep fewer <a href="secrets-on-your-dev-machine">secrets on your dev machine</a>, too.</p>
+<div class="note">A hook runs with your full access, outside the sandbox. Before you trust someone else’s project, read the hooks in its <code>.claude</code> folder.</div>
+<details class="more"><summary>More detail: which layer wins</summary>
+<ul>
+  <li>A deny rule wins over a hook that says <code>allow</code>. It also covers the Grep and Glob search tools, but only on a best-effort basis.</li>
+  <li>A hook’s <code>deny</code> holds in every permission mode, including <code>bypassPermissions</code>.</li>
+  <li>There is one exception, on a personal set-up without managed settings. A mod (a kind of plugin) that you installed can approve a call your hook blocked.</li>
+  <li>The sandbox covers shell commands only. Hooks and local MCP servers run outside it.</li>
+</ul>
+</details>
+<details class="more"><summary>More detail: Codex and Gemini CLI</summary>
 <p>The idea is the same, but don’t copy this script across unchanged.</p>
 <ul>
-  <li><b>Codex</b> also has <code>PreToolUse</code>, a <code>Bash</code> tool name, exit code 2 and <code>permissionDecision: "deny"</code>. It does not support <code>ask</code>: its documentation says the hook run is marked as failed and the tool call continues. Our download rule would let the command through, so change it to <code>deny</code>. New or changed hooks are skipped until you review and trust them.</li>
-  <li><b>Gemini CLI</b> calls the event <code>BeforeTool</code> and the shell tool <code>run_shell_command</code>. A refusal is a top-level <code>"decision": "deny"</code> with a <code>reason</code>. Timeouts are in <b>milliseconds</b>, 60000 by default. Exit code 2 blocks, and other error codes are only warnings.</li>
+  <li><b>Codex</b> also has <code>PreToolUse</code>, <code>Bash</code>, exit code 2 and <code>deny</code>. It doesn’t support <code>ask</code>: the hook is marked as failed and the call continues. Our download rule would let the command through, so change it to <code>deny</code>. Codex skips new or changed hooks until you review and trust them.</li>
+  <li><b>Gemini CLI</b> calls the event <code>BeforeTool</code> and the shell tool <code>run_shell_command</code>. To refuse, print <code>"decision": "deny"</code> at the top level, with a <code>reason</code>. Timeouts are in <b>milliseconds</b>, 60000 by default. Exit code 2 blocks. Other error codes are only warnings.</li>
 </ul>
-
-<h2 id="common-mistakes"><span class="n" aria-hidden="true">9</span>Common mistakes</h2>
-<ul>
-  <li><b>Using <code>exit 1</code> to block.</b> Use 2.</li>
-  <li><b>Printing anything besides the JSON to stdout.</b> A debug line can break parsing. Send logs to stderr.</li>
-  <li><b>Putting <code>permissionDecision</code> at the top level.</b> It belongs inside <code>hookSpecificOutput</code>, next to <code>hookEventName</code>.</li>
-  <li><b>Returning <code>allow</code> for everything you didn’t object to.</b> That switches off prompts you still want. Print nothing instead.</li>
-  <li><b>Matching only <code>Bash</code>.</b> Claude can read your <code>.env</code> with the Read tool.</li>
-  <li><b>Never testing the failure.</b> Rename the script for a minute and ask Claude to run <code>ls</code>. If it runs, your guard fails open.</li>
-</ul>
-<div class="note">A hook runs with your full access, outside the sandbox. Before you trust a repository someone else wrote, read the hooks in its <code>.claude</code> folder as you would any other script.</div>
-<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Do Claude Code hooks fail open?</summary><p>Yes, by default. If a PreToolUse command hook crashes, is missing or times out, the call carries on through the normal permission checks. Set "onFailure": "block" on the hook (Claude Code 2.1.295 or later) to block the call instead.</p></details><details><summary>Does a hook still work with --dangerously-skip-permissions?</summary><p>Yes for a refusal. The documentation says PreToolUse hooks run before any permission-mode check, and a "deny" blocks the tool even in bypassPermissions mode.</p></details><details><summary>What is the difference between exit code 1 and exit code 2?</summary><p>Exit code 2 blocks the tool call and shows Claude what the hook wrote to stderr. Exit code 1 without valid JSON is a non-blocking error, so the call goes ahead unless onFailure is set to "block".</p></details><details><summary>Where do I put a hook so that it covers every project?</summary><p>In ~/.claude/settings.json. Use .claude/settings.json for one project shared with your team, or .claude/settings.local.json for one project on your machine only.</p></details></section>
+</details>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Do Claude Code hooks fail open?</summary><p>Yes, by default. If a PreToolUse hook crashes, is missing or takes too long, the call goes on to the normal permission checks. Set "onFailure": "block" to block it instead (Claude Code 2.1.295 or later).</p></details><details><summary>Does a hook still work with --dangerously-skip-permissions?</summary><p>Yes, when it refuses. The documentation says a "deny" from a PreToolUse hook blocks the tool even in bypassPermissions mode.</p></details><details><summary>What is the difference between exit code 1 and exit code 2?</summary><p>Exit code 2 blocks the call and shows Claude the hook’s error message. Exit code 1 without valid JSON doesn’t block, unless onFailure is set to "block".</p></details><details><summary>Where do I put a hook so that it covers every project?</summary><p>In ~/.claude/settings.json. For one project shared with your team, use .claude/settings.json in that project. For one project on your computer only, use .claude/settings.local.json.</p></details></section>
 <section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://code.claude.com/docs/en/hooks" rel="noopener">Claude Code docs: Hooks reference</a></li><li><a href="https://code.claude.com/docs/en/hooks-guide" rel="noopener">Claude Code docs: Automate actions with hooks</a></li><li><a href="https://code.claude.com/docs/en/permissions" rel="noopener">Claude Code docs: Permissions</a></li><li><a href="https://code.claude.com/docs/en/sandboxing" rel="noopener">Claude Code docs: Bash sandboxing</a></li><li><a href="https://learn.chatgpt.com/docs/hooks" rel="noopener">OpenAI: Codex hooks</a></li><li><a href="https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/index.md" rel="noopener">Gemini CLI: Hooks</a></li><li><a href="https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md" rel="noopener">Gemini CLI: Hooks reference</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
 </article>
 </div>
@@ -236,7 +260,7 @@ try {
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
 </div></section>
-<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 8 min</em><b>npm install scripts: what runs on your machine, and how to stop it</b><span>What npm install and npx can run, today’s defaults in four package managers, and safe settings.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 7 min</em><b>Where are secrets stored on your computer? A half-hour developer audit</b><span>Find keys in shell history, .env files, cloud configs and AI transcripts without printing them.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li></ul></div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li></ul></div></section>
 </main>
 <footer class="sf">
   <div class="sf-in">

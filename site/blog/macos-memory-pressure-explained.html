@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="../css/article.css">
 <link rel="stylesheet" href="../css/blog.css">
 <link rel="stylesheet" href="../css/diagram.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "macOS memory pressure explained: why “free memory” is the wrong number", "description": "Mac memory almost full but nothing open? What macOS memory pressure measures, how cached files, compression and swap fit in, and when you should act.", "image": "https://brynfort.com/img/blog/macos-memory-pressure-explained.png", "inLanguage": "en", "citation": ["https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac", "https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac", "https://developer.apple.com/documentation/apple-silicon/addressing-architectural-differences-in-your-macos-code", "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_pageout.c", "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_compressor.c", "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_page.h", "https://github.com/apple-oss-distributions/system_cmds/blob/main/vm_stat/vm_stat.c"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1523, "keywords": "Memory", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/macos-memory-pressure-explained"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "macOS memory pressure explained: why “free memory” is the wrong number", "item": "https://brynfort.com/blog/macos-memory-pressure-explained"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Should I clear cached files on a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "No. Cached files are copies of data already on disk, and macOS reuses that memory when apps need it. Clearing them mostly means the same files are read from disk again."}}, {"@type": "Question", "name": "Is it bad if my Mac is using swap?", "acceptedAnswer": {"@type": "Answer", "text": "Not by itself. Some swap used with green memory pressure is common. It matters when swap activity keeps going while you work and the Mac feels slow."}}, {"@type": "Question", "name": "Why does memory_pressure say 40% free when Activity Monitor shows almost no free memory?", "acceptedAnswer": {"@type": "Answer", "text": "They count different things. The memory_pressure figure includes memory in use that could be compressed or handed back, so it is much larger than the truly empty memory."}}, {"@type": "Question", "name": "What does yellow memory pressure mean?", "acceptedAnswer": {"@type": "Answer", "text": "Apple says the Mac might eventually need more RAM. A short yellow spell during a build is fine; yellow for most of the day means your usual workload barely fits."}}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "macOS memory pressure explained: why “free memory” is the wrong number", "description": "Mac memory almost full but nothing open? What macOS memory pressure measures, how cached files, compression and swap fit in, and when you should act.", "image": "https://brynfort.com/img/blog/macos-memory-pressure-explained.png", "inLanguage": "en", "citation": ["https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac", "https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac", "https://developer.apple.com/documentation/apple-silicon/addressing-architectural-differences-in-your-macos-code", "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_pageout.c", "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_compressor.c", "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_page.h", "https://github.com/apple-oss-distributions/system_cmds/blob/main/vm_stat/vm_stat.c"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1330, "keywords": "Memory", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/macos-memory-pressure-explained"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "macOS memory pressure explained: why “free memory” is the wrong number", "item": "https://brynfort.com/blog/macos-memory-pressure-explained"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Should I clear cached files on a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "No. They are copies of files already on your disk, and macOS reuses that memory when apps need it. If you clear them, your Mac mostly has to read the same files again."}}, {"@type": "Question", "name": "Is it bad if my Mac is using swap?", "acceptedAnswer": {"@type": "Answer", "text": "Not by itself. Some swap with green memory pressure is common. It matters when swap stays busy while you work and the Mac feels slow."}}, {"@type": "Question", "name": "Why does memory_pressure say 40% free when Activity Monitor shows almost no free memory?", "acceptedAnswer": {"@type": "Answer", "text": "They count different things. The memory_pressure number includes memory in use that macOS could compress or hand back. Activity Monitor’s free memory is only the empty part."}}, {"@type": "Question", "name": "What does yellow memory pressure mean?", "acceptedAnswer": {"@type": "Answer", "text": "Apple says your Mac might eventually need more RAM. A short yellow spell during a build is fine. Yellow for most of the day means your usual apps barely fit."}}]}]</script>
 <link rel="stylesheet" href="../css/header.css?v=2">
 <link rel="stylesheet" href="../css/footer.css">
 </head>
@@ -51,53 +51,68 @@
 <div class="g-head"><div class="g-wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
   <h1>macOS memory pressure explained: why “free memory” is the wrong number</h1>
-  <p class="lede">Your Mac says nearly all its memory is used, and you’ve barely opened anything. That is usually how macOS is meant to work. Here is which numbers to read, and which of them mean trouble.</p>
-  <p class="g-meta"><span>macOS</span><span>Memory</span><span>7 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+  <p class="lede">Your Mac says nearly all its memory is used, but you’ve barely opened anything. That is usually normal. Here is what to check, and when to act.</p>
+  <p class="g-meta"><span>macOS</span><span>Memory</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
 </div></div>
 <div class="g-wrap g-body">
-<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#why-free-memory-misleads">Why free memory misleads</a></li><li><a href="#where-the-memory-goes">Where the memory goes</a></li><li><a href="#how-memory-pressure-is-judged">How pressure is judged</a></li><li><a href="#read-it-in-terminal">Read it in Terminal</a></li><li><a href="#what-your-reading-means">What your reading means</a></li><li><a href="#nothing-open">Almost full, nothing open</a></li><li><a href="#do-you-need-more-ram">Do you need more RAM?</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#why-free-memory-misleads">Why free memory misleads</a></li><li><a href="#how-memory-pressure-is-judged">How macOS memory pressure is judged</a></li><li><a href="#read-it-in-terminal">Check your own Mac</a></li><li><a href="#what-your-reading-means">What to do about your reading</a></li><li><a href="#nothing-open">Memory almost full, but nothing open</a></li><li><a href="#do-you-need-more-ram">Do you need more RAM?</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
 <article>
-<div class="answer"><b>Short answer</b>macOS fills spare memory on purpose, so “almost full” tells you little. Open Activity Monitor, choose Memory, and look at the Memory Pressure graph. Green means there is nothing to fix, even with some swap used. Yellow for long stretches means your workload barely fits. Red means close something now.</div>
+<div class="answer"><b>Short answer</b>Open Activity Monitor, click Memory, and look at the Memory Pressure graph. Green means there is nothing to fix, even if memory looks almost full. Yellow for a long time means your apps barely fit. Red means you should close something now.</div>
 
-<p>You restart the Mac, open a browser and one other app, and Activity Monitor says 6.5 of 8 GB is used. It looks as if something is eating the machine. macOS memory pressure is the better reading, because it asks a more useful question: when a program wants more memory, how hard will the system have to work to find it?</p>
+<p>You restart your Mac, then open a browser and one other app. Activity Monitor already says 6.5 of 8 GB is used. That is often fine. macOS memory pressure is a better thing to check. It tells you how hard your Mac must work to find more memory for a program.</p>
 
 <h2 id="why-free-memory-misleads"><span class="n" aria-hidden="true">1</span>Why free memory misleads</h2>
-<p>Empty RAM does no work. When you open a file, macOS keeps a copy in memory in case you need it again. When an app hasn’t touched some of its memory for a while, macOS can squeeze that part smaller. Both keep RAM busy, and both can be undone when something else needs the space. Apple’s own guide says free memory doesn’t necessarily make the Mac faster.</p>
-<p>Here is a real reading, taken on an 8 GB Apple silicon Mac while writing this. Only <b>84 MB</b> was free. At the same moment, Apple’s <code>memory_pressure</code> tool reported <b>46%</b> free. Both are correct. The first counts empty pages. The second also counts pages that are in use but that macOS could compress, move or hand back.</p>
+<p>Empty memory does no work, so macOS uses it. It keeps copies of files you opened, in case you need them again. It also squeezes memory that apps haven’t used for a while.</p>
+<p>Here is a real reading from an 8 GB Mac with an Apple chip. Only <b>84 MB</b> was free. At the same moment, Apple’s <code>memory_pressure</code> tool said <b>46%</b> was free. Both are correct. The first number counts only empty memory. The second also counts used memory that macOS could compress, move or hand back.</p>
 <figure class="dia"><p class="d-t">One real reading: only 84 MB of 8 GB is “free”</p><div class="d-stack" aria-hidden="true"><i class="c1" style="flex:2351 0 0"></i><i class="c2" style="flex:2297 0 0"></i><i class="c3" style="flex:1746 0 0"></i><i class="c4" style="flex:703 0 0"></i><i class="c5" style="flex:1011 0 0"></i><i class="c6" style="flex:84 0 0"></i></div><ul class="d-key"><li><i class="c1" aria-hidden="true"></i><span>Apps, not compressed</span><b>2.3 GB</b></li><li><i class="c2" aria-hidden="true"></i><span>Compressed</span><b>2.2 GB</b></li><li><i class="c3" aria-hidden="true"></i><span>Wired (system)</span><b>1.7 GB</b></li><li><i class="c4" aria-hidden="true"></i><span>Not listed by <code>vm_stat</code></span><b>0.7 GB</b></li><li><i class="c5" aria-hidden="true"></i><span>File cache, can be dropped</span><b>1.0 GB</b></li><li><i class="c6" aria-hidden="true"></i><span>Free</span><b>0.08 GB</b></li></ul><figcaption>The thin strip at the far right is all the empty memory. The 1.0 GB file cache can also be handed back when apps need room, which is why “free” alone tells you so little.</figcaption></figure>
-
-<h2 id="where-the-memory-goes"><span class="n" aria-hidden="true">2</span>Where the memory goes: used, cached files and swap</h2>
-<p>These are the figures at the bottom of Activity Monitor’s Memory tab:</p>
+<p>These are the names you see in Activity Monitor:</p>
 <ul>
-<li><b>App Memory</b> is what your programs have asked for and are holding.</li>
-<li><b>Wired Memory</b> is what the system needs to run. It can’t be compressed or moved to disk. A few gigabytes is normal.</li>
-<li><b>Compressed</b> is the space taken by squeezed memory from less active apps. Getting it back costs a little processor time, and is much quicker than reading from disk.</li>
-<li><b>Cached Files</b> are copies of things already on your disk. macOS can drop them when apps need room, so treat this as available memory.</li>
-<li><b>Swap Used</b> is memory that has been moved to the startup disk. An app that needs it back has to wait for the disk.</li>
+<li><b>App Memory</b> is what your programs asked for and still hold.</li>
+<li><b>Wired Memory</b> is what the system needs to run. It must stay in memory. A few gigabytes is normal.</li>
+<li><b>Compressed</b> is the squeezed memory of less active apps. Getting it back is much faster than reading from disk.</li>
+<li><b>Cached Files</b> are copies of files on your disk. macOS can drop them when apps need room.</li>
+<li><b>Swap Used</b> is memory that was moved to your disk. An app that needs it back has to wait.</li>
 </ul>
-<p><b>Memory Used</b> is roughly the first three added together. Cached files are listed separately, because they are the easiest to give up. The figures won’t add up exactly to your installed RAM.</p>
 
-<h2 id="how-memory-pressure-is-judged"><span class="n" aria-hidden="true">3</span>How macOS memory pressure is judged</h2>
-<p>Apple says the graph is based on free memory, swap rate, wired memory and cached files. It doesn’t publish the graph’s formula. The kernel does have a pressure level of its own, and Apple publishes that source code.</p>
-<p>On a Mac, the kernel adds up the ordinary pages in RAM (free, active, inactive and speculative) and compares them with the space the compressor occupies. In the source as we read it in December 2026, for Macs with more than 3 GB:</p>
+<h2 id="how-memory-pressure-is-judged"><span class="n" aria-hidden="true">2</span>How macOS memory pressure is judged</h2>
+<p>Apple says the graph uses free memory, wired memory, cached files and how fast memory is swapped. It doesn’t publish the exact formula.</p>
+<p>The kernel (the core of macOS) also has its own pressure level, and Apple publishes that code. It leaves out wired memory. Then it asks how much of the rest is <em>not</em> taken up by compressed memory:</p>
 <ul>
-<li>The level becomes <b>warning</b> when ordinary pages fall below about 50% of the two combined. In other words, the compressor has become bigger than everything else in RAM apart from wired memory.</li>
-<li>It becomes <b>critical</b> below about 34%, or when the compressor is close to its own limits.</li>
-<li>It returns to normal only above about 60%, so it doesn’t flicker.</li>
+<li>Below about 50%, the level becomes <b>warning</b>. Compressed memory now takes over half of that space.</li>
+<li>Below about 34%, it becomes <b>critical</b>. This also happens when compressed memory nears its own limits.</li>
+<li>It goes back to <b>normal</b> only above about 60%, so it doesn’t flicker.</li>
 </ul>
 <figure class="dia"><p class="d-t">How the kernel judges pressure: how much of RAM is still uncompressed?</p><div class="d-scale"><span class="bad">Critical</span><span class="warn">Warning</span><span class="mid">Stays as it was</span><span class="ok">Normal</span><b class="m2">Later: 47%</b><b class="m1">Our reading: 60%</b></div><div class="d-ticks"><span>34%</span><span>50%</span><span>60%</span></div><figcaption>Left is worse: more of memory is taken up by the compressor. Between 50% and 60% the level doesn’t change, so it can’t flicker. Wired memory isn’t counted, and the percentages are approximate.</figcaption></figure>
-<p>So a full Mac with little compressed memory can be under no pressure at all. One where compressed memory has pushed out nearly everything else is in trouble, whatever “free” says. These thresholds are internal details and can change between releases.</p>
+<p>Our Mac was at 60% in the first reading. Minutes later, with more work running, it was at 47%.</p>
+<p>We read this code in December 2026, for Macs with more than 3 GB. The levels can change in a new macOS release.</p>
 
-<h2 id="read-it-in-terminal"><span class="n" aria-hidden="true">4</span>Read it in Terminal</h2>
-<p>Start with the summary. This only prints statistics:</p>
+<h2 id="read-it-in-terminal"><span class="n" aria-hidden="true">3</span>Check your own Mac</h2>
+<ol>
+<li>Do your normal work for a while. Don’t check right after a restart.</li>
+<li>Open Activity Monitor, click <b>Memory</b>, and look at the colour of the graph.</li>
+<li>Check again a few times over several days.</li>
+</ol>
+<p>The Terminal app can show numbers too. This command prints how much memory is free or could be freed:</p>
 <pre data-copy>memory_pressure | tail -1</pre>
 <pre>System-wide memory free percentage: 46%</pre>
-<p>Don’t add <code>-l</code> or <code>-p</code> out of curiosity. The tool exists to <em>create</em> memory pressure for testing, and those options fill up your RAM.</p>
-<p>Next, swap:</p>
+<p>Higher is better. A low number means less room is left.</p>
+<div class="note">Don’t add <code>-l</code> or <code>-p</code> to this command. Those options fill up your memory on purpose, for testing.</div>
+<p>This command checks every five seconds whether swap (disk space used as extra memory) is busy:</p>
+<pre data-copy>vm_stat -c 6 5</pre>
+<p>Ignore the first line of numbers, the total since start-up. In the others, look at the last two columns, <code>swapins</code> and <code>swapouts</code>.</p>
+<ul>
+<li><b>Good:</b> mostly zeros. Almost nothing is moving to or from the disk.</li>
+<li><b>Bad:</b> large numbers on every line. Your Mac keeps moving memory while you wait.</li>
+</ul>
+<details class="more"><summary>More detail: how much swap is used</summary>
+<p>This command prints the size of your swap space:</p>
 <pre data-copy>sysctl vm.swapusage</pre>
 <pre>vm.swapusage: total = 3072.00M  used = 1874.25M  free = 1197.75M  (encrypted)</pre>
-<p>That is an example. “Total” is the swap space set up so far. It isn’t a limit you are about to hit.</p>
-<p><code>vm_stat</code> gives the detail, but in pages. A page is <b>16 KB on Apple silicon</b> and <b>4 KB on Intel</b>, so an old script that multiplies by 4096 is wrong by a factor of four on a newer Mac. The first line of the output states the size. This version reads it from there:</p>
+<p>That is example output. “Total” is the swap space set up so far. It isn’t a limit you are about to reach.</p>
+<p>“Used” can stay high after a busy moment. Memory that no app asks for has no reason to come back from disk. So judge swap by its movement and by how your Mac feels, not by its size alone.</p>
+</details>
+<details class="more"><summary>More detail: a script that shows the kernel’s percentage</summary>
+<p><code>vm_stat</code> counts memory in pages, which are small fixed blocks. A page is <b>16 KB on Apple silicon</b> and <b>4 KB on Intel</b>. Old scripts that multiply by 4096 are wrong by a factor of four on newer Macs. This one reads the page size from the output:</p>
 <pre data-copy>vm_stat | awk '
   /page size/ { ps = $8 }
   /^Pages free|^Pages speculative/ { free += $NF }
@@ -110,47 +125,47 @@
     printf "page size %d bytes\nfree %d MB\nfile-backed %d MB\nwired %d MB\ncompressor %d MB\n", ps, free*mb, file*mb, wired*mb, comp*mb
     printf "uncompressed share: %d%%\n", 100 * (free+q) / (free+q+comp)
   }'</pre>
-<p>For the reading above, it prints:</p>
+<p>For our first reading, it prints:</p>
 <pre>page size 16384 bytes
 free 84 MB
 file-backed 1011 MB
 wired 1746 MB
 compressor 2297 MB
 uncompressed share: 60%</pre>
-<p>“File-backed” is close to Cached Files. The last line is the ratio from the previous section: near or below 50% is the warning zone. Minutes later, with more work running, the same Mac fell to 47%.</p>
-<p>To see whether swap is busy <em>now</em>, take a reading every five seconds:</p>
-<pre data-copy>vm_stat -c 6 5</pre>
-<p>Ignore the first line of numbers, which is the total since start-up. In the rest, look at the last two columns, <code>swapins</code> and <code>swapouts</code>. Mostly zeros means the swap you have is just sitting there. Large numbers on every line mean the Mac is moving memory to and from disk while you wait.</p>
+<p>“File-backed” is close to Cached Files. The last line is the percentage from the section above. Near or below 50% is the warning zone. It compares ordinary pages (free, active, inactive and speculative) with the space that compressed memory takes up.</p>
+</details>
 
-<h2 id="what-your-reading-means"><span class="n" aria-hidden="true">5</span>What your reading means, and what to do</h2>
-<div class="tw"><table><thead><tr><th>Reading</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
-<tr><td>Almost no free memory, pressure green</td><td>RAM is being put to use</td><td>Nothing</td></tr>
-<tr><td>Large Cached Files</td><td>Recently used files kept handy</td><td>Nothing. macOS takes the space back when needed</td></tr>
-<tr><td>Swap used, green, swap columns near zero</td><td>Something was moved out earlier and hasn’t been needed since</td><td>Nothing</td></tr>
-<tr><td>Yellow during a build or a big export</td><td>A short peak</td><td>Let it finish. Close spare apps if it’s slow</td></tr>
-<tr><td>Yellow most of the day</td><td>Your usual set of apps barely fits</td><td>Sort by Memory and drop the largest thing you can spare</td></tr>
-<tr><td>Swap columns busy on every line, and the Mac stutters</td><td>Programs in use don’t fit in RAM together</td><td>Quit something large, not ten small things</td></tr>
+<h2 id="what-your-reading-means"><span class="n" aria-hidden="true">4</span>What to do about your reading</h2>
+<div class="tw"><table><thead><tr><th>What you see</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Almost no free memory, but green</td><td>Your memory is being used well</td><td>Nothing</td></tr>
+<tr><td>Swap used, but green and not busy</td><td>Memory was moved out earlier</td><td>Nothing</td></tr>
+<tr><td>Yellow during a build or big export</td><td>A short peak</td><td>Let it finish</td></tr>
+<tr><td>Yellow most of the day</td><td>Your usual apps barely fit</td><td>Close the largest you can spare</td></tr>
+<tr><td>Swap always busy, and the Mac stutters</td><td>Your programs don’t fit together</td><td>Quit one large app, not ten small ones</td></tr>
 <tr><td>Red, or an “out of application memory” message</td><td>macOS is running out of ways to make room</td><td>Save your work, then <a href="../fix/mac-out-of-application-memory">free memory now</a></td></tr>
-<tr><td>One program grows all day while idle</td><td>Possibly a leak</td><td><a href="memory-leak-or-warm-up">Measure it for 30 minutes</a>, then restart it</td></tr>
+<tr><td>One idle program grows all day</td><td>Possibly a leak (memory it never gives back)</td><td><a href="memory-leak-or-warm-up">Measure it for 30 minutes</a>, then restart it</td></tr>
 </tbody></table></div>
-<p>Swap Used can stay high after the busy moment has passed. Memory that nobody asks for has no reason to come back from disk. Judge swap by its movement and by how the Mac feels, not by its size alone.</p>
 
-<h2 id="nothing-open"><span class="n" aria-hidden="true">6</span>Mac memory almost full but nothing open</h2>
-<p>Closing a window often leaves the app running, and many programs never show a window. To find them:</p>
+<h2 id="nothing-open"><span class="n" aria-hidden="true">5</span>Memory almost full, but nothing open</h2>
+<p>Apps often keep running after you close their windows. Some never show a window. To find them:</p>
 <ol>
-<li>In Activity Monitor, choose <b>View › All Processes</b>, then click the <b>Memory</b> column to sort.</li>
-<li>Look for browser helpers, sync tools, virtual machines and chat apps. Developers should also look for <code>node</code>, <code>java</code> and Docker, which <a href="docker-desktop-memory-mac">holds memory in its own way</a>.</li>
-<li>Check <b>System Settings › General › Login Items &amp; Extensions</b> for things that start by themselves.</li>
-<li>Leave system processes such as <code>kernel_task</code> and <code>WindowServer</code> alone.</li>
+<li>In Activity Monitor, choose <b>View › All Processes</b>. Click the <b>Memory</b> column to sort by size.</li>
+<li>Look for browser helpers, sync tools and chat apps. If you write code, also look for <code>node</code>, <code>java</code> and Docker. Docker <a href="docker-desktop-memory-mac">holds memory in its own way</a>.</li>
+<li>Open <b>System Settings › General › Login Items &amp; Extensions</b>. It lists things that start by themselves.</li>
 </ol>
-<p>Skip the “memory cleaner” apps. Emptying the file cache makes the free number look better, and then the same files have to be read from disk again. Apple’s <code>purge</code> command is there for performance testing, and its manual says it doesn’t touch memory that programs have allocated.</p>
+<p>Leave system processes like <code>kernel_task</code> and <code>WindowServer</code> alone.</p>
+<p>Skip “memory cleaner” apps. They remove the file copies, so the free number looks better. Then your Mac must read the same files again.</p>
 
-<h2 id="do-you-need-more-ram"><span class="n" aria-hidden="true">7</span>Do you need more RAM?</h2>
-<p>Apple’s guidance is short: green is fine, yellow means you might eventually need more, and red means you do. The missing part is <em>when</em> you look. Check during your ordinary work, several times over a few days, and not straight after a restart.</p>
-<p><b>On an 8 GB Mac,</b> expect compression and some swap as a matter of course. For browsing, documents and calls, green pressure with a gigabyte or two of swap is a working machine. For development, the total matters: an editor, a browser, a dev server, containers and a coding agent can each be reasonable and still not fit together. Before you spend money, stop the ones you aren’t using and see whether the graph changes.</p>
-<p><b>More RAM is the right answer</b> when pressure stays yellow or red with only the things you need open, and no single program is misbehaving. On many Macs, memory can’t be added later. Hold Option, choose <b>Apple menu › System Information</b> and click Memory. If there is no Memory Slots pane, the choice is to run less or buy a different Mac.</p>
-<div class="note">Memory pressure tells you whether RAM is short. It doesn’t explain every slowdown. If the graph is green and the Mac still drags, look at the CPU and Disk tabs, and at how much disk space is left.</div>
-<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Should I clear cached files on a Mac?</summary><p>No. Cached files are copies of data already on disk, and macOS reuses that memory when apps need it. Clearing them mostly means the same files are read from disk again.</p></details><details><summary>Is it bad if my Mac is using swap?</summary><p>Not by itself. Some swap used with green memory pressure is common. It matters when swap activity keeps going while you work and the Mac feels slow.</p></details><details><summary>Why does memory_pressure say 40% free when Activity Monitor shows almost no free memory?</summary><p>They count different things. The memory_pressure figure includes memory in use that could be compressed or handed back, so it is much larger than the truly empty memory.</p></details><details><summary>What does yellow memory pressure mean?</summary><p>Apple says the Mac might eventually need more RAM. A short yellow spell during a build is fine; yellow for most of the day means your usual workload barely fits.</p></details></section>
+<h2 id="do-you-need-more-ram"><span class="n" aria-hidden="true">6</span>Do you need more RAM?</h2>
+<p>RAM is your Mac’s memory. Apple says green is fine, yellow means you might need more one day, and red means you do.</p>
+<p>First, close what you aren’t using and see whether the graph changes. You need more RAM if it stays yellow or red, and no single program is misbehaving.</p>
+<p>On many Macs, you can’t add memory later. To check yours, hold Option and choose <b>Apple menu › System Information</b>, then click Memory. No Memory Slots pane means you must run less or buy a different Mac.</p>
+<details class="more"><summary>More detail: what is normal on an 8 GB Mac</summary>
+<p>Expect compressed memory and some swap. For browsing, documents and calls, green pressure with a gigabyte or two of swap is a working machine.</p>
+<p>For coding, the total matters. An editor, a browser, a dev server, containers and a coding agent can each be reasonable. Together they may still not fit.</p>
+</details>
+<div class="note">Memory pressure doesn’t explain every slowdown. If the graph is green, check the CPU and Disk tabs, and your free disk space.</div>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Should I clear cached files on a Mac?</summary><p>No. They are copies of files already on your disk, and macOS reuses that memory when apps need it. If you clear them, your Mac mostly has to read the same files again.</p></details><details><summary>Is it bad if my Mac is using swap?</summary><p>Not by itself. Some swap with green memory pressure is common. It matters when swap stays busy while you work and the Mac feels slow.</p></details><details><summary>Why does memory_pressure say 40% free when Activity Monitor shows almost no free memory?</summary><p>They count different things. The memory_pressure number includes memory in use that macOS could compress or hand back. Activity Monitor’s free memory is only the empty part.</p></details><details><summary>What does yellow memory pressure mean?</summary><p>Apple says your Mac might eventually need more RAM. A short yellow spell during a build is fine. Yellow for most of the day means your usual apps barely fit.</p></details></section>
 <section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac" rel="noopener">Apple: View memory usage in Activity Monitor on Mac</a></li><li><a href="https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac" rel="noopener">Apple: Check if your Mac needs more RAM in Activity Monitor</a></li><li><a href="https://developer.apple.com/documentation/apple-silicon/addressing-architectural-differences-in-your-macos-code" rel="noopener">Apple: Addressing architectural differences in your macOS code</a></li><li><a href="https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_pageout.c" rel="noopener">XNU source: vm_pageout.c, the pressure level tests</a></li><li><a href="https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_compressor.c" rel="noopener">XNU source: vm_compressor.c, the thresholds</a></li><li><a href="https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_page.h" rel="noopener">XNU source: vm_page.h, what counts as available</a></li><li><a href="https://github.com/apple-oss-distributions/system_cmds/blob/main/vm_stat/vm_stat.c" rel="noopener">Apple source: vm_stat.c</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
 </article>
 </div>
@@ -162,7 +177,7 @@ uncompressed share: 60%</pre>
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
 </div></section>
-<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 9 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute method, with two small scripts, for telling a leak from a cache or a burst of work.</span></a></li><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 8 min</em><b>Docker Desktop using too much memory on a Mac: what holds it and what to do</b><span>Why the Linux VM holds gigabytes your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="../fix/mac-out-of-application-memory"><b>“Your system has run out of application memory”</b><span>Free memory now, find what used it, and keep it from coming back.</span></a></li></ul></div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 5 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute test, with two small scripts, that tells a leak from normal growth.</span></a></li><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 4 min</em><b>Docker Desktop using too much memory on a Mac: why, and how to get it back</b><span>Why Docker holds gigabytes that your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="../fix/mac-out-of-application-memory"><b>“Your system has run out of application memory”</b><span>Free memory now, find what used it, and keep it from coming back.</span></a></li></ul></div></section>
 </main>
 <footer class="sf">
   <div class="sf-in">

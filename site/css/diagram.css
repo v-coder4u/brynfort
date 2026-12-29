@@ -57,3 +57,10 @@
   .d-grid, .d-charts, .dia .d-num, .dia .d-key, .d-parts.p2 { grid-template-columns: minmax(0, 1fr); } .dia .d-parts, .dia .d-parts.p4 { grid-template-columns: minmax(0, 1fr); }
   .d-box { padding: .85rem; }
 }
+
+/* expert detail, closed until asked for */
+article details.more { margin: 0 0 1.4rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); }
+article details.more > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .95rem 1.15rem; border-radius: 14px; font-weight: 600; color: var(--rampart); cursor: pointer; list-style: none; } article details.more > summary::-webkit-details-marker { display: none; }
+article details.more > summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin-right: .25rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; } article details.more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+article details.more > summary:focus-visible { outline: none; box-shadow: var(--focus); }
+article details.more > :not(summary) { margin-left: 1.15rem; margin-right: 1.15rem; } article details.more > :last-child:not(summary) { margin-bottom: 1.15rem; } article details.more > ul, article details.more > ol { padding-left: 1.25rem; }

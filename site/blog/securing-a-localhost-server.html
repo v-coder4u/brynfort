@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="../css/article.css">
 <link rel="stylesheet" href="../css/blog.css">
 <link rel="stylesheet" href="../css/diagram.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Is localhost secure? How to protect a local web server from websites", "description": "Is localhost secure? Not by itself. Websites, DNS rebinding and other accounts can reach a local server. Here are the checks to add, with short Node code.", "image": "https://brynfort.com/img/blog/securing-a-localhost-server.png", "inLanguage": "en", "citation": ["https://developer.chrome.com/blog/local-network-access", "https://developer.chrome.com/blog/chrome-147-beta", "https://www.firefox.com/en-US/firefox/151.0/releasenotes/", "https://www.firefox.com/en-US/firefox/154.0/releasenotes/", "https://www.oligo.security/blog/0-0-0-0-day-exploiting-localhost-apis-from-the-browser", "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-7f8r-222p-6f5g", "https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-w48q-cv73-mx4w", "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1778, "keywords": "Security, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/securing-a-localhost-server"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Is localhost secure? How to protect a local web server from websites", "item": "https://brynfort.com/blog/securing-a-localhost-server"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can a website access my localhost?", "acceptedAnswer": {"@type": "Answer", "text": "It can often send requests there, though it usually can’t read the answers. Chrome now asks for permission first and Firefox is rolling that out, but the server should still check the Host header, the Origin and a token."}}, {"@type": "Question", "name": "Does CORS protect a localhost server?", "acceptedAnswer": {"@type": "Answer", "text": "Only partly. CORS decides whether a page may read a response. A simple GET or form-style POST is still delivered, and your server may act on it before the browser hides the answer."}}, {"@type": "Question", "name": "Is 127.0.0.1 safer than 0.0.0.0?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. 127.0.0.1 accepts connections only from the same computer. 0.0.0.0 listens on every IPv4 interface, so other devices on the Wi-Fi may be able to connect."}}, {"@type": "Question", "name": "Do I need HTTPS on localhost?", "acceptedAnswer": {"@type": "Answer", "text": "Usually not. Traffic to 127.0.0.1 stays inside the computer, and browsers treat localhost as a secure context. HTTPS alone also wouldn’t stop a website from sending requests to your server."}}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Is localhost secure? How to protect a local web server from websites", "description": "Is localhost secure? Not by itself. Websites, DNS rebinding and other accounts can reach a local server. Here are the checks to add, with short Node code.", "image": "https://brynfort.com/img/blog/securing-a-localhost-server.png", "inLanguage": "en", "citation": ["https://developer.chrome.com/blog/local-network-access", "https://developer.chrome.com/blog/chrome-147-beta", "https://www.firefox.com/en-US/firefox/151.0/releasenotes/", "https://www.firefox.com/en-US/firefox/154.0/releasenotes/", "https://www.oligo.security/blog/0-0-0-0-day-exploiting-localhost-apis-from-the-browser", "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-7f8r-222p-6f5g", "https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-w48q-cv73-mx4w", "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1649, "keywords": "Security, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/securing-a-localhost-server"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Is localhost secure? How to protect a local web server from websites", "item": "https://brynfort.com/blog/securing-a-localhost-server"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can a website access my localhost?", "acceptedAnswer": {"@type": "Answer", "text": "It can often send requests there, though it usually can’t read the answers. Some browsers now ask you first. Your server should still check the Host header, the Origin header and a token."}}, {"@type": "Question", "name": "Does CORS protect a localhost server?", "acceptedAnswer": {"@type": "Answer", "text": "Only partly. CORS is the browser rule that decides whether a page may read an answer from another site. Simple requests still arrive, and your server may act on them."}}, {"@type": "Question", "name": "Is 127.0.0.1 safer than 0.0.0.0?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. 127.0.0.1 accepts connections only from the same computer. With 0.0.0.0, other devices on the Wi-Fi may be able to connect."}}, {"@type": "Question", "name": "Do I need HTTPS on localhost?", "acceptedAnswer": {"@type": "Answer", "text": "Usually not. Traffic to 127.0.0.1 stays inside the computer. HTTPS alone also wouldn’t stop a website from sending requests to your server."}}]}]</script>
 <link rel="stylesheet" href="../css/header.css?v=2">
 <link rel="stylesheet" href="../css/footer.css">
 </head>
@@ -51,38 +51,35 @@
 <div class="g-head"><div class="g-wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
   <h1>Is localhost secure? How to protect a local web server from websites</h1>
-  <p class="lede">A server on 127.0.0.1 is hidden from the network, not from your browser. If you ship or run a local dashboard, dev tool or MCP server, these are the checks it needs.</p>
-  <p class="g-meta"><span>macOS and Linux</span><span>Security</span><span>Dev servers</span><span>8 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+  <p class="lede">A server on 127.0.0.1 is hidden from the network, but not from your browser. If you build or run a local dashboard, dev tool or MCP server, it needs these checks.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Security</span><span>Dev servers</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
 </div></div>
 <div class="g-wrap g-body">
-<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#who-can-reach-it">Who can reach it</a></li><li><a href="#threats-and-defences">Threats and defences</a></li><li><a href="#request-checks">Bind and check requests</a></li><li><a href="#tokens-and-login">Tokens and login</a></li><li><a href="#right-server">Prove it’s your server</a></li><li><a href="#browser-protection">What browsers block now</a></li><li><a href="#worked-example">A worked example</a></li><li><a href="#checklist">Checklist</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-localhost-is">What localhost is</a></li><li><a href="#who-can-reach-it">Who can reach it</a></li><li><a href="#request-checks">Check every request</a></li><li><a href="#tokens-and-login">Add a token</a></li><li><a href="#limits">What this can’t stop</a></li><li><a href="#checklist">Checklist</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
 <article>
-<div class="answer"><b>Short answer</b>Localhost is not secure by itself. Binding to <code>127.0.0.1</code> keeps other computers out, but websites open in your browser can still send requests to it, and so can every other account and program on the machine. Check the <code>Host</code> header, check <code>Origin</code> and <code>Sec-Fetch-Site</code>, and require a secret token on every route that shows or changes anything.</div>
+<div class="answer"><b>Short answer</b>No, localhost is not secure by itself. It keeps other computers out if your server listens only on <code>127.0.0.1</code>. But websites in your browser, and other accounts on your computer, can still send it requests. Check where each request comes from, and ask for a secret token.</div>
 
-<p>You add a small dashboard to your tool. It has a “restart” button that calls <code>POST /restart</code>, and there’s no login because, well, it’s only on localhost. Then you open a news site in the next tab. That page runs JavaScript in the same browser, on the same computer, one <code>fetch()</code> away from your button.</p>
+<p>You build a small dashboard with a “restart” button. It has no login, because it’s only on localhost. Then you open a news site in the next tab. Is localhost secure now? That site’s code runs in the same browser, and it can try to press your button.</p>
 
-<h2 id="who-can-reach-it"><span class="n" aria-hidden="true">1</span>Why localhost is not secure by itself</h2>
+<h2 id="what-localhost-is"><span class="n" aria-hidden="true">1</span>What is localhost?</h2>
+<p>Localhost is the name your computer uses for itself. Its usual address is <code>127.0.0.1</code>. What you send there never leaves the computer.</p>
+<p>A local server is a program that waits for requests at that address. It has a port, a number that tells it apart from other programs.</p>
+<p>Think of an office phone that only takes calls from inside the building. Strangers outside can’t call it. But any visitor inside can pick up a phone and dial. A web page you open is such a visitor.</p>
+
+<h2 id="who-can-reach-it"><span class="n" aria-hidden="true">2</span>Is localhost secure? Who can reach it</h2>
 <figure class="dia"><p class="d-t">Who can reach your local server, and what stops them</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9.200 16.300a4 4 0 0 1 5.600 0M12 19.500h.01"/></svg></span><div><b>Another device on the Wi-Fi</b><span>Only if you listen on every interface</span><em>Bind to <code>127.0.0.1</code></em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></span><div><b>A website in your browser</b><span>It can send requests from your own computer</span><em>Check <code>Host</code>, <code>Origin</code> and a token</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></span><div><b>Another account on the computer</b><span>It can connect, and fake any header</span><em>A token only you can read</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><div><b>A program running as you, or as root</b><span>It can read the token file as well</span><em>No localhost check stops this</em></div></li></ul><figcaption>Green lines are defences you can add. The red one is the limit of all of them.</figcaption></figure>
-<p><b>The network, by accident.</b> In Node, <code>server.listen(3000)</code> with no host accepts connections on all interfaces. So does <code>0.0.0.0</code>. Anyone on the same Wi-Fi may be able to connect.</p>
-<p><b>Any website you visit.</b> The same-origin policy stops a page from <em>reading</em> another origin’s answers. It doesn’t stop every request from being <em>sent</em>. A GET, or a POST with a form-style or <code>text/plain</code> body, is a “simple” request: the browser sends it with no CORS preflight. If your server parses the body as JSON without checking its type, the button has been pressed. This is cross-site request forgery (CSRF).</p>
-<p><b>A website that renames itself.</b> In DNS rebinding, a page on <code>rebind.example</code> changes its DNS answer to 127.0.0.1. The browser still sees the same origin, so the page can now read the responses too.</p>
-<p><b>WebSockets.</b> They aren’t covered by the same-origin policy. Any page can try to open <code>ws://127.0.0.1:3000</code> and, if you accept, talk both ways. The browser sends an <code>Origin</code> header; refusing it is your job.</p>
-<p><b>Other accounts and programs.</b> Loopback is shared by every user on the computer. And if your tool isn’t running, another program can take its port and receive whatever your client sends.</p>
-<p>These have happened. In 2024 Oligo Security showed that public sites could reach local services on macOS and Linux through the address <code>0.0.0.0</code>, avoiding the protection Chrome had for 127.0.0.1. In 2025 the MCP Inspector, a developer tool, was found to accept unauthenticated requests that launched commands (CVE-2025-49596, fixed in 0.14.1). Later that year the official MCP SDKs for TypeScript and Python got advisories because DNS rebinding protection was off by default for local HTTP servers. The fixes are in 1.24.0 and 1.23.0.</p>
+<p><b>Other devices, by accident.</b> In Node, <code>server.listen(3000)</code> accepts connections from the network too. So does the address <code>0.0.0.0</code>.</p>
+<p><b>Any website you visit.</b> Browsers usually stop a page from <em>reading</em> answers from another site. They don’t stop every request from being <em>sent</em>. So a page may press “restart” without seeing the answer. This is called cross-site request forgery (CSRF).</p>
+<p><b>A website that changes its address.</b> DNS is the system that turns a site’s name into an address. An attacker can make their own site’s name point to 127.0.0.1. Your browser thinks it’s still the same site, so the page can read the answers too. This is DNS rebinding.</p>
+<p><b>Other accounts and programs.</b> All users of the computer share localhost. If your tool isn’t running, another program can also take its port and receive what was meant for you.</p>
+<details class="more"><summary>More detail: this has really happened</summary>
+<p>In 2024, Oligo Security showed that public sites could reach local services on macOS and Linux through <code>0.0.0.0</code>. That avoided the protection Chrome had for 127.0.0.1.</p>
+<p>In 2025, the MCP Inspector, a developer tool, was found to accept requests without a login that launched commands. This is CVE-2025-49596, fixed in 0.14.1. Later that year, the official MCP SDKs for TypeScript and Python got security advisories. Their protection against DNS rebinding was off by default for local HTTP servers. The fixes are in 1.24.0 and 1.23.0.</p>
+</details>
 
-<h2 id="threats-and-defences"><span class="n" aria-hidden="true">2</span>Threats and defences</h2>
-<div class="tw"><table><thead><tr><th>Threat</th><th>Defence</th></tr></thead><tbody>
-<tr><td>Other devices on the network</td><td>Bind to <code>127.0.0.1</code> explicitly</td></tr>
-<tr><td>Cross-site requests from a web page</td><td>Check <code>Origin</code> and <code>Sec-Fetch-Site</code>; require a custom header and a token</td></tr>
-<tr><td>DNS rebinding</td><td>Allow only your own names in <code>Host</code></td></tr>
-<tr><td>WebSocket from another site</td><td>Check <code>Origin</code> in the upgrade request, then a token</td></tr>
-<tr><td>Other accounts on the computer</td><td>A token in a file with mode 0600</td></tr>
-<tr><td>Another program on your port</td><td>Signed requests, and a proof in the answer</td></tr>
-<tr><td>Programs running as you</td><td>None of these. See the limits below.</td></tr>
-</tbody></table></div>
-
-<h2 id="request-checks"><span class="n" aria-hidden="true">3</span>Bind to loopback and check every request</h2>
-<p>This runs before any route. Change the port and header name to your own.</p>
+<h2 id="request-checks"><span class="n" aria-hidden="true">3</span>Check every request</h2>
+<p>Each request carries headers, which are short lines of information about it. <code>Host</code> is the name the request was sent to. <code>Origin</code> is the site that sent it. This function reads them and returns a reason to refuse, or <code>null</code> if all is well.</p>
+<p>Change the port and the header name <code>x-mytool</code> to your own:</p>
 <pre data-copy>const PORT = 4321;
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const ORIGINS = new Set([...HOSTS].map((h) =&gt; `http://${h}`));
@@ -97,7 +94,7 @@ function refuse(req) {
   if (!reads &amp;&amp; req.headers['x-mytool'] !== '1') return 'header';
   return null;
 }</pre>
-<p>In your server, call it first and bind explicitly:</p>
+<p>Call it before anything else. The last line makes the server listen only on your own computer:</p>
 <pre>const server = http.createServer((req, res) =&gt; {
   if (refuse(req)) { res.writeHead(403); return res.end(); }
   // check the token here, then handle the route
@@ -105,23 +102,30 @@ function refuse(req) {
 server.listen(PORT, '127.0.0.1');</pre>
 <p>Each check catches something that the others miss:</p>
 <ul>
-<li><b>Host</b> is the one that stops rebinding. After a rebind, the browser believes that the request is same-origin, and a same-origin GET normally carries no <code>Origin</code> at all. But <code>Host</code> still says <code>rebind.example</code>. If you check only <code>Origin</code>, don’t treat a missing one as safe.</li>
-<li><b>Sec-Fetch-Site</b> covers GETs from <code>&lt;img&gt;</code> tags and the like. It also separates two localhost ports, which count as <code>same-site</code> but not <code>same-origin</code>. Command-line clients don’t send it, and neither does Safari before 16.4, so treat it as an extra.</li>
-<li><b>The custom header</b> forces a preflight on cross-origin requests. Your server never approves it, so the real request isn’t sent. Never answer with <code>Access-Control-Allow-Origin: *</code> or copy back whatever origin arrives.</li>
+<li><b>Host</b> stops DNS rebinding. The browser is fooled, but <code>Host</code> still says <code>rebind.example</code>. Requests that only read (GET) often have no <code>Origin</code>, so a missing <code>Origin</code> doesn’t prove that a request is safe.</li>
+<li><b>Sec-Fetch-Site</b> is the browser’s note on whether the request came from your own page. It also catches requests from image tags. Command-line tools and Safari before 16.4 don’t send it, so treat it as an extra.</li>
+<li><b>The custom header</b> makes the browser ask your server first when another site sends the request. Your server never agrees, so the real request isn’t sent. Never answer with <code>Access-Control-Allow-Origin: *</code> or copy back whatever origin arrives.</li>
 </ul>
 <figure class="dia"><p class="d-t">DNS rebinding, and the one header that gives it away</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></span><b>You open <code>rebind.example</code></b><span>It loads from the attacker’s server</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg></span><b>Its address changes</b><span>DNS now says 127.0.0.1</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16"/></svg></span><b>The page asks again</b><span>The browser thinks nothing has changed</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg></span><b><code>Host: rebind.example</code></b><span>Not your name, so answer 403</span></li></ol><figcaption>The browser is fooled about where the request goes. The <code>Host</code> header still carries the name it started with.</figcaption></figure>
-<p>As written, this refuses a link to your dashboard from another site. If you want such links to work, allow only GET <code>/</code> when <code>Sec-Fetch-Mode</code> is <code>navigate</code> and <code>Sec-Fetch-Dest</code> is <code>document</code>, and make sure that page holds no data. Don’t let any GET change something.</p>
-<p>WebSocket upgrades don’t pass through your normal request handler, so repeat the check there. With the <code>ws</code> package in <code>noServer</code> mode:</p>
+<p>The custom header is checked only on requests that aren’t GET or HEAD. So never let a GET change anything.</p>
+<p>Now test it. With your server running, this sends a request with a false <code>Host</code>:</p>
+<pre data-copy>curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: rebind.example' http://127.0.0.1:4321/</pre>
+<p>It should print 403, which means “refused”. If it prints 200, the check isn’t working.</p>
+<details class="more"><summary>More detail: WebSockets, and links from other sites</summary>
+<p>A WebSocket is a connection that stays open so both sides can talk. Any page can try to open one to your server. These requests skip your normal handler, so check them separately. This is for the <code>ws</code> package in <code>noServer</code> mode:</p>
 <pre>server.on('upgrade', (req, socket, head) =&gt; {
   if (refuse(req) || !ORIGINS.has(req.headers.origin)) {
     return socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
   }
   wss.handleUpgrade(req, socket, head, (ws) =&gt; wss.emit('connection', ws, req));
 });</pre>
-<p>Then expect the token as the first message, because browser code can’t set custom headers on a WebSocket.</p>
+<p>Then expect the token as the first message. Browser code can’t set custom headers on a WebSocket.</p>
+<p>The function also refuses links to your dashboard from other sites. To allow them, accept only GET <code>/</code> when <code>Sec-Fetch-Mode</code> is <code>navigate</code> and <code>Sec-Fetch-Dest</code> is <code>document</code>. Make sure that page holds no data.</p>
+</details>
 
-<h2 id="tokens-and-login"><span class="n" aria-hidden="true">4</span>Add a token, and keep it out of URLs</h2>
-<p>Header checks work because browsers are honest about headers. Another account running <code>curl</code> can send any header it likes. That takes a secret only you can read:</p>
+<h2 id="tokens-and-login"><span class="n" aria-hidden="true">4</span>Add a secret token</h2>
+<p>Browsers tell the truth in these headers. Another account on your computer doesn’t have to: with a tool such as <code>curl</code>, it can send any header. So also ask for a token, a long random secret that only you can read.</p>
+<p>This code creates a token and saves it in a file. Mode <code>0o600</code> means that only your account can read it. <code>same</code> compares two tokens safely:</p>
 <pre data-copy>const crypto = require('node:crypto');
 const fs = require('node:fs');
 
@@ -132,8 +136,10 @@ function createToken(file) {
 }
 const digest = (s) =&gt; crypto.createHash('sha256').update(String(s)).digest();
 const same = (a, b) =&gt; crypto.timingSafeEqual(digest(a), digest(b));</pre>
-<p><code>timingSafeEqual</code> throws if the lengths differ, so this compares two hashes of equal length. The mode applies only when the file is created, which is one reason for <code>wx</code>.</p>
-<p>Don’t put that token in a URL. URLs end up in browser history, logs and screenshots, and a command line such as <code>open http://…?token=…</code> can show up in the process list. Use a code that works once and expires:</p>
+<p>Ask for the token on every route that shows or changes anything.</p>
+<p><b>Don’t put the token in a web address.</b> Addresses end up in browser history, logs and screenshots. To sign in from a browser, use a code that works once and expires soon.</p>
+<details class="more"><summary>More detail: login codes and signed requests</summary>
+<p>This makes a login code that works once, within 60 seconds:</p>
 <pre data-copy>const codes = new Map();
 function newCode() {
   const code = crypto.randomBytes(16).toString('hex');
@@ -145,55 +151,52 @@ function useCode(code) {
   codes.delete(code);
   return until !== undefined &amp;&amp; Date.now() &lt; until;
 }</pre>
-<p>Open <code>http://127.0.0.1:4321/#login=CODE</code>. Use the address, because <code>localhost</code> can also mean the IPv6 address <code>::1</code>, where another program could hold the same port number. The part after <code>#</code> isn’t sent in the HTTP request. The page posts the code, gets a session of its own, and clears the address with <code>history.replaceState</code>. Send the session in a header instead of a cookie: cookies aren’t separated by port, so the browser can send yours to any other server on the same host name.</p>
-
-<h2 id="right-server"><span class="n" aria-hidden="true">5</span>Make sure the client reached the right server</h2>
-<p>A command-line client that sends the raw token to port 4321 hands it to whoever is listening. Sign the request instead, and have the server sign something back:</p>
+<p>Open <code>http://127.0.0.1:4321/#login=CODE</code>. The part after <code>#</code> isn’t sent in the request. The page posts the code, gets its own session, and clears the address with <code>history.replaceState</code>. Send the session in a header, not a cookie. The browser can send cookies to other ports on the same host name.</p>
+<p>Use the number, not <code>localhost</code>. That name can also mean <code>::1</code>, where another program could hold the same port.</p>
+<p>A command-line client that sends the raw token gives it to whoever is on the port. It can sign the request instead, and the server can sign its answer:</p>
 <pre>const sign = (key, msg) =&gt; crypto.createHmac('sha256', key).update(msg).digest('hex');
 
 // client sends: time, nonce, and
 sign(token, `${time}.${nonce}.${method}.${path}`)
 // server answers with a header holding
 sign(token, `proof.${nonce}`)</pre>
-<p>The token never travels. The server refuses old times and any nonce it has already seen, so a captured request can’t be replayed. The client ignores an answer without the right proof. This version doesn’t cover the body; include a hash of it if a change in transit matters to you.</p>
-<p>If no browser is involved, you may not need a port at all. An MCP server can use stdio, and a Unix socket inside a directory with mode 0700 is closed to other ordinary accounts.</p>
+<p>The server refuses old times and any nonce (one-time number) it has seen. The client ignores an answer without the right proof. This version doesn’t cover the request body.</p>
+<p>If no browser is involved, you may not need a port. An MCP server can use stdio. A Unix socket in a directory with mode 0700 is closed to other ordinary accounts.</p>
+</details>
 
-<h2 id="browser-protection"><span class="n" aria-hidden="true">6</span>What browsers block now</h2>
-<p><b>Chrome</b> 142 introduced the Local Network Access prompt. A public site needs your permission before its requests reach local or loopback addresses, and sites without HTTPS can’t ask. WebSockets and WebTransport were added in 147. <b>Firefox</b> began rolling out a similar prompt to all users in version 151 and extended it to WebSockets in 154. <b>Safari</b>: as of December 2026, MDN’s compatibility data lists no support for these permissions, and Apple’s notes for Safari 27 to 27.3 don’t mention them.</p>
-<p>Treat this as a second layer. People click Allow, browsers lag behind, and a page served from localhost doesn’t trigger the prompt when it calls another localhost port. The documented scope is page resources, <code>fetch()</code> and frames, so don’t count on it for a link or form that navigates the whole tab.</p>
+<h2 id="limits"><span class="n" aria-hidden="true">5</span>What these checks can’t stop</h2>
+<p>Brynfort is a local dashboard that can stop processes, so it needs these checks too. It listens on 127.0.0.1, refuses unknown <code>Host</code> names, and needs a custom header for changes. Its data needs a signed request, the token or a browser session. It still has limits:</p>
+<div class="note"><b>What it doesn’t stop.</b> A program running as you can read the token file. So can root, the administrator account. No localhost check fixes that. There is another gap. Another program could take the port while Brynfort is down. If you then open the dashboard, that program’s page could read your saved browser session. The signed clients are protected; the browser tab isn’t.</div>
+<p>So treat the token like the other <a href="secrets-on-your-dev-machine">secrets on your dev machine</a>. If your server gives tools to an AI agent, read about <a href="../fix/prompt-injection-coding-agents">prompt injection</a> too. There, the request comes from a client you trust.</p>
+<p>Some browsers now ask before a public site can reach your computer. People click Allow, though, and not every browser asks. Keep your own checks.</p>
+<details class="more"><summary>More detail: which browsers ask</summary>
+<p><b>Chrome</b> has asked since version 142, and for WebSockets since 147. Sites without HTTPS can’t ask. <b>Firefox</b> began rolling out a similar prompt to all users in 151, and added WebSockets in 154. <b>Safari:</b> as of December 2026, MDN’s compatibility data lists no support.</p>
+<p>A page served from localhost doesn’t trigger the prompt when it calls another localhost port. Don’t count on it for a link or form that opens in the whole tab.</p>
+</details>
 
-<h2 id="worked-example"><span class="n" aria-hidden="true">7</span>A worked example, with its limits</h2>
-<p>Brynfort is a local dashboard that can stop processes, so it has this problem itself. From its source: it binds to 127.0.0.1, refuses unknown <code>Host</code> names, and refuses cross-site requests except a plain navigation to the empty page shell. Its POST routes need a custom header. Apart from the shell, its scripts and the sign-in route, everything needs proof. That is a signed request (valid for two minutes, one use), the raw token for <code>curl</code>, or a browser session. A login code works once, within 60 seconds. Only hashes of sessions are stored, and key files are mode 0600. A separate key for agent hooks opens three routes and nothing else.</p>
-<div class="note"><b>What it doesn’t stop.</b> A program running as you can read the token file, and so can root. No localhost check fixes that. Brynfort’s design notes name another gap: if something takes the port while Brynfort is down and you then open the dashboard, that page shares the dashboard’s browser storage and could read the session. The signed clients are protected; the browser tab isn’t.</div>
-<p>That is also why a local token deserves the same care as the other <a href="secrets-on-your-dev-machine">secrets on your dev machine</a>. If your server gives tools to an AI agent, read about <a href="../fix/prompt-injection-coding-agents">prompt injection</a> as well: there, the request comes from a client you trust.</p>
-
-<h2 id="checklist"><span class="n" aria-hidden="true">8</span>Checklist for a localhost server</h2>
+<h2 id="checklist"><span class="n" aria-hidden="true">6</span>Checklist for a localhost server</h2>
 <ol>
-<li>It listens on <code>127.0.0.1</code>. Confirm with <code>lsof -nP -iTCP:4321 -sTCP:LISTEN</code>: you should not see <code>*:4321</code>.</li>
-<li>An unknown <code>Host</code> gets 403, before any routing.</li>
-<li>A foreign <code>Origin</code>, or a <code>Sec-Fetch-Site</code> that isn’t yours, gets 403.</li>
-<li>Requests that change something need a custom header, and no GET changes anything.</li>
-<li>WebSocket upgrades have their own <code>Origin</code> check.</li>
+<li>It listens on <code>127.0.0.1</code>. Run <code>lsof -nP -iTCP:4321 -sTCP:LISTEN</code> with your port. You should not see <code>*:4321</code>.</li>
+<li>An unknown <code>Host</code> or a foreign <code>Origin</code> gets 403.</li>
+<li>Changes need a custom header, and no GET changes anything.</li>
+<li>WebSockets have their own <code>Origin</code> check.</li>
 <li>Every route that returns data needs a token or session.</li>
-<li>The token is random, in a 0600 file, compared in constant time, and never in a URL.</li>
-<li>Clients can tell your server from another program on the port.</li>
+<li>The token is random, in a private file, and never in a web address.</li>
 <li>Your README says what this doesn’t protect against.</li>
 </ol>
-<p>Test the second one now. It should print 403:</p>
-<pre data-copy>curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: rebind.example' http://127.0.0.1:4321/</pre>
-<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Can a website access my localhost?</summary><p>It can often send requests there, though it usually can’t read the answers. Chrome now asks for permission first and Firefox is rolling that out, but the server should still check the Host header, the Origin and a token.</p></details><details><summary>Does CORS protect a localhost server?</summary><p>Only partly. CORS decides whether a page may read a response. A simple GET or form-style POST is still delivered, and your server may act on it before the browser hides the answer.</p></details><details><summary>Is 127.0.0.1 safer than 0.0.0.0?</summary><p>Yes. 127.0.0.1 accepts connections only from the same computer. 0.0.0.0 listens on every IPv4 interface, so other devices on the Wi-Fi may be able to connect.</p></details><details><summary>Do I need HTTPS on localhost?</summary><p>Usually not. Traffic to 127.0.0.1 stays inside the computer, and browsers treat localhost as a secure context. HTTPS alone also wouldn’t stop a website from sending requests to your server.</p></details></section>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Can a website access my localhost?</summary><p>It can often send requests there, though it usually can’t read the answers. Some browsers now ask you first. Your server should still check the Host header, the Origin header and a token.</p></details><details><summary>Does CORS protect a localhost server?</summary><p>Only partly. CORS is the browser rule that decides whether a page may read an answer from another site. Simple requests still arrive, and your server may act on them.</p></details><details><summary>Is 127.0.0.1 safer than 0.0.0.0?</summary><p>Yes. 127.0.0.1 accepts connections only from the same computer. With 0.0.0.0, other devices on the Wi-Fi may be able to connect.</p></details><details><summary>Do I need HTTPS on localhost?</summary><p>Usually not. Traffic to 127.0.0.1 stays inside the computer. HTTPS alone also wouldn’t stop a website from sending requests to your server.</p></details></section>
 <section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://developer.chrome.com/blog/local-network-access" rel="noopener">Chrome: new permission prompt for Local Network Access</a></li><li><a href="https://developer.chrome.com/blog/chrome-147-beta" rel="noopener">Chrome 147 beta: WebSockets and WebTransport restrictions</a></li><li><a href="https://www.firefox.com/en-US/firefox/151.0/releasenotes/" rel="noopener">Firefox 151 release notes</a></li><li><a href="https://www.firefox.com/en-US/firefox/154.0/releasenotes/" rel="noopener">Firefox 154 release notes</a></li><li><a href="https://www.oligo.security/blog/0-0-0-0-day-exploiting-localhost-apis-from-the-browser" rel="noopener">Oligo Security: 0.0.0.0 Day</a></li><li><a href="https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-7f8r-222p-6f5g" rel="noopener">MCP Inspector advisory (CVE-2025-49596)</a></li><li><a href="https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-w48q-cv73-mx4w" rel="noopener">MCP TypeScript SDK advisory: DNS rebinding</a></li><li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports" rel="noopener">MCP specification: transports, security warning</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
 </article>
 </div>
 <section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
   <img src="../img/brand/mark.svg" alt="" width="52" height="52">
   <h2 id="by-h">See what’s listening on your computer</h2>
-  <p>Brynfort lists <b>the ports your programs listen on</b>, with the app or dev server behind each one, so a forgotten local server is easy to find. It runs on 127.0.0.1 itself and uses the checks described here. It can’t tell you whether another tool’s own checks are sound.</p>
+  <p>Brynfort lists <b>the ports your programs listen on</b>, with the app or dev server behind each one. That makes a forgotten local server easy to find. It runs on 127.0.0.1 itself and uses the checks described here. It can’t tell you whether another tool’s own checks are sound.</p>
   <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
 </div></section>
-<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="secrets-on-your-dev-machine"><em>Security · 7 min</em><b>Where are secrets stored on your computer? A half-hour developer audit</b><span>Find keys in shell history, .env files, cloud configs and AI transcripts without printing them.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 8 min</em><b>Claude Code hooks: a PreToolUse guard that asks before risky commands</b><span>A working PreToolUse hook, how it answers, and why a broken one lets everything through.</span></a></li><li><a href="../fix/port-3000-already-in-use-mac"><b>“Port 3000 is already in use”</b><span>Find the program that has the port, and stop only that one.</span></a></li></ul></div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li><li><a href="../fix/port-3000-already-in-use-mac"><b>“Port 3000 is already in use”</b><span>Find the program that has the port, and stop only that one.</span></a></li></ul></div></section>
 </main>
 <footer class="sf">
   <div class="sf-in">
