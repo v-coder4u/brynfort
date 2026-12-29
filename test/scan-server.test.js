@@ -455,3 +455,21 @@ test('a finding stays on the page however many newer alerts there are', async ()
   assert.match(fs.readFileSync(path.join(H.ROOT, 'index.html'), 'utf8'), /openInc = new Set\(inc\.openFiles/);
   S.incidentAction(id, 'reviewed'); assert.ok(!S.incidentsView().openFiles.includes(id));
 });
+
+test('findings are counted before the section is opened, and are still there after a restart', async () => {
+  freshDownloads({ 'count.com': EICAR });
+  await scan('downloads'); const v = S.securityView().files, inc = { id: v.job.found.find((f) => f.path === path.join(DL, 'count.com')).incident };
+  assert.equal(v.toLookAt, v.job.found.length); assert.ok(v.toLookAt >= 1 && v.serious >= 1);
+  const kept = JSON.parse(fs.readFileSync(path.join(S.STATE_DIR, 'data', 'last-scan.json'), 'utf8'));
+  assert.ok(kept.found.some((f) => f.incident === inc.id)); assert.equal(fs.statSync(path.join(S.STATE_DIR, 'data', 'last-scan.json')).mode & 0o777, 0o600);
+  assert.ok(S.readLastScan().found.some((f) => f.incident === inc.id));
+  S.incidentAction(inc.id, 'reviewed'); assert.equal(S.securityView().files.toLookAt, v.toLookAt - 1);
+});
+
+test('a file with a very long path gets one alert, not a new one after each restart', () => {
+  const INC = require('../lib/security/incidents.js'), a = 'k|' + 'x'.repeat(300) + '1', b = 'k|' + 'x'.repeat(300) + '2';
+  const f = (key) => ({ category: 'malware', source: 'file-scan', severity: 'low', rule: 'T', title: 't', key });
+  const one = S.addIncident(f(a)); S.incidentAction(one.id, 'reviewed'); // that also forgets the keys in memory, as a restart does
+  assert.equal(S.addIncident(f(a)).id, one.id); assert.notEqual(S.addIncident(f(b)).id, one.id);
+  assert.ok(INC.keyOf(a).length <= 200);
+});

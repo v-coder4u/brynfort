@@ -419,7 +419,7 @@ http.createServer((req, res) => {
   if (url.pathname === '/roles.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/brands.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'brands.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/api/disk-map/places') return send(200, PLACES);
-  if (url.pathname === '/api/security') return send(200, { ...demoSecurity(), files: demoFileScan(), incidents: (({ open, total, chain }) => ({ open, total, chainOk: chain.ok }))(demoIncidents()) });
+  if (url.pathname === '/api/security') return send(200, { ...demoSecurity(), files: { ...demoFileScan(), toLookAt: demoFileScan().job.found.length, serious: demoFileScan().job.found.filter((f) => /^(high|critical)$/.test(f.severity)).length }, incidents: (({ open, total, chain }) => ({ open, total, chainOk: chain.ok }))(demoIncidents()) });
   if (url.pathname === '/api/security/scan-files') return send(200, demoFileScan());
   if (url.pathname === '/api/security/incidents') return send(200, demoIncidents());
   if (url.pathname === '/api/packages') {

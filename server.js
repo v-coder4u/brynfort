@@ -1523,7 +1523,7 @@ function quarantineList() {
   // the id is the folder's own name (checked), never what record.json claims, so it is safe to put in the page
   return dirs.filter((q) => QID.test(q)).map((q) => { try { return { ...JSON.parse(fs.readFileSync(path.join(QUARANTINE, q, 'record.json'), 'utf8')), qid: q }; } catch { return null; } }).filter(Boolean).sort((a, b) => b.at - a.at);
 }
-const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, files: fileScanView(), incidents: (() => { const v = incidentsView(); return { open: v.open, total: v.total, chainOk: v.chain.ok }; })() });
+const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, ...(() => { const v = incidentsView(), files = fileScanView(); return { files: { ...files, ...scanToLookAt(files.job, v.openFiles) }, incidents: { open: v.open, total: v.total, chainOk: v.chain.ok } }; })() });
 const moveFile = (from, to) => { try { fs.renameSync(from, to); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); } };
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 function newQuarantine(record) {
@@ -2180,11 +2180,27 @@ const KNOWN_APPS = {
 const SCAN_KINDS = ['file', 'folder', 'downloads', 'apps', 'quick', 'full'];
 const BORING = /\.(jpe?g|png|gif|heic|webp|tiff?|bmp|svg|ico|mp4|mov|m4v|avi|mkv|webm|mp3|m4a|wav|aac|flac|ogg|txt|md|csv|tsv|json|xml|ya?ml|html?|css|log|pdf|docx?|xlsx?|pptx?|key|numbers|pages|ttf|otf|woff2?|psd|sketch|fig|sqlite|db|lock|map)$/i;
 let SCANJ = { job: null, last: null, worker: null, cache: null };
+// the last finished scan, kept on disk so its findings are still on the page after a restart or an update
+const LAST_SCAN_FILE = path.join(STATE_DIR, 'data', 'last-scan.json');
+function saveLastScan(job) {
+  const { promise, bundles, depthOf, current, ...keep } = job;
+  try { fs.mkdirSync(path.dirname(LAST_SCAN_FILE), { recursive: true, mode: 0o700 }); const tmp = LAST_SCAN_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ ...keep, errors: job.errors.slice(0, 1000) }), { mode: 0o600 }); fs.renameSync(tmp, LAST_SCAN_FILE); } catch {}
+}
+function readLastScan() {
+  try { const j = JSON.parse(fs.readFileSync(LAST_SCAN_FILE, 'utf8')); return Array.isArray(j.roots) && Array.isArray(j.found) && Array.isArray(j.errors) && j.endedAt ? j : null; } catch { return null; }
+}
+SCANJ.last = readLastScan();
+// how many of a scan's findings still need a look: the same ones the page lists
+function scanToLookAt(job, openFiles) {
+  const open = new Set(openFiles), left = (job?.found || []).filter((f) => !f.incident || open.has(f.incident));
+  return { toLookAt: left.length, serious: left.filter((f) => /^(high|critical)$/.test(f.severity)).length };
+}
 let INC_KEYS = null; // key -> id of incidents still open, so a rescan points at the same incident instead of adding one
 
 function addIncident(f) {
   try {
     if (f.key) {
+      f = { ...f, key: INC.keyOf(f.key) };
       INC_KEYS = INC_KEYS || new Map(INC.list(INCIDENTS_FILE).filter((i) => i.key && !['restored', 'resolved', 'false-positive', 'quarantined'].includes(i.status)).reverse().map((i) => [i.key, i.id]));
       if (INC_KEYS.has(f.key)) return { id: INC_KEYS.get(f.key), existing: true };
     }
@@ -2501,7 +2517,7 @@ async function startFileScan(kind, p) {
     notChecked: _scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk() ? 'Desktop, Documents, Downloads and other private folders (Brynfort needs Full Disk Access to read them)' : null };
   SCANJ.job = job;
   job.promise = runFileScan(job).catch((e) => { job.errors.push({ path: '', error: e.message }); job.status = 'error'; })
-    .finally(() => { job.endedAt = Date.now(); if (job.status === 'running') job.status = job.cancelled ? 'cancelled' : 'done'; SCANJ.last = job; SCANJ.job = null; closeGone(); saveScanCache(); SCANJ.cache = null; job.bundles = null; // the cache lives on disk between scans, not in memory
+    .finally(() => { job.endedAt = Date.now(); if (job.status === 'running') job.status = job.cancelled ? 'cancelled' : 'done'; SCANJ.last = job; SCANJ.job = null; saveLastScan(job); closeGone(); saveScanCache(); SCANJ.cache = null; job.bundles = null; // the cache lives on disk between scans, not in memory
       if (SCANJ.worker) { SCANJ.worker.terminate().catch(() => {}); SCANJ.worker = null; } });
   return { ok: true, msg: `Scanning ${jobView(job).roots.join(', ')}…`, job: job.id };
 }
@@ -4158,7 +4174,7 @@ module.exports = {
   watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
-  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, reviewAgentGroup, recordCatch, closeGone, fileGone, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
+  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, reviewAgentGroup, recordCatch, closeGone, fileGone, addIncident, readLastScan, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   setProtection, guardWatch, _callerHooks, _guardReset: () => { GUARD_MISSED = 0; }, _setGuardRules: (on) => { config.guardSecurity = on; },
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,
   server, getConfig: () => config, setSnapshot: (s) => { snap = s; },

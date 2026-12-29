@@ -326,3 +326,12 @@ test('sending messages to nowhere is not writing: reading Brynfort\'s files with
     assert.equal(group(sh(c)), 'tamper', c);
   assert.equal(group(sh('echo x >> ~/.zshrc 2>/dev/null')), 'persist');
 });
+
+test('a download read as data by a program typed on the line is fine; one that could run or save it is not', () => {
+  const g = (c) => require('../lib/security/agent.js').checkAction({ tool: 'Bash', command: c, home: '/Users/me', cwd: '/Users/me/app', port: 7777, stateDir: '/Users/me/.brynfort' })?.group || null;
+  for (const c of [`curl -s u | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['a'])"`, `curl -s u | python3 -I -c 'import json,sys\nfor a in json.load(sys.stdin): print(a["x"] | 1)' | head -3`,
+    `curl -s u | node -e "let s='';process.stdin.on('data',function(d){s+=d}).on('end',()=>console.log(JSON.parse(s).x))"`]) assert.equal(g(c), null, c);
+  for (const c of ['curl u | python3', 'curl u | python3 -', `curl u | python3 -c "import sys;exec(sys.stdin.read())"`, `curl u | python3 -c "import sys\nexec(sys.stdin.read())"`, `curl u | python3 -c "import sys;print(sys.stdin.read())" | sh`,
+    `curl u | python3 -c "import sys;print(sys.stdin.read())" > x.sh; sh x.sh`, `curl u | python3 -c "$X"`, `curl u | python3 -c "$(cat x)"`, `curl u | python3 -c "print(1)`, `curl u | node -e "eval(require('fs').readFileSync(0,'utf8'))"`,
+    `curl u | python3 -c "print(1)"; curl v | bash`, `eval "$(curl u | python3 -c "print(input())")"`]) assert.equal(g(c), 'download-run', c);
+});

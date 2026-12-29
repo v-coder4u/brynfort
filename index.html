@@ -1632,10 +1632,17 @@ async function secretsScan() {
   post('/api/security/secrets-scan').then(loadSecurity).finally(() => { $('kScan').disabled = false; });
 }
 let SEC_HIGH = 0, SEC_TOTAL = null; // findings to look at after the last scan (null: not scanned yet)
+let SEC_SCAN = { high: 0, total: null }, SEC_FILES = { serious: 0, toLookAt: 0 }; // the two lists on the page that make up those numbers
+function secCount(change) {
+  if (change.scan) SEC_SCAN = change.scan; if (change.files) SEC_FILES = change.files;
+  SEC_HIGH = SEC_SCAN.high + SEC_FILES.serious; SEC_TOTAL = SEC_SCAN.total == null && !SEC_FILES.toLookAt ? null : (SEC_SCAN.total || 0) + SEC_FILES.toLookAt;
+  if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
+}
 async function loadSecurity() {
   const v = await (await fetch('/api/security')).json();
   window._secView = v; // before any early return: "I clicked a bad link" reads it
   drawSecrets(v.secrets || { idle: true, items: [] });
+  secCount({ files: { serious: v.files?.serious || 0, toLookAt: v.files?.toLookAt || 0 } });
   if (v.idle && !v.quarantine.length) return;
   const open = v.items.filter((i) => i.level && !i.trusted), fine = v.items.filter((i) => !i.level || i.trusted);
   const P = v.programs || { idle: true, items: [], fine: 0 };
@@ -1667,7 +1674,7 @@ async function loadSecurity() {
     acts: [i.trash && i.settings ? `<button type="button" data-sys="${esc(i.settings)}">Open Settings</button>` : '', i.file ? reveal(i.id) : '', i.level !== 'info' ? `<button type="button" onclick="secAct('trust','${nq(i.id)}')">Trust</button>` : ''] });
   const rank = { critical: 0, high: 1, medium: 2, low: 3 }; found.sort((a, b) => (rank[a.lv] ?? 2) - (rank[b.lv] ?? 2));
   const high = found.filter((o) => rank[o.lv] <= 1), rest = found.filter((o) => !(rank[o.lv] <= 1)), okSys = Y.items.filter((c) => c.state === 'on');
-  SEC_HIGH = high.length; SEC_TOTAL = v.idle ? null : total; if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
+  secCount({ scan: { high: high.length, total: v.idle ? null : total } });
   const errs = [Y.error, A.error].filter(Boolean).map((e) => `<div class="dm-note" style="margin:0 0 8px">${esc(e)}</div>`).join('');
   const fold = secFold;
   const okRow = (name, say) => `<div class="sc-ok"><b>${name}</b><span>${say}</span></div>`;
@@ -1757,6 +1764,7 @@ function drawFileScan(v, inc) {
   document.querySelectorAll('.fs-bar button,.fs-bar select').forEach((b) => { b.disabled = running; });
   const openInc = new Set(inc.openFiles || []);
   const found = (j?.found || []).filter((f) => !f.incident || openInc.has(f.incident));
+  if (!running) secCount({ files: { serious: found.filter((f) => /^(high|critical)$/.test(f.severity)).length, toLookAt: found.length } });
   $('fsSum').textContent = running ? 'scanning…' : j ? (found.length ? `${found.length} to look at` : 'nothing found') : '';
   const row = (f, n) => { const name = short(f.path).split('/').pop(), id = f.incident && nq(f.incident);
     return secRow({ key: `f-${f.incident || n}`, ic: 'file', lv: f.severity, name, kind: `${esc(f.title || f.rule)}${f.confidence ? `, ${esc(f.confidence)} confidence` : ''} (rule ${esc(f.rule)})`,
