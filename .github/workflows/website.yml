@@ -1,0 +1,30 @@
+name: website
+
+# the website has its own quick tests; a change to only these files doesn't start the app's tests (see test.yml)
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'test/website-*.test.js', '.github/workflows/website.yml']
+  pull_request:
+    paths: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'test/website-*.test.js', '.github/workflows/website.yml']
+  workflow_dispatch:
+
+# read the code, nothing else: no secrets are used, nothing is published from here
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # actions are pinned to exact commits (v5)
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with: { node-version: 24 }
+      - run: node --test test/website-*.test.js

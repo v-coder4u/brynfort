@@ -4,7 +4,9 @@ name: macos-install
 on:
   push:
     branches: [main, 'security/**']
+    paths-ignore: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'test/website-*.test.js', '.github/workflows/website.yml'] # website.yml tests these
   pull_request:
+    paths-ignore: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'test/website-*.test.js', '.github/workflows/website.yml']
   workflow_dispatch:
 
 # read the code, nothing else: no secrets are used, nothing is published from here

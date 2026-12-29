@@ -52,3 +52,13 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 @media (max-width: 560px) { th { display: none; } td, td:first-child { display: block; width: auto; border: 0; padding: .2rem 1.1rem; } tr { display: block; padding: .7rem 0; } tr + tr { border-top: 1px solid var(--border); } thead tr { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (max-width: 700px) { article pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+
+/* phones: a contents list that opens with a tap, so the answer comes first */
+.b-toc-m { display: none; }
+@media (max-width: 900px) {
+  .b-body > .g-toc { display: none; }
+  .b-toc-m { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); }
+  .b-toc-m summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; padding: 0 1.15rem; font-weight: 600; cursor: pointer; list-style: none; } .b-toc-m summary::-webkit-details-marker { display: none; }
+  .b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
+  .b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
+}

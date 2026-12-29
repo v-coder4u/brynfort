@@ -25,19 +25,11 @@ article th:nth-child(3), article td:nth-child(3) { width: 38%; } article tr:has(
 code { color: var(--fg); }
 .run code { color: #fff; }
 
-/* the drawing beside the title, and the short contents list on phones */
-.b-toc-m { display: none; }
+/* the drawing beside the title */
 .b-art { display: none; }
 @media (min-width: 1000px) {
   .b-head > .g-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 0 4rem; align-items: center; } .b-head h1 { font-size: clamp(2.1rem, 3.9vw, 3.05rem); }
   .b-art { display: grid; place-items: center; border-radius: 20px; background: #EDF2F9; color: var(--rampart); overflow: hidden; } .b-art svg { display: block; width: 100%; height: auto; } .b-art text { font-family: var(--font-mono); font-weight: 600; }
-}
-@media (max-width: 900px) {
-  .b-body > .g-toc { display: none; }
-  .b-toc-m { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); }
-  .b-toc-m summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; padding: 0 1.15rem; font-weight: 600; cursor: pointer; list-style: none; } .b-toc-m summary::-webkit-details-marker { display: none; }
-  .b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
-  .b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
 }
 /* how we check our posts */
 .b-how { max-width: 44rem; padding-block: 2.8rem 5rem; } .b-how article h2:first-child { margin-top: 0; }
