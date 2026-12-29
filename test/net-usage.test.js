@@ -103,3 +103,13 @@ test('server: each watch adds up by app, gives the speeds, and is saved privatel
   for (const bad of [async () => { throw new Error('no nettop'); }, async () => ({ ok: false, out: '' }), async () => ({ ok: true, out: ',bytes_in,bytes_out,\nx.1,5,5,\n' })]) { S._netHooks.nettop = bad; assert.equal(await S.watchApps(), false); }
   assert.equal((await S.networkView()).usage.today.apps[0].down, 2 * 20125588, 'the page still works, with what was counted before');
 });
+
+test('days an older version counted far too high become what the apps used; normal days stay', () => {
+  const raw = { v: 1, from: 1, days: { '2026-12-25': { down: 7.9e9, up: 6e8, apps: { Chrome: [7.2e9, 5e8] } }, '2026-12-26': { down: 306e9, up: 31e9, apps: { Chrome: [6e9, 1e9] } }, '2026-12-27': { down: 90e9, up: 1e9, apps: {} } } };
+  const s = U.clean(raw);
+  assert.deepEqual([s.days['2026-12-25'].down, s.days['2026-12-25'].est], [7.9e9, undefined]);
+  assert.deepEqual([s.days['2026-12-26'].down, s.days['2026-12-26'].up, s.days['2026-12-26'].est], [6e9, 1e9, true]);
+  assert.equal(s.days['2026-12-27'].down, 90e9, 'no apps to go by (Linux): left alone');
+  assert.deepEqual(U.clean(JSON.parse(JSON.stringify(s))), s, 'saved and read again: the same');
+  assert.equal(U.clean({ ...raw, v: 2 }).days['2026-12-26'].down, 306e9, 'only the old counting is corrected');
+});

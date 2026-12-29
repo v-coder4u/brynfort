@@ -144,19 +144,41 @@ async function main() {
         for (const t of r.loose) problem(`text outside its place: "${t}"`);
         if (r.bad) problem(`a value is missing: "${r.bad}"`);
         if (r.wide > 1) problem(`${r.wide}px wider than the screen`);
+        if (p === 'overview' && device !== 'phone') { const over = await ev('document.documentElement.scrollHeight - innerHeight'); if (over > 4) problem(`${over}px too tall for one screen`); }
         for (const x of await ev(LAYOUT)) problem(x);
         await shot(`${device}-${p}`);
       }
       console.log(`${device}: ${pages.length} pages`);
     }
 
-    await size(1440, 1000); where = 'overview, network line';
+    await size(1440, 1000); where = 'overview, network tile';
     await ev("go('overview')"); await sleep(300);
-    const line = await ev("document.getElementById('netLine').innerText.replace(/\\s+/g, ' ')");
-    if (!/Network today: [\d.]+ [MG]B · Chrome used the most .*↓ .*↑/.test(line)) problem(`says "${line}"`);
-    await ev("document.getElementById('netLine').click()"); await sleep(500);
-    if (await ev('PAGE') !== 'network') problem("clicking it doesn't open the Network page");
+    const line = await ev("document.querySelector('#tiles a[href=\"#/network\"]').innerText.replace(/\\s+/g, ' ')");
+    if (!/[\d.]+ [MG]B today Chrome: [\d.]+ [MG]B/.test(line)) problem(`says "${line}"`);
+    where = 'overview, chart';
+    const chart = await ev("(() => { const h = document.getElementById('chart').clientHeight, now = document.getElementById('keyMem').textContent; chartAt(5); const then = document.getElementById('keyTime').textContent; chartAt(null); return { h, now, then, after: document.getElementById('keyTime').textContent }; })()");
+    if (chart.h < 120 || !/^\d+%$/.test(chart.now) || !/\d/.test(chart.then) || chart.after) problem(`reads ${JSON.stringify(chart)}`);
+    await ev("document.querySelector('#tiles a[href=\"#/network\"]').click()"); await sleep(500);
+    if (await ev('PAGE') !== 'network') problem("clicking the tile doesn't open the Network page");
 
+    where = 'servers, one Java server'; await ev("go('servers')"); await sleep(300); // its heap is in its own row, the Java card has only the others
+    const jv = await ev("(() => { const row = document.querySelector('[data-k=\"sv-api\"]'); row.open = true; const t = row.innerText; row.open = false; return { heap: /Java inside it/.test(t) && /Heap/.test(t) && /Thread dump/.test(t), others: [...document.querySelectorAll('#jvms details b:first-child')].map((b) => b.textContent).join(), act: document.getElementById('briefAct').innerText.trim() }; })()");
+    if (!jv.heap || /shop-api/.test(jv.others) || !/GradleDaemon/.test(jv.others) || jv.act !== 'Restart it') problem(`shows ${JSON.stringify(jv)}`);
+    where = 'disk, cache cards'; await ev("go('disk')"); await until('the caches', () => ev("!!document.querySelector('#caches .cg')"));
+    const cg = await ev(`(() => { const n = _caches.length, all = () => [...document.querySelectorAll('#caches .cg')], at = () => all().filter((b) => !b.classList.contains('cg-small')).length;
+      const few = at(), small = document.querySelector('.cg-small'); small && small.click(); const every = at(); document.querySelector('.cg-small')?.click();
+      all()[0].click(); const open = document.getElementById('cgOpen').innerText, on = all().filter((b) => b.classList.contains('on')).length; all()[0].click();
+      const side = document.querySelector('.dm-side'), over = side ? [...side.querySelectorAll('*')].some((x) => x.getBoundingClientRect().right > side.getBoundingClientRect().right + 2) : false;
+      return { n, few, every, on, says: /If you clear it/.test(open), shut: !document.getElementById('cgOpen'), over }; })()`);
+    if (cg.every !== cg.n || cg.few > cg.n || cg.on !== 1 || !cg.says || !cg.shut || cg.over) problem(`shows ${JSON.stringify(cg)}`);
+    where = 'disk, the map'; // what's inside a big block can be picked, says what it is, and there's a way back to the list
+    const dm = await ev(`(() => { const all = () => [...document.querySelectorAll('.dm-b')], list = () => /^Biggest you can free/.test(document.querySelector('.dm-side').innerText.trim()) && !document.querySelector('.dm-back');
+      const first = list(), nest = document.querySelector('.dm-b.nest'), box = document.getElementById('dmMap').getBoundingClientRect(), out = all().filter((b) => { const r = b.getBoundingClientRect(); return r.right > box.right + 1 || r.bottom > box.bottom + 1; }).length;
+      const i = all().findIndex((b) => b.classList.contains('in')); if (i < 0) return { first, nest: !!nest };
+      const name = all()[i].getAttribute('aria-label').split(',')[0]; all()[i].click(); const side = document.querySelector('.dm-side').innerText, sel = document.querySelectorAll('.dm-b.sel').length;
+      document.querySelector('.dm-back').click(); const back = list(), dims = () => document.querySelectorAll('.dm-b.dim').length, k = () => document.querySelector('.dm-bar button');
+      k().click(); const lit = dims(), some = all().length > lit; k().click(); return { first, nest: !!nest, out, says: side.includes(name), sel, back, lit, some, undone: dims() === 0, go: !!document.querySelector('.dm-b .go') }; })()`);
+    if (!dm.first || !dm.nest || dm.out || !dm.says || dm.sel !== 1 || !dm.back || !dm.lit || !dm.some || !dm.undone || !dm.go) problem(`shows ${JSON.stringify(dm)}`);
     // nothing growing and no Java: those cards go away instead of standing there empty
     where = 'servers, quiet'; await ev("go('servers')"); await sleep(300);
     const cards = await ev("(() => { const d = { ...last, leaks: [], orphans: [], jvms: [], events: [] }; render(d); const on = (i) => !!document.getElementById(i).getClientRects().length; return [on('sec-servers'), on('sec-ports'), on('sec-growing'), on('sec-jvm')].join(); })()");
@@ -169,6 +191,13 @@ async function main() {
       if (await ev('PAGE') !== page || top < -5 || top > 900) problem(`"${name}" doesn't show its card (${Math.round(top)}px from the top)`);
     }
 
+    // a drawing error leaves the first text standing: every kind of finding has to be there, one line each, and open
+    where = 'Security lists';
+    await ev("go('security')"); await until('the findings', () => ev("['security', 'secrets', 'fileScan'].every((i) => document.querySelectorAll(`#${i} .sr`).length > 2)"));
+    if (await ev("innerWidth > 1000 && [...document.querySelectorAll('.sr > summary')].some((e) => e.getClientRects().length && e.offsetHeight > 72)")) problem('a finding takes more than its line');
+    await ev("document.querySelectorAll('.sr, .sc-fold').forEach((d) => { d.open = true; })"); await sleep(300);
+    for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
+
     where = 'Stacks list';
     await ev("go('stacks')"); await until('the stacks', () => ev("document.querySelectorAll('#stackCards .stk').length > 3 && document.querySelectorAll('#dbs .stk').length === 2"));
     for (const part of ['.stk-dot', '.stk-name', '.stk-say']) if (await ev(`new Set([...document.querySelectorAll('.stk-row > ${part}')].map((e) => Math.round(e.getBoundingClientRect().left))).size`) !== 1) problem(`${part} isn't in one column`);
@@ -179,7 +208,7 @@ async function main() {
 
     // choosing a range has to last: the page refreshes itself every few seconds
     await size(1440, 1000); where = 'Network ranges';
-    await ev("go('network')"); await until('the app table', () => ev("document.querySelectorAll('#useApps tr td.n').length > 0"));
+    await ev("go('network')"); await until('the app table', () => ev("document.querySelectorAll('#useApps .sr').length > 0"));
     const total = () => ev("document.getElementById('useTotal').textContent"), today = await total();
     for (const range of ['week', 'yesterday']) {
       await ev(`document.querySelector('#useRange [data-r="${range}"]').click()`);

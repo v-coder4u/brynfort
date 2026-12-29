@@ -103,7 +103,7 @@ A separate "Scan for secrets" looks through your own git projects (ones you've c
 ### Disk and network
 
 **Says which caches are worth clearing.**
-Each cache on the Disk page gets advice with its reason: OK to clear, only if you need the space, keep, or in use. It goes by the kind of cache, its size, your free disk space and which programs are running. For example, Maven's folder is a "keep", because libraries you built yourself can't be downloaded again. "Clear these" shows the list first, checks each cache again just before clearing it, and tells you how much free space you had before and after. When Brynfort can't be sure, it doesn't recommend clearing. This frees disk space, not memory.
+Each cache on the Disk page gets advice with its reason: safe to clear, can be cleared at a small cost, close something first (and what), or better to keep. It goes by the kind of cache, its size, your free disk space and which programs are running. For example, Maven's folder is a "keep", because libraries you built yourself can't be downloaded again. "Clear these" shows the list first, checks each cache again just before clearing it, and tells you how much free space you had before and after. When Brynfort can't be sure, it doesn't recommend clearing. This frees disk space, not memory.
 
 **Shows where memory and disk go.**
 Memory per app (browsers, IDEs, Docker, simulators, MCP servers, test workers, …), processes growing fast, open tabs per browser, Postgres and Docker, and caches you can clear, each with a plain explanation of what clearing it costs. Project packages lists `node_modules` across your projects: the ones you haven't touched for 90+ days can go in one click (with the command that brings them back), and "Check for duplicates" shows how much the same package versions take in several projects.
@@ -158,7 +158,7 @@ The Stacks page has a card for each kind of development Brynfort finds on your c
 </details>
 
 **Sums up your week.**
-The History page opens with the last 7 days next to the 7 before: how long memory was tight and at what time of day, the worst day, crashes, how many commands your agents ran and what the guard held back, and the heaviest commands. On Monday morning one notification gives you the short version (turn it off in Settings). Ask Brynfort "How was my week?" for the same report.
+The History page opens with the last 7 days next to the 7 before: how long memory was tight and at what time of day, the worst day, crashes, and how many commands your agents ran and what the guard held back. On Monday morning one notification gives you the short version (turn it off in Settings). Ask Brynfort "How was my week?" for the same report.
 
 <img src="docs/week.png?v=2026-12-24" alt="This week on the History page: better than the week before, tight 2.1 h, worst day Tuesday, mostly 15:00–17:00, 412 agent commands with 6 held back, the hours memory was tight, and the heaviest commands" width="720">
 

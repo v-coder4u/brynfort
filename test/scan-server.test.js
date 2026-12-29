@@ -85,6 +85,54 @@ test('restore refuses a quarantined file that was changed, and never overwrites'
   assert.strictEqual(fs.readFileSync(path.join(DL, 't.com'), 'utf8'), 'new file in the way');
 });
 
+test('keychains, keys and logins are never quarantined or put in the Trash, however the path is written', async () => {
+  fs.mkdirSync(path.join(HOME, 'dotfiles/aws'), { recursive: true }); fs.symlinkSync(path.join(HOME, 'dotfiles/aws'), path.join(HOME, '.aws'));
+  const at = ['Library/Keychains/login.keychain-db', '.ssh/id_ed25519', '.config/gcloud/credentials.db', '.docker/config.json', '.npmrc', 'dotfiles/aws/credentials'];
+  if (fs.existsSync(BASE.replace('scanhome', 'SCANHOME'))) at.push('library/KEYCHAINS/login.keychain-db'); // a disk that ignores case
+  for (const rel of at) {
+    const f = path.join(HOME, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, EICAR);
+    assert.ok((await scan('file', f)).found.length, rel);
+    const inc = S.incidentsView().items.find((i) => i.path === f && i.rule === 'EICAR_Test_File' && i.status === 'open');
+    assert.match(inc.recommended, /will not move it/, rel);
+    for (const r of [await S.quarantineFile(inc.id), await S.trashScanItem(inc.id)]) { assert.ok(!r.ok, rel); assert.match(r.msg, /keys or passwords/, rel); }
+    assert.strictEqual(fs.readFileSync(f, 'latin1'), EICAR, rel);
+    assert.strictEqual(S.incidentsView().items.find((i) => i.id === inc.id).status, 'open', rel);
+  }
+  assert.ok(!S.securityView().quarantine.some((q) => at.some((rel) => q.from === path.join(HOME, rel))));
+  // a folder that only sounds like one is still handled
+  const near = path.join(HOME, 'Library/Keychains-old/e.com'); fs.mkdirSync(path.dirname(near), { recursive: true }); fs.writeFileSync(near, EICAR);
+  await scan('file', near);
+  assert.ok((await S.quarantineFile(S.incidentsView().items.find((i) => i.path === near && i.status === 'open').id)).ok);
+});
+
+test('an alert closes by itself once its file is gone, and only then', async () => {
+  freshDownloads({ 'gone.com': EICAR, 'stays.com': EICAR, 'locked/in.com': EICAR });
+  await scan('downloads');
+  const [gone, stays, locked] = ['gone.com', 'stays.com', 'locked/in.com'].map((n) => incFor(n)), now = (i) => S.incidentsView().items.find((x) => x.id === i.id);
+  fs.rmSync(path.join(DL, 'gone.com')); fs.chmodSync(path.join(DL, 'locked'), 0o000);
+  try { assert.ok(S.closeGone() >= 1); } finally { fs.chmodSync(path.join(DL, 'locked'), 0o755); }
+  assert.strictEqual(now(gone).status, 'resolved'); assert.strictEqual(now(gone).reason, 'the file is gone');
+  assert.strictEqual(now(stays).status, 'open'); assert.strictEqual(now(locked).status, 'open', 'not allowed to look is not gone');
+  assert.strictEqual(S.closeGone(), 0); assert.strictEqual(S.incidentsView().chain.ok, true);
+  // back again: a new alert, not silence
+  fs.writeFileSync(path.join(DL, 'gone.com'), EICAR); await scan('downloads');
+  assert.ok(incFor('gone.com') && incFor('gone.com').id !== gone.id);
+  // a finished scan closes them too
+  fs.rmSync(path.join(DL, 'gone.com')); await scan('downloads'); assert.ok(!incFor('gone.com'));
+  assert.strictEqual(S.fileGone('/Volumes/zz-not-plugged-in/x.com'), false, 'a drive that is not plugged in');
+  assert.strictEqual(S.fileGone(path.join(HOME, 'nothing/here')), true);
+  assert.strictEqual(S.fileGone('not/absolute'), false);
+});
+
+test('a keychain an older version quarantined can still be restored', async () => {
+  freshDownloads({ 'old.com': EICAR });
+  await scan('downloads'); await S.quarantineFile(incFor('old.com').id);
+  const rec = S.securityView().quarantine.find((r) => r.from === path.join(DL, 'old.com')), to = path.join(HOME, 'Library/Keychains/old.keychain-db');
+  fs.writeFileSync(path.join(S.STATE_DIR, 'quarantine', rec.qid, 'record.json'), JSON.stringify({ ...rec, from: to }));
+  const r = await S.restoreItem(rec.qid);
+  assert.ok(r.ok, r.msg); assert.strictEqual(fs.readFileSync(to, 'latin1'), EICAR);
+});
+
 test('a quarantine record that points somewhere else is refused', async () => {
   freshDownloads({ 'r.com': EICAR });
   await scan('downloads');
@@ -242,7 +290,7 @@ test('a second scan keeps the incident of a finding that is still open, so its b
 });
 
 test('a file a quick scan skipped is still read when you scan it on purpose', async () => {
-  freshDownloads({ 'pool.bin': Buffer.concat([Buffer.alloc(300 << 10, 1), Buffer.from('\0stratum+tcp://pool.example:3333\0')]) });
+  freshDownloads({ 'pool.bin': Buffer.concat([Buffer.alloc(300 << 10, 1), Buffer.from('\0stratum' + '+tcp://pool.example:3333\0')]) });
   const q = await scan('downloads');
   assert.ok(!found(q).includes('pool.bin:Coin_Miner'));
   const f = await scan('folder', DL);
@@ -355,4 +403,83 @@ test("trust never excuses an app named like another company's", async () => {
 test('a developer can only be trusted from a finding, never by a typed id', () => {
   assert.strictEqual(S.setTrustDev('inc-nope').ok, false);
   assert.strictEqual(S.setTrustDev(null, 'NOTTRUSTED').ok, false);
+});
+
+test('an app that is only a link to a signed program is not called tampered with; anything more, or a bad program, is', async () => {
+  const OUT = H.tempDir('linked'), real = path.join(fs.realpathSync(OUT), 'Tool.app/Contents/MacOS/tool');
+  fs.mkdirSync(path.dirname(real), { recursive: true }); fs.writeFileSync(real, machO('tool'));
+  const SIG = 'Executable=x\nAuthority=Developer ID Application: Tool Corp (TOOL123456)\nTeamIdentifier=TOOL123456\n', plist = '<plist><dict><key>CFBundleExecutable</key><string>tool</string></dict></plist>';
+  let realOk = true, realSig = SIG;
+  const hooks = () => Object.assign(S._scanHooks, { platform: 'darwin', xattr: async () => null, codesign: async (f) => (f.startsWith(DL) ? SIG : realSig),
+    verify: async (f) => (!f.startsWith(DL) && realOk ? { ok: true } : { ok: false, err: `${f}: invalid Info.plist (plist or signature have been modified)` }) });
+  const run = async (name, files, link = real) => {
+    freshDownloads({ [`${name}.app/Contents/Info.plist`]: plist, ...Object.fromEntries(Object.entries(files).map(([k, v]) => [`${name}.app/${k}`, v])) });
+    const bin = path.join(DL, `${name}.app/Contents/MacOS`); fs.mkdirSync(bin, { recursive: true }); if (link) fs.symlinkSync(link, path.join(bin, 'tool'));
+    hooks(); S.forgetScanCache(); return (await scan('downloads')).found.filter((f) => f.provider !== 'rules');
+  };
+  const broken = (fs_) => fs_.some((f) => f.rule === 'Signature_Broken');
+  assert.deepStrictEqual(await run('Helper', {}), []);
+  assert.ok(broken(await run('Helper', { 'Contents/Info.plist': plist.replace('<dict>', '<dict><key>LSEnvironment</key><dict/>') })), 'sets environment variables');
+  assert.ok(broken(await run('Helper', { 'Contents/Info.plist': plist.replace('<dict>', '<dict><key>&#76;SEnvironment</key><dict/>') })), 'hides that it does');
+  assert.ok(broken(await run('Helper', { 'Contents/Resources/run.sh': '#!/bin/sh\necho hi\n' })), 'holds something else');
+  assert.ok(broken(await run('Helper', { 'Contents/MacOS/other': machO('x') })), 'a second program');
+  assert.ok(broken(await run('Helper', { 'Contents/MacOS/tool': machO('x') }, null)), 'its own program, changed');
+  realOk = false; const bad = await run('Helper', {});
+  assert.ok(broken(bad), 'the linked program was changed'); assert.ok(bad[0].evidence.some((e) => /only opens .*Tool\.app/.test(e)));
+  realOk = true; realSig = 'x: code object is not signed at all'; assert.ok(broken(await run('Helper', {})), 'the linked program is not signed');
+  realSig = SIG; assert.ok((await run('Google Chrome', {})).some((f) => f.rule === 'Impersonates_Known_App'), 'a wrapper named like a known app');
+});
+
+test("agents' alerts are grouped by kind, and a kind is marked reviewed at once, but never one that came in since", () => {
+  const T0 = Date.now() - 1e6, add = (g, n, at) => S.recordCatch({ group: g, reason: `r-${n}`, ask: true, tried: `cmd ${n}` }, 'claude', at), G = () => S.incidentsView().groups;
+  for (let i = 0; i < 5; i++) add('tamper', i, T0 + i);
+  add('wipe', 9, T0 + 9);
+  const g = G().find((x) => x.rule === 'tamper');
+  assert.equal(g.count, 5); assert.equal(g.last, T0 + 4); assert.match(g.title, /safety hooks/); assert.deepEqual(g.examples.map((x) => x.text), ['Claude tried: cmd 4', 'Claude tried: cmd 3', 'Claude tried: cmd 2']);
+  assert.equal(G()[0].rule, 'tamper', 'the serious ones first');
+  add('tamper', 'late', T0 + 100);
+  const r = S.reviewAgentGroup('tamper', g.last);
+  assert.ok(r.ok); assert.match(r.msg, /Marked 5 alerts/);
+  assert.equal(G().find((x) => x.rule === 'tamper').count, 1, 'the late one is still open'); assert.equal(G().find((x) => x.rule === 'wipe').count, 1, 'other kinds are left alone');
+  assert.equal(S.incidentsView().items.filter((i) => i.rule === 'tamper' && i.status === 'reviewed').length, 5); assert.equal(S.incidentsView().chain.ok, true);
+  for (const bad of [['tamper', T0 - 1], ['tamper', undefined], ['tamper', '9e99'], ['EICAR_Test_File', Date.now()], ['constructor', Date.now()]]) assert.ok(!S.reviewAgentGroup(...bad).ok, String(bad));
+});
+
+test('a finding stays on the page however many newer alerts there are', async () => {
+  freshDownloads({ 'old.com': EICAR });
+  await scan('downloads'); const id = incFor('old.com').id;
+  const INC = require('../lib/security/incidents.js'), f = path.join(S.STATE_DIR, 'incidents.jsonl');
+  for (let i = 0; i < 510; i++) INC.add(f, { at: Date.now() + 1000 + i, category: 'agent', source: 'agent-guard', severity: 'medium', rule: 'persist', title: 'x' });
+  const v = S.incidentsView();
+  assert.ok(!v.items.some((i) => i.id === id), 'past the newest 500'); assert.ok(v.openFiles.includes(id));
+  assert.match(fs.readFileSync(path.join(H.ROOT, 'index.html'), 'utf8'), /openInc = new Set\(inc\.openFiles/);
+  S.incidentAction(id, 'reviewed'); assert.ok(!S.incidentsView().openFiles.includes(id));
+});
+
+test('findings are counted before the section is opened, and are still there after a restart', async () => {
+  freshDownloads({ 'count.com': EICAR });
+  await scan('downloads'); const v = S.securityView().files, inc = { id: v.job.found.find((f) => f.path === path.join(DL, 'count.com')).incident };
+  assert.equal(v.toLookAt, v.job.found.length); assert.ok(v.toLookAt >= 1 && v.serious >= 1);
+  const kept = JSON.parse(fs.readFileSync(path.join(S.STATE_DIR, 'data', 'last-scan.json'), 'utf8'));
+  assert.ok(kept.found.some((f) => f.incident === inc.id)); assert.equal(fs.statSync(path.join(S.STATE_DIR, 'data', 'last-scan.json')).mode & 0o777, 0o600);
+  assert.ok(S.readLastScan().found.some((f) => f.incident === inc.id));
+  S.incidentAction(inc.id, 'reviewed'); assert.equal(S.securityView().files.toLookAt, v.toLookAt - 1);
+});
+
+test('a file with a very long path gets one alert, not a new one after each restart', () => {
+  const INC = require('../lib/security/incidents.js'), a = 'k|' + 'x'.repeat(300) + '1', b = 'k|' + 'x'.repeat(300) + '2';
+  const f = (key) => ({ category: 'malware', source: 'file-scan', severity: 'low', rule: 'T', title: 't', key });
+  const one = S.addIncident(f(a)); S.incidentAction(one.id, 'reviewed'); // that also forgets the keys in memory, as a restart does
+  assert.equal(S.addIncident(f(a)).id, one.id); assert.notEqual(S.addIncident(f(b)).id, one.id);
+  assert.ok(INC.keyOf(a).length <= 200);
+});
+
+test('identical copies are one thing to look at, and one answer covers them all', async () => {
+  freshDownloads({ 'a/dup.com': EICAR, 'b/dup.com': EICAR, 'c/dup.com': EICAR });
+  const v = await scan('downloads'), hits = v.found.filter((f) => f.rule === 'EICAR_Test_File'); assert.equal(hits.length, 3);
+  const before = S.securityView().files.toLookAt; assert.equal(before, new Set(v.found.map((f) => `${f.sha256}|${f.rule}`)).size);
+  const r = S.incidentAction(hits[1].incident, 'false-positive'); assert.ok(r.ok); assert.match(r.msg, /2 identical copies/);
+  const open = S.incidentsView().openFiles; for (const h of hits) assert.ok(!open.includes(h.incident));
+  assert.equal(S.securityView().files.toLookAt, before - 1);
+  assert.equal(S.incidentsView().chain.ok, true);
 });

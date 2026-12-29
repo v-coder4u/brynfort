@@ -21,7 +21,7 @@ test('nine pages, the overview first and shown by default', () => {
 test('pages that were merged: their cards moved along, and old links still work', () => {
   assert.deepEqual([BLOCKS.dbs, BLOCKS.ports, BLOCKS.caches, BLOCKS.packages], ['stacks', 'servers', 'disk', 'disk']);
   for (const [, card] of Object.values(Function(`${script.match(/const MOVED = \{[^\n]*\};/)[0]}; return MOVED;`)())) assert.ok(html.includes(`id="${card}"`), `${card} is there to scroll to`);
-  for (const b of ['week', 'timeline', 'events', 'costs', 'usual', 'suggest']) assert.equal(BLOCKS[b], 'history', b);
+  for (const b of ['week', 'events', 'costs', 'usual', 'suggest']) assert.equal(BLOCKS[b], 'history', b);
   const at = script.indexOf('const MOVED'), PAGES = Function(`${script.match(/const PAGES = \{[^\n]*\};/)[0]}; return PAGES;`)();
   const from = (hash) => Function('PAGES', 'location', 'document', `${script.slice(at, script.indexOf('\n};', script.indexOf('const pageFromHash')) + 3)}; return pageFromHash();`)(PAGES, { hash }, { getElementById: () => null });
   assert.deepEqual(['#/learned', '#/data', '#/ports', '#/caches', '#/history', '#/nope', '#/constructor', ''].map(from), ['history', 'stacks', 'servers', 'disk', 'history', 'overview', 'overview', 'overview']);
@@ -40,7 +40,7 @@ test('every block sits on the page its BLOCKS entry names, once', () => {
 
 test('every card the code looks up by id still exists once', () => {
   for (const id of ['runway', 'tiles', 'sec-disk', 'sec-servers', 'sec-growing', 'sec-dbs', 'sec-agents', 'sec-guard', 'sec-crashes', 'sec-sessions',
-    'sec-diskmap', 'sec-caches', 'sec-security', 'sec-files', 'sec-procs', 'sec-apps', 'tabsCard', 'sec-history', 'dBody', 'dTitle', 'sideLinks', 'pageTitle'])
+    'sec-diskmap', 'sec-caches', 'sec-security', 'sec-secrets', 'sec-files', 'sec-procs', 'sec-apps', 'tabsCard', 'sec-history', 'dBody', 'dTitle', 'sideLinks', 'pageTitle'])
     assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
   assert.ok(!/id="jump"/.test(html), 'the old section bar is gone');
 });
@@ -126,4 +126,11 @@ test('table cells and notes do not borrow the round ? button', () => {
 test('a card with nothing to report is hidden, and definitions are folded', () => {
   for (const id of ['sec-growing', 'sec-jvm']) assert.match(html, new RegExp(`id="${id}" hidden>`), id);
   assert.equal((html.match(/<dl class="key"/g) || []).length, (html.match(/<details class="words"><summary>[^<]+<\/summary><dl class="key"/g) || []).length);
+});
+
+test('history: one card for the day\'s chart and what happened, and only crashes are drawn as crashes', () => {
+  const order = Object.keys(BLOCKS).filter((b) => BLOCKS[b] === 'history');
+  assert.deepEqual(order, ['helped', 'events', 'week', 'suggest', 'costs', 'usual']);
+  assert.match(html, /id="sec-events">[\s\S]{0,2500}id="chart2"[\s\S]{0,1200}id="timelineList"/);
+  assert.match(html, /for \(const e of events \|\| \[\]\) \{ if \(!e\.likely\) continue;/);
 });

@@ -27,6 +27,17 @@ test('status changes are new entries; the list shows the latest status', () => {
   assert.strictEqual(fs.readFileSync(f, 'utf8').trim().split('\n').length, 2);
 });
 
+test('many incidents change status in one write, and the chain still holds', () => {
+  const f = file(), ids = Array.from({ length: 1500 }, (_, i) => `inc-${String(i).padStart(12, '0')}`);
+  const a = INC.add(f, { category: 'malware', severity: 'low' }), b = INC.add(f, { category: 'malware', severity: 'low' }), c = INC.add(f, { category: 'malware', severity: 'low' });
+  assert.strictEqual(INC.setStatusAll(f, [a.id, c.id, a.id, ...ids], 'resolved', 'gone'), 2, 'unknown and repeated ids are left out');
+  assert.deepStrictEqual(Object.fromEntries(INC.list(f).map((i) => [i.id, i.status])), { [a.id]: 'resolved', [b.id]: 'open', [c.id]: 'resolved' });
+  assert.deepStrictEqual(INC.verify(f), { ok: true, entries: 5 });
+  assert.strictEqual(INC.setStatusAll(f, [], 'resolved'), 0);
+  INC.setStatus(f, b.id, 'reviewed'); assert.deepStrictEqual(INC.verify(f), { ok: true, entries: 6 });
+  assert.throws(() => INC.setStatusAll(f, [b.id], 'nope'));
+});
+
 test('an unknown status or incident is refused', () => {
   const f = file();
   const a = INC.add(f, { category: 'malware', severity: 'low' });

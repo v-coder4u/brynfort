@@ -401,7 +401,7 @@ test('leftover: folders the system refused are listed, not silently counted as e
 });
 
 test('leftover: the Full Disk Access check can tell granted, refused and unknown apart', { skip: process.getuid?.() === 0 && 'root can read everything' }, (t) => {
-  const tcc = H.tccPaths, dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'tcc-'));
+  const tcc = H.tccPaths, dir = require('./helpers.js').tempDir('tcc');
   const ok = path.join(dir, 'ok.db'), no = path.join(dir, 'no.db'); fs.writeFileSync(ok, 'x'); fs.writeFileSync(no, 'x'); fs.chmodSync(no, 0o000);
   t.after(() => { H.tccPaths = tcc; fs.chmodSync(no, 0o644); });
   const fda = () => server.diskAccess().granted;

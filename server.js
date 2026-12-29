@@ -274,6 +274,7 @@ const FRAMEWORKS = [
   [/(^|\/)bun\b/m, 'Bun'], [/(^|\/)deno\b/m, 'Deno'], [/dotnet (watch|run)|aspnetcore|\.web\.dll/, 'ASP.NET'], [/flutter/, 'Flutter'], [/vapor/, 'Vapor'],
 ];
 const GROUP_LABEL = { 'Java / Spring': 'Java', 'Node (other)': 'Node', 'Vite / bundlers': 'Node', 'Bun / Deno': 'Bun' };
+const frameworkIn = (cmd) => (FRAMEWORKS.find(([re]) => re.test(String(cmd || '').toLowerCase())) || [])[1] || null;
 function frameworkOf(commands, group, project) {
   const c = commands.toLowerCase();
   for (const [re, name] of FRAMEWORKS) if (re.test(c)) return name;
@@ -312,7 +313,7 @@ async function detectServers(list, pm, known) {
     const fw = frameworkOf(tree.map((t) => t.command).join('\n'), listener.group, project);
     return {
       id: 'auto-' + root.pid, name: `${projectName(project)} (${fw})`, label: projectName(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
-      cwd: cwdMap[root.pid] || project, project, cmd: root.command, kind: kindOf(listener.group), detected: true,
+      cwd: cwdMap[root.pid] || project, project, cmd: root.command, kind: kindOf(listener.group), fw, etime: root.etime, detected: true,
       exists: true, running: true, starting: false, managed: false, capMb: null,
       rss: tree.reduce((a, t) => a + t.rss, 0), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
     };
@@ -321,7 +322,7 @@ async function detectServers(list, pm, known) {
 // ---------- network (lib/network.js) ----------
 // Totals every sample (cheap); per app from nettop, which watches all the time (watchApps)
 const NET = require('./lib/network.js');
-const NET_HIST = []; let NET_LAST = null, LAST_PS = [];
+const NET_HIST = []; const NET_SEEN = new Map(); let NET_LAST = 0, LAST_PS = [];
 async function netTotals() {
   try {
     if (IS_LINUX) return NET.parseProcNetDev(fs.readFileSync('/proc/net/dev', 'utf8'));
@@ -330,9 +331,9 @@ async function netTotals() {
 }
 function netSample(cur, now) {
   if (!cur) return null;
-  const r = NET_LAST && NET.rate(NET_LAST.v, cur, (now - NET_LAST.t) / 1000);
-  if (NET_LAST) usageNote((st) => USE.addTotal(st, now, cur.down - NET_LAST.v.down, cur.up - NET_LAST.v.up));
-  NET_LAST = { t: now, v: cur };
+  const m = NET.moved(NET_SEEN, cur.by), secs = (now - NET_LAST) / 1000, r = NET_LAST && secs > 0 ? { down: m.down / secs, up: m.up / secs, local: m.local / secs } : null;
+  if (NET_LAST) usageNote((st) => USE.addTotal(st, now, m.down, m.up));
+  NET_LAST = now;
   if (r) { NET_HIST.push({ t: now, down: Math.round(r.down), up: Math.round(r.up), local: Math.round(r.local) }); while (NET_HIST.length > 120) NET_HIST.shift(); }
   const last = NET_HIST[NET_HIST.length - 1];
   return { down: last ? last.down : 0, up: last ? last.up : 0, local: last ? last.local : 0, hist: NET_HIST.slice(-120), today: USE.brief(loadUsage(), now) };
@@ -384,7 +385,7 @@ async function networkView() {
   const servers = [...(snap?.services || []), ...(snap?.detected || [])].filter((x) => x.running);
   const vis = NET.visitors(conns, servers.flatMap((x) => x.ports || (x.port ? [x.port] : [])));
   return { perApp: !IS_LINUX, apps: apps.slice(0, 25), conns: conns.length, usage,
-    servers: servers.map((x) => ({ id: x.id, name: x.name, ports: x.ports || [x.port], visitors: (x.ports || [x.port]).reduce((a, p) => a + (vis[p] || 0), 0), rss: x.rss })) };
+    servers: servers.map((x) => ({ id: x.id, name: x.name, cwd: x.cwd, ports: x.ports || [x.port], visitors: (x.ports || [x.port]).reduce((a, p) => a + (vis[p] || 0), 0), rss: x.rss })) };
 }
 // every listening port with what holds it: the server it belongs to (whole tree's memory) or the process alone
 function listening(list, pm, services, detected) {
@@ -398,7 +399,7 @@ function listening(list, pm, services, detected) {
       if (!(port > 0)) continue;
       out.push({ port, pid: +pid, name: p.name, group: p.group, rss: sv ? sv.rss : p.rss, mine: p.mine, etime: p.etime,
         sys: /^\/(System|usr\/(libexec|sbin|bin))\//.test(p.command), self: +pid === process.pid, // macOS's own, and Brynfort: never offered for stopping
-        server: sv ? { id: sv.id, name: sv.name, saved: !sv.detected } : null, dir: sv ? sv.project || sv.cwd : cwdMap[pid] || null });
+        server: sv ? { id: sv.id, name: sv.name, saved: !sv.detected, fw: sv.fw || null } : null, dir: sv ? sv.project || sv.cwd : cwdMap[pid] || null });
     }
   }
   return out.sort((a, b) => a.port - b.port).slice(0, 200);
@@ -460,7 +461,7 @@ function serviceStatus(list, pm) {
     let growth = null;
     for (const pid of pids) { const h = PROC_HIST.get(pid); const g = h && slopeMbPerMin(h.samples); if (g != null) growth = (growth || 0) + g; }
     return {
-      id: s.id, name: s.name, label: s.id, port: s.port, capMb: s.capMb, cwd: s.cwd,
+      id: s.id, name: s.name, label: s.id, port: s.port, capMb: s.capMb, cwd: s.cwd, kind: s.kind, fw: frameworkIn(s.cmd), etime: tree.length ? tree[0].etime : null,
       exists: fs.existsSync(svcDir(s)),
       running: listeners.length > 0, starting: !listeners.length && tree.length > 0,
       managed: !!(spawned[s.id] && alive(spawned[s.id])),
@@ -538,12 +539,24 @@ async function startService(id, opts = {}) {
   return { ok: true, msg: `Starting ${s.name} with a ${s.capMb} MB limit. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
 }
 const recentStops = {}; const recentKills = new Map();
-async function stopService(id) {
+// asks every process to quit; the reason when not one of them could be asked (one that just ended is no failure)
+function signalAll(pids) {
+  let why = null, sent = 0;
+  for (const pid of pids) {
+    recentKills.set(pid, Date.now());
+    try { process.kill(pid, 'SIGTERM'); sent++; } catch (e) { if (e.code === 'ESRCH') sent++; else why = e.code === 'EPERM' ? 'the system refused it' : e.message; }
+  }
+  return sent ? null : why;
+}
+async function stopService(id, { restart = false } = {}) { // a restart takes its memory again, so it isn't counted as given back
   const d = (snap?.detected || []).find((x) => x.id === id);
   if (d) {
     const mine = new Set((await psList()).filter((p) => p.mine).map((p) => p.pid));
     const pids = d.pids.filter((pid) => mine.has(pid) && !PROTECTED.has(pid));
-    for (const pid of pids) { recentKills.set(pid, Date.now()); try { process.kill(pid, 'SIGTERM'); } catch {} }
+    if (!pids.length) return { ok: false, msg: `${d.name} isn't running any more` };
+    if (!restart) helpedStop(`Stopped ${d.name}`, pids);
+    const no = signalAll(pids);
+    if (no) return { ok: false, msg: `Couldn't stop ${d.name}: ${no}` };
     setTimeout(() => { for (const pid of pids) { try { if (alive(pid)) process.kill(pid, 'SIGKILL'); } catch {} } }, 8000);
     portCache.t = 0;
     return { ok: true, msg: `Stopping ${d.name}` };
@@ -557,6 +570,7 @@ async function stopService(id) {
   const byPid = new Map(list.map((p) => [p.pid, p]));
   const pids = st.pids.filter((pid) => byPid.get(pid)?.mine);
   if (!pids.length && !groups.size) return { ok: false, msg: `${s.name} isn't running` };
+  if (!restart) helpedStop(`Stopped ${s.name}`, pids);
   for (const g of groups) { try { process.kill(-g, 'SIGTERM'); } catch {} }
   for (const pid of pids) { try { process.kill(pid, 'SIGTERM'); } catch {} }
   setTimeout(() => {
@@ -569,7 +583,7 @@ async function stopService(id) {
   return { ok: true, msg: `Stopping ${s.name}` };
 }
 async function restartService(id) {
-  const r = await stopService(id);
+  const r = await stopService(id, { restart: true });
   if (!r.ok) return startService(id, { force: true });
   const s = config.services.find((x) => x.id === id);
   for (let i = 0; i < 20; i++) {
@@ -580,32 +594,43 @@ async function restartService(id) {
   return { ok: false, msg: `Port ${s.port} is still busy; try again` };
 }
 
-// ---------- virtual machines: real memory ----------
+// ---------- real memory of virtual machines and dev servers ----------
 // Apple's Virtualization framework (Docker Desktop, OrbStack, Colima, UTM) runs a guest whose memory `ps` doesn't
 // count: the VM process shows ~70 MB while it holds gigabytes. macOS's `footprint` gives the number Activity Monitor
-// shows, so for those processes (only) Brynfort asks it, at most every 30 s per process.
+// shows. The same goes for a dev server nobody has used for a while: macOS squeezes its memory, and `ps` then says 2 MB
+// for a server that holds 60. So for those processes (only) Brynfort asks it, in one go, at most every 30 s.
 const VM_FOOT = new Map(); // pid → { t, bytes }
 const isVmProcess = (c) => /com\.apple\.Virtualization\.VirtualMachine/.test(c);
 function parseFootprint(text) {
   const m = String(text || '').match(/phys_footprint:\s*([\d.]+)\s*(B|KB|MB|GB)\b/) || String(text || '').match(/Footprint:\s*([\d.]+)\s*(B|KB|MB|GB)\b/);
   return m ? Math.round(+m[1] * { B: 1, KB: 1024, MB: MB, GB: GB }[m[2]]) : null;
 }
-async function vmFootprints(list, now = Date.now()) {
+// what `footprint -p … -p …` says about each process: pid → bytes
+function parseFootprints(text) {
+  const out = new Map();
+  for (const part of String(text || '').split(/^(?=.* \[\d+\]: \d+-bit)/m)) { const m = /^.* \[(\d+)\]: \d+-bit/.exec(part), b = m && parseFootprint(part); if (b) out.set(+m[1], b); }
+  return out;
+}
+// the processes `ps` says too little about: virtual machines, and dev servers with what they started
+function footprintPids(list, pm) {
+  const byPid = new Map(list.map((p) => [p.pid, p])), mine = (p) => p && p.mine && p.pid !== process.pid;
+  const dev = Object.entries(pm || {}).filter(([, l]) => l.some((x) => +x >= 1024)).map(([pid]) => byPid.get(+pid)).filter((p) => mine(p) && !NOT_DEV.has(p.group));
+  return [...new Set([...list.filter((p) => isVmProcess(p.command)), ...treeOf(dev.map((p) => p.pid), list)].filter(mine).map((p) => p.pid))].slice(0, 80);
+}
+async function realMemory(list, pm, now = Date.now()) {
   if (IS_LINUX) return;
-  for (const p of list) {
-    if (!p.mine || !isVmProcess(p.command)) continue;
-    let f = VM_FOOT.get(p.pid);
-    if (!f || now - f.t > 30000) { const r = await run('/usr/bin/footprint', ['-p', String(p.pid)], 5000); const b = parseFootprint(r.out); f = { t: now, bytes: b }; VM_FOOT.set(p.pid, f); }
-    if (f.bytes && f.bytes > p.rss) { p.rss = f.bytes; p.footprint = true; }
-  }
-  for (const pid of VM_FOOT.keys()) if (!list.some((p) => p.pid === pid)) VM_FOOT.delete(pid);
+  const pids = footprintPids(list, pm), ask = pids.filter((pid) => !(now - VM_FOOT.get(pid)?.t <= 30000));
+  if (ask.length) { const got = parseFootprints((await run('/usr/bin/footprint', ask.flatMap((pid) => ['-p', String(pid)]), 5000)).out); for (const pid of ask) VM_FOOT.set(pid, { t: now, bytes: got.get(pid) || null }); }
+  const want = new Set(pids);
+  for (const p of list) { const f = want.has(p.pid) && VM_FOOT.get(p.pid); if (f && f.bytes > p.rss) p.rss = f.bytes; }
+  for (const pid of VM_FOOT.keys()) if (!want.has(pid)) VM_FOOT.delete(pid);
 }
 
 // ---------- sampler (runs even with no page open) ----------
 let snap = null, prevSnap = null;
 async function sample() {
   const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
-  try { await vmFootprints(list); } catch {} // a VM's real memory, not ps's (above)
+  try { await realMemory(list, pm); } catch {} // what VMs and dev servers really hold, not ps's number (above)
   LAST_PS = list;
   absorbOffline();
   const c = cpu();
@@ -677,7 +702,7 @@ async function sample() {
     agents: mine.filter((p) => p.group === 'Other AI agents' && !mine.some((q) => q.pid === p.ppid && q.group === 'Other AI agents')),
     // a steady climb, or one still too new to judge that grows fast; not one that has levelled off or comes and goes
     leaks: mine.filter((p) => p.rss > 250 * MB && isGrowing(p)).sort((a, b) => leakRank(b) - leakRank(a)).slice(0, 8),
-    orphans: mine.filter((p) => p.ppid === 1 && ORPHAN_GROUPS.includes(p.group)),
+    orphans: leftovers(mine),
     groups: Object.values(groups).sort((a, b) => b.rss - a.rss),
     services, detected,
     ports: listening(list, pm, services, detected), // every port something of yours listens on (on the Servers page)
@@ -693,6 +718,7 @@ async function sample() {
   snap.patterns = safePatterns(snap, now); // unusual for you, and how many suggestions are waiting
   snap.costs = safeCosts(list, now); // what agents' commands really needed (lib/costs.js)
   snap.jvms = await safeJvms(list, [...snap.services, ...snap.detected], now); // heap, GC, threads per JVM (lib/jvm.js)
+  try { snap.helped = HELPED.view(loadHelped(), now); } catch { snap.helped = null; } // what Brynfort did for you (lib/helped.js)
   snap.week = safeWeek(snap, now); // the last 7 days next to the 7 before (lib/weekly.js)
   for (const x of snap.services) if (x.running && x.rss > 0) LAST_SEEN[x.id] = Math.round(x.rss / MB);
   const prev = prevSnap; prevSnap = snap;
@@ -771,6 +797,36 @@ async function noticeAction(id, actionId) {
   return r;
 }
 
+// ---------- what Brynfort did for you (lib/helped.js), in data/helped.json: only what really happened ----------
+const HELPED = require('./lib/helped.js');
+const helpedFile = () => path.join(DATA_DIR, 'helped.json');
+let HSTORE = null;
+function saveHelped() { const tmp = `${helpedFile()}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(HSTORE), { mode: 0o600 }); fs.renameSync(tmp, helpedFile()); }
+function loadHelped() {
+  if (HSTORE) return HSTORE;
+  try { HSTORE = HELPED.clean(JSON.parse(fs.readFileSync(helpedFile(), 'utf8'))); }
+  catch (e) { HSTORE = HELPED.empty(Date.now()); if (e.code === 'ENOENT') try { saveHelped(); } catch {} } // "since" has to survive a restart, also before anything is counted
+  return HSTORE;
+}
+const resetHelped = () => { HSTORE = null; try { fs.rmSync(helpedFile(), { force: true }); } catch {} };
+// a problem here (a full disk) never gets in the way of the action itself
+function helped(kind, what, bytes) {
+  try {
+    if (!HELPED.add(loadHelped(), Date.now(), kind, what, bytes)) return;
+    saveHelped();
+  } catch (e) { console.error('helped:', e.message); }
+}
+// after a stop: what the processes held, for those that have really ended by then (a server gets 8 s to close by itself)
+const _helpedHooks = { wait: 10000 }, HELP_WAITING = new Set(); // pids waiting to be counted: pressing Stop twice counts once
+function helpedStop(what, pids) {
+  const held = new Map(LAST_PS.map((p) => [p.pid, p.rss])), procs = [...new Set(pids)].filter((pid) => held.has(pid) && !HELP_WAITING.has(pid) && alive(pid));
+  for (const pid of procs) HELP_WAITING.add(pid);
+  if (procs.length) setTimeout(() => {
+    for (const pid of procs) HELP_WAITING.delete(pid);
+    helped('mem', what, procs.filter((pid) => !alive(pid)).reduce((a, pid) => a + held.get(pid), 0));
+  }, _helpedHooks.wait).unref();
+}
+
 // ---------- actions ----------
 const PROTECTED = new Set([0, 1, process.pid]);
 async function kill(pid, force) {
@@ -779,6 +835,7 @@ async function kill(pid, force) {
   if (!Number.isInteger(pid) || pid <= 0 || pid > 2 ** 31 - 1) return { ok: false, msg: 'Not a process id.' };
   if (PROTECTED.has(pid)) return { ok: false, msg: 'That process is protected.' };
   recentKills.set(pid, Date.now());
+  { const p = LAST_PS.find((x) => x.pid === pid); if (p?.mine) helpedStop(`Stopped ${NET.appName(p, p.name)}`, [pid]); }
   try { process.kill(pid, force ? 'SIGKILL' : 'SIGTERM'); return { ok: true, msg: `Sent ${force ? 'SIGKILL' : 'SIGTERM'} to ${pid}` }; }
   catch (e) { return { ok: false, msg: e.code === 'EPERM' ? 'Not your process (needs sudo).' : e.message }; }
 }
@@ -786,15 +843,18 @@ async function killGroup(group) {
   const allowed = STOPPABLE_GROUPS;
   if (!allowed.includes(group)) return { ok: false, msg: 'Group stop only allowed for: ' + allowed.join(', ') };
   const list = await psList(); let n = 0;
+  helpedStop(`Stopped ${group}`, list.filter((p) => p.mine && p.group === group && p.pid !== process.pid).map((p) => p.pid));
   for (const p of list) if (p.mine && p.group === group && p.pid !== process.pid) { try { process.kill(p.pid, 'SIGTERM'); n++; } catch {} }
   return { ok: true, msg: `Stopped ${n} ${group.toLowerCase()} process(es).` };
 }
 // Safe cleanup: only orphaned (parent died) Playwright browsers + test workers, then try purge.
-async function freeMemory(silent) {
-  const list = await psList(); let count = 0;
-  for (const p of list) {
-    if (p.mine && p.ppid === 1 && ORPHAN_GROUPS.includes(p.group)) { try { process.kill(p.pid, 'SIGTERM'); count++; } catch {} }
-  }
+// only: the pids someone was shown and agreed to; without it, every leftover. Each is checked again: it must still be one.
+const leftovers = (list, only) => list.filter((p) => p.mine && p.ppid === 1 && ORPHAN_GROUPS.includes(p.group) && (!Array.isArray(only) || only.includes(p.pid)));
+async function freeMemory(silent, only) {
+  let count = 0;
+  const left = leftovers(await psList(), only);
+  helpedStop('Stopped leftover test and browser processes', left.map((p) => p.pid));
+  for (const p of left) { try { process.kill(p.pid, 'SIGTERM'); count++; } catch {} }
   const pg = IS_LINUX ? { ok: false } : await run('sudo', ['-n', '/usr/sbin/purge'], 60000);
   const msg = `Stopped ${count} leftover process(es).` + (pg.ok ? ' Purged cached memory.' : '');
   return { ok: true, count, msg: silent || count ? msg : msg + ' Nothing leftover. To free more, stop a dev server or an old Claude session.' };
@@ -957,6 +1017,7 @@ async function clearCache(p) {
   // async: gigabytes of small files must not stall the hooks
   try { await fs.promises.rm(p, { recursive: true, force: true }); } catch (e) { return { ok: false, msg: `Couldn't clear all of ${hit.kind} (${e.code || e.message}): some files are read-only or in use.` }; }
   finally { cacheCache.t = 0; }
+  helped('disk', `Cleared ${hit.kind}${hit.project === '~' ? '' : ` (${hit.project})`}`, hit.size);
   return { ok: true, msg: `Cleared ${hit.kind}${hit.project === '~' ? '' : ` (${hit.project})`}, ${mbOrGb(hit.size)}.` };
 }
 
@@ -1247,6 +1308,7 @@ async function removeDiskItem(p, action) {
     }
     if (left) { DISK_SCAN.view = null; return { ok: false, msg: `Emptied most of the Trash; ${left} of ${entries} item${entries > 1 ? 's' : ''} couldn't be removed. Empty the rest in Finder.` }; }
     shrinkMap(TRASH, null, { keep: true });
+    helped('disk', 'Emptied the Trash', freed);
     return { ok: true, msg: `Emptied the Trash (${mbOrGb(freed)}).`, freed };
   }
   try { fs.lstatSync(p); } catch { shrinkMap(p, null); return { ok: true, msg: 'Already gone.' }; }
@@ -1279,6 +1341,7 @@ async function removeDiskItem(p, action) {
     }
   }
   shrinkMap(p, freed);
+  if (action === 'delete') helped('disk', `Deleted ${shortHome(p)}`, freed);
   return { ok: true, msg: `${action === 'delete' ? 'Deleted' : 'Moved to the Trash:'} ${shortHome(p)} (${mbOrGb(freed)}).`, freed };
 }
 async function revealDiskItem(p) {
@@ -1460,7 +1523,7 @@ function quarantineList() {
   // the id is the folder's own name (checked), never what record.json claims, so it is safe to put in the page
   return dirs.filter((q) => QID.test(q)).map((q) => { try { return { ...JSON.parse(fs.readFileSync(path.join(QUARANTINE, q, 'record.json'), 'utf8')), qid: q }; } catch { return null; } }).filter(Boolean).sort((a, b) => b.at - a.at);
 }
-const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, files: fileScanView(), incidents: (() => { const v = incidentsView(); return { open: v.open, total: v.total, chainOk: v.chain.ok }; })() });
+const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, ...(() => { const v = incidentsView(), files = fileScanView(); return { files: { ...files, ...scanToLookAt(files.job, v.openFiles) }, incidents: { open: v.open, total: v.total, chainOk: v.chain.ok } }; })() });
 const moveFile = (from, to) => { try { fs.renameSync(from, to); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); } };
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 function newQuarantine(record) {
@@ -1744,6 +1807,7 @@ function watchSave(seen, t) { try { const tmp = `${WATCH_FILE}.${process.pid}.tm
 async function watchCheck(now = Date.now()) {
   if (WATCH_BUSY || config.backgroundChecks === false) return null;
   WATCH_BUSY = true;
+  closeGone();
   try {
     const v = await securityScan(), trusted = trustedIds();
     const found = [...v.items.filter((i) => (i.level === 'high' || i.level === 'medium') && !i.trusted), ...keyFileItems().filter((i) => !trusted.has(i.id))];
@@ -2116,33 +2180,93 @@ const KNOWN_APPS = {
 const SCAN_KINDS = ['file', 'folder', 'downloads', 'apps', 'quick', 'full'];
 const BORING = /\.(jpe?g|png|gif|heic|webp|tiff?|bmp|svg|ico|mp4|mov|m4v|avi|mkv|webm|mp3|m4a|wav|aac|flac|ogg|txt|md|csv|tsv|json|xml|ya?ml|html?|css|log|pdf|docx?|xlsx?|pptx?|key|numbers|pages|ttf|otf|woff2?|psd|sketch|fig|sqlite|db|lock|map)$/i;
 let SCANJ = { job: null, last: null, worker: null, cache: null };
+// the last finished scan, kept on disk so its findings are still on the page after a restart or an update
+const LAST_SCAN_FILE = path.join(STATE_DIR, 'data', 'last-scan.json');
+function saveLastScan(job) {
+  const { promise, bundles, depthOf, current, ...keep } = job;
+  try { fs.mkdirSync(path.dirname(LAST_SCAN_FILE), { recursive: true, mode: 0o700 }); const tmp = LAST_SCAN_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ ...keep, errors: job.errors.slice(0, 1000) }), { mode: 0o600 }); fs.renameSync(tmp, LAST_SCAN_FILE); } catch {}
+}
+function readLastScan() {
+  try { const j = JSON.parse(fs.readFileSync(LAST_SCAN_FILE, 'utf8')); return Array.isArray(j.roots) && Array.isArray(j.found) && Array.isArray(j.errors) && j.endedAt ? j : null; } catch { return null; }
+}
+SCANJ.last = readLastScan();
+// how many of a scan's findings still need a look: the same ones the page lists
+function scanToLookAt(job, openFiles) {
+  const open = new Set(openFiles), seen = new Set();
+  // copies of one file, flagged by the same rule, are one thing to look at (index.html drawFileScan groups them the same way)
+  const left = (job?.found || []).filter((f) => { if (f.incident && !open.has(f.incident)) return false; if (!f.sha256 || f.changed) return true; const k = `${f.sha256}|${f.rule}`; return !seen.has(k) && !!seen.add(k); });
+  return { toLookAt: left.length, serious: left.filter((f) => /^(high|critical)$/.test(f.severity)).length };
+}
 let INC_KEYS = null; // key -> id of incidents still open, so a rescan points at the same incident instead of adding one
 
 function addIncident(f) {
   try {
     if (f.key) {
+      f = { ...f, key: INC.keyOf(f.key) };
       INC_KEYS = INC_KEYS || new Map(INC.list(INCIDENTS_FILE).filter((i) => i.key && !['restored', 'resolved', 'false-positive', 'quarantined'].includes(i.status)).reverse().map((i) => [i.key, i.id]));
       if (INC_KEYS.has(f.key)) return { id: INC_KEYS.get(f.key), existing: true };
     }
     const e = INC.add(INCIDENTS_FILE, f); if (f.key && INC_KEYS) INC_KEYS.set(f.key, e.id); return e;
   } catch { return null; }
 }
-const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500), total: items.length, open: items.filter((i) => i.status === 'open').length, chain: INC.verify(INCIDENTS_FILE) }; };
+// Close file-scan alerts whose file is gone: there is nothing left to act on. They stay in the history, with the reason.
+// Only when the system says there is nothing at that path: a file Brynfort may not look at, or one on a drive that
+// isn't plugged in, stays open. If the file comes back, the next scan raises a new alert.
+const DRIVE = /^(\/Volumes\/[^/]+|\/(?:run\/)?media\/[^/]+\/[^/]+|\/mnt\/[^/]+)\//;
+function fileGone(p) {
+  const there = (x) => { try { fs.lstatSync(x); return true; } catch (e) { return !(e.code === 'ENOENT' || e.code === 'ENOTDIR'); } };
+  if (typeof p !== 'string' || !path.isAbsolute(p) || there(p)) return false;
+  const drive = DRIVE.exec(p); return !drive || there(drive[1]);
+}
+function closeGone() {
+  try {
+    const ids = INC.list(INCIDENTS_FILE).filter((i) => i.status === 'open' && i.source === 'file-scan' && fileGone(i.path)).map((i) => i.id);
+    if (!ids.length) return 0;
+    const n = INC.setStatusAll(INCIDENTS_FILE, ids, 'resolved', 'the file is gone'); INC_KEYS = null; return n;
+  } catch (e) { console.error('closing old alerts:', e.message); return 0; }
+}
+// Alerts about agents' commands, by kind: each command is worded differently, so there can be hundreds of rows that say
+// the same thing. The newest few of each are shown, and one button marks the whole kind as reviewed.
+const AGENT_WHY = require('./lib/security/agent.js').REASONS;
+function agentGroups(items) {
+  const by = new Map();
+  for (const i of items) { // newest first
+    if (i.status !== 'open' || i.source !== 'agent-guard') continue;
+    const g = by.get(i.rule) || { rule: i.rule, title: AGENT_WHY[i.rule] || i.title, severity: i.severity, count: 0, last: i.at, examples: [] };
+    g.count++; if (INC.SEVERITY.indexOf(i.severity) > INC.SEVERITY.indexOf(g.severity)) g.severity = i.severity;
+    if (g.examples.length < 3) g.examples.push({ at: i.at, text: String(i.evidence?.[0] || i.title).slice(0, 200) });
+    by.set(i.rule, g);
+  }
+  return [...by.values()].sort((a, b) => INC.SEVERITY.indexOf(b.severity) - INC.SEVERITY.indexOf(a.severity) || b.count - a.count);
+}
+// upTo: the newest alert the page was showing, so one that came in since is never marked unseen
+function reviewAgentGroup(rule, upTo) {
+  if (!Object.hasOwn(AGENT_WHY, rule) || !Number.isFinite(upTo)) return { ok: false, msg: 'No such group of alerts.' };
+  const ids = INC.list(INCIDENTS_FILE).filter((i) => i.status === 'open' && i.source === 'agent-guard' && i.rule === rule && i.at <= upTo).map((i) => i.id);
+  if (!ids.length) return { ok: false, msg: 'Nothing left to mark there.' };
+  const n = INC.setStatusAll(INCIDENTS_FILE, ids, 'reviewed', 'marked by you, together with others of its kind'); INC_KEYS = null;
+  return { ok: true, msg: `Marked ${n} alert${n === 1 ? '' : 's'} as reviewed. They stay in the history.` };
+}
+const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500), total: items.length, open: items.filter((i) => i.status === 'open').length, groups: agentGroups(items),
+  openFiles: items.filter((i) => i.status === 'open' && i.source === 'file-scan').map((i) => i.id), // all of them: the page hides a finding that isn't open, and items stops at 500
+  chain: INC.verify(INCIDENTS_FILE) }; };
 function incidentAction(id, action, reason) {
   const it = INC.list(INCIDENTS_FILE).find((i) => i.id === id);
   if (!it) return { ok: false, msg: 'No such incident.' };
   if (!['reviewed', 'false-positive', 'ignored', 'resolved'].includes(action)) return { ok: false, msg: 'Unknown action.' };
   const why = String(reason || '').trim().slice(0, 300);
+  // the answer is about what the file contains, so it holds for every open alert on an identical copy
+  const copies = ['reviewed', 'false-positive'].includes(action) && it.source === 'file-scan' && it.sha256 ? INC.list(INCIDENTS_FILE).filter((i) => i.id !== id && i.status === 'open' && i.source === 'file-scan' && i.sha256 === it.sha256 && i.rule === it.rule).map((i) => i.id) : [];
   if (action === 'ignored' && !why) return { ok: false, msg: 'Say why you are ignoring it, so the history makes sense later.' };
   if (action === 'false-positive') {
     if (!it.sha256 || !it.rule) return { ok: false, msg: "This one isn't tied to a file's contents, so it can't be marked as a false positive. Mark it reviewed instead." };
     config.scanExclusions = [...(config.scanExclusions || []).filter((x) => !(x.sha256 === it.sha256 && x.rule === it.rule)), { sha256: it.sha256, rule: it.rule, at: Date.now(), reason: why || null, path: it.path }].slice(-2000);
     saveConfig(); SCANJ.cache = null; try { fs.unlinkSync(SCAN_CACHE_FILE); } catch {}
-    INC.setStatus(INCIDENTS_FILE, id, 'false-positive', why || 'marked by you');
+    INC.setStatusAll(INCIDENTS_FILE, [id, ...copies], 'false-positive', why || 'marked by you');
     addIncident({ category: 'exclusion', severity: 'info', rule: it.rule, sha256: it.sha256, path: it.path, title: `You marked ${it.rule} as a false positive for this file`, source: 'you' });
-  } else INC.setStatus(INCIDENTS_FILE, id, action, why || null);
+  } else INC.setStatusAll(INCIDENTS_FILE, [id, ...copies], action, why || null);
   INC_KEYS = null;
-  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive: this rule won't flag this exact file again.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] };
+  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive: this rule won't flag this exact file again.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] + (copies.length ? ` So ${copies.length === 1 ? 'is 1 identical copy' : `are ${copies.length} identical copies`}.` : '') };
 }
 
 // where a quarantined file may come from or go back to: inside home or the temp folders, never Brynfort's own
@@ -2307,12 +2431,38 @@ async function signatureOf(target) {
   const dl = q ? `downloaded${q.agent ? ` by ${q.agent}` : ''}${q.at ? ` on ${new Date(q.at).toISOString().slice(0, 10)}` : ''}` : null;
   return { q, sig, v, broken, label, dl, trusted: !!(sig && sig.signed && v && v.ok) };
 }
+// An app with no program of its own: a settings file and a link to a program installed elsewhere (Claude Code's link
+// helper is one). codesign reads the linked program's signature and finds it doesn't cover this app's settings, which
+// looks like tampering and never is. Returns the program it links to, or null when it is anything more than that. A
+// settings file that sets environment variables is more than that: they can make a trusted program run other code.
+function wrapperTarget(app) {
+  try {
+    const C = path.join(app, 'Contents'), names = (d) => fs.readdirSync(d).filter((n) => n !== '.DS_Store');
+    if (names(app).join() !== 'Contents' || names(C).some((n) => !['Info.plist', 'MacOS', 'PkgInfo'].includes(n))) return null;
+    const bins = names(path.join(C, 'MacOS')), plist = path.join(C, 'Info.plist'), st = fs.lstatSync(plist);
+    if (bins.length !== 1 || !st.isFile() || st.size > 64 << 10) return null;
+    const text = fs.readFileSync(plist, 'latin1');
+    if (!text.includes('CFBundleExecutable') || /LSEnvironment|&#|<!ENTITY/i.test(text)) return null; // the last two can spell a name so it isn't seen
+    const link = path.join(C, 'MacOS', bins[0]); if (!fs.lstatSync(link).isSymbolicLink()) return null;
+    const real = fs.realpathSync(link);
+    if (!fs.statSync(real).isFile() || real.startsWith(fs.realpathSync(app) + path.sep)) return null;
+    return /^(.*?\.app)(?=\/)/.exec(real)?.[1] || real; // a program inside an app is judged as that app
+  } catch { return null; }
+}
+// an app's signature; for a wrapper, the program it links to decides whether anything was changed
+async function appSignature(app) {
+  const s = await signatureOf(app); if (!s.broken) return s;
+  const target = wrapperTarget(app); if (!target) return s;
+  const t = await signatureOf(target), name = path.basename(target);
+  if (t.trusted && t.sig.team && t.sig.team === s.sig.team) return { ...s, broken: false, label: `a wrapper that opens ${name}, signed by ${t.label}` };
+  return { ...s, wraps: `it only opens ${target}, and that program's signature could not be confirmed either` };
+}
 function signatureFindings(target, s, isApp) {
   const out = [];
   if (s.dl && s.sig && !s.sig.signed) out.push({ provider: 'signature', rule: 'Unsigned_Downloaded_Program', severity: 'medium', confidence: 'medium', title: `${isApp ? 'An app' : 'A program'} from the internet that isn't signed by any developer`, path: target,
     evidence: [s.dl, s.sig.adhoc ? 'signed only "ad hoc": no developer identity' : 'not signed at all', 'macOS blocks these the first time unless you are talked into opening them anyway'] });
   if (s.broken) out.push({ provider: 'signature', rule: 'Signature_Broken', severity: 'medium', confidence: 'medium', title: 'Changed after it was signed', path: target,
-    evidence: [`signed by ${s.label}`, `codesign: ${(s.v.err || '').split('\n').find((l) => l.trim()) || 'verification failed'}`.slice(0, 250)],
+    evidence: [`signed by ${s.label}`, `codesign: ${(s.v.err || '').split('\n').find((l) => l.trim()) || 'verification failed'}`.slice(0, 250)].concat(s.wraps ? [s.wraps.slice(0, 300)] : []),
     falsePositives: 'some apps rewrite their own settings after they are set up; reinstalling it from its maker fixes the signature either way' });
   const known = isApp && KNOWN_APPS[path.basename(target, '.app').toLowerCase()];
   if (known && (!s.sig || !s.sig.signed || s.sig.team !== known[0])) out.push({ provider: 'signature', rule: 'Impersonates_Known_App', severity: 'high', confidence: s.sig ? 'high' : 'medium', title: `Named like ${known[1]}'s app, but not signed by ${known[1]}`, path: target,
@@ -2324,7 +2474,7 @@ async function osChecks(file, r, job) {
   const app = /^(.*?\.app)(?=\/)/.exec(file)?.[1];
   if (app) {
     let b = job.bundles.get(app), first = false;
-    if (!b) { first = true; b = await signatureOf(app); job.bundles.set(app, b); }
+    if (!b) { first = true; b = await appSignature(app); job.bundles.set(app, b); }
     r.signature = b.label; if (b.trusted) r.team = b.sig.team || undefined;
     if (b.trusted && devTrusted(b.sig.team)) { r.findings = []; r.trustedDev = true; return first ? signatureFindings(app, b, true).filter((f) => f.rule === 'Impersonates_Known_App') : []; }
     if (b.trusted) r.findings = (r.findings || []).filter((f) => f.confidence !== 'low').map((f) => ({ ...f, evidence: [...f.evidence, `part of ${path.basename(app)}, which is signed by ${b.label} and unchanged since`] }));
@@ -2371,7 +2521,7 @@ async function startFileScan(kind, p) {
     notChecked: _scanHooks.platform !== 'linux' && SEC_HOME === HOME && _diskHooks.mustAsk() ? 'Desktop, Documents, Downloads and other private folders (Brynfort needs Full Disk Access to read them)' : null };
   SCANJ.job = job;
   job.promise = runFileScan(job).catch((e) => { job.errors.push({ path: '', error: e.message }); job.status = 'error'; })
-    .finally(() => { job.endedAt = Date.now(); if (job.status === 'running') job.status = job.cancelled ? 'cancelled' : 'done'; SCANJ.last = job; SCANJ.job = null; saveScanCache(); SCANJ.cache = null; job.bundles = null; // the cache lives on disk between scans, not in memory
+    .finally(() => { job.endedAt = Date.now(); if (job.status === 'running') job.status = job.cancelled ? 'cancelled' : 'done'; SCANJ.last = job; SCANJ.job = null; saveLastScan(job); closeGone(); saveScanCache(); SCANJ.cache = null; job.bundles = null; // the cache lives on disk between scans, not in memory
       if (SCANJ.worker) { SCANJ.worker.terminate().catch(() => {}); SCANJ.worker = null; } });
   return { ok: true, msg: `Scanning ${jobView(job).roots.join(', ')}…`, job: job.id };
 }
@@ -2413,20 +2563,24 @@ async function runFileScan(job) {
       const where = f.path || file;
       const inc = addIncident({ category: f.provider === 'signature' ? 'application' : 'malware', source: 'file-scan', severity: f.severity, confidence: f.confidence, rule: f.rule, title: f.title,
         path: where, sha256: where === file ? r.sha256 : undefined, evidence: [...(f.member ? [`inside the archive: ${f.member}`] : []), ...f.evidence], signer: r.signature, team: r.team,
-        recommended: r.changed ? 'Scan again: the file changed while it was read.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
+        recommended: r.changed ? 'Scan again: the file changed while it was read.' : keyFileProblem(where) ? 'It sits where your keys or passwords are kept, so Brynfort will not move it. Check it yourself.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
       pushFound(job, { incident: inc?.id || null, path: where, rule: f.rule, title: f.title, severity: f.severity, confidence: f.confidence, evidence: f.evidence, member: f.member,
         sha256: where === file ? r.sha256 : undefined, signature: r.signature, team: f.rule === 'Impersonates_Known_App' ? undefined : r.team, changed: !!r.changed, falsePositives: f.falsePositives }); // a finding about a whole app has no file hash
     }
   }
 }
 
+// Keychains, SSH keys and cloud logins are never moved, whatever a scan says: losing one locks you out of your accounts.
+// Checked here and not in fileRootProblem, so one an older version quarantined can still be restored.
+const keyFileProblem = (p) => (DM.holdsKeys(p, SEC_HOME)
+  ? `${secShort(p)} is where your keys or passwords are kept, so Brynfort won't move it: you could be locked out of your accounts. If you're sure it doesn't belong there, move it yourself.` : null);
 // quarantine the file an incident points at, if it is still exactly what was scanned
 async function quarantineFile(incidentId) {
   const it = INC.list(INCIDENTS_FILE).find((i) => i.id === incidentId);
   if (!it || !it.path) return { ok: false, msg: 'That incident has no file to quarantine.' };
   if (it.status !== 'open' && it.status !== 'reviewed') return { ok: false, msg: `That incident is ${it.status} already.` };
   if (!it.sha256) return { ok: false, msg: `This finding is about ${it.path} as a whole (an app or installer). Move it to the Trash yourself if you don't want it.` };
-  const file = it.path, bad = fileRootProblem(file); if (bad) return { ok: false, msg: bad };
+  const file = it.path, bad = keyFileProblem(file) || fileRootProblem(file); if (bad) return { ok: false, msg: bad };
   let st; try { st = fs.lstatSync(file); } catch { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'the file is gone'); INC_KEYS = null; return { ok: true, msg: 'It is already gone.' }; }
   if (!st.isFile()) return { ok: false, msg: `${file} is not a regular file any more. Scan again.` };
   if (st.uid !== process.getuid()) return { ok: false, msg: 'That file belongs to another user, so Brynfort won\'t move it.' };
@@ -2466,7 +2620,7 @@ async function trashScanItem(incidentId) {
   let st; try { st = fs.lstatSync(it.path); } catch { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'it is gone'); INC_KEYS = null; return { ok: true, msg: 'It is already gone.' }; }
   if (st.isSymbolicLink()) return { ok: false, msg: 'That is a link now, not what was scanned. Scan again.' };
   if (st.isFile() && it.sha256) { let sha = null; try { sha = fileSha(it.path); } catch {} if (sha !== it.sha256) return { ok: false, msg: `${path.basename(it.path)} changed since the scan. Scan again first.` }; }
-  const bad = fileRootProblem(it.path); if (bad) return { ok: false, msg: bad.replace('quarantines', 'moves') };
+  const bad = keyFileProblem(it.path) || fileRootProblem(it.path); if (bad) return { ok: false, msg: bad.replace('quarantines', 'moves') };
   const r = await removeDiskItem(it.path, 'trash');
   if (r.ok) { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'moved to the Trash'); INC_KEYS = null; if (SCANJ.last) SCANJ.last.found = SCANJ.last.found.filter((f) => f.path !== it.path); }
   return r;
@@ -2918,6 +3072,7 @@ function safeWeek(s, now) {
 const weekNote = (fn) => { try { fn(loadDays(), Date.now()); WCACHE = null; } catch {} };
 function recordBlocked(e) {
   BLOCKED.push(e);
+  helped(e.kind === 'security' ? 'security' : 'held', `${e.agent || 'An agent'}: ${e.kind === 'security' ? e.reason : e.what || 'a heavy command'}`);
   weekNote((st, t) => (e.kind === 'security' ? WEEK.count(st, t, 'security') : WEEK.held(st, t, COSTS.keyOf(e.cmd)?.key, !!e.asked)));
 }
 function patternsSummary(s, now = Date.now()) {
@@ -3195,7 +3350,7 @@ async function autoRestartCheck(s) {
       addEvent({ t: Date.now(), kind: 'restart', title: `Restarted ${svc.name}`, likely: false,
         reason: `it was at ${mbOrGb(svc.rss)} (limit ${svc.capMb} MB) and growing ${Math.round(svc.growth)} MB/min` });
       notify(`Restarted ${svc.name}: ${mbOrGb(svc.rss)} and still growing.`);
-      restartService(svc.id);
+      restartService(svc.id).then((r) => { if (r?.ok) helped('restarts', `Restarted ${svc.name} at ${mbOrGb(svc.rss)}, before it took more`); }).catch(() => {});
     }
   }
 }
@@ -3725,7 +3880,7 @@ const CALLER = require('./lib/security/caller.js');
 const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
-  '/api/security/scan-skip', '/api/security/incident', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update']);
+  '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update']);
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -3914,7 +4069,7 @@ const server = http.createServer(async (req, res) => {
         '/api/clear-cache': () => clearCache(b.path),
         '/api/clear-recommended': () => clearRecommended(b.paths),
         '/api/purge': () => purge(),
-        '/api/free-memory': () => freeMemory(false),
+        '/api/free-memory': () => freeMemory(false, b.pids),
         '/api/service/start': () => startService(b.id, { force: b.force === true, stopFirst: Array.isArray(b.stopFirst) ? b.stopFirst : null }),
         '/api/service/stop': () => stopService(b.id),
         '/api/service/restart': () => restartService(b.id),
@@ -3960,6 +4115,7 @@ const server = http.createServer(async (req, res) => {
         '/api/security/trash': () => trashLinkItem(String(b.id || '')),
         '/api/security/scan-files': () => startFileScan(String(b.kind || ''), b.path),
         '/api/security/scan-files/cancel': () => cancelFileScan(),
+        '/api/security/incident-group': () => reviewAgentGroup(String(b.rule || ''), b.upTo),
         '/api/security/incident': () => incidentAction(String(b.id || ''), String(b.action || ''), b.reason),
         '/api/security/scan-skip': () => setScanSkip(b.path, !!b.remove),
         '/api/security/trust-developer': () => setTrustDev(String(b.id || ''), b.remove ? String(b.remove) : null),
@@ -4003,8 +4159,10 @@ if (require.main === module) start();
 
 // for tests (test/*.test.js); requiring this file does not start the server
 module.exports = {
+  signalAll, helped, helpedStop, loadHelped, resetHelped, _helpedHooks, _setLastPs: (l) => { LAST_PS = l; },
+  leftovers,
   notify, noticeAction, NOTICES, guard,
-  parseFootprint, isVmProcess,
+  parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
   jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
@@ -4020,7 +4178,7 @@ module.exports = {
   watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
-  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
+  startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, reviewAgentGroup, recordCatch, closeGone, fileGone, addIncident, readLastScan, quarantineFile, trashScanItem, forgetScanCache, _scanHooks, scanRoots,
   setProtection, guardWatch, _callerHooks, _guardReset: () => { GUARD_MISSED = 0; }, _setGuardRules: (on) => { config.guardSecurity = on; },
   _authReset: () => { AUTHS.fails = []; AUTHS.codes.clear(); }, _reloadSessions: () => { SESSIONS = null; }, KEYS,
   server, getConfig: () => config, setSnapshot: (s) => { snap = s; },

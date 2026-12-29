@@ -1,4 +1,4 @@
-// DevMon's bundled detection rules. MIT licence, written for DevMon. version: 2026.12.12
+// DevMon's bundled detection rules. MIT licence, written for DevMon. version: 2026.12.29
 //
 // Every rule has meta: description (shown to the user), severity (info|low|medium|high|critical), confidence
 // (low|medium|high), applies_to (file kinds: shell python node ruby perl applescript macho elf text data any),

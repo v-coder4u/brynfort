@@ -97,7 +97,7 @@ const signed = (p) => ({ 'X-DevMon-Auth': A.sign(tok, 'POST', p) });
 
 test('an agent with a valid key still cannot change the protection, sign in, or trust things', async () => {
   asked(AGENT);
-  for (const [p, b] of [['/api/config', { weeklyReport: false }], ['/api/settings', { guardClaude: false }], ['/api/login-code', {}], ['/api/security/protection', { on: false }], ['/api/security/protection', { on: true }], ['/api/claude/install', { agent: 'claude', remove: true }], ['/api/security/trust', { id: 'x' }], ['/api/security/scan-skip', { path: '/x' }]]) {
+  for (const [p, b] of [['/api/config', { weeklyReport: false }], ['/api/settings', { guardClaude: false }], ['/api/login-code', {}], ['/api/security/incident-group', { rule: 'tamper', upTo: 9e15 }], ['/api/security/protection', { on: false }], ['/api/security/protection', { on: true }], ['/api/claude/install', { agent: 'claude', remove: true }], ['/api/security/trust', { id: 'x' }], ['/api/security/scan-skip', { path: '/x' }]]) {
     const r = await post(p, b); assert.equal(r.status, 403, p); assert.match(r.msg, /Claude Code sent this/);
   }
   assert.equal(m.getConfig().guardClaude, true); assert.equal(m.getConfig().weeklyReport, true);

@@ -73,8 +73,8 @@ test('removeProblem refuses unsafe paths', () => {
 
 test('removeProblem refuses a symlink that leads out of home', (t) => {
   const fs = require('fs'), os = require('os'), path = require('path');
-  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dm-home-')));
-  const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dm-out-')));
+  const home = fs.realpathSync(require('./helpers.js').tempDir('dm-home'));
+  const outside = fs.realpathSync(require('./helpers.js').tempDir('dm-out'));
   t.after(() => { fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(outside, { recursive: true, force: true }); });
   fs.mkdirSync(path.join(home, 'Downloads'));
   fs.symlinkSync(outside, path.join(home, 'Downloads', 'link'));
