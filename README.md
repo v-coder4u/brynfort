@@ -97,6 +97,8 @@ The Security card lists everything set to run on its own: launch agents and daem
 
 A separate "Scan for secrets" looks through your own git projects (ones you've committed to) for API keys and tokens in files git tracks (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, private keys), `.env` files git would commit or already tracks, key and credential files other users can read (`~/.ssh`, `~/.aws/credentials`, `.env`…) and keys pasted into your shell history. "Make private" sets the permissions to 600 and "Add to .gitignore" adds the line; a key that's already committed gets a link to replace it with its provider. Keys are only ever shown masked. It isn't an antivirus: macOS's own XProtect still does that.
 
+"What projects start with your coding agent" (new in 0.11) reads the settings files inside your projects, also ones you only cloned: `.claude/settings.json` and `settings.local.json`, `.mcp.json`, `.codex/hooks.json` and `config.toml`, `.gemini/settings.json`, and `.vscode/tasks.json` for tasks that start when the folder opens. It lists the commands they start and the addresses they send the agent to. Hooks are normal, so it asks for a look only when a command matches a risky pattern, or when something changed since you marked the file as OK, including a script in the project that a command names. It runs when you click Scan, only reads, and sends no notifications. It doesn't look at your own settings in your home folder, plugins, or earlier versions in git, and a clean list doesn't prove that a project is safe.
+
 <img src="docs/security.png?v=2026-12-28" alt="The Security page: what Brynfort found, the serious things first (a program running from a temporary folder, a startup item that downloads code), each with a plain reason and buttons to act or trust it" width="720">
 
 **Helps after a bad link.**
@@ -361,7 +363,7 @@ Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You c
 | `appGroups[]` | Your own "By app" groups, checked before the built-in ones: `{ "pattern": "acme-agent\|acme-sync", "name": "Acme tools" }` (regular expression, case-insensitive) |
 | `extraCaches[]` | Your own caches to offer for clearing: `{ "path": "~/.cache/acme", "label": "Acme cache" }`. A `~/…` path is one shared folder; a plain path like `.acme-cache` is looked for in every project. Paths that could be a home or system folder are refused |
 | `root` | Optional folder to scan for project caches. Without it, Brynfort scans the folders of your dev servers |
-| `secretsRoot` | Where "Scan for secrets" looks for git projects (default: your home folder) |
+| `secretsRoot` | Where "Scan for secrets" looks for git projects, and the agent settings check for projects (default: your home folder) |
 | `diskRules[]` | Your disk map rules: `{ "path": "~/work/datasets", "as": "cache" }`, where `as` is `cache` (Delete), `files` (Move to Trash) or `keep` (never a button) |
 | `roles`, `stacks` | What you build and which Stacks cards show. Set them in the dashboard |
 | `scanSkip[]` | Folders and files the quick, Downloads, Applications and full scans leave out (`brynfort security skip add PATH`) |

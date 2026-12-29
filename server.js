@@ -1525,7 +1525,7 @@ function quarantineList() {
   // the id is the folder's own name (checked), never what record.json claims, so it is safe to put in the page
   return dirs.filter((q) => QID.test(q)).map((q) => { try { return { ...JSON.parse(fs.readFileSync(path.join(QUARANTINE, q, 'record.json'), 'utf8')), qid: q }; } catch { return null; } }).filter(Boolean).sort((a, b) => b.at - a.at);
 }
-const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, ...(() => { const v = incidentsView(), files = fileScanView(); return { files: { ...files, ...scanToLookAt(files.job, v.openFiles) }, incidents: { open: v.open, total: v.total, chainOk: v.chain.ok } }; })() });
+const securityView = () => ({ ...(SECV.view || { idle: true, items: [] }), quarantine: quarantineList(), programs: PROGV.view || { idle: true, items: [], fine: 0 }, secrets: SECRETS_V.view || { idle: true, items: [] }, starts: startsView(), system: SYSV.view || { idle: true, items: [], toLookAt: 0 }, afterLink: LINKV.view || { idle: true, items: [], toLookAt: 0 }, ...(() => { const v = incidentsView(), files = fileScanView(); return { files: { ...files, ...scanToLookAt(files.job, v.openFiles) }, incidents: { open: v.open, total: v.total, chainOk: v.chain.ok } }; })() });
 const stamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 function newQuarantine(record) {
   lockDir(QUARANTINE);
@@ -1740,12 +1740,15 @@ async function restoreItem(qid) {
   SECV.view = null; // what's on the list changed: the page scans again
   return { ok: true, msg: `Restored ${rec.label}.` };
 }
-const findSecItem = (id) => SECV.view?.items.find((i) => i.id === id) || PROGV.view?.items.find((i) => i.id === id) || SECRETS_V.view?.items.find((i) => i.id === id) || LINKV.view?.items.find((i) => i.id === id);
+const findSecItem = (id) => SECV.view?.items.find((i) => i.id === id) || PROGV.view?.items.find((i) => i.id === id) || SECRETS_V.view?.items.find((i) => i.id === id) || LINKV.view?.items.find((i) => i.id === id) || STARTS_V.view?.items.find((i) => i.id === id);
 function trustItem(id) {
   const it = findSecItem(id);
   if (!it) return { ok: false, msg: 'That item is not in the latest scan. Scan again.' };
-  config.securityTrust = [...(config.securityTrust || []).filter((t) => t.id !== id), { id, file: it.file, label: String(it.label).slice(0, 200), at: Date.now() }];
+  // a project's agent settings: what it starts now is remembered, so a later check can say what is new
+  const starts = it.kind === 'agent-start' ? { starts: it.marks } : null;
+  config.securityTrust = [...(config.securityTrust || []).filter((t) => t.id !== id && !(starts && t.starts && t.file === it.file)), { id, file: it.file, label: String(it.label).slice(0, 200), at: Date.now(), ...starts }];
   saveConfig(); it.trusted = true;
+  if (starts) Object.assign(it, { level: null, reasons: [], approved: true, entries: it.entries.map((e) => ({ ...e, fresh: false, risky: false })) });
   return { ok: true, msg: `Brynfort won't flag ${it.label} again, unless it changes.` };
 }
 async function revealSecurityItem(id) {
@@ -2009,6 +2012,67 @@ function secretsScan() { // not async: a scan already running is returned as is
     } finally { SECRETS_V.running = null; }
   })();
   return SECRETS_V.running;
+}
+
+// ---------- what projects start with a coding agent (lib/security/starts.js) ----------
+// On demand and read-only: the agent settings files inside your projects, looked for in the same place as the secrets scan.
+// Unlike that scan it includes projects you only cloned. Nothing it finds is run, changed, or sent anywhere, and there is
+// no notification: having hooks is normal. Links are never followed.
+const STARTS = require('./lib/security/starts.js');
+let STARTS_V = { view: null, running: null };
+const _startsHooks = { maxDirs: 20000, maxFiles: 500, maxMs: 20e3, bytes: 1024 * 1024 };
+const startsView = () => { const v = STARTS_V.view; return v ? { ...v, items: v.items.map(({ marks, ...i }) => i) } : { idle: true, items: [], failed: [] }; };
+// a regular file inside dir → its text, null when there is none; throws when it's there but can't be read safely
+function readInside(dir, rel, max) {
+  const f = path.join(dir, rel); let st;
+  try { st = fs.lstatSync(f); } catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return null; throw new Error("Brynfort isn't allowed to read it"); }
+  let d = path.dirname(f); while (d !== dir && d.startsWith(dir + path.sep)) { if (fs.lstatSync(d).isSymbolicLink()) throw new Error('its folder is a link'); d = path.dirname(d); }
+  if (st.isSymbolicLink()) throw new Error('it is a link');
+  if (!st.isFile()) throw new Error('it is not a regular file');
+  if (st.size > max) throw new Error('it is too big');
+  let fd; try { fd = fs.openSync(f, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); } catch { throw new Error("Brynfort isn't allowed to read it"); }
+  try { const now = fs.fstatSync(fd); if (!now.isFile() || now.size > max) throw new Error('it changed while it was read'); return fs.readFileSync(fd, 'utf8'); } finally { fs.closeSync(fd); }
+}
+function startsScan() {
+  if (STARTS_V.running) return STARTS_V.running;
+  STARTS_V.running = (async () => {
+    await breathe(); // first, so it never ends before STARTS_V.running is set
+    try {
+      const root = secretsRoot(), t0 = Date.now(), items = [], failed = [], own = new Set(require('./claude/install-hooks.js').commands(PORT)), ids = trustedIds();
+      const before = new Map((config.securityTrust || []).filter((t) => Array.isArray(t.starts)).map((t) => [t.file, t.starts]));
+      const H = _startsHooks, names = new Set(Object.keys(STARTS.FILES).map((f) => f.split('/')[0]));
+      let dirs = 0, files = 0, stopped = '';
+      if (!there(root)) failed.push({ file: secShort(root), why: 'the projects folder is missing' });
+      // up to 4 folders deep like the secrets scan, and 4 more inside a git project (packages/web/.claude)
+      const todo = [{ d: root, left: 4, git: false }];
+      while (todo.length && !stopped) {
+        const { d, left, git } = todo.shift();
+        if (++dirs > H.maxDirs) { stopped = `${H.maxDirs.toLocaleString('en-US')} folders`; break; }
+        if (Date.now() - t0 > H.maxMs) { stopped = `${Math.round(H.maxMs / 1000)} seconds`; break; }
+        if (dirs % 100 === 0) await breathe();
+        let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { if (e.code !== 'ENOENT') failed.push({ file: secShort(d), why: "Brynfort isn't allowed to open this folder" }); continue; }
+        const isRepo = ents.some((e) => e.name === '.git');
+        if (d !== SEC_HOME && ents.some((e) => names.has(e.name))) for (const rel of Object.keys(STARTS.FILES)) { // in home itself they are your own settings, not a project's
+          const file = path.join(d, rel);
+          try {
+            const text = readInside(d, rel, H.bytes); if (text == null) continue;
+            if (++files > H.maxFiles) { stopped = `${H.maxFiles} files`; break; }
+            const script = (p) => { const f = path.resolve(d, String(p)), r = path.relative(d, f); if (!r || r.startsWith('..') || path.isAbsolute(r)) return null; try { return readInside(d, r, 256 * 1024); } catch { return null; } };
+            const c = STARTS.check({ rel, text, dir: d, home: SEC_HOME, own, script, ok: before.get(file) || null }); if (!c) continue;
+            const id = SEC.itemId(file, c.marks.join());
+            items.push({ id, kind: 'agent-start', agent: STARTS.FILES[rel], file, shortFile: secShort(file), label: `${path.basename(d)}: ${rel}`, ...c, trusted: ids.has(id) });
+          } catch (e) { failed.push({ file: secShort(file), why: e instanceof SyntaxError ? "it isn't valid JSON" : String(e.message).slice(0, 120) }); }
+        }
+        const deep = isRepo && !git ? 4 : left;
+        if (deep > 0) for (const e of ents) if (e.isDirectory() && !e.name.startsWith('.') && !SKIP_DIRS.has(e.name)) todo.push({ d: path.join(d, e.name), left: deep - 1, git: git || isRepo });
+      }
+      const rank = { high: 0, medium: 1 };
+      items.sort((a, b) => (rank[a.level] ?? 2) - (rank[b.level] ?? 2) || a.shortFile.localeCompare(b.shortFile));
+      STARTS_V.view = { scannedAt: Date.now(), items, failed: failed.slice(0, 200), failedMore: Math.max(0, failed.length - 200), files, root: secShort(root), stopped };
+      return securityView();
+    } finally { STARTS_V.running = null; }
+  })();
+  return STARTS_V.running;
 }
 const secretIn = (id) => SECRETS_V.view?.items.find((i) => i.id === id);
 async function fixSecret(id) {
@@ -4264,6 +4328,7 @@ const server = http.createServer(async (req, res) => {
         '/api/patterns/save-profile': () => saveProfile(b.services, b.name),
         '/api/security/open-settings': () => openSettings(String(b.id || '')),
         '/api/security/secrets-scan': async () => { clearSecrets(); const v = await secretsScan(); const n = v.secrets.items.filter((i) => !i.trusted).length; return { ok: true, msg: n ? `Found ${n} thing${n > 1 ? 's' : ''} to fix.` : `Nothing exposed in ${v.secrets.repos} project${v.secrets.repos === 1 ? '' : 's'}.` }; },
+        '/api/security/starts-scan': async () => { const s = (await startsScan()).starts, n = s.items.filter((i) => i.level).length, x = s.failed.length + s.failedMore; return { ok: true, msg: `${n ? `Found ${n} file${n > 1 ? 's' : ''} to look at.` : 'No risky or changed commands found.'}${x ? ` Couldn't check ${x}.` : ''}` }; },
         '/api/security/fix': () => fixSecret(String(b.id || '')),
         '/api/security/ignore': () => ignoreSecret(String(b.id || '')),
         '/api/security/ignore-all': () => ignoreSecrets(Array.isArray(b.ids) ? b.ids.slice(0, 500) : []),
@@ -4335,7 +4400,7 @@ module.exports = {
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
-  watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
+  startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
   startFileScan, waitFileScan, setScanSkip, setTrustDev, cancelFileScan, fileScanView, incidentsView, incidentAction, reviewAgentGroup, recordCatch, closeGone, fileGone, addIncident, readLastScan, quarantineFile, settleQuarantine, _quarHooks, trashScanItem, forgetScanCache, _scanHooks, scanRoots,

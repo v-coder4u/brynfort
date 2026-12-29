@@ -41,4 +41,5 @@ Known limits, not vulnerabilities (a clearly better defence is still welcome):
 
 - A program that already runs as you, or an administrator, can read, change or stop Brynfort.
 - A command can be worded so the guard doesn't recognise it. It is a safety net, not a sandbox.
+- The list of what projects start with your coding agent comes from settings files. It doesn't show what a program does once it runs, plugins, or your own settings, and a clean list doesn't prove that a project is safe.
 - Malware that no rule describes isn't found.

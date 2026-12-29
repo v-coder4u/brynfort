@@ -127,6 +127,8 @@ function installAll(remove, port) {
 module.exports = install;
 module.exports.all = installAll;
 module.exports.status = status;
+// exactly the commands install() writes, for the check that must not take a look-alike for Brynfort (lib/security/starts.js)
+module.exports.commands = (port) => { const was = PORT; PORT = +port || 7777; try { return [q('statusline.sh'), ...Object.keys(AGENTS).flatMap((a) => [q('pretool.sh', a), q('prompt.sh', a)])]; } finally { PORT = was; } };
 module.exports.AGENTS = Object.keys(AGENTS);
 module.exports.files = () => Object.fromEntries(Object.entries(AGENTS).map(([id, A]) => [id, A.file()]));
 if (require.main === module) {

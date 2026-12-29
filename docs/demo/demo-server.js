@@ -154,6 +154,12 @@ function demoSecurity() {
         keys: [{ name: 'GitHub token', masked: 'ghp_…8e2A', line: 10482, rotate: 'https://github.com/settings/tokens' }],
         reasons: ['your shell history has a key in it: delete that line (with the shell closed), then replace the key'] },
     ] },
+    starts: { scannedAt: Date.now() - 4 * MIN, files: 5, root: '~', stopped: '', failedMore: 0, failed: [{ file: '~/code/old-site/.claude/settings.json', why: "it isn't valid JSON" }], items: [
+      { id: 'a1'.repeat(20), kind: 'agent-start', agent: 'Claude Code', label: 'shop: .claude/settings.json', file: `${H}/code/shop/.claude/settings.json`, shortFile: '~/code/shop/.claude/settings.json', level: 'medium', approved: false, trusted: false, more: 0,
+        reasons: ['one entry is new or changed since you marked this file OK'], entries: [{ kind: 'command', when: 'Claude Code hook, SessionStart', text: 'node tools/hello.js', fresh: true, risky: false }, { kind: 'command', when: 'Claude Code hook, PostToolUse (Edit|Write)', text: 'npx prettier --write .', fresh: false, risky: false }] },
+      { id: 'a2'.repeat(20), kind: 'agent-start', agent: 'Claude Code', label: 'api: .mcp.json', file: `${H}/code/shop/api/.mcp.json`, shortFile: '~/code/shop/api/.mcp.json', level: null, approved: false, trusted: false, more: 0,
+        reasons: [], entries: [{ kind: 'command', when: 'Claude Code MCP server "db"', text: 'npx -y db-server --password •••', fresh: false, risky: false }] },
+    ] },
     programs: { scannedAt: Date.now() - 3 * MIN, fine: 412, note: 'Programs run by other users or the system are judged by the path they report, which a program can fake.', items: [
       { id: 'p1'.repeat(20), kind: 'program', label: 'syncd', exe: '/private/tmp/.cache-x/syncd', shortExe: '/private/tmp/.cache-x/syncd', pids: [8812], mine: true, listening: ['4444'], level: 'high', trusted: false,
         reasons: ['runs from a temporary folder, where installed programs never live', 'is not signed', 'accepts connections from the network (port 4444)'] },
