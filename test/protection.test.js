@@ -45,8 +45,8 @@ test('authorization: a person at a terminal with the right password, and nobody 
   }
   s = sys({ password: { ok: false } }); Z.authorize('x', dir, 'rules', s); assert.match(s.said.join('\n'), /To do it by hand/, 'there is always a way out');
 });
-test('every try is written down, chained, private, and without the password', () => {
-  const dir = tempDir('audit');
+for (const [when, step] of [['', 5], [', in the same millisecond', 0], [', and the clock stepped back', -5000]]) test(`every try is written down, chained, private, and without the password${when}`, (t) => {
+  const dir = tempDir('audit'); let now = 1.8e12; t.mock.method(Date, 'now', () => (now += step));
   Z.authorize('uninstall Brynfort', dir, 'all', sys()); Z.authorize('disconnect the guard', dir, 'agent:all', sys({ tree: AGENT }));
   const [no, yes] = Z.entries(dir);
   assert.deepEqual([yes.key, yes.title, no.key, no.evidence[0]], ['allowed', 'uninstall Brynfort', 'refused', 'asked by Claude Code']);
