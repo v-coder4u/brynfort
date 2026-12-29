@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>npm install scripts security: what runs, how to block</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="What npm install, npx and git clone can run on your machine, what npm, pnpm, Yarn and Bun block by default in late 2026, and a safe set-up for each.">
+<link rel="canonical" href="https://brynfort.com/blog/npm-install-scripts-security">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/npm-install-scripts-security">
+<meta property="og:title" content="npm install scripts: what runs on your machine, and how to stop it">
+<meta property="og:description" content="What npm install, npx and git clone can run on your machine, what npm, pnpm, Yarn and Bun block by default in late 2026, and a safe set-up for each.">
+<meta property="og:image" content="https://brynfort.com/img/blog/npm-install-scripts-security.png">
+<meta property="og:image:alt" content="npm install scripts: what runs on your machine, and how to stop it">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "npm install scripts: what runs on your machine, and how to stop it", "description": "What npm install, npx and git clone can run on your machine, what npm, pnpm, Yarn and Bun block by default in late 2026, and a safe set-up for each.", "image": "https://brynfort.com/img/blog/npm-install-scripts-security.png", "inLanguage": "en", "citation": ["https://github.blog/changelog/2026-06-09-upcoming-breaking-changes-for-npm-v12/", "https://docs.npmjs.com/cli/v12/commands/npm-install-scripts/", "https://pnpm.io/supply-chain-security", "https://v4.yarnpkg.com/features/security", "https://bun.com/docs/pm/lifecycle", "https://github.com/axios/axios/issues/10636", "https://nx.dev/blog/s1ngularity-postmortem", "https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1728, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/npm-install-scripts-security"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "npm install scripts: what runs on your machine, and how to stop it", "item": "https://brynfort.com/blog/npm-install-scripts-security"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does npm still run postinstall scripts by default?", "acceptedAnswer": {"@type": "Answer", "text": "npm 12, released in July 2026, blocks install scripts of dependencies unless you approve them. npm 11 and older still run them, and Node.js 24 and 26 ship with npm 11. Your own project’s scripts run in both."}}, {"@type": "Question", "name": "Is npx safe?", "acceptedAnswer": {"@type": "Answer", "text": "It is as safe as the package you name. npx downloads the package if you don’t have it and runs its program as you. Blocking install scripts doesn’t change that, so check the name and pin the version."}}, {"@type": "Question", "name": "Does npm ci skip install scripts?", "acceptedAnswer": {"@type": "Answer", "text": "No. npm ci installs exactly what the lockfile says, and follows the same script rules as npm install. Add --ignore-scripts to skip them."}}, {"@type": "Question", "name": "Will ignore-scripts break my project?", "acceptedAnswer": {"@type": "Answer", "text": "Sometimes. Packages that compile native code or download a browser at install time will be incomplete. Rebuild just those, or approve them by name."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>npm install scripts: what runs on your machine, and how to stop it</h1>
+  <p class="lede">For years, installing a package meant letting it run commands as you. The defaults changed in 2026, but the npm that comes with Node.js 22, 24 and 26 still runs them. Check which side you are on.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Security</span><span>8 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-runs">What runs</a></li><li><a href="#what-an-attacker-gets">What an attacker gets</a></li><li><a href="#defaults">Defaults compared</a></li><li><a href="#see-your-scripts">See your scripts</a></li><li><a href="#safe-set-up">Safe set-up</a></li><li><a href="#what-breaks">What breaks</a></li><li><a href="#is-npx-safe">Is npx safe?</a></li><li><a href="#not-covered">What this doesn’t stop</a></li><li><a href="#ai-agents">AI agents</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>An npm install script is a command that a package runs on your computer while it is being installed, with your access. npm 12, pnpm 10 and later, and Yarn 4.14 and later block them for dependencies unless you approve them. npm 11, which ships with Node.js 24 and 26, still runs them. Run <code>npm -v</code>. If it says 11 or lower, use <code>npm ci --ignore-scripts</code>, or upgrade to npm 12.</div>
+<p>You clone a small demo to check one thing, type <code>npm install</code>, and watch a few hundred packages scroll past. You read none of them. On an older npm, any one of them could have run a program in those seconds, able to read the same files you can. npm install scripts security starts with knowing which of those programs you allowed.</p>
+
+<h2 id="what-runs"><span class="n" aria-hidden="true">1</span>What runs during install, npx and git clone</h2>
+<p><b><code>npm install</code></b> can run two groups of scripts. Dependencies may have <code>preinstall</code>, <code>install</code> and <code>postinstall</code>. Your own project may have those too, plus <code>prepare</code>. A package with a <code>binding.gyp</code> file and no install script of its own gets one anyway: npm runs <code>node-gyp rebuild</code> to compile it. Git dependencies can also run <code>prepare</code>.</p>
+<p><b><code>npx some-tool</code></b> uses the copy in your project if there is one. Otherwise it downloads the package and runs its program. That is code running by design, whatever happens to install scripts.</p>
+<p><b><code>git clone</code></b> only fetches files. The risk comes with the install that follows, because the repository’s own scripts run in npm, pnpm, Yarn and Bun alike. The allowlists below don’t protect you from them. The repository also supplies the allowlist, so a hostile one can approve its own dependencies.</p>
+
+<h2 id="what-an-attacker-gets"><span class="n" aria-hidden="true">2</span>What an attacker gets</h2>
+<p>An install script runs as you. It can read your npm and GitHub tokens, cloud credentials, <code>.env</code> files and unencrypted SSH keys, then send them away. In CI, it gets that job’s secrets. This has happened several times:</p>
+<ul>
+  <li><b>Nx, August 2025.</b> Malicious versions were live for four hours. A post-install script searched for sensitive data, tried to use local AI tools such as Claude and Gemini, and uploaded the results to a public GitHub repository (<a href="https://nx.dev/blog/s1ngularity-postmortem">Nx post-mortem</a>).</li>
+  <li><b>Shai-Hulud, September 2025.</b> A worm that stole credentials and used them to publish infected versions of the victim’s own packages. CISA counted <a href="https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem">over 500 packages</a>. A later wave moved to <code>preinstall</code>, so it ran <a href="https://www.microsoft.com/en-us/security/blog/2025/12/09/shai-hulud-2-0-guidance-for-detecting-investigating-and-defending-against-the-supply-chain-attack/">before tests or security checks</a>.</li>
+  <li><b>axios, March 2026.</b> Two versions published from a maintainer’s hijacked account pulled in a new dependency that installed a remote access trojan. They were up for <a href="https://github.com/axios/axios/issues/10636">about three hours</a>. The trigger was a <a href="https://cloud.google.com/blog/topics/threat-intelligence/north-korea-threat-actor-targets-axios-npm-package">postinstall hook</a>.</li>
+  <li><b>TanStack, May 2026.</b> 84 malicious versions of 42 packages. The payload came through a Git dependency’s <code>prepare</code> script, and was spotted <a href="https://tanstack.com/blog/npm-supply-chain-compromise-postmortem">within 20 to 26 minutes</a>.</li>
+</ul>
+<p>Two things stand out. The code ran at install time, and it was found within minutes or hours. So two settings do most of the work: block install scripts, and wait a few days before taking a new version.</p>
+
+<h2 id="defaults"><span class="n" aria-hidden="true">3</span>Package manager defaults compared</h2>
+<p>These are the defaults we read in the official documentation and source code in late December 2026:</p>
+<div class="tw"><table><thead><tr><th>Version</th><th>Dependency install scripts</th><th>Minimum release age</th></tr></thead><tbody>
+<tr><td>npm 11 (with Node.js 24 and 26)</td><td>Run. From 11.16, lists the ones you haven’t reviewed</td><td>Off. <code>min-release-age</code>, in days, from 11.10</td></tr>
+<tr><td>npm 12</td><td>Blocked unless in <code>allowScripts</code></td><td>Off. <code>min-release-age</code>, in days</td></tr>
+<tr><td>pnpm 11 and 12</td><td>Blocked unless in <code>allowBuilds</code>; the install fails until you decide</td><td>1 day. <code>minimumReleaseAge</code>, in minutes</td></tr>
+<tr><td>Yarn 4 (4.14 or later)</td><td>Blocked unless marked <code>built</code></td><td>1 day. <code>npmMinimalAgeGate</code></td></tr>
+<tr><td>Bun 1.5</td><td>Blocked, except a built-in list of 366 npm packages</td><td>Off. <code>minimumReleaseAge</code>, in seconds</td></tr>
+</tbody></table></div>
+<p>Look at the units: the number 3 means three days in npm, three minutes in pnpm and three seconds in Bun. Node.js 22 still ships with npm 10, which has neither the review list nor the age setting. Yarn 1 is a separate, older program, and this table doesn’t describe it.</p>
+
+<h2 id="see-your-scripts"><span class="n" aria-hidden="true">4</span>See which dependencies have install scripts</h2>
+<p>npm marks these packages in the lockfile, so you can check a cloned project <b>before</b> you install anything. Run this next to <code>package-lock.json</code>:</p>
+<pre data-copy>node -e 'const p=require("./package-lock.json").packages;for(const k in p)if(p[k].hasInstallScript)console.log(k,p[k].version)'</pre>
+<p>For a test project with Express and esbuild, it printed one line:</p>
+<pre>node_modules/esbuild 0.28.2</pre>
+<p>Treat it as a guide, since the lockfile comes from the same repository. Look at the project’s own scripts as well:</p>
+<pre data-copy>npm pkg get scripts</pre>
+<p>In a project you have already installed, ask the package manager what is waiting for a decision:</p>
+<pre data-copy><span class="c"># npm 11.16 or later</span>
+npm approve-scripts --allow-scripts-pending
+<span class="c"># pnpm</span>
+pnpm ignored-builds
+<span class="c"># Bun</span>
+bun pm untrusted</pre>
+
+<h2 id="safe-set-up"><span class="n" aria-hidden="true">5</span>How to disable npm postinstall scripts, per package manager</h2>
+<p>Commit your lockfile whichever one you use. In CI, use the install command that refuses to change it.</p>
+<h3>npm 12</h3>
+<p>Scripts are already blocked. It needs Node.js 22.22.2, 24.15 or 26 and later. Upgrade, then add a waiting period to <code>~/.npmrc</code>:</p>
+<pre data-copy>npm install -g npm@12
+npm config set min-release-age=3 --location=user</pre>
+<p>Use <code>npm ci</code> in CI. To make it fail when a script hasn’t been reviewed, add <code>strict-allow-scripts=true</code> to the project’s <code>.npmrc</code>. npm 12 also refuses Git and remote-URL dependencies by default.</p>
+<h3>npm 11</h3>
+<p>You need 11.10 or later; older versions reject the last two settings. <code>npm install -g npm@11</code> updates it.</p>
+<pre data-copy>npm config set ignore-scripts=true --location=user
+npm config set min-release-age=3 --location=user
+npm config set allow-git=none --location=user</pre>
+<p>This skips your own project’s install scripts too, along with the <code>pre</code> and <code>post</code> steps around <code>npm run</code>. <code>npm test</code> and <code>npm run build</code> still work. Remove <code>ignore-scripts</code> when you move to npm 12, because it overrides the approvals there.</p>
+<h3>pnpm 11 or 12</h3>
+<p>In <code>pnpm-workspace.yaml</code>:</p>
+<pre data-copy>minimumReleaseAge: 4320 <span class="c"># 3 days, in minutes</span>
+trustPolicy: no-downgrade
+allowBuilds:
+  esbuild: true</pre>
+<p>Set the age even if one day is enough for you. The built-in default is lenient and falls back to a newer version when nothing older fits. A value you set yourself is enforced. <code>trustPolicy</code> stops a version that was published with weaker proof of origin than earlier ones. In CI, use <code>pnpm install --frozen-lockfile</code>.</p>
+<h3>Yarn 4</h3>
+<p>In <code>.yarnrc.yml</code>, then allow single packages in <code>package.json</code>:</p>
+<pre data-copy>enableScripts: false
+npmMinimalAgeGate: 3d</pre>
+<pre data-copy>{ "dependenciesMeta": { "esbuild": { "built": true } } }</pre>
+<p>In CI, use <code>yarn install --immutable</code>.</p>
+<h3>Bun</h3>
+<p>In <code>bunfig.toml</code>:</p>
+<pre data-copy>[install]
+minimumReleaseAge = 259200 <span class="c"># 3 days, in seconds</span></pre>
+<p>In <code>package.json</code>, <code>"trustedDependencies": []</code> switches off the built-in list. If you name packages there, only those run scripts. In CI, use <code>bun ci</code>.</p>
+<div class="note">A waiting period also delays security fixes. Every tool here has an exclude list for that. Add the one package you need, install the fix, then take it out again.</div>
+
+<h2 id="what-breaks"><span class="n" aria-hidden="true">6</span>What breaks, and how to allow just what you need</h2>
+<p>Most packages have no install script. The ones that do usually compile native code or download a file. In their current versions, esbuild, Puppeteer, Cypress and bcrypt each have one. Typical signs of a skipped script are a missing <code>.node</code> file or a missing browser.</p>
+<p>Read the script, then approve that package only:</p>
+<pre data-copy><span class="c"># npm 12: records the approval, then runs the script</span>
+npm approve-scripts esbuild
+npm rebuild esbuild
+<span class="c"># npm 11 with ignore-scripts on</span>
+npm rebuild esbuild --ignore-scripts=false
+<span class="c"># pnpm</span>
+pnpm approve-builds esbuild
+<span class="c"># Bun</span>
+bun pm trust esbuild</pre>
+<p>npm records the exact version you approved, such as <code>esbuild@0.28.2</code>, so an update asks again. Keep it that way: a trusted name is what an attacker wants to take over. Avoid <code>--all</code>, which approves everything without a look.</p>
+
+<h2 id="is-npx-safe"><span class="n" aria-hidden="true">7</span>Is npx safe?</h2>
+<p>Only as safe as the package behind the name. npx asks before it downloads something new, but its documentation adds a detail: when there is no interactive terminal, or in CI, it assumes yes. A mistyped name then downloads and runs whatever is published under it.</p>
+<pre data-copy><span class="c"># run only what the project already has, never download</span>
+npx --no eslint .</pre>
+<p>For tools you use often, add them to the project so the lockfile pins them. For one-off use, write the version: <code>npx some-tool@1.4.2</code>.</p>
+
+<h2 id="not-covered"><span class="n" aria-hidden="true">8</span>What blocking scripts doesn’t stop</h2>
+<ul>
+  <li><b>Code that runs when it is imported.</b> A bad package needs no install script. It can wait for your tests, dev server or build to load it. When <a href="https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised">chalk and debug were compromised</a> in September 2025, the added code targeted crypto wallets in the browsers of people visiting affected sites.</li>
+  <li><b>A lockfile that already has the bad version.</b> <code>npm ci</code> installs what is recorded there, good or bad.</li>
+  <li><b>A patient attacker.</b> A waiting period works when somebody else finds the problem first.</li>
+  <li><b>Missing provenance.</b> <code>npm audit signatures</code> checks registry signatures and provenance statements for what you installed. It is worth running in CI. It shows where a package came from, and can’t tell you the code is harmless. The malicious Nx versions had no provenance, and as the Nx team points out, that didn’t stop anyone installing them.</li>
+</ul>
+<p>For code you have no reason to trust, install and run it in a container or virtual machine without your keys. It also helps to keep fewer <a href="secrets-on-your-dev-machine">secrets on your dev machine</a>.</p>
+
+<h2 id="ai-agents"><span class="n" aria-hidden="true">9</span>If an AI agent installs packages for you</h2>
+<p>A coding agent installs more often than you do, and may pick up a package name from a web page or make one up. Its shell usually isn’t an interactive terminal, so the npx question may never appear.</p>
+<ul>
+  <li>Put the settings above in your user configuration, so they apply whatever the agent types.</li>
+  <li>Have it ask before it adds a dependency. In Claude Code, an ask rule or a <a href="claude-code-hooks-guide">PreToolUse hook</a> can do that.</li>
+  <li>Tell it not to use <code>--allow-scripts</code>, <code>--dangerously-allow-all-scripts</code> or <code>approve-scripts --all</code>. An agent trying to fix a failed install will find them.</li>
+  <li>Review changes to <code>package.json</code>, the lockfile and the allowlist as carefully as code.</li>
+</ul>
+<p><b>For an unfamiliar repository, in this order:</b></p>
+<ol>
+  <li>Read the <code>scripts</code> in <code>package.json</code>.</li>
+  <li>List the packages with install scripts, using the lockfile command above.</li>
+  <li>Install with <code>npm ci --ignore-scripts</code>, or the same flag on <code>pnpm install</code> or <code>bun ci</code>. In Yarn 4 it is <code>yarn install --mode=skip-build</code>.</li>
+  <li>Approve what you need, one package at a time.</li>
+  <li>Remember that <code>npm test</code> and <code>npm run dev</code> run the project’s code. If you wouldn’t run that, stop here.</li>
+</ol>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Does npm still run postinstall scripts by default?</summary><p>npm 12, released in July 2026, blocks install scripts of dependencies unless you approve them. npm 11 and older still run them, and Node.js 24 and 26 ship with npm 11. Your own project’s scripts run in both.</p></details><details><summary>Is npx safe?</summary><p>It is as safe as the package you name. npx downloads the package if you don’t have it and runs its program as you. Blocking install scripts doesn’t change that, so check the name and pin the version.</p></details><details><summary>Does npm ci skip install scripts?</summary><p>No. npm ci installs exactly what the lockfile says, and follows the same script rules as npm install. Add --ignore-scripts to skip them.</p></details><details><summary>Will ignore-scripts break my project?</summary><p>Sometimes. Packages that compile native code or download a browser at install time will be incomplete. Rebuild just those, or approve them by name.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://github.blog/changelog/2026-06-09-upcoming-breaking-changes-for-npm-v12/" rel="noopener">GitHub Changelog: Upcoming breaking changes for npm v12</a></li><li><a href="https://docs.npmjs.com/cli/v12/commands/npm-install-scripts/" rel="noopener">npm docs: npm install-scripts</a></li><li><a href="https://pnpm.io/supply-chain-security" rel="noopener">pnpm: Mitigating supply chain attacks</a></li><li><a href="https://v4.yarnpkg.com/features/security" rel="noopener">Yarn: Security</a></li><li><a href="https://bun.com/docs/pm/lifecycle" rel="noopener">Bun: Lifecycle scripts</a></li><li><a href="https://github.com/axios/axios/issues/10636" rel="noopener">axios: Post-mortem of the March 2026 compromise</a></li><li><a href="https://nx.dev/blog/s1ngularity-postmortem" rel="noopener">Nx: s1ngularity post-mortem</a></li><li><a href="https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem" rel="noopener">CISA: Supply chain compromise impacting npm</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Know what your agent is about to run.</h2>
+  <p>With its hooks connected, Brynfort <b>reads your project’s own install scripts before an AI agent runs npm install</b>, and asks you when a line looks risky. It doesn’t look inside the packages npm downloads, so keep the settings above.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 8 min</em><b>Claude Code hooks: a PreToolUse guard that asks before risky commands</b><span>A working PreToolUse hook, how it answers, and why a broken one lets everything through.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 7 min</em><b>Where are secrets stored on your computer? A half-hour developer audit</b><span>Find keys in shell history, .env files, cloud configs and AI transcripts without printing them.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

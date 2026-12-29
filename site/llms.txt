@@ -1,0 +1,32 @@
+# Brynfort
+
+> Brynfort is a free, open source dashboard for macOS and Linux that shows what is using memory, which dev servers are running, and what AI coding agents are about to do. It runs on your own computer. Install: npx brynfort (needs Node.js 20 or newer).
+
+Brynfort is not an antivirus and not a sandbox.
+
+## Product
+
+- [Home](https://brynfort.com/): what it does, questions and install
+- [How it works](https://brynfort.com/how): five steps, with examples
+- [Source code and documentation](https://github.com/v-coder4u/brynfort): README, source and issues
+
+## Step-by-step fixes
+
+- [“Your system has run out of application memory”](https://brynfort.com/fix/mac-out-of-application-memory): Free memory now, find what used it, and keep it from coming back.
+- [“Port 3000 is already in use”](https://brynfort.com/fix/port-3000-already-in-use-mac): Find the program that has the port, and stop only that one.
+- [“zsh: killed claude”](https://brynfort.com/fix/coding-agent-killed-out-of-memory): Why your AI agent was closed, and how to get the conversation back.
+- [A README tells your agent what to run](https://brynfort.com/fix/prompt-injection-coding-agents): How hidden instructions trick an AI agent, and how to protect yourself.
+- [Something unknown starts when you log in](https://brynfort.com/fix/unknown-launch-agent-mac): See what starts by itself, check who made it, and turn it off safely.
+
+## Blog
+
+- [macOS memory pressure explained: why “free memory” is the wrong number](https://brynfort.com/blog/macos-memory-pressure-explained): Mac memory almost full but nothing open? What macOS memory pressure measures, how cached files, compression and swap fit in, and when you should act.
+- [Claude Code hooks: a PreToolUse guard that asks before risky commands](https://brynfort.com/blog/claude-code-hooks-guide): How Claude Code hooks work: what PreToolUse gets on stdin, how to allow, deny or ask, why a broken hook lets commands through, and a script to copy.
+- [npm install scripts: what runs on your machine, and how to stop it](https://brynfort.com/blog/npm-install-scripts-security): What npm install, npx and git clone can run on your machine, what npm, pnpm, Yarn and Bun block by default in late 2026, and a safe set-up for each.
+- [A website told you to paste a command in Terminal: the Mac scam explained](https://brynfort.com/blog/paste-this-in-terminal-scam-mac): A website asked you to paste a command in Terminal on your Mac? It is a scam called ClickFix. How to read the command, and what to do if you already ran it.
+- [Memory leak or warm-up? How to tell from 30 minutes of readings](https://brynfort.com/blog/memory-leak-or-warm-up): How to tell if a process is leaking memory or just filling a cache: sample RSS for 30 minutes, compare both halves and check the low points. Scripts included.
+- [Next.js dev server using too much memory: find the big part, then fix it](https://brynfort.com/blog/nextjs-node-high-memory-usage): Why Next.js dev uses far more memory than production, what --max-old-space-size really limits, how to find the part that is big, and which fixes to try first.
+- [Docker Desktop using too much memory on a Mac: what holds it and what to do](https://brynfort.com/blog/docker-desktop-memory-mac): Why Docker’s virtual machine holds gigabytes while your containers use little, what Resource Saver and the memory limit do, and the steps to get memory back.
+- [Where are secrets stored on your computer? A half-hour developer audit](https://brynfort.com/blog/secrets-on-your-dev-machine): Where secrets are stored on your computer as a developer: shell history, .env files in git, cloud keys and AI transcripts. Find them without printing them.
+- [How to read a Linux OOM killer log, and what to fix first](https://brynfort.com/blog/linux-oom-killer-logs): Confirm an OOM kill, read the Linux OOM killer log line by line, see why the kernel chose that process, and fix the cause before you change any settings.
+- [Is localhost secure? How to protect a local web server from websites](https://brynfort.com/blog/securing-a-localhost-server): Is localhost secure? Not by itself. Websites, DNS rebinding and other accounts can reach a local server. Here are the checks to add, with short Node code.

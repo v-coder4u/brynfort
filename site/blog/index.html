@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brynfort blog: memory, security and AI coding agents</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Practical, sourced guides on computer memory, dev servers, security and AI coding agents for macOS and Linux. Commands you can check, and honest limits.">
+<link rel="canonical" href="https://brynfort.com/blog/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/">
+<meta property="og:title" content="The Brynfort blog">
+<meta property="og:description" content="Practical, sourced guides on computer memory, dev servers, security and AI coding agents for macOS and Linux. Commands you can check, and honest limits.">
+<meta property="og:image" content="https://brynfort.com/img/og.png">
+<meta property="og:image:alt" content="The Brynfort blog">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Blog", "name": "The Brynfort blog", "url": "https://brynfort.com/blog/", "description": "Practical, sourced guides on computer memory, dev servers, security and AI coding agents for macOS and Linux. Commands you can check, and honest limits.", "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "blogPost": [{"@type": "BlogPosting", "headline": "macOS memory pressure explained: why “free memory” is the wrong number", "url": "https://brynfort.com/blog/macos-memory-pressure-explained", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "Claude Code hooks: a PreToolUse guard that asks before risky commands", "url": "https://brynfort.com/blog/claude-code-hooks-guide", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "npm install scripts: what runs on your machine, and how to stop it", "url": "https://brynfort.com/blog/npm-install-scripts-security", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "A website told you to paste a command in Terminal: the Mac scam explained", "url": "https://brynfort.com/blog/paste-this-in-terminal-scam-mac", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "Memory leak or warm-up? How to tell from 30 minutes of readings", "url": "https://brynfort.com/blog/memory-leak-or-warm-up", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "Next.js dev server using too much memory: find the big part, then fix it", "url": "https://brynfort.com/blog/nextjs-node-high-memory-usage", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "Docker Desktop using too much memory on a Mac: what holds it and what to do", "url": "https://brynfort.com/blog/docker-desktop-memory-mac", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "Where are secrets stored on your computer? A half-hour developer audit", "url": "https://brynfort.com/blog/secrets-on-your-dev-machine", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "How to read a Linux OOM killer log, and what to fix first", "url": "https://brynfort.com/blog/linux-oom-killer-logs", "datePublished": "2026-12-29"}, {"@type": "BlogPosting", "headline": "Is localhost secure? How to protect a local web server from websites", "url": "https://brynfort.com/blog/securing-a-localhost-server", "datePublished": "2026-12-29"}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head center"><div class="g-wrap">
+  <h1>The Brynfort blog.</h1>
+  <p class="lede">What your computer is really doing, and how to keep it safe. Every post lists its sources and says where its advice stops working.</p>
+</div></div>
+<div class="g-wrap g-list b-list"><h2>Memory and speed</h2><ul class="cards two b-cards"><li><a href="macos-memory-pressure-explained"><em>Memory · 7 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Used, cached, compressed, swap: which numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 9 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute method, with two small scripts, for telling a leak from a cache or a burst of work.</span></a></li><li><a href="nextjs-node-high-memory-usage"><em>Memory · Dev servers · 7 min</em><b>Next.js dev server using too much memory: find the big part, then fix it</b><span>Heap, buffers, Turbopack or child processes: measure which part of next dev is big before you change a flag.</span></a></li><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 8 min</em><b>Docker Desktop using too much memory on a Mac: what holds it and what to do</b><span>Why the Linux VM holds gigabytes your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="linux-oom-killer-logs"><em>Memory · Linux · 7 min</em><b>How to read a Linux OOM killer log, and what to fix first</b><span>Find the kernel’s record of an out-of-memory kill, read every field, and fix the right process.</span></a></li></ul><h2>Security and AI agents</h2><ul class="cards two b-cards"><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 8 min</em><b>Claude Code hooks: a PreToolUse guard that asks before risky commands</b><span>A working PreToolUse hook, how it answers, and why a broken one lets everything through.</span></a></li><li><a href="npm-install-scripts-security"><em>Security · 8 min</em><b>npm install scripts: what runs on your machine, and how to stop it</b><span>What npm install and npx can run, today’s defaults in four package managers, and safe settings.</span></a></li><li><a href="paste-this-in-terminal-scam-mac"><em>Security · 7 min</em><b>A website told you to paste a command in Terminal: the Mac scam explained</b><span>Fake CAPTCHAs and fake fixes that infect Macs, and what to do, in order, if you ran the command.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 7 min</em><b>Where are secrets stored on your computer? A half-hour developer audit</b><span>Find keys in shell history, .env files, cloud configs and AI transcripts without printing them.</span></a></li><li><a href="securing-a-localhost-server"><em>Security · Dev servers · 8 min</em><b>Is localhost secure? How to protect a local web server from websites</b><span>What can reach a server on 127.0.0.1, and the few checks in Node that stop most of it.</span></a></li></ul>
+<p class="g-tail">Something broken right now? Try <a href="../fix/">the step-by-step fixes</a>. New posts are in the <a href="feed.xml">RSS feed</a>.</p></div>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

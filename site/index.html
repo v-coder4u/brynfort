@@ -43,6 +43,8 @@
 <link rel="stylesheet" href="css/problem.css?v=2">
 <link rel="stylesheet" href="css/drd.css?v=2">
 <link rel="stylesheet" href="css/netsec.css">
+<link rel="stylesheet" href="css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
 <link rel="stylesheet" href="css/header.css?v=2">
 <link rel="stylesheet" href="css/footer.css">
 </head>
@@ -61,10 +63,11 @@
     <a class="hide-sm" href="#heroVisual">Product</a>
     <a class="hide-sm" href="#how">AI agent security</a>
     <a class="hide-sm" href="how">How it works</a>
+    <a class="hide-sm" href="blog/">Blog</a>
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
     <a class="nav-cta" href="#install">Install</a>
-    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="#heroVisual">Product</a><a href="#how">AI agent security</a><a href="how">How it works</a><a href="fix/">Fixes by hand</a><a href="#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="#heroVisual">Product</a><a href="#how">AI agent security</a><a href="how">How it works</a><a href="fix/">Fixes by hand</a><a href="blog/">Blog</a><a href="#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
     <button type="button" class="theme" id="theme" aria-label="Switch to dark mode">
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1Z"/></svg>
@@ -662,6 +665,14 @@ kernel: Swap: 2097148kB total, 1180kB free
     </div>
     <p class="faq-more">Something else? <a href="https://github.com/v-coder4u/brynfort/issues">Ask on GitHub</a></p>
   </section>
+  <!-- blog:start -->
+  <section class="wrap b-home" id="blog" aria-labelledby="blog-h">
+    <h2 id="blog-h">From the blog.</h2>
+    <p class="b-home-lede">What your computer is really doing, explained with sources and commands you can check.</p>
+    <ul class="b-cards"><li><a href="blog/macos-memory-pressure-explained"><em>Memory · 7 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Used, cached, compressed, swap: which numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="blog/claude-code-hooks-guide"><em>AI agents · Security · 8 min</em><b>Claude Code hooks: a PreToolUse guard that asks before risky commands</b><span>A working PreToolUse hook, how it answers, and why a broken one lets everything through.</span></a></li><li><a href="blog/npm-install-scripts-security"><em>Security · 8 min</em><b>npm install scripts: what runs on your machine, and how to stop it</b><span>What npm install and npx can run, today’s defaults in four package managers, and safe settings.</span></a></li></ul>
+    <a class="who-go" href="blog/">Read all the posts ›</a>
+  </section>
+  <!-- blog:end -->
   <section class="donate" id="donate" aria-labelledby="donate-h">
     <div class="donate-in">
       <div class="donate-text">
@@ -693,7 +704,7 @@ kernel: Swap: 2097148kB total, 1180kB free
     <div class="sf-brand"><a href="#top" aria-label="Brynfort home"><img src="img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
     <nav aria-label="Footer">
       <div><h2>Product</h2><ul><li><a href="#heroVisual">Demo</a></li><li><a href="#video">Product video</a></li><li><a href="#how">AI agent security</a></li><li><a href="#network">Network</a></li><li><a href="#install">Install</a></li></ul></div>
-      <div><h2>Help</h2><ul><li><a href="how">How it works</a></li><li><a href="#faq">Questions</a></li><li><a href="fix/">Fixes by hand</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="how">How it works</a></li><li><a href="#faq">Questions</a></li><li><a href="fix/">Fixes by hand</a></li><li><a href="blog/">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
       <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="brand">Brand</a></li><li><a href="#donate">Donate</a></li></ul></div>
     </nav>
   </div>
