@@ -198,6 +198,8 @@ async function security(args) {
   }
   if (sub === 'incidents') {
     const v = await api('/api/security/incidents'), items = rest.includes('--all') ? v.items : v.items.filter((i) => i.status === 'open');
+    const more = rest.includes('--all') ? v.total - v.items.length : v.open - items.length; // the server sends the newest 500
+    if (more > 0) console.error(`${more} older ${rest.includes('--all') ? '' : 'open '}incident${more === 1 ? ' is' : 's are'} not listed here. Open Brynfort → Security to see what still needs a look.`);
     if (json) { console.log(JSON.stringify({ ...v, items }, null, 2)); return; }
     if (!items.length) console.log(rest.includes('--all') ? 'No incidents yet.' : 'No open incidents. (--all shows reviewed and closed ones too.)');
     for (const i of items) console.log(`${i.id}  ${when(i.at)}  ${i.severity.padEnd(8)} ${i.status.padEnd(14)} ${plain(i.rule || i.category)}  ${short(i.path) || ''}`);

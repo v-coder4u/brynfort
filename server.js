@@ -2229,7 +2229,9 @@ function reviewAgentGroup(rule, upTo) {
   const n = INC.setStatusAll(INCIDENTS_FILE, ids, 'reviewed', 'marked by you, together with others of its kind'); INC_KEYS = null;
   return { ok: true, msg: `Marked ${n} alert${n === 1 ? '' : 's'} as reviewed. They stay in the history.` };
 }
-const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500), total: items.length, open: items.filter((i) => i.status === 'open').length, groups: agentGroups(items), chain: INC.verify(INCIDENTS_FILE) }; };
+const incidentsView = () => { const items = INC.list(INCIDENTS_FILE); return { items: items.slice(0, 500), total: items.length, open: items.filter((i) => i.status === 'open').length, groups: agentGroups(items),
+  openFiles: items.filter((i) => i.status === 'open' && i.source === 'file-scan').map((i) => i.id), // all of them: the page hides a finding that isn't open, and items stops at 500
+  chain: INC.verify(INCIDENTS_FILE) }; };
 function incidentAction(id, action, reason) {
   const it = INC.list(INCIDENTS_FILE).find((i) => i.id === id);
   if (!it) return { ok: false, msg: 'No such incident.' };

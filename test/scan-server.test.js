@@ -444,3 +444,14 @@ test("agents' alerts are grouped by kind, and a kind is marked reviewed at once,
   assert.equal(S.incidentsView().items.filter((i) => i.rule === 'tamper' && i.status === 'reviewed').length, 5); assert.equal(S.incidentsView().chain.ok, true);
   for (const bad of [['tamper', T0 - 1], ['tamper', undefined], ['tamper', '9e99'], ['EICAR_Test_File', Date.now()], ['constructor', Date.now()]]) assert.ok(!S.reviewAgentGroup(...bad).ok, String(bad));
 });
+
+test('a finding stays on the page however many newer alerts there are', async () => {
+  freshDownloads({ 'old.com': EICAR });
+  await scan('downloads'); const id = incFor('old.com').id;
+  const INC = require('../lib/security/incidents.js'), f = path.join(S.STATE_DIR, 'incidents.jsonl');
+  for (let i = 0; i < 510; i++) INC.add(f, { at: Date.now() + 1000 + i, category: 'agent', source: 'agent-guard', severity: 'medium', rule: 'persist', title: 'x' });
+  const v = S.incidentsView();
+  assert.ok(!v.items.some((i) => i.id === id), 'past the newest 500'); assert.ok(v.openFiles.includes(id));
+  assert.match(fs.readFileSync(path.join(H.ROOT, 'index.html'), 'utf8'), /openInc = new Set\(inc\.openFiles/);
+  S.incidentAction(id, 'reviewed'); assert.ok(!S.incidentsView().openFiles.includes(id));
+});

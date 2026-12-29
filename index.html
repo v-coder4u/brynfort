@@ -1755,7 +1755,7 @@ function drawFileScan(v, inc) {
   const j = v.job, e = v.engine, short = (p) => String(p || '').replace(/^\/(Users|home)\/[^/]+/, '~');
   const running = j?.status === 'running';
   document.querySelectorAll('.fs-bar button,.fs-bar select').forEach((b) => { b.disabled = running; });
-  const openInc = new Map((inc.items || []).filter((i) => i.status === 'open').map((i) => [i.id, i]));
+  const openInc = new Set(inc.openFiles || []);
   const found = (j?.found || []).filter((f) => !f.incident || openInc.has(f.incident));
   $('fsSum').textContent = running ? 'scanning…' : j ? (found.length ? `${found.length} to look at` : 'nothing found') : '';
   const row = (f, n) => { const name = short(f.path).split('/').pop(), id = f.incident && nq(f.incident);
