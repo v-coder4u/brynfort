@@ -176,8 +176,9 @@ async function main() {
       const first = list(), nest = document.querySelector('.dm-b.nest'), box = document.getElementById('dmMap').getBoundingClientRect(), out = all().filter((b) => { const r = b.getBoundingClientRect(); return r.right > box.right + 1 || r.bottom > box.bottom + 1; }).length;
       const i = all().findIndex((b) => b.classList.contains('in')); if (i < 0) return { first, nest: !!nest };
       const name = all()[i].getAttribute('aria-label').split(',')[0]; all()[i].click(); const side = document.querySelector('.dm-side').innerText, sel = document.querySelectorAll('.dm-b.sel').length;
-      document.querySelector('.dm-back').click(); return { first, nest: !!nest, out, says: side.includes(name), sel, back: list() }; })()`);
-    if (!dm.first || !dm.nest || dm.out || !dm.says || dm.sel !== 1 || !dm.back) problem(`shows ${JSON.stringify(dm)}`);
+      document.querySelector('.dm-back').click(); const back = list(), dims = () => document.querySelectorAll('.dm-b.dim').length, k = () => document.querySelector('.dm-bar button');
+      k().click(); const lit = dims(), some = all().length > lit; k().click(); return { first, nest: !!nest, out, says: side.includes(name), sel, back, lit, some, undone: dims() === 0, go: !!document.querySelector('.dm-b .go') }; })()`);
+    if (!dm.first || !dm.nest || dm.out || !dm.says || dm.sel !== 1 || !dm.back || !dm.lit || !dm.some || !dm.undone || !dm.go) problem(`shows ${JSON.stringify(dm)}`);
     // nothing growing and no Java: those cards go away instead of standing there empty
     where = 'servers, quiet'; await ev("go('servers')"); await sleep(300);
     const cards = await ev("(() => { const d = { ...last, leaks: [], orphans: [], jvms: [], events: [] }; render(d); const on = (i) => !!document.getElementById(i).getClientRects().length; return [on('sec-servers'), on('sec-ports'), on('sec-growing'), on('sec-jvm')].join(); })()");
