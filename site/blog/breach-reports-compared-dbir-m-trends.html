@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How attackers get in: DBIR, M-Trends, Microsoft compared</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="How do attackers get in? Verizon’s DBIR, M-Trends and Microsoft give different numbers for 2026. What each one counts, and what a small team should fix first.">
+<link rel="canonical" href="https://brynfort.com/blog/breach-reports-compared-dbir-m-trends">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/breach-reports-compared-dbir-m-trends">
+<meta property="og:title" content="How do attackers get in? Three reports, three answers">
+<meta property="og:description" content="How do attackers get in? Verizon’s DBIR, M-Trends and Microsoft give different numbers for 2026. What each one counts, and what a small team should fix first.">
+<meta property="og:image" content="https://brynfort.com/img/blog/breach-reports-compared-dbir-m-trends.png">
+<meta property="og:image:alt" content="How do attackers get in? Three reports, three answers">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How do attackers get in? Three reports, three answers", "description": "How do attackers get in? Verizon’s DBIR, M-Trends and Microsoft give different numbers for 2026. What each one counts, and what a small team should fix first.", "image": "https://brynfort.com/img/blog/breach-reports-compared-dbir-m-trends.png", "inLanguage": "en", "citation": ["https://www.verizon.com/dbir", "https://cloud.google.com/security/resources/m-trends-executive-edition", "https://aka.ms/Microsoft-Digital-Defense-Report-2026", "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "https://pages.nist.gov/800-63-4/sp800-63b.html", "https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1417, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/breach-reports-compared-dbir-m-trends"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "How do attackers get in? Three reports, three answers", "item": "https://brynfort.com/blog/breach-reports-compared-dbir-m-trends"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the most common way attackers get in?", "acceptedAnswer": {"@type": "Answer", "text": "In breach and incident investigations, exploited software flaws were the largest single category in the 2026 reports from Verizon, Mandiant and Microsoft. In Microsoft’s everyday alerts, people running something harmful came first."}}, {"@type": "Question", "name": "Is the DBIR or M-Trends more accurate?", "acceptedAnswer": {"@type": "Answer", "text": "Neither is the whole picture. Verizon combines breaches from many contributors. Mandiant counts the attacks it investigated itself. Both say what their data covers, so compare that first."}}, {"@type": "Question", "name": "Are small companies attacked in a different way?", "acceptedAnswer": {"@type": "Answer", "text": "First place is the same. For organizations with fewer than 1,000 employees, Verizon lists exploitation of vulnerabilities (26%), credential abuse (13%) and phishing (9%)."}}, {"@type": "Question", "name": "Can I add the percentages together?", "acceptedAnswer": {"@type": "Answer", "text": "Be careful. Verizon says one breach can have several values, so its percentages don’t always add up to 100%. Never average figures from different reports."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>How do attackers get in? Three reports, three answers</h1>
+  <p class="lede">One report says software flaws. Another chart says people and passwords. Both can be right, because they count different things. Here is how to read them, and what to fix first.</p>
+  <p class="g-meta"><span>For small software teams</span><span>Security</span><span>6 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#three-reports">Three reports, four counts</a></li><li><a href="#why-they-differ">Why the numbers differ</a></li><li><a href="#same-month">One month, two answers</a></li><li><a href="#stolen-passwords">Did stolen passwords really fall?</a></li><li><a href="#fix-first">What a small company should fix first</a></li><li><a href="#what-about-ai">What about AI?</a></li><li><a href="#next-year">How to read next year’s report</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>When a break-in was serious enough to investigate, an exploited software flaw was the largest single way in. In everyday alerts, people and passwords come first. The reports count different things. A small company should fix both, starting with systems that face the internet.</div>
+<p>You’re planning next year’s security work. One slide blames software flaws, the next blames people. Both quote a big report. So how do attackers get in?</p>
+
+<h2 id="three-reports"><span class="n" aria-hidden="true">1</span>Three reports, four counts</h2>
+<p>Microsoft’s report has two charts that tell different stories, so there are four rows.</p>
+<div class="tw"><table><thead><tr><th>Report</th><th>What it counts</th><th>Top ways in</th></tr></thead><tbody>
+<tr><td><b>Verizon</b> 2026 Data Breach Investigations Report (DBIR)</td><td>Breaches from many contributors, November 2024 to October 2025. This chart leaves out mistakes and insider misuse</td><td>Exploitation of vulnerabilities 31%, phishing 16%, credential abuse 13%</td></tr>
+<tr><td><b>Mandiant</b> M-Trends 2026</td><td>Targeted attacks that Mandiant investigated, January to December 2025</td><td>Exploits 32%, voice phishing 11%, email phishing 6%</td></tr>
+<tr><td><b>Microsoft</b>, incident response</td><td>Findings from its incident response work, July 2025 to June 2026</td><td>Public-facing apps exploited 24%, phishing 23%, none identified 14%</td></tr>
+<tr><td><b>Microsoft</b>, Defender Experts</td><td>Alerts sent to customers of that service “this year”</td><td>User execution 30%, valid accounts 20%, malicious copy and paste 13%</td></tr>
+</tbody></table></div>
+<p><b>Exploiting</b> means using a flaw in software to get in. <b>User execution</b> means that a person ran something harmful, such as a fake update. <b>Valid accounts</b> means that the attacker simply signed in.</p>
+<figure class="dia"><p class="d-t">How big is “exploited software flaws” in each count?</p><p class="d-l">Breaches and incidents that were investigated</p><ul class="d-bars"><li class=""><div><span>Verizon, breaches</span><span>31%</span></div><i aria-hidden="true"><i style="width:77.5%"></i></i></li><li class=""><div><span>Mandiant, investigations</span><span>32%</span></div><i aria-hidden="true"><i style="width:80%"></i></i></li><li class=""><div><span>Microsoft, incident response</span><span>24%</span></div><i aria-hidden="true"><i style="width:60%"></i></i></li></ul><p class="d-l">Everyday alerts</p><ul class="d-bars"><li class=""><div><span>Microsoft, Defender Experts</span><span>5%</span></div><i aria-hidden="true"><i style="width:12.5%"></i></i></li></ul><figcaption>Bars are drawn to one scale. The same kind of attack looks big or small, depending on what is counted.</figcaption></figure>
+<p>We read the parts of Verizon’s and Microsoft’s reports that this post uses, not every page. For M-Trends, we read only the free executive edition.</p>
+<p>Two gaps to know: Microsoft doesn’t say how many cases are behind its incident chart. Its alert figures add up to 86%, and the report doesn’t explain the rest.</p>
+
+<h2 id="why-they-differ"><span class="n" aria-hidden="true">2</span>Why the numbers differ</h2>
+<h3>An alert isn’t a breach</h3>
+<p>An alert means that something suspicious happened. A breach means that someone really got to your data.</p>
+<p>Verizon counts an incident as a breach only after “confirmed disclosure”, not just possible exposure. Microsoft describes its alert data as “entry attempts and intrusions”.</p>
+<p>So an attack type can be rare in alerts and common in disasters. Microsoft says this about exploited public-facing apps: “Low volume, high impact.”</p>
+<h3>They have different customers</h3>
+<p>Mandiant sees companies that call Mandiant. Microsoft’s alerts come from customers of one Microsoft service. Verizon collects from many sources, but calls its own data “a sample of convenience”. None of them is a survey of all companies.</p>
+<h3>They use different labels</h3>
+<p>Mandiant splits phishing into voice and email. Microsoft’s incident chart has both “phishing” (23%) and “social engineering” (7%). Add these two, and tricking people reaches 30%. That’s more than the 24% for exploited apps. The “winner” depends on where you draw the lines.</p>
+<h3>They treat “we don’t know” differently</h3>
+<p>In Verizon’s report, unknown cases are “not counted in sample sizes”. Microsoft’s incident chart shows them, as “none identified”.</p>
+<details class="more"><summary>More detail: how unknown cases change a trend</summary>
+<p>In Microsoft’s incident chart, exploited apps rose from 15% to 24% in a year. But “none identified” fell from 25% to 14% at the same time.</p>
+<p>Leave the unknown cases out of both years, and the rise is from 20% to about 28%. This is our own arithmetic: 15 ÷ 75, and 24 ÷ 86. The rise is still there. It’s just a little smaller for its size: 40% instead of 60%.</p>
+<p>So before you quote a trend, check if the unknown part changed too.</p>
+</details>
+
+<h2 id="same-month"><span class="n" aria-hidden="true">3</span>One month, two answers</h2>
+<p>Here is an example with <b>made-up numbers</b>. A security team gets 200 alerts in one month. Of these, 120 are tricks played on people, 60 are stolen passwords and 20 are exploited flaws.</p>
+<p>Most are stopped. Ten become real break-ins: three from tricks, two from passwords and five from flaws.</p>
+<figure class="dia"><p class="d-t">The same made-up month, counted twice</p><p class="d-l">200 alerts</p><ul class="d-bars"><li class=""><div><span>Tricks on people</span><span>120 (60%)</span></div><i aria-hidden="true"><i style="width:60%"></i></i></li><li class=""><div><span>Stolen passwords</span><span>60 (30%)</span></div><i aria-hidden="true"><i style="width:30%"></i></i></li><li class="bad"><div><span>Software flaws</span><span>20 (10%)</span></div><i aria-hidden="true"><i style="width:10%"></i></i></li></ul><p class="d-l">10 real break-ins</p><ul class="d-bars"><li class=""><div><span>Tricks on people</span><span>3 (30%)</span></div><i aria-hidden="true"><i style="width:30%"></i></i></li><li class=""><div><span>Stolen passwords</span><span>2 (20%)</span></div><i aria-hidden="true"><i style="width:20%"></i></i></li><li class="bad"><div><span>Software flaws</span><span>5 (50%)</span></div><i aria-hidden="true"><i style="width:50%"></i></i></li></ul><figcaption>Example numbers only, not from any report. Red marks software flaws: last in one count, first in the other.</figcaption></figure>
+<p>The alert report says: “Only 10% of attacks use software flaws.” The breach report says: “Half of all break-ins start with a software flaw.” Both are true.</p>
+
+<h2 id="stolen-passwords"><span class="n" aria-hidden="true">4</span>Did stolen passwords really fall?</h2>
+<p>In Verizon’s chart, credential abuse has “fallen steeply from 22% in the 2025 DBIR to 13%”. Read two more lines before you relax.</p>
+<p>The first is about counting. The 2026 chart has a new category, pretexting: tricking someone with an invented story. Verizon says “this value without the addition of Pretexting would have been 16%.”</p>
+<p>The second is about time. The chart shows only the first step of a breach. For credential abuse “at any point in the breach progression, it still sits on top at 39%.”</p>
+
+<h2 id="fix-first"><span class="n" aria-hidden="true">5</span>What a small company should fix first</h2>
+<p>You don’t have to pick a winner. Verizon’s figures for organizations with fewer than 1,000 employees show the same first place: exploitation of vulnerabilities, at 26%. A third party was involved in 55% of those breaches. These four steps cover the main ways in. The order is our view.</p>
+<ol>
+  <li><b>Update everything that faces the internet.</b> Start with VPNs, firewalls, admin pages and servers. Remove what nobody uses.<br><b>Check it:</b> compare your list with <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA’s list of flaws that are already being exploited</a>. The script below does a first search.<br><b>What’s left:</b> brand-new flaws, and systems you forgot to list.</li>
+  <li><b>Use passkeys or security keys.</b> Begin with email, code hosting, cloud and domain accounts. NIST, the US standards body, doesn’t count typed codes as phishing-resistant. A fake site can pass them on.<br><b>Check it:</b> try to sign in with the old method, such as a text message. It should fail.<br><b>What’s left:</b> an infected computer, and weak account recovery.</li>
+  <li><b>Set a rule for account resets.</b> Someone wants a new password, or a new phone for codes? Call them back on a number you already have. Mandiant says to train help desk staff to spot live voice tricks and unauthorized reset requests.<br><b>Check it:</b> agree on a test with your team, and ask for a reset by phone.<br><b>What’s left:</b> a hurried person can still skip the rule.</li>
+  <li><b>Cut down supplier access.</b> List every outside app and company that can reach your code, cloud or customer data. Remove unused ones, and give the rest only what they need.<br><b>Check it:</b> each one has an owner, a reason and a tested way to switch it off.<br><b>What’s left:</b> data that the supplier already holds.</li>
+</ol>
+<details class="more"><summary>More detail: search CISA’s list for software you use</summary>
+<p>This downloads the public list, about 2 MB, into the current folder:</p>
+<pre data-copy>curl -fsSL -o kev.json https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json</pre>
+<p>Save this as <code>kev-check.py</code>. It only reads that file:</p>
+<pre data-copy>import json, sys
+names = [n.lower() for n in sys.argv[1:]]
+data = json.load(open("kev.json"))
+print("List dated", data["dateReleased"][:10], "-", data["count"], "entries")
+for v in data["vulnerabilities"]:
+    text = (v["vendorProject"] + " " + v["product"]).lower()
+    if any(n in text for n in names):
+        print(v["dateAdded"], v["cveID"], v["vendorProject"], v["product"])</pre>
+<p>Then search for names from your list:</p>
+<pre>python3 kev-check.py litellm "exchange server"</pre>
+<p>We ran it on 29 December 2026 with Python 3.9.6 on macOS 26.5. Part of the output:</p>
+<pre>List dated 2026-12-28 - 1870 entries
+2026-12-07 CVE-2026-145693 Microsoft Exchange Server
+2026-11-18 CVE-2026-40217 BerriAI LiteLLM</pre>
+<p>A match doesn’t mean that you’re affected. Open the entry, and compare the versions. No match doesn’t mean that you’re safe. The list covers only flaws with known attacks, and names can be spelled in another way.</p>
+</details>
+<p>On developers’ computers, also check <a href="secrets-on-your-dev-machine">where copies of your keys end up</a>, and know the <a href="paste-this-in-terminal-scam-mac">“paste this in Terminal” scam</a>.</p>
+
+<h2 id="what-about-ai"><span class="n" aria-hidden="true">6</span>What about AI?</h2>
+<p>Mandiant says of its 2025 cases: “we do not consider 2025 to be the year where breaches were the direct result of AI”.</p>
+<p>Verizon worked with Anthropic on 793 attackers banned from its AI platform. Its finding: “Less than 2.5% of the AI-assisted malware observations involved less-common techniques with one or fewer known malware examples.” Claude, which helped draft this post, is made by Anthropic. The data covers only its platform.</p>
+<p>These reports also stop too early to show what came next. In November 2026, the US agency CISA warned about AI attack tools. It said that they raise “speed and scale”, but don’t change the techniques or the flaws that attackers target. So the same four steps still apply, with less time to do them.</p>
+
+<h2 id="next-year"><span class="n" aria-hidden="true">7</span>How to read next year’s report</h2>
+<p>Ask these five questions before you put a number on a slide:</p>
+<ol>
+  <li>Who is in the data? All kinds of companies, or one firm’s customers?</li>
+  <li>What is counted? Alerts, incidents or confirmed breaches?</li>
+  <li>Which months does it cover? A 2026 report can be mostly about 2025.</li>
+  <li>Did the categories change since last year?</li>
+  <li>What happened to the cases with no known cause?</li>
+</ol>
+<p>Then write the answer next to the number.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>What is the most common way attackers get in?</summary><p>In breach and incident investigations, exploited software flaws were the largest single category in the 2026 reports from Verizon, Mandiant and Microsoft. In Microsoft’s everyday alerts, people running something harmful came first.</p></details><details><summary>Is the DBIR or M-Trends more accurate?</summary><p>Neither is the whole picture. Verizon combines breaches from many contributors. Mandiant counts the attacks it investigated itself. Both say what their data covers, so compare that first.</p></details><details><summary>Are small companies attacked in a different way?</summary><p>First place is the same. For organizations with fewer than 1,000 employees, Verizon lists exploitation of vulnerabilities (26%), credential abuse (13%) and phishing (9%).</p></details><details><summary>Can I add the percentages together?</summary><p>Be careful. Verizon says one breach can have several values, so its percentages don’t always add up to 100%. Never average figures from different reports.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><p>Checked on <time datetime="2026-12-29">29 December 2026</time>.</p><ul><li><a href="https://www.verizon.com/dbir" rel="noopener">Verizon 2026 Data Breach Investigations Report, pages 7 to 16, 25, 26, 97, 98, 111 and 112</a> (Vendor report)</li><li><a href="https://cloud.google.com/security/resources/m-trends-executive-edition" rel="noopener">Mandiant: M-Trends 2026, executive edition</a> (Vendor report)</li><li><a href="https://aka.ms/Microsoft-Digital-Defense-Report-2026" rel="noopener">Microsoft Digital Defense Report 2026, pages 2, 33, 44 and 45</a> (Vendor report)</li><li><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" rel="noopener">CISA: Known Exploited Vulnerabilities Catalog</a> (Official)</li><li><a href="https://pages.nist.gov/800-63-4/sp800-63b.html" rel="noopener">NIST SP 800-63B-4: phishing resistance</a> (Official)</li><li><a href="https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks" rel="noopener">CISA: Defending Against Malicious Use of Agentic Offensive Frameworks</a> (Official)</li></ul><p>This post was drafted with Claude, an AI model made by Anthropic, and checked against the sources listed.</p><p>Verizon’s report uses data from Anthropic in its section on AI.</p><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li><li><a href="paste-this-in-terminal-scam-mac"><em>Security · 5 min</em><b>A website told you to paste a command in Terminal: the Mac scam explained</b><span>Fake checks and fake fixes that infect Macs, and what to do, in order, if you ran the command.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

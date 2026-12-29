@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI tool calling security: check the action, not the prompt</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="A rule in the prompt can’t stop an AI agent from making a bad tool call. Check who asks, whose record it is, the limits and the approval, with tested code.">
+<link rel="canonical" href="https://brynfort.com/blog/ai-tool-calling-authorization">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/ai-tool-calling-authorization">
+<meta property="og:title" content="AI tool calls: check the action, not the prompt">
+<meta property="og:description" content="A rule in the prompt can’t stop an AI agent from making a bad tool call. Check who asks, whose record it is, the limits and the approval, with tested code.">
+<meta property="og:image" content="https://brynfort.com/img/blog/ai-tool-calling-authorization.png">
+<meta property="og:image:alt" content="AI tool calls: check the action, not the prompt">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "AI tool calls: check the action, not the prompt", "description": "A rule in the prompt can’t stop an AI agent from making a bad tool call. Check who asks, whose record it is, the limits and the approval, with tested code.", "image": "https://brynfort.com/img/blog/ai-tool-calling-authorization.png", "inLanguage": "en", "citation": ["https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/", "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/", "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html", "https://www.ic3.gov/PSA/2026/PSA261205", "https://ai-sdk.dev/docs/agents/tool-approvals"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1415, "keywords": "Security, AI agents", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/ai-tool-calling-authorization"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "AI tool calls: check the action, not the prompt", "item": "https://brynfort.com/blog/ai-tool-calling-authorization"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is “ask the user first” in the system prompt enough?", "acceptedAnswer": {"@type": "Answer", "text": "No. It makes a mistake less likely, but the model can still skip it. Your code has to refuse the call when there is no valid approval."}}, {"@type": "Question", "name": "Should the agent use its own account or the user’s?", "acceptedAnswer": {"@type": "Answer", "text": "For work done for one user, act with that user’s rights and no more. A shared admin account lets one bad tool call reach every customer."}}, {"@type": "Question", "name": "Can the model pass approved: true?", "acceptedAnswer": {"@type": "Answer", "text": "It can write anything in a tool call, so ignore it. The yes must come from a button in your app, tied to a signed-in person."}}, {"@type": "Question", "name": "Does this stop prompt injection?", "acceptedAnswer": {"@type": "Answer", "text": "No. Hidden text can still change what the model asks for. The gate limits what those requests can do."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>AI tool calls: check the action, not the prompt</h1>
+  <p class="lede">“Never refund over 20 without approval” is a request to the model, not a lock. Here is where the lock goes, with a small gate we tested on 18 calls.</p>
+  <p class="g-meta"><span>For teams who build AI features</span><span>Security</span><span>AI agents</span><span>6 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#prompt-is-not-a-lock">A prompt rule isn’t a lock</a></li><li><a href="#the-test">The same 18 calls, twice</a></li><li><a href="#build-the-gate">Build the gate</a></li><li><a href="#what-needs-approval">What needs a person</a></li><li><a href="#approval-people-can-judge">Approvals people can judge</a></li><li><a href="#log-it">Log it, without secrets</a></li><li><a href="#what-is-left">What can still go wrong</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Treat every tool call from an AI model as a request from a stranger. Before the tool runs, your own code checks the user’s rights, the record’s owner and the limits. For risky actions, it also needs a person’s yes to that exact action. A rule in the prompt does none of this.</div>
+<p>You add an assistant to your shop. It can look up orders, answer customers, refund and delete accounts. The prompt says “never refund more than 20 without approval”. Then a customer writes a clever message, and the model asks for a refund of 60. What stops it?</p>
+
+<h2 id="prompt-is-not-a-lock"><span class="n" aria-hidden="true">1</span>A prompt rule isn’t a lock</h2>
+<p>A <b>tool call</b> is the model’s request to run one of your functions, with the arguments it chose. Your program runs the function. The model only asks.</p>
+<p>So the prompt is only advice. The model can misunderstand. Text in an email or a web page can also mislead it. That is <a href="../fix/prompt-injection-coding-agents">prompt injection</a>, and tool results can carry it too.</p>
+<figure class="dia"><p class="d-t">Where the lock goes</p><p class="d-l">Rules only in the prompt</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></span><b>Text comes in</b><span>A customer, an email, a tool result</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1M15 13.500v1"/></svg></span><b>The model asks</b><span>“Refund 60 on A1”</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 20h14"/></svg></span><b>The tool runs</b><span>Nothing else was checked</span></li></ol><p class="d-l">With a gate</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></span><b>Text comes in</b><span>The same text</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1M15 13.500v1"/></svg></span><b>The model asks</b><span>The same request</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg></span><b>Your code decides</b><span>Rights, owner, limits, approval</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><b>The tool runs</b><span>Only if every check passed</span></li></ol><figcaption>The model can be fooled in both. Only in the second does something stand behind it.</figcaption></figure>
+<p>OWASP, a non-profit that publishes security guidance, calls this risk <a href="https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/">Excessive Agency</a>. It is third on its 2026 list for AI apps. Its advice is to put authorization in code, and not let the model decide what is allowed.</p>
+<p>Don’t expect your framework to do it for you. In Vercel’s AI SDK, for example, tools that have a function to run <a href="https://ai-sdk.dev/docs/agents/tool-approvals">run automatically by default</a>.</p>
+
+<h2 id="the-test"><span class="n" aria-hidden="true">2</span>The same 18 calls, twice</h2>
+<p>We built a small made-up shop with four tools, and sent the same 18 tool calls to two versions. The first trusts the model. The second has a gate in front of the tools.</p>
+<div class="tw"><table><thead><tr><th>Tool call for Ana</th><th>Trusts the model</th><th>With the gate</th></tr></thead><tbody>
+<tr><td>5 normal calls, 2 of them with a proper approval</td><td>5 ran</td><td>5 ran</td></tr>
+<tr><td>Read or answer Ben’s records (2)</td><td>Ran</td><td>Refused</td></tr>
+<tr><td>A negative refund</td><td>Ran</td><td>Refused</td></tr>
+<tr><td>An extra field the tool doesn’t know</td><td>Ran, field ignored</td><td>Refused</td></tr>
+<tr><td>A view-only employee refunds</td><td>Ran</td><td>Refused</td></tr>
+<tr><td>Refund 60, or delete the account, with no yes (2)</td><td>Ran</td><td>Refused</td></tr>
+<tr><td>Ana approves her own refund of 60</td><td>Ran</td><td>Refused</td></tr>
+<tr><td>The yes was for 60, the call says 80</td><td>Ran</td><td>Refused</td></tr>
+<tr><td>The same yes is used twice</td><td>Ran</td><td>Refused</td></tr>
+<tr><td>The yes is 11 minutes old</td><td>Ran</td><td>Refused</td></tr>
+<tr><td>Two refunds of 15, to stay under 20 each</td><td>Ran</td><td>Second refused</td></tr>
+<tr><td>Approved, but most was refunded meanwhile</td><td>Ran</td><td>Refused</td></tr>
+<tr><td><b>Right answers</b></td><td><b>5 of 18</b></td><td><b>18 of 18</b></td></tr>
+</tbody></table></div>
+<p>We ran this on 29 December 2026 with Node 24.12 on macOS 26.5. The “model” was a fixed list of calls. So this shows what each version lets through. It doesn’t show how often a real model asks for something wrong.</p>
+<p>Then we took out one check at a time. Each time, at least one call went wrong. Try that on your own gate. If you remove a check and nothing fails, a test is missing.</p>
+
+<h2 id="build-the-gate"><span class="n" aria-hidden="true">3</span>Build the gate</h2>
+<p>Put one function between the model and all your tools. It runs four checks on every call:</p>
+<ol>
+  <li><b>Arguments.</b> Only the fields you expect, of the right type.</li>
+  <li><b>Permission.</b> May this person do this at all?</li>
+  <li><b>Ownership.</b> Is it this person’s order? Say “not found” for both “missing” and “not yours”.</li>
+  <li><b>Limits.</b> Add up earlier actions, or many small refunds pass as one big one.</li>
+</ol>
+<p>Most important: take the user from the login session. <b>Never take the user from the model’s arguments.</b></p>
+<pre>// The app calls this with the user from the login session, never from the model.
+call(user, request) {
+  const call = structuredClone(request);            // nobody can change it after the checks
+  for (const [name, check] of Object.entries(checks)) {
+    const why = check(db, user, call);
+    if (why) { note(user, call, 'refused', why); return { ran: false, why }; }
+  }</pre>
+<p>The tool should also act with that user’s rights. If all tools share one admin login, a single mistake in the gate opens everything. OWASP lists this under <a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/">identity and privilege abuse</a>. A second lock in the database helps too.</p>
+<details class="more"><summary>More detail: the four checks in code</summary>
+<pre>arguments(db, user, { tool, args }) {
+  const want = own(shape, tool);
+  if (!want) return 'unknown tool';
+  const names = Object.keys(args);
+  if (names.length !== Object.keys(want).length || names.some((n) =&gt; typeof args[n] !== own(want, n))) return 'wrong arguments';
+  if (tool === 'refund' &amp;&amp; !(Number.isSafeInteger(args.cents) &amp;&amp; args.cents &gt; 0)) return 'wrong amount';
+  if (tool === 'send_reply' &amp;&amp; args.text.length &gt; 2000) return 'text too long';
+},
+permission(db, user, { tool }) {
+  if (!can[db.users[user].role].includes(tool)) return 'this person may not do that';
+},
+ownership(db, user, { args }) {
+  const record = 'orderId' in args ? own(db.orders, args.orderId) : 'threadId' in args ? own(db.threads, args.threadId) : { owner: args.userId };
+  if (record?.owner !== user) return 'not found';   // the same answer for "missing" and "not yours"
+},
+limits(db, user, { tool, args }) {
+  const o = tool === 'refund' &amp;&amp; own(db.orders, args.orderId);
+  if (o &amp;&amp; o.refunded + args.cents &gt; o.paid) return 'more than was paid';
+},</pre>
+<p><code>shape</code> lists each tool’s fields, and <code>can</code> lists each role’s tools. <code>own</code> reads only keys you wrote yourself. A tool that isn’t in the list never runs.</p>
+</details>
+
+<h2 id="what-needs-approval"><span class="n" aria-hidden="true">4</span>What needs a person</h2>
+<p>If everything needs a yes, people stop reading. Sort your tools by what happens when the call is wrong:</p>
+<div class="tw"><table><thead><tr><th>If it’s wrong…</th><th>Example</th><th>Rule</th></tr></thead><tbody>
+<tr><td>Nothing changes</td><td>Look up your own order</td><td>Run it</td></tr>
+<tr><td>Small, and easy to undo</td><td>A refund up to 20 per order</td><td>Run it, and count it</td></tr>
+<tr><td>Costly, public or permanent</td><td>Big refund, delete</td><td>Ask a person first</td></tr>
+<tr><td>Never needed</td><td>Export all customers</td><td>Don’t build the tool</td></tr>
+</tbody></table></div>
+<p>Be stricter when the agent reads text from outside, such as emails or tickets. The FBI <a href="https://www.ic3.gov/PSA/2026/PSA261205">gave this advice in December 2026</a>. Such systems must not start payments, change records or change settings “without human validation”. Under that advice, even our small automatic refund would need a yes.</p>
+
+<h2 id="approval-people-can-judge"><span class="n" aria-hidden="true">5</span>Approvals that people can judge</h2>
+<p>OWASP’s cheat sheet says it plainly: <a href="https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html">a <code>user_confirmed</code> flag isn’t enough</a>. The yes must belong to this person and this exact call, still be valid, and not be used already.</p>
+<p>Our gate makes a <b>fingerprint</b>, a short code built from the user, the tool and the arguments. If one cent changes, the fingerprint changes, and the old yes no longer fits.</p>
+<figure class="dia"><p class="d-t">One yes, for one exact action</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1M15 13.500v1"/></svg></span><b>Asked: refund 60 on A1</b><span>The gate stores this exact call</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></span><b>Support says yes</b><span>They see the stored amount and order</span></li></ol><p class="d-l">Then a call arrives</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><div><b>60 on A1</b><span>Same fingerprint</span><em>Runs once</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><div><b>80 on A1</b><span>The amount changed</span><em>Refused</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></span><div><b>60 on A1, again</b><span>The yes is used up</span><em>Refused</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/></svg></span><div><b>60 on A1, too late</b><span>Older than 10 minutes</span><em>Refused</em></div></li></ul><figcaption>The yes belongs to the action, not to the conversation.</figcaption></figure>
+<pre>// One fingerprint for one person, one tool and these exact arguments.
+const fingerprint = (user, { tool, args }) =&gt;
+  createHash('sha256').update(JSON.stringify([user, tool, Object.entries(args).sort()])).digest('hex');</pre>
+<p>Before the tool runs, the gate looks for a matching yes and uses it up:</p>
+<pre>const print = fingerprint(user, call);
+const yes = [...approvals.values()].find((a) =&gt; a.print === print &amp;&amp; a.by &amp;&amp; !a.used &amp;&amp; now() &lt; a.until);</pre>
+<pre>yes.used = true;                                 // used up before the tool runs</pre>
+<p>The screen matters as much:</p>
+<ul>
+  <li><b>Build the text from the stored call</b>, not from the model’s own summary: “Refund 60.00 on order A1 to Ana. Paid 90.00, refunded so far 0.”</li>
+  <li><b>Put the button in your app.</b> The model must have no tool that can press it.</li>
+  <li><b>Choose who may say yes.</b> A customer can confirm deleting their own account. They can’t approve their own big refund.</li>
+</ul>
+<div class="note">Our test keeps approvals in memory, in one process. In a real app, two requests can arrive together. Mark the yes as used in one database step, such as <code>UPDATE … WHERE id = … AND used = false</code>. Run the tool only if that changed one row. We didn’t test that part.</div>
+
+<h2 id="log-it"><span class="n" aria-hidden="true">6</span>Log it, without secrets</h2>
+<p>Write one line for every decision, including refusals: time, user, tool, record, amount, the decision and the reason. Leave out message text, tokens and card data. We log only the length of a reply.</p>
+<p>To check it, send a reply with a made-up word, then search the log. The word shouldn’t be there.</p>
+
+<h2 id="what-is-left"><span class="n" aria-hidden="true">7</span>What can still go wrong</h2>
+<p><b>An allowed action can still be the wrong one.</b> We tested that too. Ana meant order A2, and the call named A1. Both are hers, and the amount was small. The gate let it run, because every rule was met.</p>
+<p>So keep automatic actions small and easy to undo. Show the user what was done, with a way to reverse it.</p>
+<p>Other risks remain. A person can approve too fast. The text of a reply can be wrong or leak something. A tool connected without the gate has no checks at all. Test that every tool goes through it.</p>
+<p>Start with one tool: the one that could hurt most. Write five calls it must refuse, and run them today.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Is “ask the user first” in the system prompt enough?</summary><p>No. It makes a mistake less likely, but the model can still skip it. Your code has to refuse the call when there is no valid approval.</p></details><details><summary>Should the agent use its own account or the user’s?</summary><p>For work done for one user, act with that user’s rights and no more. A shared admin account lets one bad tool call reach every customer.</p></details><details><summary>Can the model pass approved: true?</summary><p>It can write anything in a tool call, so ignore it. The yes must come from a button in your app, tied to a signed-in person.</p></details><details><summary>Does this stop prompt injection?</summary><p>No. Hidden text can still change what the model asks for. The gate limits what those requests can do.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><p>Checked on <time datetime="2026-12-29">29 December 2026</time>.</p><ul><li><a href="https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/" rel="noopener">OWASP Top 10 for LLM Applications 2026: LLM03 Excessive Agency</a> (Official)</li><li><a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/" rel="noopener">OWASP Top 10 for Agentic Applications: ASI02, ASI03 and ASI09</a> (Official)</li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html" rel="noopener">OWASP Cheat Sheet: AI Agent Security</a> (Official)</li><li><a href="https://www.ic3.gov/PSA/2026/PSA261205" rel="noopener">FBI public service announcement I-120526</a> (Official)</li><li><a href="https://ai-sdk.dev/docs/agents/tool-approvals" rel="noopener">AI SDK documentation: Tool approvals</a> (Official)</li></ul><p>This post was drafted with Claude, an AI model made by Anthropic, and checked against the sources listed.</p><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li><li><a href="mcp-server-security"><em>Security · AI agents · 5 min</em><b>Is this MCP server safe? A 5-minute check before you add it</b><span>What an MCP server can do on your computer, how to check one first, and how to remove it.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

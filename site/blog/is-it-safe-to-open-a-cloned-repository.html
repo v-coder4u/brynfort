@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is it safe to open a cloned repository? What can run</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Is it safe to open a cloned repository? Cloning runs almost nothing. Opening, trusting and installing can. What to read first, for VS Code and AI agents.">
+<link rel="canonical" href="https://brynfort.com/blog/is-it-safe-to-open-a-cloned-repository">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/is-it-safe-to-open-a-cloned-repository">
+<meta property="og:title" content="Is it safe to open a repository you cloned?">
+<meta property="og:description" content="Is it safe to open a cloned repository? Cloning runs almost nothing. Opening, trusting and installing can. What to read first, for VS Code and AI agents.">
+<meta property="og:image" content="https://brynfort.com/img/blog/is-it-safe-to-open-a-cloned-repository.png">
+<meta property="og:image:alt" content="Is it safe to open a repository you cloned?">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Is it safe to open a repository you cloned?", "description": "Is it safe to open a cloned repository? Cloning runs almost nothing. Opening, trusting and installing can. What to read first, for VS Code and AI agents.", "image": "https://brynfort.com/img/blog/is-it-safe-to-open-a-cloned-repository.png", "inLanguage": "en", "citation": ["https://git-scm.com/docs/git#_security", "https://code.visualstudio.com/docs/editing/workspaces/workspace-trust", "https://code.visualstudio.com/docs/debugtest/tasks", "https://code.claude.com/docs/en/permissions", "https://developers.openai.com/codex/config-advanced", "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/trusted-folders.md", "https://cursor.com/docs/agent/security", "https://snyk.io/blog/inside-keyv-npm-compromise-preinstall-malware-trusted-provenance-ide-hooks/"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 980, "keywords": "Security, AI agents", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/is-it-safe-to-open-a-cloned-repository"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Is it safe to open a repository you cloned?", "item": "https://brynfort.com/blog/is-it-safe-to-open-a-cloned-repository"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can git clone run code on my computer?", "acceptedAnswer": {"@type": "Answer", "text": "Git doesn’t copy the other person’s hooks or settings when you clone, so the project’s own commands don’t start. Keep Git updated, because Git itself can have bugs."}}, {"@type": "Question", "name": "Is it safe to open an unknown repository in VS Code?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, to read it, if you stay in Restricted Mode. VS Code opens new folders that way by default. Don’t click Trust until you’ve read the files that can start commands."}}, {"@type": "Question", "name": "Does npm install run code from the project?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It runs the project’s own install scripts without asking. Use npm install --ignore-scripts to skip them."}}, {"@type": "Question", "name": "Should I trust the folder in Claude Code to look around?", "acceptedAnswer": {"@type": "Answer", "text": "Not before you’ve read its .claude folders and .mcp.json. Once you trust a folder, its files can run commands."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Is it safe to open a repository you cloned?</h1>
+  <p class="lede">Cloning a stranger’s project is mostly safe. The risk starts when you open it, trust it, install it or point an AI agent at it. Here is what can run at each step.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Security</span><span>AI agents</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-can-run">What can run at each step</a></li><li><a href="#look-first">Look without running it</a></li><li><a href="#editors">VS Code and Cursor</a></li><li><a href="#ai-agents">AI agents</a></li><li><a href="#zip-or-folder">Zip or shared folder</a></li><li><a href="#run-it-anyway">If you must run it</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>It is mostly safe to clone a repository, and safe enough to read it. Git doesn’t copy the other person’s hooks or settings. The risk starts when you trust the folder, install its packages or run it. Until you’ve read the files that can start commands, say no to every “trust” question.</div>
+<p>A recruiter sends you a small project as a test task. You clone it, and your editor asks if you trust the authors. You’ve never met them. Is it safe to open this cloned repository?</p>
+
+<h2 id="what-can-run"><span class="n" aria-hidden="true">1</span>What can run at each step</h2>
+<div class="tw"><table><thead><tr><th>Step</th><th>What can run</th><th>Are you asked first?</th></tr></thead><tbody>
+<tr><td><code>git clone</code></td><td>Nothing from the project</td><td>No need</td></tr>
+<tr><td>Open in VS Code</td><td>Tasks, settings, some extensions</td><td>Yes. It starts restricted</td></tr>
+<tr><td>Open in Cursor</td><td>Expect the same</td><td>Not by default</td></tr>
+<tr><td>Start an AI agent</td><td>Hooks and MCP servers</td><td>It depends on the agent</td></tr>
+<tr><td><code>npm install</code></td><td>The project’s install scripts</td><td>No</td></tr>
+<tr><td>Run it or test it</td><td>All of its code</td><td>No</td></tr>
+</tbody></table></div>
+<p>A <b>hook</b> is a command that starts by itself at a certain moment. An <b>MCP server</b> is a helper program for an AI agent.</p>
+<p>We tested the Git and npm rows on macOS 26.5 with Git 2.32 and npm 11.6, on 29 December 2026. Our own harmless project only wrote lines to a log. Cloning it logged nothing. <code>npm install</code> logged two scripts, without a question. The other rows come from official documentation.</p>
+<p>This isn’t only theory. In August 2026, attackers changed the project of keyv, a widely used npm package. They added a command that starts with Claude Code, and <a href="https://snyk.io/blog/inside-keyv-npm-compromise-preinstall-malware-trusted-provenance-ide-hooks/">a VS Code task that starts when the folder opens</a>.</p>
+
+<h2 id="look-first"><span class="n" aria-hidden="true">2</span>Look first, without running anything</h2>
+<figure class="dia"><p class="d-t">A safe order for a stranger’s project</p><ol class="d-flow"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></span><b>Clone it</b><span>Nothing from the project runs</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><b>Read the starter files</b><span>In the terminal, or in Restricted Mode</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.800c-.7.300-1 .8-1 1.700M12 17.500h.01"/></svg></span><b>Then decide on trust</b><span>A yes lets its files run commands</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><b>Install without scripts</b><span><code>--ignore-scripts</code> skips them</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b>Run it</b><span>All of its code runs. Use a virtual machine</span></li></ol><figcaption>You can stop after any step. The first two are enough to read the code.</figcaption></figure>
+<p>Clone the project, but don’t open it in an editor yet. In a terminal, go to its folder. This command lists the files that most often start commands. It only prints names:</p>
+<pre data-copy>find . -name .git -prune -o -type f \( -path '*/.vscode/*' -o -path '*/.claude/*' -o -path '*/.codex/*' -o -path '*/.gemini/*' -o -path '*/.cursor/*' -o -name .mcp.json -o -name package.json \) -print</pre>
+<p>No output means that none of these files exist. If you see some, read each one with <code>less</code>, a program that only shows text. Press <code>q</code> to leave it:</p>
+<pre>less .vscode/tasks.json</pre>
+<div class="tw"><table><thead><tr><th>File</th><th>Look for</th></tr></thead><tbody>
+<tr><td><code>.vscode/tasks.json</code></td><td><code>"runOn": "folderOpen"</code></td></tr>
+<tr><td><code>.claude/settings.json</code></td><td><code>hooks</code>, <code>apiKeyHelper</code></td></tr>
+<tr><td><code>.codex/</code> and <code>.gemini/</code></td><td>hooks and MCP servers</td></tr>
+<tr><td><code>.mcp.json</code></td><td>each <code>command</code> and <code>url</code></td></tr>
+<tr><td><code>package.json</code></td><td><code>preinstall</code>, <code>install</code>, <code>postinstall</code>, <code>prepare</code></td></tr>
+</tbody></table></div>
+<p>Worry about a command that downloads something, runs a file you haven’t read, or is scrambled. Many honest projects have these files too, so finding one isn’t a bad sign by itself.</p>
+<div class="note">This list isn’t complete. A <code>Makefile</code>, a build file or a test can also run anything. Reading helps you catch surprises. It can’t prove that a project is safe.</div>
+
+<h2 id="editors"><span class="n" aria-hidden="true">3</span>VS Code and Cursor don’t behave the same</h2>
+<p><b>VS Code</b> opens a new folder in <a href="https://code.visualstudio.com/docs/editing/workspaces/workspace-trust">Restricted Mode</a>. You can read and edit. The terminal, tasks, debugging, AI agents and many extensions are off or limited. Look for the banner at the top, and leave it that way while you read.</p>
+<p>If you trust a parent folder, every project inside it is trusted too. So keep strangers’ projects in a separate folder that you never trust.</p>
+<p><b>Cursor</b> (now also called Grok Build) has the same feature, but its documentation says it’s <a href="https://cursor.com/docs/agent/security">off by default</a>. It suggests a basic text editor for projects you don’t trust.</p>
+
+<h2 id="ai-agents"><span class="n" aria-hidden="true">4</span>Before you start an AI agent there</h2>
+<ul>
+  <li><b>Claude Code</b> asks if you trust the folder. After a yes, the project’s hooks can run commands. It asks separately about servers in <code>.mcp.json</code>. <b>With <code>claude -p</code>, used in scripts, it asks neither question and uses both.</b></li>
+  <li><b>Codex</b> loads the project’s <code>.codex</code> settings, hooks and rules <a href="https://developers.openai.com/codex/config-advanced">only if the project is trusted</a>.</li>
+  <li><b>Gemini CLI</b> can ask too. But its <a href="https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/trusted-folders.md">guide</a> says the question is off by default, and its <a href="https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/configuration.md">settings page</a> says on. Check that <code>security.folderTrust.enabled</code> is <code>true</code> in your settings.</li>
+</ul>
+<p>These rules change often. We read them on 29 December 2026.</p>
+<p>A “no” stops the project’s settings. It doesn’t make the project’s text harmless. A README can hold instructions meant for your agent. This is called <a href="../fix/prompt-injection-coding-agents">prompt injection</a>.</p>
+<details class="more"><summary>More detail: use claude -p on a project you don’t trust</summary>
+<p>This form leaves out the project’s settings files and its <code>.mcp.json</code>:</p>
+<pre>claude -p --setting-sources user "Explain what this project does"</pre>
+<p>Your own settings still count, so Claude can still use the tools you’ve allowed there.</p>
+</details>
+
+<h2 id="zip-or-folder"><span class="n" aria-hidden="true">5</span>Got a zip or a shared folder? That’s different</h2>
+<p>A clone leaves the other person’s Git hooks and settings behind. A zip can bring them along, in a hidden <code>.git</code> folder. Then even an everyday Git command can start something.</p>
+<p>We saw this in our test. In a plain copy of the folder, <code>git status</code> ran a command from its settings. In the clone, it didn’t.</p>
+<figure class="dia"><p class="d-t">What comes along?</p><div class="d-box"><b>A clone</b><small>Made by Git from the commits</small><ul class="d-parts p2"><li class=""><b>The files</b>Code, <code>.vscode</code>, <code>.claude</code> and the rest</li><li class=""><b>Left behind</b>The sender’s Git hooks and settings</li></ul></div><div class="d-box"><b>A zip or a copied folder</b><small>Everything that was on the sender’s disk</small><ul class="d-parts p2"><li class=""><b>The files</b>The same as in the clone</li><li class="hot"><b>The hidden <code>.git</code> folder</b>Its hooks and settings<em>Can start commands when you use Git</em></li></ul></div><figcaption>A clean clone removes the outlined part. You still have to read the files.</figcaption></figure>
+<p>Git’s own advice is to <a href="https://git-scm.com/docs/git#_security">make a clean clone first</a>. Run this from outside the folder, before any other Git command. Replace both names:</p>
+<pre>git clone --no-local received-folder clean-copy</pre>
+<p>Then work in <code>clean-copy</code>. It has only what was committed. The files from the table above still come along, so read them as before.</p>
+
+<h2 id="run-it-anyway"><span class="n" aria-hidden="true">6</span>If you still have to run it</h2>
+<p>Use a virtual machine (a computer simulated in software) or a container. Don’t share your home folder with it, and don’t put real keys in it. Delete it when you’re done.</p>
+<p>If you only need the packages, so that your editor understands the code, skip the install scripts:</p>
+<pre data-copy>npm install --ignore-scripts</pre>
+<p>In our test, this logged nothing. The project’s code still runs as soon as you start it or its tests. Our post on <a href="npm-install-scripts-security">npm install scripts</a> explains the rest.</p>
+<p>And if a recruiter says you must run it on your own computer, today, stop. An honest one will accept a virtual machine.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Can git clone run code on my computer?</summary><p>Git doesn’t copy the other person’s hooks or settings when you clone, so the project’s own commands don’t start. Keep Git updated, because Git itself can have bugs.</p></details><details><summary>Is it safe to open an unknown repository in VS Code?</summary><p>Yes, to read it, if you stay in Restricted Mode. VS Code opens new folders that way by default. Don’t click Trust until you’ve read the files that can start commands.</p></details><details><summary>Does npm install run code from the project?</summary><p>Yes. It runs the project’s own install scripts without asking. Use npm install --ignore-scripts to skip them.</p></details><details><summary>Should I trust the folder in Claude Code to look around?</summary><p>Not before you’ve read its .claude folders and .mcp.json. Once you trust a folder, its files can run commands.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://git-scm.com/docs/git#_security" rel="noopener">Git documentation: Security</a></li><li><a href="https://code.visualstudio.com/docs/editing/workspaces/workspace-trust" rel="noopener">VS Code: Workspace Trust</a></li><li><a href="https://code.visualstudio.com/docs/debugtest/tasks" rel="noopener">VS Code: Tasks</a></li><li><a href="https://code.claude.com/docs/en/permissions" rel="noopener">Claude Code Docs: Permissions</a></li><li><a href="https://developers.openai.com/codex/config-advanced" rel="noopener">Codex: Advanced configuration</a></li><li><a href="https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/trusted-folders.md" rel="noopener">Gemini CLI: Trusted folders</a></li><li><a href="https://cursor.com/docs/agent/security" rel="noopener">Cursor: Agent security</a></li><li><a href="https://snyk.io/blog/inside-keyv-npm-compromise-preinstall-malware-trusted-provenance-ide-hooks/" rel="noopener">Snyk: Inside the keyv npm compromise</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Read the script before your agent runs it</h2>
+  <p>With its hooks connected, Brynfort reads what <code>bash setup.sh</code>, <code>npm install</code> or <code>make</code> would run from the project. It <b>asks you when a line looks risky</b>. It doesn’t check <code>.vscode/tasks.json</code> or the project’s own agent settings, and it isn’t a sandbox.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>
