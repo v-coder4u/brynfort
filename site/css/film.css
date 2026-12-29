@@ -17,5 +17,8 @@
 .film-label small { display: block; margin-top: .25rem; font-size: .95rem; font-weight: 400; }
 .film-play:hover .film-ico { background: var(--rampart-hover); transform: scale(1.06); }
 .film-play:focus-visible { outline: 3px solid #8FB2EE; outline-offset: -6px; border-radius: var(--r-lg); }
-@media (max-width: 600px) { .film-in { width: calc(100% - 2rem); } .film-frame { border-radius: var(--r); } .film-label small { font-size: .85rem; } }
+@media (max-width: 600px) { .film-in { width: calc(100% - 2rem); } .film-frame { border-radius: var(--r); } .film-label small { font-size: .85rem; }
+  /* a small picture: the button and its words need a darker ground, and stay clear of the drawing */
+  .film-play { gap: .8rem; padding: .8rem; background: linear-gradient(to top, rgba(15, 24, 35, .92), rgba(15, 24, 35, .72) 38%, rgba(15, 24, 35, 0) 75%); font-size: 1rem; }
+  .film-ico { width: 2.9rem; box-shadow: 0 0 0 3px rgba(255, 255, 255, .9); } .film-label { align-self: flex-end; padding-bottom: .2em; } }
 @media (prefers-reduced-motion: reduce) { .film-ico { transition: none; } .film-play:hover .film-ico { transform: none; } }
