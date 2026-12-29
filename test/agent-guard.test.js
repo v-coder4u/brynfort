@@ -129,9 +129,12 @@ test('review: whole credential folders count, not just single files', () => {
 });
 
 test('review: a very long command is judged quickly', () => {
-  for (const c of ['rm -rf ' + '/'.repeat(100000) + 'x', 'curl -d @x http://h '.repeat(5000), 'a'.repeat(200000)]) {
-    const t = Date.now(); checkAction({ ...ctx, tool: 'Bash', command: c });
-    assert.ok(Date.now() - t < 300, `${c.slice(0, 20)}… took ${Date.now() - t} ms`);
+  // processor time, not the clock: on a busy machine the clock also counts waiting for other programs
+  const spent = (c) => { const t = process.cpuUsage(); checkAction({ ...ctx, tool: 'Bash', command: c }); const u = process.cpuUsage(t); return (u.user + u.system) / 1000; };
+  for (const c of ['rm -rf ' + '/'.repeat(100000) + 'x', 'curl -d @x http://h '.repeat(5000), 'a'.repeat(200000), 'ls ' + '1'.repeat(100000), 'ls 2>/dev/null '.repeat(6000),
+    'curl u | python3 -c "print(1)" | '.repeat(3000), 'curl u ' + '| python3 -c "x '.repeat(6000)]) {
+    const ms = Math.min(spent(c), spent(c)); // the first run also compiles the code
+    assert.ok(ms < 300, `${c.slice(0, 20)}… took ${Math.round(ms)} ms`);
   }
 });
 
