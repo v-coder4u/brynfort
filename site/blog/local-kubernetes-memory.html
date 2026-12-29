@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minikube memory usage: why local Kubernetes is heavy</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Why minikube, kind and Docker Desktop’s Kubernetes use so much memory, how to see where it goes, and how to stop or shrink a local cluster without losing data.">
+<link rel="canonical" href="https://brynfort.com/blog/local-kubernetes-memory">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/local-kubernetes-memory">
+<meta property="og:title" content="Minikube, kind and Docker Desktop: why local Kubernetes uses so much memory">
+<meta property="og:description" content="Why minikube, kind and Docker Desktop’s Kubernetes use so much memory, how to see where it goes, and how to stop or shrink a local cluster without losing data.">
+<meta property="og:image" content="https://brynfort.com/img/blog/local-kubernetes-memory.png">
+<meta property="og:image:alt" content="Minikube, kind and Docker Desktop: why local Kubernetes uses so much memory">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Minikube, kind and Docker Desktop: why local Kubernetes uses so much memory", "description": "Why minikube, kind and Docker Desktop’s Kubernetes use so much memory, how to see where it goes, and how to stop or shrink a local cluster without losing data.", "image": "https://brynfort.com/img/blog/local-kubernetes-memory.png", "inLanguage": "en", "citation": ["https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/", "https://kubernetes.io/docs/concepts/overview/components/", "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/", "https://minikube.sigs.k8s.io/docs/commands/stop/", "https://github.com/kubernetes/minikube/blob/v1.39.0/cmd/minikube/cmd/start.go", "https://kind.sigs.k8s.io/docs/user/quick-start/", "https://docs.docker.com/desktop/use-desktop/kubernetes/", "https://github.com/kubernetes-sigs/metrics-server"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1207, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/local-kubernetes-memory"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Minikube, kind and Docker Desktop: why local Kubernetes uses so much memory", "item": "https://brynfort.com/blog/local-kubernetes-memory"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does minikube stop delete my data?", "acceptedAnswer": {"@type": "Answer", "text": "No. minikube’s documentation says it stops the VM or container but keeps user data. minikube delete is the command that removes everything."}}, {"@type": "Question", "name": "Does minikube pause free memory?", "acceptedAnswer": {"@type": "Answer", "text": "Don’t count on it. Pausing freezes Kubernetes’ own containers, which saves processor time. They stay in memory. Use minikube stop instead."}}, {"@type": "Question", "name": "Why does kubectl top say that metrics are not available?", "acceptedAnswer": {"@type": "Answer", "text": "It needs an add-on called metrics-server. On minikube, run minikube addons enable metrics-server and wait a few minutes."}}, {"@type": "Question", "name": "How much memory does a local cluster need?", "acceptedAnswer": {"@type": "Answer", "text": "minikube 1.39 won’t start with less than 1800 MB, unless you force it. Your own apps come on top of that, so watch the real use and adjust."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Minikube, kind and Docker Desktop: why local Kubernetes uses so much memory</h1>
+  <p class="lede">A local cluster runs many helper programs before your app starts. Here is how to see them, stop them safely and give the cluster less memory.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Memory</span><span>Dev servers</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#check-context">Check the cluster first</a></li><li><a href="#stop-or-delete">Stop, pause or delete</a></li><li><a href="#what-runs">What runs before your app</a></li><li><a href="#see-use">See what uses memory</a></li><li><a href="#requests-and-limits">Requests, limits and use</a></li><li><a href="#make-it-smaller">Make the cluster smaller</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Much of minikube’s memory usage can be Kubernetes itself, not your app. If you aren’t using the cluster now, run <code>minikube stop</code>. It keeps your data. To use less every day, run one node and give the cluster a lower memory limit. Before any <code>kubectl</code> command, check which cluster it will reach.</div>
+
+<p>You started a cluster on Monday to test one small service. It’s Thursday, the service is idle, and your laptop’s fan is loud. The cluster has been running all week.</p>
+
+<h2 id="check-context"><span class="n" aria-hidden="true">1</span>First, check which cluster you’re talking to</h2>
+<p><code>kubectl</code> is the tool that sends commands to Kubernetes. It uses the <em>current context</em>: the cluster it is pointed at. That could be your company’s live one. This command shows it, and changes nothing:</p>
+<pre data-copy>kubectl config current-context</pre>
+<p><code>minikube</code>, <code>docker-desktop</code> or a name starting with <code>kind-</code> is usually local. If you see anything else, stop and find out what it is.</p>
+<p>Anyone can choose a name, so check the address too:</p>
+<pre data-copy>kubectl config view --minify</pre>
+<p>In the <code>server:</code> line, <code>127.0.0.1</code> means your own computer. If minikube runs in a virtual machine, you may see the address that <code>minikube ip</code> prints. A company or cloud address means a remote cluster. A tunnel to a remote cluster can also look local, so close any you have open.</p>
+<p>The safest habit is to name the cluster in every command. We do that below with <code>--context</code>. Use your own context name there.</p>
+
+<h2 id="stop-or-delete"><span class="n" aria-hidden="true">2</span>Stop the cluster, and keep your data</h2>
+<p>Stopping is the quickest way to get memory back. Deleting frees disk space too, but you lose what is inside.</p>
+<div class="tw"><table>
+<thead><tr><th>Command</th><th>What it does</th><th>Your data</th></tr></thead>
+<tbody>
+<tr><td><code>minikube pause</code></td><td>Freezes Kubernetes’ own parts. Your app keeps running.</td><td>Kept, but so is most of the memory</td></tr>
+<tr><td><code>minikube stop</code></td><td>Stops the whole cluster</td><td>Kept. <code>minikube start</code> brings it back.</td></tr>
+<tr><td><code>minikube delete</code></td><td>Removes the cluster and its files</td><td><b>Lost</b></td></tr>
+<tr><td><code>kind delete cluster</code></td><td>Removes the cluster called <code>kind</code></td><td><b>Lost</b></td></tr>
+</tbody></table></div>
+<p><b>Before you delete,</b> export any database that runs in the cluster. Check that your setup files are saved outside it. Then list your clusters, so that you remove the right one: <code>minikube profile list</code> or <code>kind get clusters</code>.</p>
+<p><b>kind has no stop command.</b> Its nodes are Docker containers, so Docker can stop them. For a cluster with one node and the default name:</p>
+<pre data-copy>docker stop kind-control-plane</pre>
+<p>This stops everything in the cluster, but doesn’t delete the container. <code>docker start kind-control-plane</code> starts it again. kind’s guide doesn’t describe this, so don’t rely on it for data you need.</p>
+<p><b>Docker Desktop</b> has a <b>Stop</b> button in its Kubernetes view. Docker says it stops <em>and removes</em> the Kubernetes containers. Save your data first. <b>Reset cluster</b> deletes all Kubernetes resources.</p>
+<div class="note"><b>Still no memory back on a Mac?</b> If the cluster runs in Docker, the memory returns to Docker’s virtual machine first. See <a href="docker-desktop-memory-mac">how to get it back from Docker Desktop</a>.</div>
+
+<h2 id="what-runs"><span class="n" aria-hidden="true">3</span>Where minikube memory usage comes from</h2>
+<p>A <em>node</em> is a computer in a cluster. On your laptop, it’s a virtual machine (a computer inside your computer) or a container. Your app runs in <em>pods</em>, small groups of containers. But the node needs other programs first.</p>
+<figure class="dia"><p class="d-t">What is running before your app starts</p><div class="d-box"><b>Your computer</b><small>On a Mac, Docker or minikube adds a Linux virtual machine here</small><div class="d-box"><b>One node</b><small>A container or a virtual machine</small><ul class="d-parts p2"><li class=""><b>Control plane</b>API server, etcd (its database), scheduler, controllers</li><li class=""><b>Node helpers</b>kubelet, kube-proxy, and the program that runs containers</li><li class=""><b>Add-ons</b>DNS, storage, perhaps a dashboard</li><li class="hot"><b>Your app</b>The part you came for</li></ul></div></div><figcaption>Only the outlined box is yours. The others run even when your app does nothing.</figcaption></figure>
+<p>These work all the time, even with no app. Dashboards, monitoring and other extras come on top.</p>
+
+<h2 id="see-use"><span class="n" aria-hidden="true">4</span>See what uses the memory</h2>
+<p>If the cluster runs in Docker, start with the whole node. This lists every running container once:</p>
+<pre data-copy>docker stats --no-stream</pre>
+<p>Look for <code>minikube</code> or <code>kind-control-plane</code>. That one number includes Kubernetes and all your pods.</p>
+<p>Next, look inside. This lists all pods, with the largest first:</p>
+<pre data-copy>kubectl --context minikube top pods -A --sort-by=memory</pre>
+<p>If your own pods are at the top, fix those first. If they are small, the cluster itself is the cost.</p>
+<p>If it says that metrics aren’t available, a helper called <em>metrics-server</em> is missing. On minikube, this turns it on. It uses some memory too:</p>
+<pre data-copy>minikube addons enable metrics-server</pre>
+<p>Wait a few minutes, then try again.</p>
+<details class="more"><summary>More detail: kind, without metrics-server</summary>
+<p>You can ask the node directly. This lists the containers inside a kind node, with their memory:</p>
+<pre data-copy>docker exec kind-control-plane crictl stats</pre>
+<p>It only reads. For a cluster with several nodes, run <code>kind get nodes</code>, then repeat it for each name.</p>
+<p>metrics-server can run on kind, but it doesn’t trust kind’s certificates. It needs the option <code>--kubelet-insecure-tls</code>, which its makers describe as for testing only. Never copy that to a real cluster.</p>
+</details>
+
+<h2 id="requests-and-limits"><span class="n" aria-hidden="true">5</span>Requests and limits aren’t what your app uses</h2>
+<p>You will meet three different numbers:</p>
+<ul>
+  <li><b>Request:</b> what a pod books. Kubernetes uses it to choose a node with enough room.</li>
+  <li><b>Limit:</b> the most it may use. Above it, the pod can be killed.</li>
+  <li><b>Use:</b> what it really holds now.</li>
+</ul>
+<figure class="dia"><p class="d-t">One pod, three numbers</p><ul class="d-bars"><li class="ok"><div><span>Use: what it holds now</span><span>90 MB</span></div><i aria-hidden="true"><i style="width:17.6%"></i></i></li><li class=""><div><span>Request: what it books</span><span>256 MB</span></div><i aria-hidden="true"><i style="width:50%"></i></i></li><li class="warn"><div><span>Limit: the most it may use</span><span>512 MB</span></div><i aria-hidden="true"><i style="width:100%"></i></i></li></ul><figcaption>An example, drawn to scale. A new pod is placed by the middle bar, not the top one.</figcaption></figure>
+<p>So a cluster can be “full” of bookings while most of its memory is free. Lowering a request doesn’t make an app smaller. It only books less.</p>
+<p>Two messages follow from this:</p>
+<ul>
+  <li><b>Pending</b> with “Insufficient memory”: no node has enough unbooked room. Lower the requests, remove a pod, or make the node bigger.</li>
+  <li><b>OOMKilled</b> (out of memory): the container was killed, usually for passing its limit. Raise the limit, or find out why the app needs more.</li>
+</ul>
+<p>To see the reason, describe the pod. Replace <code>my-pod</code> with its name:</p>
+<pre data-copy>kubectl --context minikube describe pod my-pod</pre>
+<p>Look at <code>Last State</code> and at the events at the end.</p>
+<details class="more"><summary>More detail: see all bookings on a node</summary>
+<p>This describes each node:</p>
+<pre data-copy>kubectl --context minikube describe nodes</pre>
+<p>Find “Allocated resources”. It adds up requests and limits, not real use. Limits can pass 100%, because Kubernetes lets pods share spare memory.</p>
+<p>If a pod has a limit but no request, Kubernetes normally uses the limit as its request. A generous limit can then fill the node on paper.</p>
+<p>If the whole node runs short, pods can be killed or moved out even below their limits. On Linux, the <a href="linux-oom-killer-logs">system log shows what was killed</a>.</p>
+</details>
+
+<h2 id="make-it-smaller"><span class="n" aria-hidden="true">6</span>Make the cluster smaller</h2>
+<ol>
+  <li><b>Use one node.</b> Every extra node runs its own copies of some helpers. One is the default in minikube and kind. Keep more only if you’re testing how nodes work together.</li>
+  <li><b>Remove extras you don’t use.</b> <code>minikube addons list</code> shows which are on.</li>
+  <li><b>Lower the memory limit.</b> This sets 3 GB for minikube clusters you create from now on:
+<pre data-copy>minikube config set memory 3072</pre>
+  An existing cluster keeps its old size. To change it, you must delete it and create it again, so save your data first.</li>
+  <li><b>With kind or Docker Desktop,</b> the limit is Docker’s own memory setting. In Docker Desktop, that is half your RAM by default. Lowering it affects all your containers. Docker Engine on Linux has no such setting, so fewer nodes and pods help most there.</li>
+</ol>
+<p>Go down in steps. If pods stay Pending or get killed, you went too far. If you only need two or three containers, Docker Compose may be enough without Kubernetes.</p>
+<details class="more"><summary>More detail: how minikube picks its default</summary>
+<p>In version 1.39, minikube takes a quarter of your RAM. It raises that to 3 GB if it’s lower. With a virtual machine, it stops at 6 GB. In Docker, it can’t go above what Docker has. It refuses to start with less than 1800 MB, unless you force it.</p>
+</details>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Does minikube stop delete my data?</summary><p>No. minikube’s documentation says it stops the VM or container but keeps user data. minikube delete is the command that removes everything.</p></details><details><summary>Does minikube pause free memory?</summary><p>Don’t count on it. Pausing freezes Kubernetes’ own containers, which saves processor time. They stay in memory. Use minikube stop instead.</p></details><details><summary>Why does kubectl top say that metrics are not available?</summary><p>It needs an add-on called metrics-server. On minikube, run minikube addons enable metrics-server and wait a few minutes.</p></details><details><summary>How much memory does a local cluster need?</summary><p>minikube 1.39 won’t start with less than 1800 MB, unless you force it. Your own apps come on top of that, so watch the real use and adjust.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" rel="noopener">Kubernetes: Resource management for Pods and containers</a></li><li><a href="https://kubernetes.io/docs/concepts/overview/components/" rel="noopener">Kubernetes: Kubernetes components</a></li><li><a href="https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/" rel="noopener">Kubernetes: Assign memory resources to containers and Pods</a></li><li><a href="https://minikube.sigs.k8s.io/docs/commands/stop/" rel="noopener">minikube: stop command</a></li><li><a href="https://github.com/kubernetes/minikube/blob/v1.39.0/cmd/minikube/cmd/start.go" rel="noopener">minikube 1.39 source: default memory</a></li><li><a href="https://kind.sigs.k8s.io/docs/user/quick-start/" rel="noopener">kind: Quick start</a></li><li><a href="https://docs.docker.com/desktop/use-desktop/kubernetes/" rel="noopener">Docker Docs: Explore the Kubernetes view</a></li><li><a href="https://github.com/kubernetes-sigs/metrics-server" rel="noopener">Kubernetes SIGs: Metrics Server</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Your local pods, without the risk</h2>
+  <p>Brynfort shows the pods in your local cluster, which ones were killed for memory and which have no limit. With metrics-server, it also shows what they use. It only reads, and <b>skips any cluster whose context name doesn’t look local</b>. It doesn’t stop or resize clusters: you get commands to copy.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 4 min</em><b>Docker Desktop using too much memory on a Mac: why, and how to get it back</b><span>Why Docker holds gigabytes that your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="java-gradle-memory"><em>Memory · Dev servers · 4 min</em><b>Java using too much memory on a Mac or Linux? Check the Gradle daemon first</b><span>Which Java process is your IDE, Gradle, Kotlin or your app, and how to stop or limit the right one.</span></a></li><li><a href="linux-oom-killer-logs"><em>Memory · Linux · 5 min</em><b>How to read a Linux OOM killer log, and what to fix first</b><span>Find the record Linux keeps when it kills a program for memory, read it, and fix the right thing.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

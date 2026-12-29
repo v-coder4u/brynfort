@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code token usage: why limits run out fast</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Claude Code usage limit reached fast? See why long sessions use more per message, what prompt caching changes, how to check /usage, and which habits save most.">
+<link rel="canonical" href="https://brynfort.com/blog/claude-code-token-usage">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/claude-code-token-usage">
+<meta property="og:title" content="Claude Code token usage: why your limit runs out fast, and what saves most">
+<meta property="og:description" content="Claude Code usage limit reached fast? See why long sessions use more per message, what prompt caching changes, how to check /usage, and which habits save most.">
+<meta property="og:image" content="https://brynfort.com/img/blog/claude-code-token-usage.png">
+<meta property="og:image:alt" content="Claude Code token usage: why your limit runs out fast, and what saves most">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Claude Code token usage: why your limit runs out fast, and what saves most", "description": "Claude Code usage limit reached fast? See why long sessions use more per message, what prompt caching changes, how to check /usage, and which habits save most.", "image": "https://brynfort.com/img/blog/claude-code-token-usage.png", "inLanguage": "en", "citation": ["https://code.claude.com/docs/en/costs", "https://code.claude.com/docs/en/prompt-caching", "https://code.claude.com/docs/en/context-window", "https://code.claude.com/docs/en/commands", "https://code.claude.com/docs/en/errors", "https://platform.claude.com/docs/en/about-claude/pricing", "https://support.claude.com/en/articles/11647753", "https://support.claude.com/en/articles/11145838"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1180, "keywords": "AI agents", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/claude-code-token-usage"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Claude Code token usage: why your limit runs out fast, and what saves most", "item": "https://brynfort.com/blog/claude-code-token-usage"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why did I reach my Claude Code usage limit so fast?", "acceptedAnswer": {"@type": "Answer", "text": "Often because of one long session. Each request includes the whole conversation, and one task can need many requests. Subagents and your chats on claude.ai count too. Run /usage to see your own causes."}}, {"@type": "Question", "name": "Does /clear delete my conversation?", "acceptedAnswer": {"@type": "Answer", "text": "No. It starts a new, empty one. You can go back to the old conversation with /resume."}}, {"@type": "Question", "name": "Is /clear or /compact better for saving tokens?", "acceptedAnswer": {"@type": "Answer", "text": "Use /clear when the next task is unrelated: it costs nothing. Use /compact when you need to continue the same work. It makes a summary, and that uses some tokens."}}, {"@type": "Question", "name": "Is the dollar amount in /usage my bill?", "acceptedAnswer": {"@type": "Answer", "text": "No. It is an estimate made on your computer. On a Pro, Max or Ultra plan it isn’t what you pay. With an API key, check the Claude Console for the real amount."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Claude Code token usage: why your limit runs out fast, and what saves most</h1>
+  <p class="lede">A one-line question can use far more than one line. Claude Code sends the whole conversation each time. Here is how to see that, and how to use less.</p>
+  <p class="g-meta"><span>macOS, Linux and Windows</span><span>AI agents</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#see-your-usage">See your usage</a></li><li><a href="#what-fills-the-context">What uses the tokens</a></li><li><a href="#what-caching-changes">What caching changes</a></li><li><a href="#habits-that-save">Habits that save most</a></li><li><a href="#what-does-not-help">What doesn’t help</a></li><li><a href="#when-the-limit-is-reached">At the limit</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Claude Code sends your whole conversation with every request, so long sessions use more per message. Run <code>/usage</code> to see where yours goes. Then start each new task with <code>/clear</code>, and use a smaller model for simple work. Anthropic’s docs name these two habits as the ones that help most.</div>
+
+<p>You fixed a bug this morning and left the session open. After lunch you ask one small question about something else. Soon Claude Code says you’ve hit your session limit. The question was short, but the conversation behind it wasn’t.</p>
+
+<h2 id="see-your-usage"><span class="n" aria-hidden="true">1</span>See your Claude Code token usage</h2>
+<p>A <b>token</b> is a small piece of text, such as a word or part of one. Claude reads and writes in tokens, and your usage depends on how many. Type the commands below inside Claude Code, not in your normal terminal.</p>
+<p>This one shows your usage and, on a paid plan, your limits:</p>
+<pre data-copy>/usage</pre>
+<p>On a paid plan, look at what used the most, such as subagents, plugins or MCP servers (add-on tools). You may also see suggested changes. Press <code>d</code> for the last day or <code>w</code> for the last week. The breakdown covers only this computer.</p>
+<p>This one shows what fills the current conversation:</p>
+<pre data-copy>/context</pre>
+<p>A mostly empty grid is good. If it’s nearly full, or one item is very large, start there.</p>
+<details class="more"><summary>More detail: read the cache line in /usage</summary>
+<p>Since version 2.1.251, <code>/usage</code> also has a line like this one, shortened from the official docs:</p>
+<pre>Prompt cache (main):   14 requests · 91% of input tokens from cache · 2 misses · warm</pre>
+<p>A high percentage is good: most of the conversation was read at the lower rate explained below. Many misses are bad: Claude Code had to process old text again. “Warm” means the saved copy is still there. “Cold” means it has expired.</p>
+</details>
+
+<h2 id="what-fills-the-context"><span class="n" aria-hidden="true">2</span>Why a long session uses more per message</h2>
+<p>The model remembers nothing between requests. So Claude Code sends everything again each time: its instructions, your messages, the files it read and the output of commands. All of this is called the <b>context</b>.</p>
+<p>One message from you can also cause many requests. Each time Claude uses tools, another request follows, with the whole context in it.</p>
+<p>The official docs give an example of one small task. It ends with 22,225 tokens in the context. The two prompts the person typed are only 85 of them.</p>
+<figure class="dia"><p class="d-t">What fills the context in one small task</p><div class="d-stack" aria-hidden="true"><i class="c1" style="flex:7850 0 0"></i><i class="c2" style="flex:6900 0 0"></i><i class="c3" style="flex:6190 0 0"></i><i class="c4" style="flex:1200 0 0"></i><i class="c5" style="flex:85 0 0"></i></div><ul class="d-key"><li><i class="c1" aria-hidden="true"></i><span>Loaded before you type</span><b>7,850</b></li><li><i class="c2" aria-hidden="true"></i><span>Files Claude read</span><b>6,900</b></li><li><i class="c3" aria-hidden="true"></i><span>Claude’s work, searches, rules</span><b>6,190</b></li><li><i class="c4" aria-hidden="true"></i><span>Test output</span><b>1,200</b></li><li><i class="c5" aria-hidden="true"></i><span>What you typed</span><b>85</b></li></ul><figcaption>Example token counts from the Claude Code docs, 22,225 in all. The thin strip at the end is what you typed. All of it is sent again with the next request.</figcaption></figure>
+
+<h2 id="what-caching-changes"><span class="n" aria-hidden="true">3</span>What prompt caching changes</h2>
+<p>Claude Code uses <b>prompt caching</b> by default. The service keeps a copy of what it has just processed. If the next request starts with exactly the same text, that part is read from the copy. This costs much less.</p>
+<p>So a long chat costs less than you might fear, but it’s never free. Two things make Claude process everything again:</p>
+<ul>
+  <li><b>A long break.</b> The copy expires after one hour without use on a subscription, within your plan’s limits. With an API key (pay per token), it’s five minutes by default.</li>
+  <li><b>A change of model.</b> Each model has its own copy.</li>
+</ul>
+<p>Here is an example with an API key and a 100,000-token chat, using Opus 5.6 or Sonnet 5.6. While the copy is fresh, reading the chat costs as much as 5,000 new tokens. After a six-minute break, it costs as much as 125,000. That’s 25 times more, for the same question.</p>
+<figure class="dia"><p class="d-t">The same question, before and after a break</p><ul class="d-bars"><li class="ok"><div><span>Asked right away: read from the copy</span><span>5,000</span></div><i aria-hidden="true"><i style="width:4%"></i></i></li><li class="bad"><div><span>Asked after 6 minutes: processed again</span><span>125,000</span></div><i aria-hidden="true"><i style="width:100%"></i></i></li></ul><figcaption>Cost of a 100,000-token chat, counted in new input tokens and drawn to scale. Example for an API key with the five-minute default.</figcaption></figure>
+<div class="note">These rates are from 29 December 2026 and differ by model. Check the <a href="https://platform.claude.com/docs/en/about-claude/pricing">current prices</a>. We found no official formula for how plan limits count cached tokens.</div>
+
+<h2 id="habits-that-save"><span class="n" aria-hidden="true">4</span>How to reduce Claude Code cost: habits, in order</h2>
+<p>The docs put the first two at the top. The order of the rest is our judgement.</p>
+<ol>
+  <li><b>Clear between unrelated tasks.</b> <code>/clear</code> starts an empty conversation and costs nothing. <code>/resume</code> brings the old one back. By default, old conversations are kept for 30 days.</li>
+  <li><b>Match the model to the job.</b> Use <code>/model</code> to choose. Sonnet costs less than Opus, and suits small, clear tasks. Choose at the start, because a switch means processing everything again.</li>
+  <li><b>Compact before a break, not after.</b> <code>/compact</code> replaces the conversation with a summary. It has to read the conversation first, so it’s cheaper while the copy is fresh. Details can get lost, so say what to keep: <code>/compact keep the test results</code>.</li>
+  <li><b>Ask for one specific thing.</b> “Improve this codebase” makes Claude read many files. “Check the input of the login function in auth.ts” doesn’t. If it goes the wrong way, press Esc early.</li>
+  <li><b>Keep long output out.</b> Ask for only the failing tests, or the last 100 lines of a log. Everything Claude reads stays in the context.</li>
+  <li><b>Shorten what always loads.</b> Keep <code>CLAUDE.md</code>, your project’s instructions, under 200 lines. Turn off MCP servers you don’t use with <code>/mcp</code>.</li>
+</ol>
+<details class="more"><summary>More detail: effort, subagents and scheduled tasks</summary>
+<p><b>Effort</b> sets how much Claude thinks before it answers. Thinking counts as output, which costs more per token than input. For simple work, try a lower level with <code>/effort</code>. On some older models, changing it also means processing the whole chat again.</p>
+<p><b>Subagents</b> are helpers with their own context. They keep long output out of your main chat, but their own requests still count. Give simple ones a smaller model. Teams of agents use far more: the docs say about seven times a normal session when the teammates work in plan mode.</p>
+<p><b>Scheduled tasks</b>, such as <code>/loop</code>, send the full context each time they run, even while you’re away. Stop the ones you no longer need.</p>
+</details>
+
+<h2 id="what-does-not-help"><span class="n" aria-hidden="true">5</span>What doesn’t help much</h2>
+<ul>
+  <li><b>Typing shorter messages.</b> Your words are a tiny part of the total. A longer, clearer request often saves more.</li>
+  <li><b>Closing the terminal and resuming.</b> <code>/resume</code> brings back the same long conversation.</li>
+  <li><b>Switching models back and forth.</b> Each switch can process the whole chat again.</li>
+  <li><b>Freeing your computer’s memory.</b> Memory and tokens are different limits. If your session was closed with “killed”, see <a href="../fix/coding-agent-killed-out-of-memory">why agents run out of memory</a>.</li>
+</ul>
+
+<h2 id="when-the-limit-is-reached"><span class="n" aria-hidden="true">6</span>When the usage limit is reached</h2>
+<p>Pro and Max plans have a five-hour session limit and a weekly limit. Chats on claude.ai use the same limits. The message tells you when yours resets.</p>
+<ul>
+  <li><b>“Session limit” or “weekly limit”:</b> another model won’t help, because all models share these. Wait, or run <code>/usage-credits</code> to see if you can pay for more.</li>
+  <li><b>“Opus limit” or “Sonnet limit”:</b> you can switch to a different kind of model with <code>/model</code> and continue.</li>
+</ul>
+<details class="more"><summary>More detail: you have a plan, but you’re charged per token</summary>
+<p>Check whether <code>ANTHROPIC_API_KEY</code> is set on your computer. This is a setting that other tools often ask for. If it exists, Claude Code asks once whether to use that key. If you said yes, it’s used instead of your plan, and you pay API prices. In scripts with <code>claude -p</code>, it’s always used. Run <code>/status</code> to see which account is in use.</p>
+</details>
+<p>No habit makes a hard task cheap. Big changes need a lot of reading. The aim is to stop paying again for conversations you’ve finished with. For the add-on tools themselves, see <a href="mcp-server-security">how to check an MCP server</a>.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Why did I reach my Claude Code usage limit so fast?</summary><p>Often because of one long session. Each request includes the whole conversation, and one task can need many requests. Subagents and your chats on claude.ai count too. Run /usage to see your own causes.</p></details><details><summary>Does /clear delete my conversation?</summary><p>No. It starts a new, empty one. You can go back to the old conversation with /resume.</p></details><details><summary>Is /clear or /compact better for saving tokens?</summary><p>Use /clear when the next task is unrelated: it costs nothing. Use /compact when you need to continue the same work. It makes a summary, and that uses some tokens.</p></details><details><summary>Is the dollar amount in /usage my bill?</summary><p>No. It is an estimate made on your computer. On a Pro, Max or Ultra plan it isn’t what you pay. With an API key, check the Claude Console for the real amount.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://code.claude.com/docs/en/costs" rel="noopener">Claude Code Docs: Manage costs effectively</a></li><li><a href="https://code.claude.com/docs/en/prompt-caching" rel="noopener">Claude Code Docs: How Claude Code uses prompt caching</a></li><li><a href="https://code.claude.com/docs/en/context-window" rel="noopener">Claude Code Docs: Explore the context window</a></li><li><a href="https://code.claude.com/docs/en/commands" rel="noopener">Claude Code Docs: Commands</a></li><li><a href="https://code.claude.com/docs/en/errors" rel="noopener">Claude Code Docs: Error reference, usage limits</a></li><li><a href="https://platform.claude.com/docs/en/about-claude/pricing" rel="noopener">Claude Platform Docs: Pricing</a></li><li><a href="https://support.claude.com/en/articles/11647753" rel="noopener">Claude Help Center: How do usage and length limits work?</a></li><li><a href="https://support.claude.com/en/articles/11145838" rel="noopener">Claude Help Center: Use Claude Code with your Pro, Max, or Ultra plan</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Tokens are one limit. Memory is another.</h2>
+  <p>Brynfort shows <b>how much of your computer’s memory each Claude Code session uses</b>, and learns how much memory your agent’s commands need. It doesn’t count tokens or show what you spend: use <code>/usage</code> for that. It runs on macOS and Linux, not Windows.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="mcp-server-security"><em>Security · AI agents · 5 min</em><b>Is this MCP server safe? A 5-minute check before you add it</b><span>What an MCP server can do on your computer, how to check one first, and how to remove it.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li><li><a href="../fix/coding-agent-killed-out-of-memory"><b>“zsh: killed claude”</b><span>Why your AI agent was closed, and how to get the conversation back.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

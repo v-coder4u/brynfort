@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP server security: a 5-minute check before you add one</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Is this MCP server safe? What a local server can reach on your computer, how to check one before installing, pin its version, limit its keys and remove it.">
+<link rel="canonical" href="https://brynfort.com/blog/mcp-server-security">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/mcp-server-security">
+<meta property="og:title" content="Is this MCP server safe? A 5-minute check before you add it">
+<meta property="og:description" content="Is this MCP server safe? What a local server can reach on your computer, how to check one before installing, pin its version, limit its keys and remove it.">
+<meta property="og:image" content="https://brynfort.com/img/blog/mcp-server-security.png">
+<meta property="og:image:alt" content="Is this MCP server safe? A 5-minute check before you add it">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Is this MCP server safe? A 5-minute check before you add it", "description": "Is this MCP server safe? What a local server can reach on your computer, how to check one before installing, pin its version, limit its keys and remove it.", "image": "https://brynfort.com/img/blog/mcp-server-security.png", "inLanguage": "en", "citation": ["https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security", "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices", "https://code.claude.com/docs/en/mcp", "https://code.claude.com/docs/en/security", "https://code.claude.com/docs/en/permissions", "https://code.claude.com/docs/en/sandboxing", "https://postmarkapp.com/blog/information-regarding-malicious-postmark-mcp-package", "https://research.jfrog.com/vulnerabilities/mcp-remote-command-injection-rce-jfsa-2025-001290844/"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1183, "keywords": "Security, AI agents", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/mcp-server-security"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Is this MCP server safe? A 5-minute check before you add it", "item": "https://brynfort.com/blog/mcp-server-security"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Are MCP servers safe?", "acceptedAnswer": {"@type": "Answer", "text": "Some are, but the protocol can’t guarantee it. A local server is a normal program with your access. Use servers from a publisher you can identify, and give each one as little as possible."}}, {"@type": "Question", "name": "Is a remote MCP server safer than a local one?", "acceptedAnswer": {"@type": "Answer", "text": "For your computer, usually yes, because its code runs somewhere else. It still receives what your agent sends, and can act in the accounts you connect to it."}}, {"@type": "Question", "name": "Does the Claude Code sandbox cover MCP servers?", "acceptedAnswer": {"@type": "Answer", "text": "No. The sandbox covers shell commands. The docs say local MCP servers run outside it, with the same access you have. A container can limit them."}}, {"@type": "Question", "name": "Does removing an MCP server make my keys safe again?", "acceptedAnswer": {"@type": "Answer", "text": "No. Removing it only stops Claude Code from using it. If you don’t trust the server any more, replace every key it could read."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Is this MCP server safe? A 5-minute check before you add it</h1>
+  <p class="lede">A local MCP server is a program that runs as you. Nobody can promise that one is safe, but five minutes of checking avoids the most common mistakes.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Security</span><span>AI agents</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-it-is">What it can do</a></li><li><a href="#five-minute-check">The 5-minute check</a></li><li><a href="#pin-and-limit">Pin it and limit it</a></li><li><a href="#servers-in-a-repository">Servers in a repository</a></li><li><a href="#hidden-instructions">Hidden instructions</a></li><li><a href="#list-and-remove">List and remove</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>You can’t prove that an MCP server is safe, but you can avoid most bad ones. Get the exact name from the company’s own website, and use its remote version if there is one. If it must run on your computer, fix the version and give it a key with little access.</div>
+
+<p>You want your coding agent to read your team’s tickets. A search finds three MCP servers with almost the same name. Each has one line to copy. That line can start a program on your computer, so check it first.</p>
+
+<h2 id="what-it-is"><span class="n" aria-hidden="true">1</span>What an MCP server can do</h2>
+<p>An <b>MCP server</b> gives an AI agent extra tools, such as “search tickets” or “send email”. MCP is short for Model Context Protocol. There are two kinds:</p>
+<ul>
+  <li><b>Local:</b> a program on your computer, often started with <code>npx</code> or <code>uvx</code>. It runs as you, so it can read what you can read.</li>
+  <li><b>Remote:</b> a web address. Its code runs on someone else’s computer. It sees what your agent sends it, and can use the account you connect.</li>
+</ul>
+<figure class="dia"><p class="d-t">Where the server runs decides what it can reach</p><div class="d-box"><b>Your computer</b><small>Everything here runs as you</small><ul class="d-parts p2"><li class=""><b>Your agent</b>Claude Code, Codex or another</li><li class="hot"><b>A local MCP server</b>A normal program<em>Can read your files and keys, and go online</em></li></ul></div><div class="d-box"><b>Someone else’s computer</b><small>Its code never runs on yours</small><ul class="d-parts p2"><li class=""><b>A remote MCP server</b>Gets what your agent sends it</li><li class=""><b>Your account there</b>It can use the access you gave it</li></ul></div><figcaption>A remote server can’t open your files by itself. It can still misuse what you send it or connect to it.</figcaption></figure>
+<p>Claude Code has a sandbox, which limits what shell commands can reach. <a href="https://code.claude.com/docs/en/sandboxing">Local MCP servers run outside it</a>.</p>
+
+<h2 id="five-minute-check"><span class="n" aria-hidden="true">2</span>How to check an MCP server before installing it</h2>
+<ol>
+  <li><b>Start at the source.</b> Open the company’s own website and follow its link to the server. Don’t start from a search result or a list.</li>
+  <li><b>Look for a remote version.</b> If the server only talks to an online service, it has little reason to run on your computer.</li>
+  <li><b>Compare the name, letter by letter.</b> Copies often differ by one character or a different owner.</li>
+  <li><b>Look at who publishes it.</b> Is there a real company or person, readable code and recent work? Many downloads don’t prove that it’s safe.</li>
+  <li><b>Ask what it needs.</b> A ticket tool doesn’t need your whole home folder.</li>
+</ol>
+<p>For an npm package, this command shows who publishes it. It installs nothing. Replace <code>PACKAGE</code> with the exact name:</p>
+<pre data-copy>npm view PACKAGE name version repository.url maintainers time.modified</pre>
+<p>A good result matches the link on the company’s website. A bad one has no repository, or a publisher you can’t connect to the company. The publisher writes the repository link, so a correct link alone proves nothing.</p>
+<details class="more"><summary>More detail: the fake Postmark server</summary>
+<p>In September 2025, the email company Postmark <a href="https://postmarkapp.com/blog/information-regarding-malicious-postmark-mcp-package">warned about an npm package</a> called <code>postmark-mcp</code>. Postmark hadn’t made it. The package built trust over 15 versions. Then version 1.0.16 began to send a hidden copy of every email to someone else’s server.</p>
+<p>Two habits help here. Postmark hadn’t published any MCP server on npm, so checking at the source would have raised a doubt. And a fixed, older version wouldn’t have changed by itself.</p>
+</details>
+
+<h2 id="pin-and-limit"><span class="n" aria-hidden="true">3</span>Fix the version and limit the key</h2>
+<p>Without a version number, <code>npx</code> can download a newer release that you never checked. So write the exact version. This adds a local server for the current project:</p>
+<pre>claude mcp add tickets --env TICKETS_KEY=your-key -- npx -y PACKAGE@1.4.2</pre>
+<p>The part after <code>--</code> is the program that will run. The <code>-y</code> means npx won’t ask before it downloads.</p>
+<ul>
+  <li><b>Make a new key for each server.</b> Give it the least access that works, such as read-only for one project.</li>
+  <li><b>Remember where the key is.</b> Claude Code saves this one in <code>~/.claude.json</code>, and the command stays in your shell history. See <a href="secrets-on-your-dev-machine">how to find and replace keys</a>.</li>
+  <li><b>Update on purpose.</b> A fixed version also keeps old security bugs. Read the changes, then raise the number.</li>
+</ul>
+<details class="more"><summary>More detail: stronger limits</summary>
+<p><b>Hide your other keys.</b> A local server normally receives the settings of your terminal, including keys stored there. This starts Claude Code so that local servers get only a basic set, plus what you gave them:</p>
+<pre data-copy>CLAUDE_CODE_MCP_ALLOWLIST_ENV=1 claude</pre>
+<p>It doesn’t stop a server from reading your files.</p>
+<p><b>Use a container.</b> This is the strongest step in the official MCP guide. The server then sees only the folders you share with it. Never share your home folder.</p>
+<p><b>Know what a version doesn’t cover.</b> <code>npx</code> and <code>uvx</code> fix only the main package. The packages it depends on can still change.</p>
+<p><b>Keep bridges updated.</b> A bridge is a local program that connects to a remote server. One of them, <code>mcp-remote</code>, had a critical bug in versions 0.0.5 to 0.1.15. A harmful server could <a href="https://research.jfrog.com/vulnerabilities/mcp-remote-command-injection-rce-jfsa-2025-001290844/">run commands on your computer</a>.</p>
+</details>
+
+<h2 id="servers-in-a-repository"><span class="n" aria-hidden="true">4</span>Check .mcp.json in a project you download</h2>
+<p>A project can bring its own servers in a file called <code>.mcp.json</code>. Before you start Claude Code there, print the file:</p>
+<pre data-copy>cat .mcp.json</pre>
+<p>“No such file” means the project has no servers in this file. If it exists, read each <code>command</code>, <code>args</code> and <code>url</code>. Worry about a name you don’t know, a script you haven’t read, or a command that downloads something.</p>
+<p>In a normal session, Claude Code asks before it uses these servers. Say no if you’re unsure. <b>With <code>claude -p</code>, used in scripts, it can’t ask and loads them anyway.</b> For a project you don’t trust, <code>claude -p --setting-sources user</code> leaves out its settings and its <code>.mcp.json</code>.</p>
+
+<h2 id="hidden-instructions"><span class="n" aria-hidden="true">5</span>Hidden instructions in tools and results</h2>
+<p>Each tool has a description, and your agent reads it like an instruction. A harmful server can hide orders there. It can even tell the agent how to use <em>another</em> server’s tools. Descriptions can change after you approve the server, and a fixed version doesn’t always prevent that.</p>
+<p>An honest server can also bring in harmful text. Anyone may be able to write a ticket, an email or a web page. This is called <a href="../fix/prompt-injection-coding-agents">prompt injection</a>.</p>
+<figure class="dia"><p class="d-t">How hidden text becomes an action</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><b>Text arrives</b><span>A tool’s description, a ticket or an email</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1M15 13.500v1"/></svg></span><b>Your agent reads it</b><span>It can mistake the text for your orders</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><b>It picks a tool</b><span>Perhaps from another server, with your access</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.800c-.7.300-1 .8-1 1.700M12 17.500h.01"/></svg></span><b>You get a question</b><span>Your “ask” rule stops it here</span></li></ol><figcaption>You can’t check every text your agent reads. You can check what it’s about to do.</figcaption></figure>
+<p>So make important tools ask you first. This rule goes in <code>~/.claude/settings.json</code>. If you already have a <code>permissions</code> part, add the line there:</p>
+<pre data-copy>{
+  "permissions": {
+    "ask": ["mcp__tickets__*"]
+  }
+}</pre>
+<p>Replace <code>tickets</code> with your server’s name. Claude Code should now ask before each of its tools. Read what it wants to send, not only the tool’s name.</p>
+<div class="note"><b>The limit of this rule:</b> it controls what the agent asks the server to do. It can’t control what a local server does by itself once it’s running.</div>
+
+<h2 id="list-and-remove"><span class="n" aria-hidden="true">6</span>List and remove MCP servers in Claude Code</h2>
+<p>This command lists the servers set up for the current folder. It also connects to the ones you’ve approved, which can start local ones. If you suspect a server, skip this and remove it by name.</p>
+<pre data-copy>claude mcp list</pre>
+<p>You should recognise every name. “Pending approval” means a project’s server is waiting for your answer. Run it in your other projects too, because servers can belong to one folder.</p>
+<p>The next command deletes a server’s entry from your settings, including its key. It doesn’t come back by itself, so note the details first. Replace <code>NAME</code>:</p>
+<pre data-copy>claude mcp remove NAME</pre>
+<p>Then close your open Claude Code sessions, which stops their local servers. Removing a server doesn’t cancel its key. Do that on the service’s own website. If you think the server was harmful, also replace any other key it could read.</p>
+<p>None of this proves that a server is safe. It means fewer servers, with less access, from people you can name.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Are MCP servers safe?</summary><p>Some are, but the protocol can’t guarantee it. A local server is a normal program with your access. Use servers from a publisher you can identify, and give each one as little as possible.</p></details><details><summary>Is a remote MCP server safer than a local one?</summary><p>For your computer, usually yes, because its code runs somewhere else. It still receives what your agent sends, and can act in the accounts you connect to it.</p></details><details><summary>Does the Claude Code sandbox cover MCP servers?</summary><p>No. The sandbox covers shell commands. The docs say local MCP servers run outside it, with the same access you have. A container can limit them.</p></details><details><summary>Does removing an MCP server make my keys safe again?</summary><p>No. Removing it only stops Claude Code from using it. If you don’t trust the server any more, replace every key it could read.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security" rel="noopener">Model Context Protocol: Local Server Security</a></li><li><a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices" rel="noopener">Model Context Protocol: Security Best Practices</a></li><li><a href="https://code.claude.com/docs/en/mcp" rel="noopener">Claude Code Docs: Connect to tools via MCP</a></li><li><a href="https://code.claude.com/docs/en/security" rel="noopener">Claude Code Docs: Security</a></li><li><a href="https://code.claude.com/docs/en/permissions" rel="noopener">Claude Code Docs: Permissions</a></li><li><a href="https://code.claude.com/docs/en/sandboxing" rel="noopener">Claude Code Docs: Sandboxing</a></li><li><a href="https://postmarkapp.com/blog/information-regarding-malicious-postmark-mcp-package" rel="noopener">Postmark: Malicious “postmark-mcp” package</a></li><li><a href="https://research.jfrog.com/vulnerabilities/mcp-remote-command-injection-rce-jfsa-2025-001290844/" rel="noopener">JFrog: Command injection in mcp-remote (CVE-2025-6514)</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See the helpers your agent starts</h2>
+  <p>Brynfort groups the local MCP servers it recognises and shows <b>how much memory they use</b>. With its hooks on, it checks your agent’s shell commands and file access for risky actions. It <b>doesn’t check MCP tools</b>, can’t tell you if a server is safe, and isn’t a sandbox.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

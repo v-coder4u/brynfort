@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much RAM for a local LLM on a Mac? 8 to 64 GB</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="How much RAM a local LLM needs on a Mac with 8, 16, 24, 32 or 64 GB: the arithmetic, what context adds, and how to see and unload models in Ollama.">
+<link rel="canonical" href="https://brynfort.com/blog/local-llm-memory-mac">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/local-llm-memory-mac">
+<meta property="og:title" content="How much RAM do you need to run a local LLM on a Mac?">
+<meta property="og:description" content="How much RAM a local LLM needs on a Mac with 8, 16, 24, 32 or 64 GB: the arithmetic, what context adds, and how to see and unload models in Ollama.">
+<meta property="og:image" content="https://brynfort.com/img/blog/local-llm-memory-mac.png">
+<meta property="og:image:alt" content="How much RAM do you need to run a local LLM on a Mac?">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How much RAM do you need to run a local LLM on a Mac?", "description": "How much RAM a local LLM needs on a Mac with 8, 16, 24, 32 or 64 GB: the arithmetic, what context adds, and how to see and unload models in Ollama.", "image": "https://brynfort.com/img/blog/local-llm-memory-mac.png", "inLanguage": "en", "citation": ["https://docs.ollama.com/faq", "https://docs.ollama.com/context-length", "https://github.com/ollama/ollama/blob/main/server/routes.go", "https://ollama.com/library/llama3.1/tags", "https://ollama.com/library/qwen3/tags", "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md", "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md", "https://developer.apple.com/videos/play/wwdc2025/315/"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1251, "keywords": "Memory, AI agents", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/local-llm-memory-mac"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "How much RAM do you need to run a local LLM on a Mac?", "item": "https://brynfort.com/blog/local-llm-memory-mac"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I run an LLM on a Mac with 8 GB of RAM?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, a small one. By our estimate, choose a model file of up to about 3 GB, such as llama3.2:3b (2.0 GB) or qwen3:4b (2.5 GB). Close big apps first."}}, {"@type": "Question", "name": "How long does Ollama keep a model in memory?", "acceptedAnswer": {"@type": "Answer", "text": "Five minutes after its last use, by default. An app can ask for a different time. The UNTIL column of ollama ps shows when the model will be unloaded."}}, {"@type": "Question", "name": "Does ollama stop delete the model?", "acceptedAnswer": {"@type": "Answer", "text": "No. It only takes the model out of memory. The file stays on your disk and loads again when you next use it. The command that deletes the file is ollama rm."}}, {"@type": "Question", "name": "Does a Mac need a separate graphics card for this?", "acceptedAnswer": {"@type": "Answer", "text": "No. On Apple silicon the processor and the graphics chip share the same memory. A model used by the graphics chip therefore takes memory from your apps too."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>How much RAM do you need to run a local LLM on a Mac?</h1>
+  <p class="lede">Look at the size of the model file, add room for the conversation, then leave space for everything else. Here is the arithmetic, with real file sizes.</p>
+  <p class="g-meta"><span>macOS</span><span>Memory</span><span>AI agents</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#see-whats-loaded">See and unload models</a></li><li><a href="#one-example">The arithmetic</a></li><li><a href="#ram-table">Table by RAM size</a></li><li><a href="#quantization">What q4 means</a></li><li><a href="#context-length">Context length</a></li><li><a href="#limits">Limits</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>To see how much RAM a local LLM needs on your Mac, take the file size and add 1 GB. Keep the total to half your RAM or less. An 8 GB Mac then suits files up to about 3 GB. A 16 GB Mac suits files up to 7 GB.</div>
+
+<p>You download a model with Ollama, an app that runs AI models on your own computer. It answers well. Then your browser stutters and your editor freezes. The model is only one file, but all of it has to fit in memory next to your other apps.</p>
+<p>An LLM (large language model) is the kind of AI model behind chat assistants. “Local” means that it runs on your Mac.</p>
+
+<h2 id="see-whats-loaded"><span class="n" aria-hidden="true">1</span>See what Ollama has loaded, and unload it</h2>
+<p>This command lists the models in memory now. It changes nothing:</p>
+<pre data-copy>ollama ps</pre>
+<p>Example output, from Ollama’s documentation:</p>
+<pre>NAME             ID              SIZE      PROCESSOR    CONTEXT    UNTIL
+gemma4:latest    c6eb396dbd59    9.6 GB    100% GPU     131072     2 minutes from now</pre>
+<ul>
+  <li><b>SIZE</b> is the memory the model takes. An empty list means that nothing is loaded.</li>
+  <li><b>PROCESSOR</b> should say <code>100% GPU</code>. The GPU is the graphics chip. A split such as <code>48%/52% CPU/GPU</code> means the model didn’t fit there completely. Expect slower answers.</li>
+  <li><b>UNTIL</b> is when Ollama will unload it. The default is 5 minutes after the last use.</li>
+</ul>
+<p>You don’t have to wait. The next command takes one model out of memory. The file stays on your disk, and loads again when you next use it. First check that no app is waiting for an answer from it. Use the name from your own list:</p>
+<pre data-copy>ollama stop llama3.1:8b</pre>
+<p>Run <code>ollama ps</code> again. If the model is gone, it worked. If it comes back, an app is still using it.</p>
+<div class="note"><b>Don’t confuse <code>stop</code> with <code>rm</code>.</b> <code>ollama rm</code> deletes the model from your disk. You would have to download it again.</div>
+<details class="more"><summary>More detail: change how long models stay loaded</summary>
+<p>Apps that use Ollama can send their own time, called <code>keep_alive</code>. It overrides your default. A negative number keeps the model loaded with no time limit, and <code>0</code> unloads it right after the answer.</p>
+<p>If you start Ollama from Terminal, this sets the default to one minute:</p>
+<pre data-copy>OLLAMA_KEEP_ALIVE=1m ollama serve</pre>
+<p>If it says the address is already in use, Ollama is already running. Quit the app first.</p>
+<p>With llama.cpp, another program for local models, <code>llama-server</code> keeps its model loaded until you stop it. Its option <code>--sleep-idle-seconds</code> is off by default.</p>
+</details>
+
+<h2 id="one-example"><span class="n" aria-hidden="true">2</span>How much RAM a local LLM needs: one example</h2>
+<p>A model is mostly a long list of numbers, called weights or parameters. The “8b” in <code>llama3.1:8b</code> means about 8 billion of them. Three things need memory:</p>
+<ol>
+  <li><b>The weights.</b> 8 billion × about 0.61 bytes each = <b>4.9 GB</b>. That is also the file size Ollama lists.</li>
+  <li><b>The context.</b> This is the text the model can see at once, counted in tokens (pieces of words). This model needs about 131,000 bytes per token. So 4,096 tokens × 131,000 bytes = <b>0.5 GB</b>.</li>
+  <li><b>Everything else.</b> macOS, your browser, your editor and Docker.</li>
+</ol>
+<p>The model takes about <b>5.4 GB</b>, plus some working space. A 16 GB Mac has roughly 10.6 GB left for the rest. An 8 GB Mac has only 2.6 GB left, which is too tight.</p>
+<p>On Macs with Apple silicon (M-series chips), the main processor and the GPU share the same memory. Nothing is set aside for the model, so it competes with your apps.</p>
+<figure class="dia"><p class="d-t">Llama 3.1 8B on a 16 GB Mac</p><div class="d-stack" aria-hidden="true"><i class="c1" style="flex:4.9 0 0"></i><i class="c2" style="flex:0.5 0 0"></i><i class="c3" style="flex:10.6 0 0"></i></div><ul class="d-key"><li><i class="c1" aria-hidden="true"></i><span>Weights (the model file)</span><b>4.9 GB</b></li><li><i class="c2" aria-hidden="true"></i><span>Context, 4,096 tokens</span><b>0.5 GB</b></li><li><i class="c3" aria-hidden="true"></i><span>Left for macOS and all your apps</span><b>10.6 GB</b></li></ul><figcaption>Calculated from the example above, not measured. The model also needs a little working space.</figcaption></figure>
+<details class="more"><summary>More detail: where 131,000 bytes per token comes from</summary>
+<p>For each token, the model stores two sets of numbers (keys and values) in every layer. Llama 3.1 8B has 32 layers, and 8 groups of 128 numbers in each. Ollama uses 2 bytes per number by default:</p>
+<pre>2 × 32 × 8 × 128 × 2 = 131,072 bytes per token</pre>
+<p>Other models have other shapes, so their context can cost more or less. The first figure works for any model: file size ÷ parameters = bytes per weight.</p>
+</details>
+
+<h2 id="ram-table"><span class="n" aria-hidden="true">3</span>What fits in 8, 16, 24, 32 and 64 GB</h2>
+<p>These are estimates, not test results. We used one rule: the model file plus 1 GB for context and working space should be at most <b>half</b> the RAM. The other half is for macOS and your apps.</p>
+<div class="tw"><table>
+<thead><tr><th>Your Mac</th><th>Model file up to</th><th>Examples in Ollama’s library</th></tr></thead>
+<tbody>
+<tr><td>8 GB</td><td>3 GB</td><td><code>llama3.2:3b</code> (2.0 GB), <code>qwen3:4b</code> (2.5 GB)</td></tr>
+<tr><td>16 GB</td><td>7 GB</td><td><code>llama3.1:8b</code> (4.9 GB), <code>qwen3:8b</code> (5.2 GB)</td></tr>
+<tr><td>24 GB</td><td>11 GB</td><td><code>gemma4:12b</code> (about 8 GB), <code>qwen3:14b</code> (9.3 GB)</td></tr>
+<tr><td>32 GB</td><td>15 GB</td><td><code>gpt-oss:20b</code> (14 GB)</td></tr>
+<tr><td>64 GB</td><td>31 GB</td><td><code>qwen3.6:27b</code> (up to 19 GB), <code>gemma4:31b</code> (up to 20 GB)</td></tr>
+</tbody></table></div>
+<p>We read the sizes on 29 December 2026. If you close everything else, a bigger model may fit. If you use Docker and many tabs, choose a smaller one. See <a href="docker-desktop-memory-mac">how much Docker Desktop holds</a>.</p>
+
+<h2 id="quantization"><span class="n" aria-hidden="true">4</span>What “q4” and quantization mean</h2>
+<p>Quantization stores each weight with fewer digits. It’s a bit like saving a photo at a lower quality. The file is much smaller, and some detail is lost.</p>
+<p>The same 8B model in Ollama’s library shows the difference:</p>
+<ul>
+  <li><b>fp16</b> (2 bytes per weight): 16 GB</li>
+  <li><b>q8</b> (about 1 byte): 8.5 GB</li>
+  <li><b>q4_K_M</b> (about 0.6 bytes): 4.9 GB, which is what you get with <code>llama3.1:8b</code></li>
+</ul>
+<p>So check the listed file size, not only the “8b” in the name.</p>
+
+<h2 id="context-length"><span class="n" aria-hidden="true">5</span>A longer context needs more memory</h2>
+<p>With a long context, the model can read more of your code or chat. Ollama suggests at least 64,000 tokens for coding tools and agents. For our example model, the total grows from 5.4 GB to 9.2 GB at 32,768 tokens, and 13.3 GB at 64,000.</p>
+<figure class="dia"><p class="d-t">Same model, longer context: share of a 16 GB Mac</p><ul class="d-bars"><li class="ok"><div><span>4,096 tokens</span><span>5.4 GB</span></div><i aria-hidden="true"><i style="width:33.8%"></i></i></li><li class="warn"><div><span>32,768 tokens</span><span>9.2 GB</span></div><i aria-hidden="true"><i style="width:57.5%"></i></i></li><li class="bad"><div><span>64,000 tokens</span><span>13.3 GB</span></div><i aria-hidden="true"><i style="width:83.1%"></i></i></li></ul><figcaption>The full width is 16 GB. The weights stay at 4.9 GB, and only the context grows. Calculated for Llama 3.1 8B.</figcaption></figure>
+<p>The <code>CONTEXT</code> column of <code>ollama ps</code> shows the size in use. To change it, move the context slider in the Ollama app’s settings. In a chat started with <code>ollama run</code>, you can also type this:</p>
+<pre data-copy>/set parameter num_ctx 4096</pre>
+<p>Send a message, then check <code>ollama ps</code> in a second window. <code>CONTEXT</code> should show the new number. If answers forget the start of a long chat, the context is too short.</p>
+<details class="more"><summary>More detail: the default context, and ways to shrink it</summary>
+<p>Ollama’s pages disagree about the default. Its FAQ says 4,096 tokens. Its context page and its source code choose by GPU memory: about 4,000 tokens below 24 GB, 32,000 from 24 GB, and 256,000 from 48 GB. On a Mac, “GPU memory” is the share that macOS recommends for the GPU, and not all your RAM. So trust the <code>CONTEXT</code> column.</p>
+<p>Setting <code>OLLAMA_KV_CACHE_TYPE=q8_0</code> for the Ollama server roughly halves the context’s memory. Ollama says this usually has no noticeable effect on quality. It needs a feature called Flash Attention, which Ollama turns on where it is supported.</p>
+<p>Answering several requests at once multiplies the context: 4 at a time with 2,000 tokens each needs memory for 8,000.</p>
+</details>
+
+<h2 id="limits"><span class="n" aria-hidden="true">6</span>Where these numbers stop working</h2>
+<ul>
+  <li>Fitting in memory doesn’t make a model fast. We didn’t measure speed or quality.</li>
+  <li>Models that read images, and some newer designs, use memory differently.</li>
+  <li>More than one model can be loaded at once. Add them up.</li>
+</ul>
+<p>The best check is your own Mac. Load the model, use your normal apps, and watch the <a href="macos-memory-pressure-explained">memory pressure graph</a> in Activity Monitor. Green is fine. If it stays yellow or red, use a smaller model or a shorter context. If macOS already shows a warning, start with <a href="../fix/mac-out-of-application-memory">what to do when a Mac runs out of application memory</a>.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Can I run an LLM on a Mac with 8 GB of RAM?</summary><p>Yes, a small one. By our estimate, choose a model file of up to about 3 GB, such as llama3.2:3b (2.0 GB) or qwen3:4b (2.5 GB). Close big apps first.</p></details><details><summary>How long does Ollama keep a model in memory?</summary><p>Five minutes after its last use, by default. An app can ask for a different time. The UNTIL column of ollama ps shows when the model will be unloaded.</p></details><details><summary>Does ollama stop delete the model?</summary><p>No. It only takes the model out of memory. The file stays on your disk and loads again when you next use it. The command that deletes the file is ollama rm.</p></details><details><summary>Does a Mac need a separate graphics card for this?</summary><p>No. On Apple silicon the processor and the graphics chip share the same memory. A model used by the graphics chip therefore takes memory from your apps too.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://docs.ollama.com/faq" rel="noopener">Ollama docs: Local FAQ</a></li><li><a href="https://docs.ollama.com/context-length" rel="noopener">Ollama docs: Context length</a></li><li><a href="https://github.com/ollama/ollama/blob/main/server/routes.go" rel="noopener">Ollama source: default context by GPU memory</a></li><li><a href="https://ollama.com/library/llama3.1/tags" rel="noopener">Ollama library: llama3.1 file sizes</a></li><li><a href="https://ollama.com/library/qwen3/tags" rel="noopener">Ollama library: qwen3 file sizes</a></li><li><a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md" rel="noopener">llama.cpp: Quantize</a></li><li><a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md" rel="noopener">llama.cpp: Server options</a></li><li><a href="https://developer.apple.com/videos/play/wwdc2025/315/" rel="noopener">Apple WWDC25: Get started with MLX for Apple silicon</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See what else is using your memory</h2>
+  <p>Brynfort lists what is running by the memory it uses, and labels port 11434 as Ollama. A Python program holding more than 1.5 GB, such as a model script, <b>gets its own note</b>. Ollama has no group of its own there, and Brynfort doesn’t load, choose or unload its models.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="macos-memory-pressure-explained"><em>Memory · 5 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Which memory numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 4 min</em><b>Docker Desktop using too much memory on a Mac: why, and how to get it back</b><span>Why Docker holds gigabytes that your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="../fix/mac-out-of-application-memory"><b>“Your system has run out of application memory”</b><span>Free memory now, find what used it, and keep it from coming back.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

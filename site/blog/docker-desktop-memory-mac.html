@@ -10,10 +10,10 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Brynfort">
 <meta property="og:url" content="https://brynfort.com/blog/docker-desktop-memory-mac">
-<meta property="og:title" content="Docker Desktop using too much memory on a Mac: what holds it and what to do">
+<meta property="og:title" content="Docker Desktop using too much memory on a Mac: why, and how to get it back">
 <meta property="og:description" content="Why Docker’s virtual machine holds gigabytes while your containers use little, what Resource Saver and the memory limit do, and the steps to get memory back.">
 <meta property="og:image" content="https://brynfort.com/img/blog/docker-desktop-memory-mac.png">
-<meta property="og:image:alt" content="Docker Desktop using too much memory on a Mac: what holds it and what to do">
+<meta property="og:image:alt" content="Docker Desktop using too much memory on a Mac: why, and how to get it back">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="article:published_time" content="2026-12-29">
@@ -26,7 +26,8 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="stylesheet" href="../css/article.css">
 <link rel="stylesheet" href="../css/blog.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Docker Desktop using too much memory on a Mac: what holds it and what to do", "description": "Why Docker’s virtual machine holds gigabytes while your containers use little, what Resource Saver and the memory limit do, and the steps to get memory back.", "image": "https://brynfort.com/img/blog/docker-desktop-memory-mac.png", "inLanguage": "en", "citation": ["https://docs.docker.com/desktop/settings-and-maintenance/settings/", "https://docs.docker.com/desktop/use-desktop/resource-saver/", "https://docs.docker.com/desktop/features/vmm/", "https://www.docker.com/blog/announcing-docker-vmm-ga/", "https://docs.docker.com/engine/manage-resources/pruning/", "https://github.com/compose-spec/compose-spec/blob/main/spec.md#mem_limit", "https://orbstack.dev/blog/dynamic-memory", "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/task.c"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1658, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/docker-desktop-memory-mac"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Docker Desktop using too much memory on a Mac: what holds it and what to do", "item": "https://brynfort.com/blog/docker-desktop-memory-mac"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is com.apple.Virtualization.VirtualMachine on my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "It is the macOS service that runs a virtual machine for an app using Apple’s Virtualization framework. With Docker Desktop it holds the Linux VM your containers run in. Other VM apps use the same service, so check what else is running."}}, {"@type": "Question", "name": "Is vmmem the same thing on a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "vmmem is the Windows name for memory used by virtual machines such as WSL 2. A Mac has no vmmem process; look for the virtual machine service, or Docker’s own processes."}}, {"@type": "Question", "name": "Does docker system prune free memory?", "acceptedAnswer": {"@type": "Answer", "text": "Not directly. It deletes stopped containers, unused networks, dangling images and unused build cache, which are on disk. To free memory, stop running containers, restart Docker Desktop or lower the VM’s limit."}}, {"@type": "Question", "name": "How much memory should I give Docker Desktop?", "acceptedAnswer": {"@type": "Answer", "text": "Add up what docker stats shows at your busiest, then leave room for Linux and its file cache; about twice the total is a reasonable first try. Go back up if containers are killed or builds slow down. Docker VMM needs at least 4 GB."}}]}]</script>
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Docker Desktop using too much memory on a Mac: why, and how to get it back", "description": "Why Docker’s virtual machine holds gigabytes while your containers use little, what Resource Saver and the memory limit do, and the steps to get memory back.", "image": "https://brynfort.com/img/blog/docker-desktop-memory-mac.png", "inLanguage": "en", "citation": ["https://docs.docker.com/desktop/settings-and-maintenance/settings/", "https://docs.docker.com/desktop/use-desktop/resource-saver/", "https://docs.docker.com/desktop/features/vmm/", "https://www.docker.com/blog/announcing-docker-vmm-ga/", "https://docs.docker.com/engine/manage-resources/pruning/", "https://github.com/compose-spec/compose-spec/blob/main/spec.md#mem_limit", "https://orbstack.dev/blog/dynamic-memory", "https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/task.c"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1395, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/docker-desktop-memory-mac"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Docker Desktop using too much memory on a Mac: why, and how to get it back", "item": "https://brynfort.com/blog/docker-desktop-memory-mac"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is com.apple.Virtualization.VirtualMachine on my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "It is the macOS service that runs a virtual machine for an app. With Docker Desktop, it can hold the Linux VM your containers run in. Other VM apps use the same service, so check what else is running."}}, {"@type": "Question", "name": "Is vmmem the same thing on a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "No. vmmem is the Windows name for memory used by virtual machines such as WSL 2. On a Mac, look for the virtual machine service, or Docker’s own processes."}}, {"@type": "Question", "name": "Does docker system prune free memory?", "acceptedAnswer": {"@type": "Answer", "text": "Not directly. It deletes files on disk, such as stopped containers and untagged unused images. To free memory, stop running containers, restart Docker Desktop or lower the memory limit."}}, {"@type": "Question", "name": "How much memory should I give Docker Desktop?", "acceptedAnswer": {"@type": "Answer", "text": "Add up what docker stats shows at your busiest. About twice that total is a reasonable first try. Raise it if containers are killed or builds slow down; Docker VMM needs at least 4 GB."}}]}]</script>
 <link rel="stylesheet" href="../css/header.css?v=2">
 <link rel="stylesheet" href="../css/footer.css">
 </head>
@@ -49,92 +50,62 @@
 <main id="main">
 <div class="g-head"><div class="g-wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
-  <h1>Docker Desktop using too much memory on a Mac: what holds it and what to do</h1>
-  <p class="lede">Your containers add up to 900 MB and Activity Monitor says 8 GB. Both can be right, because they are measuring different things.</p>
-  <p class="g-meta"><span>macOS</span><span>Memory</span><span>Dev servers</span><span>8 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+  <h1>Docker Desktop using too much memory on a Mac: why, and how to get it back</h1>
+  <p class="lede">Your containers add up to 900 MB, but Activity Monitor says 8 GB. Both can be right, because they measure different things.</p>
+  <p class="g-meta"><span>macOS</span><span>Memory</span><span>Dev servers</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
 </div></div>
 <div class="g-wrap g-body">
-<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#one-linux-vm">One Linux VM</a></li><li><a href="#containers-and-vm-differ">Why the numbers differ</a></li><li><a href="#why-tools-disagree">Why ps disagrees</a></li><li><a href="#find-the-hungry-container">Find the hungry container</a></li><li><a href="#decision-table">What to do when</a></li><li><a href="#steps">Steps, quick to thorough</a></li><li><a href="#limit-a-container">Limit a container</a></li><li><a href="#orbstack-and-colima">OrbStack and Colima</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#one-linux-vm">One Linux VM</a></li><li><a href="#containers-and-vm-differ">Why the VM stays big</a></li><li><a href="#find-the-hungry-container">Find the big container</a></li><li><a href="#decision-table">What to do when</a></li><li><a href="#steps">Steps, quickest first</a></li><li><a href="#pruning">Pruning frees disk</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
 <article>
-<div class="answer"><b>Short answer</b>If Docker Desktop is using too much memory on your Mac, the memory usually belongs to its Linux virtual machine, not to your containers directly. Stop the containers you don’t need, then run <code>docker desktop restart</code> to hand the memory back. To keep it down, lower <b>Settings › VM resources › Advanced › Memory limit</b>, which defaults to half your Mac’s RAM.</div>
+<div class="answer"><b>Short answer</b>The memory usually belongs to Docker’s virtual machine, not directly to your containers. Stop the containers you don’t need, then run <code>docker desktop restart</code>. This stops every running container and gives the memory back. To keep it low, reduce <b>Settings › VM resources › Advanced › Memory limit</b>.</div>
 
-<p>You stopped the big Compose project an hour ago. The Mac is still slow, and Activity Monitor has an entry called something like “Virtual Machine Service”, or <code>com.apple.Virtualization.VirtualMachine</code>, holding 8 GB. You run <code>docker stats</code> and the two containers left are using a few hundred megabytes. It looks like a leak. Usually it’s how a virtual machine works.</p>
+<p>You stopped a big project an hour ago, but your Mac is still slow. Activity Monitor shows a “Virtual Machine Service” holding 8 GB, while your last two containers use a few hundred megabytes. It looks like Docker Desktop is using too much memory because of a leak. Usually, it’s just how a virtual machine works.</p>
 
-<h2 id="one-linux-vm"><span class="n" aria-hidden="true">1</span>Containers on a Mac run inside one Linux VM</h2>
-<p>Linux containers need a Linux kernel, and macOS doesn’t have one. So Docker Desktop starts a virtual machine, and every container is a process inside it. macOS can’t see those processes. It sees one large program: the VM.</p>
-<p>The program that runs the VM is chosen in <b>Settings › General › Virtual Machine Manager</b>. With Apple’s Virtualization framework, the memory shows up under <code>com.apple.Virtualization.VirtualMachine</code>. Docker’s own engine, Docker VMM, became generally available in version 4.101 (November 2026) for Macs with Apple silicon. Docker is making it the default for new installs, while existing installs stay on what they had.</p>
+<h2 id="one-linux-vm"><span class="n" aria-hidden="true">1</span>Your containers run inside one Linux VM</h2>
+<p>Linux containers need Linux, and a Mac runs macOS. So Docker Desktop starts a virtual machine, or VM: a Linux computer that runs as a program on your Mac. All your containers run inside it.</p>
+<figure class="dia"><p class="d-t">Why Activity Monitor and <code>docker stats</code> disagree</p><div class="d-box"><b>Your Mac</b><small>Activity Monitor looks from here, and sees one big program</small><div class="d-box"><b>The Linux VM</b><small>Takes memory as Linux touches it, up to the limit</small><ul class="d-parts p2"><li class="hot"><b>Your containers</b>Web, database, search<em><code>docker stats</code> sees only this</em></li><li class=""><b>File cache</b>Files Linux keeps in case they’re needed again</li><li class=""><b>Freed, not returned</b>Pages the Mac still counts as used</li><li class=""><b>Linux itself</b>The kernel, Docker’s engine, Kubernetes if it’s on</li></ul></div></div><figcaption>Both tools are right. One measures the whole VM, the other only the outlined box inside it.</figcaption></figure>
+<p>In Activity Monitor, the VM may be called <code>com.apple.Virtualization.VirtualMachine</code>. The name depends on your Docker settings. Other VM apps can use this name too.</p>
 
-<h2 id="containers-and-vm-differ"><span class="n" aria-hidden="true">2</span>Why the VM is bigger than your containers</h2>
-<p>The VM starts small and takes memory from macOS as Linux touches it, up to the limit. Three things then keep it large:</p>
+<h2 id="containers-and-vm-differ"><span class="n" aria-hidden="true">2</span>Why Docker Desktop is using too much memory</h2>
+<p>The VM starts small and grows as Linux uses memory, up to a limit. Afterwards it often stays large, for two main reasons:</p>
 <ul>
-  <li><b>Page cache.</b> Linux keeps files it has read in spare memory, because reading them again is slower. Pulling images, building and running a database all fill it. From inside the VM this memory is available; from macOS it is in use.</li>
-  <li><b>Freed memory that macOS doesn’t know about.</b> When a process in the VM exits, Linux marks its pages as free. The Mac only knows that those pages were written to once. The VM software has to find out which ones are free and give them back.</li>
-  <li><b>The rest of the system.</b> The kernel, the Docker engine and Kubernetes, if you turned it on, all run in there too.</li>
+  <li><b>File cache.</b> Linux keeps files it has read in spare memory, because reading them again is slower. Linux can reuse this memory, but macOS sees it as used.</li>
+  <li><b>Freed memory.</b> When a program in the VM ends, Linux marks its memory as free. macOS doesn’t know that until the VM software gives the memory back.</li>
 </ul>
-<p>How well memory comes back depends on your version and VM manager. Docker says version 4.73 fixed excessive use on Apple silicon by improving how the VM returns freed container memory. It also says that Docker VMM returns memory when containers finish, while some other backends grow and then keep it. So the advice “Docker never gives memory back” is out of date for some setups and still fair for others.</p>
-<p>To see it from the inside, start a tiny container and ask Linux. This downloads the small <code>alpine</code> image if you don’t have it:</p>
+<p>How well memory comes back depends on your Docker version and settings. Newer versions do this better on Macs with Apple silicon (M-series chips), Docker says.</p>
+<p>This command shows the memory of the whole VM, seen from inside. It downloads the small <code>alpine</code> image if you don’t have it:</p>
 <pre data-copy>docker run --rm alpine free -m</pre>
 <p>Example output, in MB:</p>
 <pre>        total   used   free   shared   buff/cache   available
 Mem:     7836   1204    611       12         6021        6390</pre>
-<p>These figures are for the whole VM, not the container. Here Linux needs about 1.2 GB, and 6 GB is cache it could drop. The VM is larger than it needs to be, but nothing is leaking.</p>
-
-<h2 id="why-tools-disagree"><span class="n" aria-hidden="true">3</span>Why ps and Activity Monitor disagree</h2>
-<p>They count different things. <code>ps</code> reports resident memory: pages in RAM now. The Memory column in Activity Monitor is closer to the process’s <em>footprint</em>, which also includes pages macOS has compressed or moved to swap.</p>
-<p>An idle VM is a good candidate for compression. After a busy hour in other apps, <code>ps</code> may show the VM shrinking to 2 GB while its footprint stays at 8 GB. It hasn’t given the memory back; macOS has squeezed it. To compare the two, get the process ID first:</p>
+<p>Look at <code>available</code>, the memory Linux could still use. Here it’s high, so the VM is mostly holding cache, and nothing is leaking. If it’s low, look for a big container next.</p>
+<details class="more"><summary>More detail: why ps and Activity Monitor show different numbers</summary>
+<p>They count different things. <code>ps</code> counts only what is in RAM now. Activity Monitor is closer to the <em>footprint</em>. That also includes memory that macOS has compressed or moved to swap (disk space used as extra memory).</p>
+<p>So <code>ps</code> may show the VM shrinking to 2 GB while its footprint stays at 8 GB. The VM hasn’t given the memory back.</p>
+<p>To compare them, find the process number of the VM:</p>
 <pre data-copy>pgrep -fl com.apple.Virtualization.VirtualMachine</pre>
 <p>Then use that number in place of 4242. If <code>footprint</code> is refused, put <code>sudo</code> in front:</p>
 <pre data-copy>ps -o pid,rss,comm -p 4242
 footprint -p 4242</pre>
-<div class="note">No single figure is perfect for a VM. If Activity Monitor shows far more than your memory limit, compare it with <code>footprint</code> before you act. Memory pressure is a better sign of trouble than any one figure: see <a href="macos-memory-pressure-explained">memory pressure explained</a>.</div>
+<p>No single number is perfect for a VM.</p>
+</details>
 
-<h2 id="find-the-hungry-container"><span class="n" aria-hidden="true">4</span>Find the hungry container</h2>
-<p>This lists running containers, largest share first:</p>
+<h2 id="find-the-hungry-container"><span class="n" aria-hidden="true">3</span>Find the container that uses the most</h2>
+<p>This command lists your running containers, with the largest share first:</p>
 <pre data-copy>docker stats --no-stream --format '{{.MemPerc}}\t{{.Name}}\t{{.MemUsage}}' | sort -rn</pre>
 <p>Example output:</p>
 <pre>31.20%   shop-search-1   2.387GiB / 7.652GiB
 4.10%    shop-db-1       321.3MiB / 7.652GiB
 1.07%    shop-web-1      83.9MiB / 7.652GiB</pre>
-<p>The number after the slash is the container’s limit. Without one, it’s the memory of the whole VM. The percentage is a share of that limit, so once you cap some containers, compare the sizes instead. Docker also leaves part of the file cache out of the usage figure, which is one more reason the column won’t add up to the VM.</p>
-<p>Search engines, databases and JVM services are often at the top, because many size their caches from the memory they can see. A Node dev server in a container is another: <a href="nextjs-node-high-memory-usage">Next.js sets its own heap limit</a> from total memory unless you choose one.</p>
-
-<h2 id="decision-table"><span class="n" aria-hidden="true">5</span>What to do, by what you see</h2>
-<div class="tw"><table>
-<thead><tr><th>What you see</th><th>What it means</th><th>What to do</th></tr></thead>
-<tbody>
-<tr><td>VM large, containers small, pressure green</td><td>Cache and freed pages; your Mac is coping</td><td>Nothing, or lower the limit later</td></tr>
-<tr><td>VM large, containers small, Mac swapping</td><td>The VM is holding memory you need</td><td>Restart Docker Desktop, then lower the limit</td></tr>
-<tr><td>One container has most of it</td><td>That service’s cache, or a leak</td><td>Set its own cache size, then a container limit</td></tr>
-<tr><td>No containers, VM still there</td><td>Resource Saver is off or hasn’t started</td><td>Check the setting and its timer</td></tr>
-<tr><td>Containers stop with exit code 137</td><td>Killed, often for memory</td><td>Raise that container’s limit or the VM’s</td></tr>
-<tr><td>A Docker process other than the VM grows</td><td>Possibly a Docker Desktop bug</td><td>Update, restart, check the release notes</td></tr>
-</tbody></table></div>
-
-<h2 id="steps"><span class="n" aria-hidden="true">6</span>Steps, from quick to thorough</h2>
-<ol>
-  <li><b>Stop what you aren’t using.</b> In the project’s folder, <code>docker compose stop</code> stops its containers and keeps them and their data.</li>
-  <li><b>Restart Docker Desktop.</b> <code>docker desktop restart</code>, or Restart in the whale menu, ends the VM, and all its memory goes back to macOS. It stops every running container, so finish migrations and imports first.</li>
-  <li><b>Check Resource Saver.</b> It is on by default and stops the VM after 5 minutes with <em>no containers running</em>. One forgotten Redis container keeps the VM up all day. A container with <code>restart: always</code> will also come back each time Docker starts.</li>
-  <li><b>Lower the memory limit.</b> In Settings › VM resources › Advanced (just “Resources” in older versions). The default is 50% of your Mac’s RAM, with 1 GB of swap. Start with about twice what your containers use at their busiest. Too low, and builds slow down or containers get killed.</li>
-  <li><b>Turn off Kubernetes</b> in Docker’s settings if you aren’t using it. Its system containers use memory even when you deploy nothing.</li>
-  <li><b>Update, and consider Docker VMM.</b> Read its limits first. It needs Apple silicon and at least 4 GB, has no Rosetta support, so amd64 images run slowly, and Docker lists problems with some databases, such as MongoDB and Cassandra. Docker’s documentation says each manager stores its data in a separate disk image, so export any database you care about before switching.</li>
-</ol>
-<h3>Pruning frees disk, not memory</h3>
-<p>Prune commands often appear in answers to this problem. They are for disk space, and they delete things:</p>
-<ul>
-  <li><code>docker container prune</code> deletes all stopped containers, including anything written inside them and not in a volume.</li>
-  <li><code>docker image prune</code> deletes dangling images: untagged ones no container uses. With <code>-a</code>, it deletes every image without a container.</li>
-  <li><code>docker system prune</code> deletes all stopped containers, unused networks, dangling images and unused build cache.</li>
-</ul>
-<div class="note">Leave volumes out of it. Volumes are where databases keep their data, and a project you stopped with <code>docker compose down</code> has volumes that count as unused. <code>--volumes</code> and <code>docker volume prune</code> can delete data you can’t rebuild, and they won’t free the memory you’re after.</div>
-
-<h2 id="limit-a-container"><span class="n" aria-hidden="true">7</span>Limit one container in Compose</h2>
-<p>A cap stops one service from filling the VM for all the others:</p>
+<p>The number before the slash is what the container uses. The number after it is the container’s limit, or the whole VM’s memory if it has none.</p>
+<p>If all the numbers are small, the VM is holding the rest. If one is much bigger, start there. It’s often a search engine, a database or a Java service. Many of these choose their cache size from the memory they see. A <a href="nextjs-node-high-memory-usage">Next.js dev server</a> can also be large.</p>
+<details class="more"><summary>More detail: limit one container in Compose</summary>
+<p>A limit stops one container from filling the VM. It doesn’t make the VM smaller. Add <code>mem_limit</code> to your Compose file:</p>
 <pre data-copy>services:
   search:
     image: example/search
     mem_limit: 1g</pre>
-<p>The longer form does the same job:</p>
+<p>This longer form does the same job:</p>
 <pre data-copy>services:
   search:
     image: example/search
@@ -142,31 +113,68 @@ footprint -p 4242</pre>
       resources:
         limits:
           memory: 1g</pre>
-<p>Use one or the other. If you set both to different values, Compose rejects the file. Run <code>docker compose up -d</code> to apply it; this recreates the container.</p>
-<p>This is a hard limit. A process that needs more is killed, so configure the program as well: heap size for a JVM or Node, cache size for a database. By default a container may also use as much swap as its memory limit, if the VM has swap. To see whether a stopped container was killed for memory:</p>
+<p>Use one or the other. If you set both to different values, Compose rejects the file. To apply the limit, run <code>docker compose up -d</code>, which recreates the container.</p>
+<p>This is a hard limit: a program that needs more is killed. So also set the program’s own limit, such as its heap or cache size. By default, a container may also use as much swap as its memory limit, if the VM has swap.</p>
+<p>This command prints <code>true</code> if a stopped container was killed for memory:</p>
 <pre data-copy>docker inspect -f '{{.State.OOMKilled}}' shop-search-1</pre>
-<p>A limit here protects the other containers. It doesn’t shrink the VM; that is the memory limit’s job.</p>
+</details>
 
-<h2 id="orbstack-and-colima"><span class="n" aria-hidden="true">8</span>How OrbStack and Colima differ</h2>
-<p><b>OrbStack</b> also runs one Linux VM. Its documentation says memory is allocated on demand and unused memory is returned to macOS automatically, since version 1.7. Its limit is “no more than 8 GB by default”, and you can change it with <code>orb config set memory_mib 4096</code>. Its page comparing itself with Docker Desktop says Docker can’t release memory, which doesn’t match Docker’s current description of Docker VMM.</p>
-<p><b>Colima</b> takes the simpler route: a small VM, by default 2 CPUs and 2 GiB of memory. You pick the size, and changing it means a restart:</p>
+<h2 id="decision-table"><span class="n" aria-hidden="true">4</span>What to do, by what you see</h2>
+<p>Memory pressure is the coloured graph in Activity Monitor’s Memory tab. It’s a better sign of trouble than any single number. <a href="macos-memory-pressure-explained">Memory pressure explained</a> shows how to read it.</p>
+<div class="tw"><table>
+<thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>VM large, containers small, pressure green</td><td>Nothing. Your Mac is coping.</td></tr>
+<tr><td>VM large, containers small, Mac slow and using swap (disk as extra memory)</td><td>Restart Docker Desktop, then lower the limit</td></tr>
+<tr><td>One container has most of it</td><td>Reduce its cache size, then give it a limit</td></tr>
+<tr><td>No containers, but the VM is still there</td><td>Check Resource Saver (step 3 below)</td></tr>
+<tr><td>Containers stop with exit code 137</td><td>They were killed, often for memory. Raise the container’s limit or the VM’s.</td></tr>
+</tbody></table></div>
+
+<h2 id="steps"><span class="n" aria-hidden="true">5</span>Steps, quickest first</h2>
+<figure class="dia"><p class="d-t">What each common fix gives you back</p><ul class="d-grid"><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/></svg></span><div><b>Stop unused containers</b><span>Linux can reuse their memory</span><em>Helps, but the VM may stay large</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg></span><div><b>Restart Docker Desktop</b><span>The VM ends and starts small</span><em>Memory goes back to macOS</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><div><b>Lower the memory limit</b><span>The VM can’t grow past it</span><em>The lasting fix</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><div><b>Prune images and containers</b><span>Deletes files</span><em>Frees disk space, not memory</em></div></li></ul><figcaption>If you only have a minute, restart, but it stops every running container. If it keeps happening, lower the limit.</figcaption></figure>
+<ol>
+  <li><b>Stop what you don’t use.</b> In the project’s folder, run <code>docker compose stop</code>. It stops the project’s containers, but keeps them and their data.</li>
+  <li><b>Restart Docker Desktop.</b> Run <code>docker desktop restart</code>, or choose Restart in the whale menu. <b>This stops every running container</b>, so let database imports and migrations (changes to its structure) finish first.</li>
+  <li><b>Check Resource Saver.</b> This setting stops the VM after 5 minutes with <em>no containers running</em>. It’s on by default. One forgotten container keeps the VM running all day. Containers with <code>restart: always</code> come back each time Docker starts.</li>
+  <li><b>Lower the memory limit.</b> Open Settings › VM resources › Advanced (just “Resources” in older versions). The default is half your Mac’s RAM. Start with about twice what your containers use at their busiest. If it’s too low, builds slow down or containers get killed.</li>
+  <li><b>Turn off Kubernetes</b> in Docker’s settings if you don’t use it. It uses memory even when you run nothing on it.</li>
+  <li><b>Update Docker Desktop.</b> Docker says version 4.73 fixed excessive memory use on Apple silicon.</li>
+</ol>
+<p>If your Mac is still short of memory, Docker may be only part of the problem. See <a href="../fix/mac-out-of-application-memory">what to do when a Mac runs out of application memory</a>.</p>
+<details class="more"><summary>More detail: switching to Docker VMM</summary>
+<p>Docker VMM is Docker’s own program for running the VM. It’s generally available since version 4.101 (November 2026), for Apple silicon only. Docker says it returns memory when containers finish, while some other options keep it. You choose it in <b>Settings › General › Virtual Machine Manager</b>.</p>
+<p><b>Export any database you care about before you switch.</b> Docker’s documentation says each option stores its data in a separate disk image.</p>
+<p>It needs at least 4 GB. Images made for Intel (amd64) run slowly. Docker also lists problems with some databases, such as MongoDB and Cassandra.</p>
+</details>
+<details class="more"><summary>More detail: how OrbStack and Colima differ</summary>
+<p>Both are other ways to run containers on a Mac. We haven’t measured them against each other or Docker Desktop. The same containers need about the same memory in any of them, so try a lower limit first.</p>
+<p><b>OrbStack</b> also runs one Linux VM. Its documentation says it has returned unused memory to macOS automatically since version 1.7. Its limit is “no more than 8 GB by default”. You can change it with <code>orb config set memory_mib 4096</code>.</p>
+<p><b>Colima</b> starts a small VM, with 2 GiB of memory by default. It can’t take 8 GB, but it can run out sooner. To change the size, you restart it:</p>
 <pre data-copy>colima stop
 colima start --memory 4</pre>
-<p>A 2 GiB VM can’t take 8 GB, but it can run out sooner. We haven’t benchmarked these tools against each other. If you want to switch for memory alone, first try a lower limit where you are: the same containers need about the same memory in any of them.</p>
-<p>If the Mac is still short after that, Docker may only be one part of it. <a href="../fix/mac-out-of-application-memory">What to do when a Mac runs out of application memory</a> covers the rest.</p>
-<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>What is com.apple.Virtualization.VirtualMachine on my Mac?</summary><p>It is the macOS service that runs a virtual machine for an app using Apple’s Virtualization framework. With Docker Desktop it holds the Linux VM your containers run in. Other VM apps use the same service, so check what else is running.</p></details><details><summary>Is vmmem the same thing on a Mac?</summary><p>vmmem is the Windows name for memory used by virtual machines such as WSL 2. A Mac has no vmmem process; look for the virtual machine service, or Docker’s own processes.</p></details><details><summary>Does docker system prune free memory?</summary><p>Not directly. It deletes stopped containers, unused networks, dangling images and unused build cache, which are on disk. To free memory, stop running containers, restart Docker Desktop or lower the VM’s limit.</p></details><details><summary>How much memory should I give Docker Desktop?</summary><p>Add up what docker stats shows at your busiest, then leave room for Linux and its file cache; about twice the total is a reasonable first try. Go back up if containers are killed or builds slow down. Docker VMM needs at least 4 GB.</p></details></section>
+</details>
+
+<h2 id="pruning"><span class="n" aria-hidden="true">6</span>Pruning frees disk space, not memory</h2>
+<p>You may read that a “prune” command will help. These commands delete things from your disk:</p>
+<ul>
+  <li><code>docker container prune</code> deletes all stopped containers. Anything saved inside them, and not in a volume, is lost.</li>
+  <li><code>docker system prune</code> deletes those too, plus unused networks, untagged unused images and unused build cache.</li>
+</ul>
+<div class="note"><b>Don’t delete volumes to free memory.</b> Volumes are where databases keep their data. After <code>docker compose down</code>, a project’s volumes count as unused. So <code>--volumes</code> and <code>docker volume prune</code> can delete data you can’t rebuild, and they won’t free memory.</div>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>What is com.apple.Virtualization.VirtualMachine on my Mac?</summary><p>It is the macOS service that runs a virtual machine for an app. With Docker Desktop, it can hold the Linux VM your containers run in. Other VM apps use the same service, so check what else is running.</p></details><details><summary>Is vmmem the same thing on a Mac?</summary><p>No. vmmem is the Windows name for memory used by virtual machines such as WSL 2. On a Mac, look for the virtual machine service, or Docker’s own processes.</p></details><details><summary>Does docker system prune free memory?</summary><p>Not directly. It deletes files on disk, such as stopped containers and untagged unused images. To free memory, stop running containers, restart Docker Desktop or lower the memory limit.</p></details><details><summary>How much memory should I give Docker Desktop?</summary><p>Add up what docker stats shows at your busiest. About twice that total is a reasonable first try. Raise it if containers are killed or builds slow down; Docker VMM needs at least 4 GB.</p></details></section>
 <section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://docs.docker.com/desktop/settings-and-maintenance/settings/" rel="noopener">Docker Docs: Change settings</a></li><li><a href="https://docs.docker.com/desktop/use-desktop/resource-saver/" rel="noopener">Docker Docs: Resource Saver mode</a></li><li><a href="https://docs.docker.com/desktop/features/vmm/" rel="noopener">Docker Docs: Virtual Machine Manager</a></li><li><a href="https://www.docker.com/blog/announcing-docker-vmm-ga/" rel="noopener">Docker: Announcing Docker VMM GA</a></li><li><a href="https://docs.docker.com/engine/manage-resources/pruning/" rel="noopener">Docker Docs: Prune unused objects</a></li><li><a href="https://github.com/compose-spec/compose-spec/blob/main/spec.md#mem_limit" rel="noopener">Compose Specification: mem_limit</a></li><li><a href="https://orbstack.dev/blog/dynamic-memory" rel="noopener">OrbStack: Container memory usage on macOS</a></li><li><a href="https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/task.c" rel="noopener">Apple XNU source: task.c, how footprint is counted</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
 </article>
 </div>
 <section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
   <img src="../img/brand/mark.svg" alt="" width="52" height="52">
   <h2 id="by-h">Docker next to everything else</h2>
-  <p>Brynfort shows what the Docker VM holds beside what your containers use, lists the largest containers, and suggests a smaller VM when the gap is wide. It works with Docker Desktop, OrbStack and Colima, and <b>never offers to remove volumes</b>.</p>
+  <p>Brynfort shows what the Docker VM holds beside what your containers use. It lists the largest containers, and suggests a smaller VM when the gap is wide. It works with Docker Desktop, OrbStack and Colima, and <b>never offers to remove volumes</b>.</p>
   <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
 </div></section>
-<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="macos-memory-pressure-explained"><em>Memory · 7 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Used, cached, compressed, swap: which numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="nextjs-node-high-memory-usage"><em>Memory · Dev servers · 7 min</em><b>Next.js dev server using too much memory: find the big part, then fix it</b><span>Heap, buffers, Turbopack or child processes: measure which part of next dev is big before you change a flag.</span></a></li><li><a href="../fix/mac-out-of-application-memory"><b>“Your system has run out of application memory”</b><span>Free memory now, find what used it, and keep it from coming back.</span></a></li></ul></div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="macos-memory-pressure-explained"><em>Memory · 5 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Which memory numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="nextjs-node-high-memory-usage"><em>Memory · Dev servers · 5 min</em><b>Next.js high memory usage in dev: find the big part, then fix it</b><span>Find out which part of the Next.js dev server is big before you change a setting.</span></a></li><li><a href="../fix/mac-out-of-application-memory"><b>“Your system has run out of application memory”</b><span>Free memory now, find what used it, and keep it from coming back.</span></a></li></ul></div></section>
 </main>
 <footer class="sf">
   <div class="sf-in">

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is this Mac app safe? How to check before you open it</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Is this Mac app safe? Check where it came from, learn what the Apple warning means, and use three read-only checks before you open it. In plain language.">
+<link rel="canonical" href="https://brynfort.com/blog/is-this-mac-app-safe">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/is-this-mac-app-safe">
+<meta property="og:title" content="Is this Mac app safe? How to check before you open it">
+<meta property="og:description" content="Is this Mac app safe? Check where it came from, learn what the Apple warning means, and use three read-only checks before you open it. In plain language.">
+<meta property="og:image" content="https://brynfort.com/img/blog/is-this-mac-app-safe.png">
+<meta property="og:image:alt" content="Is this Mac app safe? How to check before you open it">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Is this Mac app safe? How to check before you open it", "description": "Is this Mac app safe? Check where it came from, learn what the Apple warning means, and use three read-only checks before you open it. In plain language.", "image": "https://brynfort.com/img/blog/is-this-mac-app-safe.png", "inLanguage": "en", "citation": ["https://support.apple.com/en-us/102445", "https://support.apple.com/guide/mac-help/mh40617/mac", "https://support.apple.com/guide/security/gatekeeper-and-runtime-protection-sec5599b66df/web", "https://support.apple.com/guide/security/protecting-against-malware-sec469d47bd8/web", "https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution", "https://developer.apple.com/library/archive/technotes/tn2206/_index.html", "https://developer.apple.com/news/?id=saqachfa", "https://www.kaspersky.com/blog/crashstealer-werkbit-macos-infostealer/56217/"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1109, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/is-this-mac-app-safe"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Is this Mac app safe? How to check before you open it", "item": "https://brynfort.com/blog/is-this-mac-app-safe"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why does my Mac say Apple cannot check the app?", "acceptedAnswer": {"@type": "Answer", "text": "The app has probably not been through Apple’s malware scan, called notarization. It isn’t proof that the app is harmful. It means Apple can’t vouch for it, so look for another version first."}}, {"@type": "Question", "name": "Does notarized mean an app is safe?", "acceptedAnswer": {"@type": "Answer", "text": "No. It means an automatic scan found no known malware that day. Harmful apps have passed the scan before."}}, {"@type": "Question", "name": "Is it safe to remove the quarantine flag?", "acceptedAnswer": {"@type": "Answer", "text": "Don’t do it because a web page or a message tells you to. The flag tells macOS to check the app. Removing it doesn’t make the app any safer."}}, {"@type": "Question", "name": "Can I check an app without opening it?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The commands codesign, spctl and xattr, used as shown here, read information about the app and don’t start it. They can show warning signs, but can’t prove an app is safe."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Is this Mac app safe? How to check before you open it</h1>
+  <p class="lede">Your Mac says it can’t check an app, and you don’t know if you should open it. Start with where the app came from.</p>
+  <p class="g-meta"><span>macOS</span><span>Security</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#where-it-came-from">Where it came from</a></li><li><a href="#what-the-warning-means">What the warning means</a></li><li><a href="#what-apple-checks">What Apple checks</a></li><li><a href="#open-anyway">Using Open Anyway</a></li><li><a href="#read-only-checks">Check it yourself</a></li><li><a href="#red-flags">Red flags</a></li><li><a href="#already-opened">If you already opened it</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>To judge if a Mac app is safe, first ask where it came from. The App Store is the safest place. The maker’s own website comes next. If the app came from an ad, a message or a “free” copy of a paid app, delete it. If your Mac shows a warning, don’t open the app until you know why.</div>
+
+<p>You downloaded a small app to convert a video. You double-click it, and your Mac says the app can’t be opened because Apple cannot check it for malicious software. The website says to ignore the warning. Is this Mac app safe, or not?</p>
+
+<h2 id="where-it-came-from"><span class="n" aria-hidden="true">1</span>Start with where it came from</h2>
+<p>This matters more than any other check. Ask yourself three questions:</p>
+<ol>
+  <li><b>Did I go looking for this app?</b> Be careful if a pop-up, a message or a stranger offered it.</li>
+  <li><b>Was I on the maker’s real website?</b> Type the address yourself. Search ads can lead to copies.</li>
+  <li><b>Is it also in the App Store?</b> If so, get it there. Apple reviews each app before it’s accepted.</li>
+</ol>
+<p>If the first two answers aren’t a clear yes, move the download to the Trash.</p>
+
+<h2 id="what-the-warning-means"><span class="n" aria-hidden="true">2</span>What the warning means</h2>
+<figure class="dia"><p class="d-t">Which warning do you see?</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></span><div><b>From the Internet</b><span>The normal question for a new download</span><em>Is it the app you expected?</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.800c-.7.300-1 .8-1 1.700M12 17.500h.01"/></svg></span><div><b>Apple can’t check it</b><span>No scan, or an unknown developer</span><em>Stop, and find out more</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><div><b>Damaged, or will do damage</b><span>Changed, broken or known to be harmful</span><em>Don’t open it. Delete it</em></div></li></ul><figcaption>The words differ between macOS versions. If you aren’t sure which one you have, treat it as the second.</figcaption></figure>
+<p>The exact words change between macOS versions. There are three main kinds:</p>
+<ul>
+  <li><b>“Downloaded from the Internet. Are you sure?”</b> This is normal the first time you open an app from outside the App Store. Check that it’s the app you expected.</li>
+  <li><b>Apple can’t check it, or can’t verify the developer.</b> Apple can’t tell you that the app is free of known malware (harmful software). It may still be honest, such as a small free project.</li>
+  <li><b>The app “will damage your computer”, or is “damaged”.</b> Don’t open it. The first means macOS found harmful content, or Apple withdrew its approval. The second means the app was changed or broken. Delete it. If you trust the maker, download a new copy from their website.</li>
+</ul>
+
+<h2 id="what-apple-checks"><span class="n" aria-hidden="true">3</span>What Apple checks, and what it can’t prove</h2>
+<p><b>Gatekeeper</b> is the guard built into macOS. When you open a downloaded app, it looks for two things. A <b>signature</b> says which developer made the app, and shows if it was changed later. <b>Notarization</b> means Apple scanned the app for known malware.</p>
+<p>It’s like a sealed parcel with a sender’s name. You know who sent it, and that nobody opened it on the way. You still don’t know if the sender is honest.</p>
+<figure class="dia"><p class="d-t">What each check tells you</p><ul class="d-grid"><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></span><div><b>Signature</b><span>Who made it, and if it was changed</span><em>Not whether they are honest</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><div><b>Notarization</b><span>Apple’s scan found no known malware</span><em>New malware can get through</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg></span><div><b>Gatekeeper</b><span>Looks for both when you open the app</span><em>You can overrule it, so take care</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16"/></svg></span><div><b>Where you got it</b><span>The maker’s site, or a stranger’s link</span><em>Only you can check this</em></div></li></ul><figcaption>Each check helps, but none of them proves that an app is safe.</figcaption></figure>
+<p>Criminals can get a signature too. In July 2026, a fake video-meeting app called Werkbit was spreading malware. <a href="https://www.kaspersky.com/blog/crashstealer-werkbit-macos-infostealer/56217/">Kaspersky reports</a> that its installer was signed and had passed Apple’s scan. So no warning doesn’t mean no risk.</p>
+
+<h2 id="open-anyway"><span class="n" aria-hidden="true">4</span>If you trust the app: Open Anyway</h2>
+<p>Apple says that overriding this protection is <a href="https://support.apple.com/guide/mac-help/mh40617/mac">the most common way</a> a Mac gets infected. First look for a newer version, or another app. Go on only if you’re sure who made the app and where your copy came from.</p>
+<p>Apple gives these steps for macOS 26 and macOS 27:</p>
+<ol>
+  <li>Try to open the app once. Close the warning.</li>
+  <li>Open <b>System Settings</b>, then click <b>Privacy &amp; Security</b>.</li>
+  <li>Scroll down to <b>Security</b>.</li>
+  <li>Click <b>Open Anyway</b>. You may have to click <b>Open</b> first. The button is there for about an hour after you tried the app.</li>
+  <li>Confirm, and enter your Mac password.</li>
+</ol>
+<p>From then on, this app opens like any other. On a work Mac, ask your IT team first.</p>
+<p>Older guides tell you to hold Control and click the app. That way around the warning ended with macOS 15.</p>
+
+<h2 id="read-only-checks"><span class="n" aria-hidden="true">5</span>Check the app yourself, without opening it</h2>
+<p>This part is optional. These commands only read information. They don’t start or change the app.</p>
+<p>Open Terminal, an app that takes typed commands. Type the command and a space, then drag the app’s icon into the window. That fills in its location. Then press Return.</p>
+<p>This one asks macOS if its rules would accept the app:</p>
+<pre data-copy>spctl -a -vv "/Applications/Example.app"</pre>
+<p>Example of a good result:</p>
+<pre>/Applications/Example.app: accepted
+source=Notarized Developer ID</pre>
+<p><b>accepted</b> means the app passes. The source can also be <b>Mac App Store</b>. <b>rejected</b> means it doesn’t pass: don’t open it until you know why. If you see an error instead, the check told you nothing.</p>
+<p>This one shows who signed the app:</p>
+<pre data-copy>codesign -dv --verbose=2 "/Applications/Example.app"</pre>
+<p>Look for the first line that starts with <code>Authority</code>:</p>
+<pre>Authority=Developer ID Application: Example Software Ltd (AB12CD34EF)</pre>
+<p>The name should fit the maker you expected. It can be a person’s name or a parent company. “Not signed at all”, or <code>Signature=adhoc</code>, means that no known developer stands behind the app.</p>
+<details class="more"><summary>More detail: the “downloaded” mark (quarantine)</summary>
+<p>macOS puts a hidden mark on files that come from a browser, email or AirDrop. It’s called the quarantine flag. It tells Gatekeeper to check the app. This command lists the hidden marks, and changes nothing:</p>
+<pre data-copy>xattr "/Applications/Example.app"</pre>
+<p>If you see <code>com.apple.quarantine</code>, the app carries the mark. That’s normal, and not a sign of malware. If it’s missing, that proves nothing: not every way of downloading adds it.</p>
+</details>
+<details class="more"><summary>More detail: what these commands can’t tell you</summary>
+<ul>
+  <li><code>codesign -dv</code> only shows the signature. It doesn’t check that the app is unchanged. <code>spctl</code> does the checking.</li>
+  <li>Run <code>spctl</code> on the app itself, not on the <code>.dmg</code> file it came in. A <code>.dmg</code> or <code>.pkg</code> needs different options, so a “rejected” there can mislead you.</li>
+  <li>None of them looks at what the app does after you open it.</li>
+</ul>
+</details>
+
+<h2 id="red-flags"><span class="n" aria-hidden="true">6</span>Red flags: stop and delete</h2>
+<ul>
+  <li>The page tells you to ignore the warning, or shows how to get past it.</li>
+  <li>You’re asked to paste a command in Terminal, or drag a file into it, to install or “repair” the app.</li>
+  <li>It’s a free copy of a paid app.</li>
+  <li>It asks for your Mac password as soon as it opens, and you don’t know why.</li>
+</ul>
+<div class="note"><b>Never remove the quarantine flag because a web page says so.</b> Such a command often contains <code>xattr</code> with <code>-d</code> or <code>-c</code>. It removes the mark that makes macOS check the app. The app stays just as risky.</div>
+
+<h2 id="already-opened"><span class="n" aria-hidden="true">7</span>If you already opened it</h2>
+<p>If the app came from a place you trust and nothing odd happened, you probably don’t need to do anything.</p>
+<p>If you saw a red flag, act now. Turn off Wi-Fi, and don’t type any more passwords on that Mac. Use your phone to change your passwords, email first. Then follow the full steps in <a href="paste-this-in-terminal-scam-mac#already-ran-it">what to do after running something harmful</a>.</p>
+<p>Moving the app to the Trash isn’t enough. It may have copied your passwords already, or added a helper that starts by itself. Our guide to <a href="../fix/unknown-launch-agent-mac">unknown launch agents</a> shows how to look for one.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Why does my Mac say Apple cannot check the app?</summary><p>The app has probably not been through Apple’s malware scan, called notarization. It isn’t proof that the app is harmful. It means Apple can’t vouch for it, so look for another version first.</p></details><details><summary>Does notarized mean an app is safe?</summary><p>No. It means an automatic scan found no known malware that day. Harmful apps have passed the scan before.</p></details><details><summary>Is it safe to remove the quarantine flag?</summary><p>Don’t do it because a web page or a message tells you to. The flag tells macOS to check the app. Removing it doesn’t make the app any safer.</p></details><details><summary>Can I check an app without opening it?</summary><p>Yes. The commands codesign, spctl and xattr, used as shown here, read information about the app and don’t start it. They can show warning signs, but can’t prove an app is safe.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://support.apple.com/en-us/102445" rel="noopener">Apple Support: Safely open apps on your Mac</a></li><li><a href="https://support.apple.com/guide/mac-help/mh40617/mac" rel="noopener">Mac User Guide: Open an app by overriding security settings</a></li><li><a href="https://support.apple.com/guide/security/gatekeeper-and-runtime-protection-sec5599b66df/web" rel="noopener">Apple Platform Security: Gatekeeper and runtime protection</a></li><li><a href="https://support.apple.com/guide/security/protecting-against-malware-sec469d47bd8/web" rel="noopener">Apple Platform Security: Protecting against malware</a></li><li><a href="https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution" rel="noopener">Apple Developer: Notarizing macOS software</a></li><li><a href="https://developer.apple.com/library/archive/technotes/tn2206/_index.html" rel="noopener">Apple Developer: Code signing in depth (TN2206)</a></li><li><a href="https://developer.apple.com/news/?id=saqachfa" rel="noopener">Apple Developer: Control-click change in macOS Sequoia</a></li><li><a href="https://www.kaspersky.com/blog/crashstealer-werkbit-macos-infostealer/56217/" rel="noopener">Kaspersky: CrashStealer, a notarized app with malware</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">An extra look at an app</h2>
+  <p>When you ask, Brynfort scans apps and downloads without running them. It flags downloaded apps that nobody signed, and apps changed after signing. It also spots fakes of a few well-known apps. It can’t look inside <code>.dmg</code> files, doesn’t check notarization, and <b>is not an antivirus</b>. Finding nothing doesn’t mean an app is safe.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="paste-this-in-terminal-scam-mac"><em>Security · 5 min</em><b>A website told you to paste a command in Terminal: the Mac scam explained</b><span>Fake checks and fake fixes that infect Macs, and what to do, in order, if you ran the command.</span></a></li><li><a href="../fix/unknown-launch-agent-mac"><b>Something unknown starts when you log in</b><span>See what starts by itself, check who made it, and turn it off safely.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

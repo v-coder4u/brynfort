@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac disk full? What developers can safely delete</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Mac disk full from developer tools? Check the size of Xcode data, node_modules, caches, Docker and AI models, what comes back, and what never to delete.">
+<link rel="canonical" href="https://brynfort.com/blog/mac-disk-space-developer">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/mac-disk-space-developer">
+<meta property="og:title" content="Mac disk full? What a developer can safely delete, and what to keep">
+<meta property="og:description" content="Mac disk full from developer tools? Check the size of Xcode data, node_modules, caches, Docker and AI models, what comes back, and what never to delete.">
+<meta property="og:image" content="https://brynfort.com/img/blog/mac-disk-space-developer.png">
+<meta property="og:image:alt" content="Mac disk full? What a developer can safely delete, and what to keep">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Mac disk full? What a developer can safely delete, and what to keep", "description": "Mac disk full from developer tools? Check the size of Xcode data, node_modules, caches, Docker and AI models, what comes back, and what never to delete.", "image": "https://brynfort.com/img/blog/mac-disk-space-developer.png", "inLanguage": "en", "citation": ["https://support.apple.com/en-us/102624", "https://support.apple.com/en-us/102154", "https://support.apple.com/guide/disk-utility/get-detailed-information-about-a-disk-dskutl1005/mac", "https://help.apple.com/xcode/mac/current/en.lproj/deva52afe8a4.html", "https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components", "https://docs.docker.com/desktop/troubleshoot-and-support/faqs/macfaqs/", "https://docs.npmjs.com/cli/v11/commands/npm-cache", "https://huggingface.co/docs/huggingface_hub/guides/manage-cache"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1220, "keywords": "Disk", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/mac-disk-space-developer"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Mac disk full? What a developer can safely delete, and what to keep", "item": "https://brynfort.com/blog/mac-disk-space-developer"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why is System Data so large on my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "It’s a general group for files that fit no other category. Caches and other tool data can end up there. Measure the folders in this post to see how much is yours."}}, {"@type": "Question", "name": "Is it safe to delete DerivedData?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Apple says Xcode can make it again at any time from your source files. Quit Xcode first, and expect the next build to be slower."}}, {"@type": "Question", "name": "Can I delete every node_modules folder?", "acceptedAnswer": {"@type": "Answer", "text": "You can delete those inside your own projects, if you can reinstall the packages. Stop the project’s server first. Leave the ones inside apps and tools alone, because nothing puts them back."}}, {"@type": "Question", "name": "Does docker system prune delete my database?", "acceptedAnswer": {"@type": "Answer", "text": "By default it keeps volumes, where databases usually store data. It does delete stopped containers. Data saved only inside one of those is lost."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Mac disk full? What a developer can safely delete, and what to keep</h1>
+  <p class="lede">Developer tools leave gigabytes behind. Much of it can be made or downloaded again. A few folders can’t, so look first and delete second.</p>
+  <p class="g-meta"><span>macOS</span><span>Disk</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#measure-first">Measure first</a></li><li><a href="#what-comes-back">What comes back</a></li><li><a href="#xcode-and-packages">Xcode and packages</a></li><li><a href="#docker-disk-image">Docker’s disk image</a></li><li><a href="#ai-models">AI models</a></li><li><a href="#space-not-back">Why space isn’t back yet</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Mac disk full from developer work? Start with Xcode’s DerivedData, old <code>node_modules</code> folders and package caches. They can be rebuilt or downloaded again. Then check Docker and AI models. Keep Docker volumes, Xcode Archives and anything you made yourself. Measure before you delete.</div>
+
+<p>A build stops with “No space left on device”. You open the storage settings and see a huge block called System Data, with no list of what’s in it. Apple describes it as a general group for files that fit no other category. Your tools’ files can be in it.</p>
+
+<h2 id="measure-first"><span class="n" aria-hidden="true">1</span>Mac disk full: measure your developer folders first</h2>
+<p>This command shows how much space is free. It changes nothing:</p>
+<pre data-copy>df -h /System/Volumes/Data</pre>
+<p>Look at <code>Avail</code>. If it’s only a few GB, builds and updates may fail.</p>
+<p>The next command measures the usual big folders, largest first. It only reads, and can take a few minutes:</p>
+<pre data-copy>du -sh ~/Library/Developer ~/Library/Caches ~/Library/Containers/com.docker.docker ~/.npm ~/.cache ~/.ollama 2>/dev/null | sort -rh</pre>
+<p>Example output, not from a real Mac:</p>
+<pre> 41G  ~/Library/Developer
+ 28G  ~/Library/Containers/com.docker.docker
+ 19G  ~/.ollama
+6.2G  ~/Library/Caches</pre>
+<p>Start with the largest line. Folders you don’t have are left out. So are error messages, so a folder macOS won’t let Terminal read may be missing or look too small.</p>
+<p>Now list your projects’ packages. Change <code>~/code</code> to the folder where you keep your projects:</p>
+<pre data-copy>find ~/code -type d -name node_modules -prune -exec du -sh {} + | sort -rh | head -20</pre>
+<p>Old projects near the top are good candidates.</p>
+
+<h2 id="what-comes-back"><span class="n" aria-hidden="true">2</span>What comes back, and what doesn’t</h2>
+<div class="tw"><table>
+<thead><tr><th>What</th><th>After you delete it</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td>Xcode DerivedData</td><td>The next build makes it again, slowly</td><td>Safe</td></tr>
+<tr><td>npm and Homebrew downloads</td><td>Downloaded again when needed</td><td>Safe</td></tr>
+<tr><td>A project’s <code>node_modules</code></td><td>You run the install command</td><td>Safe in idle projects</td></tr>
+<tr><td>Simulator systems, Docker images</td><td>A long download</td><td>Only if unused</td></tr>
+<tr><td>Downloaded AI models</td><td>Many GB to download</td><td>Only if unused</td></tr>
+<tr><td>Docker volumes</td><td>Gone, with any databases in them</td><td>Keep</td></tr>
+<tr><td>Xcode Archives</td><td>Gone. You may need them to debug a released app</td><td>Keep</td></tr>
+<tr><td><code>~/.ssh</code>, Keychains, <code>.env</code> files</td><td>Gone. You may lose access</td><td>Never delete</td></tr>
+</tbody></table></div>
+<p>“Safe” assumes that you’re online and the package still exists.</p>
+<details class="more"><summary>More detail: caches that aren’t only caches</summary>
+<ul>
+  <li><b>Maven’s <code>~/.m2/repository</code></b> can hold libraries you built yourself with <code>mvn install</code>. Those can’t be downloaded again.</li>
+  <li><b>pnpm’s store</b> shares files with your projects, so deleting the folder frees little. <code>pnpm store prune</code> removes only packages that no project uses. pnpm says this doesn’t harm your projects.</li>
+  <li><b><code>~/Library/Application Support</code></b> isn’t a cache. Apps keep real data there.</li>
+</ul>
+</details>
+
+<h2 id="xcode-and-packages"><span class="n" aria-hidden="true">3</span>Clear Xcode data and packages</h2>
+<p>Use Finder, because you can undo a move to the Trash.</p>
+<ol>
+  <li><b>DerivedData</b> holds build files and indexes. Quit Xcode. In Finder, choose <em>Go › Go to Folder</em> and enter <code>~/Library/Developer/Xcode/DerivedData</code>. Move the folders inside to the Trash.</li>
+  <li><b>Simulator systems</b> are the iOS versions that simulated iPhones run. Open <em>Xcode › Settings › Components</em>. Xcode shows how much space you get back for each. Delete versions you don’t test on.</li>
+  <li><b>Old <code>node_modules</code>.</b> Stop the project’s server. Check that the project has a <code>package.json</code> and a lockfile, the list of exact versions. Then move its <code>node_modules</code> to the Trash. To get it back, run <code>npm ci</code>, or your package manager’s install command.</li>
+  <li><b>Empty the Trash.</b> Look through it first. Emptying it can’t be undone, and the space stays in use until you do.</li>
+</ol>
+<p>Leave <code>node_modules</code> folders inside apps, or in hidden folders such as <code>~/.nvm</code>. They belong to those tools.</p>
+<details class="more"><summary>More detail: clear npm and Homebrew downloads</summary>
+<p>First, see the size of npm’s download cache:</p>
+<pre data-copy>du -sh ~/.npm/_cacache</pre>
+<p>If it’s several GB, the next command <b>deletes that whole cache</b>. Your projects keep their packages. npm downloads files again when it needs them. Wait for running installs to finish first:</p>
+<pre data-copy>npm cache clean --force</pre>
+<p>For Homebrew, this lists what a cleanup would remove, and deletes nothing:</p>
+<pre data-copy>brew cleanup --dry-run</pre>
+<p>If you’re happy with the list, this <b>deletes old downloads and old versions</b> of the tools you installed. The current versions stay. Check that you don’t need an old version:</p>
+<pre data-copy>brew cleanup</pre>
+</details>
+<details class="more"><summary>More detail: remove simulators that no longer work</summary>
+<p>This lists simulated devices whose iOS version is no longer available:</p>
+<pre data-copy>xcrun simctl list devices unavailable</pre>
+<p>The next command <b>deletes them, with the apps and data inside</b>. They don’t come back, but you can create new ones. Check the list for test data you need:</p>
+<pre data-copy>xcrun simctl delete unavailable</pre>
+</details>
+
+<h2 id="docker-disk-image"><span class="n" aria-hidden="true">4</span>Docker keeps everything in one big file</h2>
+<p>Docker Desktop stores its images, containers and volumes in one file, called a disk image. Some tools show the largest size it may reach. In Docker’s own example, that’s 64 GB, but the file really uses 2.2 GB. The <code>du</code> command above shows the real use.</p>
+<figure class="dia"><p class="d-t">One Docker file, two very different sizes</p><ul class="d-bars"><li class=""><div><span>The largest size it may reach</span><span>64 GB</span></div><i aria-hidden="true"><i style="width:100%"></i></i></li><li class="ok"><div><span>What it really uses on disk</span><span>2.2 GB</span></div><i aria-hidden="true"><i style="width:3.5%"></i></i></li></ul><figcaption>Drawn to scale, from the example in Docker’s own documentation. Look at the real use before you worry about the big number.</figcaption></figure>
+<p>Don’t delete this file. Your databases may be in it. While Docker is running, ask it what’s inside:</p>
+<pre data-copy>docker system df</pre>
+<p><code>RECLAIMABLE</code> shows what isn’t in use. For images and build cache, a high number is space you can get back. For <b>volumes</b>, be careful: “unused” can still be the only copy of your data.</p>
+<p>Before you clean up, list all containers, including stopped ones:</p>
+<pre data-copy>docker ps -a</pre>
+<p>The next command <b>deletes every stopped container</b>, unused networks, untagged unused images and unused build cache. Images come back with a download or a build. Files saved only inside a stopped container are lost. It keeps volumes, and asks before it starts:</p>
+<pre data-copy>docker system prune</pre>
+<div class="note"><b>Be careful with two things.</b> Don’t add <code>--volumes</code> unless you know what each volume holds. And don’t lower the disk size limit in Docker’s settings to save space. Docker says this deletes the file, with all containers and images.</div>
+<p>Pruning frees disk space, not memory. For that, see <a href="docker-desktop-memory-mac">Docker Desktop using too much memory</a>.</p>
+
+<h2 id="ai-models"><span class="n" aria-hidden="true">5</span>AI models: a few files, many gigabytes</h2>
+<p>Ollama runs AI models on your Mac and keeps them in <code>~/.ollama/models</code>. This lists them with their sizes:</p>
+<pre data-copy>ollama ls</pre>
+<p>To remove one, use <code>ollama rm</code> and its name. This <b>deletes the model from your Mac</b>. A public model can be downloaded again. One you made or changed yourself may not be, so keep a copy.</p>
+<p>Python tools often keep models in <code>~/.cache/huggingface</code>. If you have Hugging Face’s <code>hf</code> tool, <code>hf cache ls</code> lists them. Not sure which to keep? <a href="local-llm-memory-mac">Check which ones fit in your memory</a>.</p>
+
+<h2 id="space-not-back"><span class="n" aria-hidden="true">6</span>Deleted it, but the space isn’t back?</h2>
+<p>Check these in order:</p>
+<ol>
+  <li><b>The Trash.</b> Files there still use space.</li>
+  <li><b>Docker.</b> Docker says its file can take a few minutes to shrink.</li>
+  <li><b>Snapshots.</b> Time Machine, the Mac’s backup system, also keeps snapshots on your own disk. These are records of your files at one moment. A deleted file can stay in one.</li>
+</ol>
+<figure class="dia"><p class="d-t">Where a deleted file can still take up space</p><ol class="d-flow"><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><b>You delete a file</b><span>It moves to the Trash and still uses space</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><b>You empty the Trash</b><span>Finder no longer shows the file</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/></svg></span><b>A snapshot may keep it</b><span>Usually for up to 24 hours</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.500" ry="3"/><path d="M4.500 6v12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6M4.500 12c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3"/></svg></span><b>The space is free</b><span>macOS removes old snapshots itself</span></li></ol><figcaption>Without a snapshot, the third step is skipped. If you can’t wait, Apple’s support page explains how to remove snapshots.</figcaption></figure>
+<p>This lists the dates of local snapshots, and changes nothing:</p>
+<pre data-copy>tmutil listlocalsnapshotdates</pre>
+<p>No dates means Time Machine isn’t the reason. If there are some, you can usually wait. Apple says hourly snapshots are kept for 24 hours, or less if space is needed. One from your last backup can stay longer.</p>
+<p>macOS also has <b>purgeable</b> space: files it can remove by itself when it needs room. Some tools count it as available and others don’t, so their numbers can differ.</p>
+<p>Caches grow again. If the disk keeps filling, move large files to an external drive or remove tools you don’t use.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Why is System Data so large on my Mac?</summary><p>It’s a general group for files that fit no other category. Caches and other tool data can end up there. Measure the folders in this post to see how much is yours.</p></details><details><summary>Is it safe to delete DerivedData?</summary><p>Yes. Apple says Xcode can make it again at any time from your source files. Quit Xcode first, and expect the next build to be slower.</p></details><details><summary>Can I delete every node_modules folder?</summary><p>You can delete those inside your own projects, if you can reinstall the packages. Stop the project’s server first. Leave the ones inside apps and tools alone, because nothing puts them back.</p></details><details><summary>Does docker system prune delete my database?</summary><p>By default it keeps volumes, where databases usually store data. It does delete stopped containers. Data saved only inside one of those is lost.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://support.apple.com/en-us/102624" rel="noopener">Apple Support: Free up storage space on Mac</a></li><li><a href="https://support.apple.com/en-us/102154" rel="noopener">Apple Support: About Time Machine local snapshots</a></li><li><a href="https://support.apple.com/guide/disk-utility/get-detailed-information-about-a-disk-dskutl1005/mac" rel="noopener">Apple Disk Utility guide: purgeable space</a></li><li><a href="https://help.apple.com/xcode/mac/current/en.lproj/deva52afe8a4.html" rel="noopener">Xcode Help: locations of project-generated files</a></li><li><a href="https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components" rel="noopener">Apple: Additional Xcode components</a></li><li><a href="https://docs.docker.com/desktop/troubleshoot-and-support/faqs/macfaqs/" rel="noopener">Docker Docs: FAQs for Mac, disk image</a></li><li><a href="https://docs.npmjs.com/cli/v11/commands/npm-cache" rel="noopener">npm Docs: npm cache</a></li><li><a href="https://huggingface.co/docs/huggingface_hub/guides/manage-cache" rel="noopener">Hugging Face: Manage the cache</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See what is safe to clear</h2>
+  <p>Brynfort draws your home folder as a map. It gives each cache it knows a verdict, <b>with the reason</b>, and lists <code>node_modules</code> folders in projects you haven’t touched for 90 days. When it isn’t sure, it doesn’t recommend clearing. Outside your home folder it only measures.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 4 min</em><b>Docker Desktop using too much memory on a Mac: why, and how to get it back</b><span>Why Docker holds gigabytes that your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="local-llm-memory-mac"><em>Memory · AI agents · 5 min</em><b>How much RAM do you need to run a local LLM on a Mac?</b><span>What a model really needs, a table from 8 to 64 GB, and how to unload one from Ollama.</span></a></li><li><a href="ai-agent-deleted-files"><em>AI agents · 5 min</em><b>Claude Code deleted my files: how to get them back, step by step</b><span>Where a copy may still exist, in the order to try, and how to stop it happening again.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

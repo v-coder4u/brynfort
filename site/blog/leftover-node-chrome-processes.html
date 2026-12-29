@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Too many Node processes on a Mac? Find the leftovers</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Too many Node processes on your Mac, or headless Chrome still running after tests? How to list them, tell a leftover from one in use, and stop it safely.">
+<link rel="canonical" href="https://brynfort.com/blog/leftover-node-chrome-processes">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/leftover-node-chrome-processes">
+<meta property="og:title" content="Too many Node processes or headless Chrome still running? Find the leftovers">
+<meta property="og:description" content="Too many Node processes on your Mac, or headless Chrome still running after tests? How to list them, tell a leftover from one in use, and stop it safely.">
+<meta property="og:image" content="https://brynfort.com/img/blog/leftover-node-chrome-processes.png">
+<meta property="og:image:alt" content="Too many Node processes or headless Chrome still running? Find the leftovers">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Too many Node processes or headless Chrome still running? Find the leftovers", "description": "Too many Node processes on your Mac, or headless Chrome still running after tests? How to list them, tell a leftover from one in use, and stop it safely.", "image": "https://brynfort.com/img/blog/leftover-node-chrome-processes.png", "inLanguage": "en", "citation": ["https://man7.org/linux/man-pages/man2/wait.2.html", "https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html", "https://man7.org/linux/man-pages/man1/ps.1.html", "https://man7.org/linux/man-pages/man1/kill.1.html", "https://playwright.dev/docs/library", "https://github.com/microsoft/playwright/blob/main/packages/utils/processLauncher.ts", "https://playwright.dev/docs/docker", "https://github.com/anthropics/claude-code/issues/1935"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1265, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/leftover-node-chrome-processes"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Too many Node processes or headless Chrome still running? Find the leftovers", "item": "https://brynfort.com/blog/leftover-node-chrome-processes"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it safe to run killall node?", "acceptedAnswer": {"@type": "Answer", "text": "Not without looking first. It asks every Node process of yours to stop: dev servers, editor tools and coding agents too. Stop one process by its number instead."}}, {"@type": "Question", "name": "Why are there so many Chrome processes?", "acceptedAnswer": {"@type": "Answer", "text": "One browser is made of many processes, for example for tabs and graphics. A long list can be a single healthy browser. Look for the word headless and for the parent process."}}, {"@type": "Question", "name": "Do zombie processes use memory?", "acceptedAnswer": {"@type": "Answer", "text": "Almost none. A zombie has already ended, and only a small record of it is left. If memory is short, look for processes that are still running."}}, {"@type": "Question", "name": "Why can’t I kill a zombie process?", "acceptedAnswer": {"@type": "Answer", "text": "It is already dead, so a signal does nothing. The record goes away when its parent collects it, or when the parent ends."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Too many Node processes or headless Chrome still running? Find the leftovers</h1>
+  <p class="lede">The tests finished an hour ago, but Node and Chrome are still in the list. Here is how to find what is really left over, and stop only that.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Memory</span><span>Dev servers</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#list-them">List them</a></li><li><a href="#leftover-or-in-use">Leftover or in use?</a></li><li><a href="#stop-politely">Stop one safely</a></li><li><a href="#why-they-stay">Why they stay</a></li><li><a href="#orphan-or-zombie">Orphan or zombie</a></li><li><a href="#stop-it-happening">Stop it happening again</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Too many Node processes on a Mac or Linux computer are often normal, but some may be left over from tests or a closed terminal. List them with their parent and age. If nothing uses one, stop it with <code>kill</code> and its number. Don’t run <code>killall node</code>: it also stops your dev servers and tools.</div>
+
+<p>Your Playwright tests stopped halfway, so you closed the terminal and moved on. Now the computer is slow. Activity Monitor shows a dozen lines called “node” and several headless Chrome processes (browsers running without a window).</p>
+
+<h2 id="list-them"><span class="n" aria-hidden="true">1</span>List them with their parent and age</h2>
+<p>A process is a running program. Each one has a number, the <b>PID</b>. It also has a parent: the process that started it. The parent’s number is the <b>PPID</b>.</p>
+<p>This command lists Node and Chrome processes. It only reads:</p>
+<pre data-copy>ps -Awwo pid,ppid,etime,rss,command | awk 'NR==1 || /[n]ode|[Cc]hrom/'</pre>
+<p>Example output, shortened:</p>
+<pre>  PID  PPID     ELAPSED    RSS COMMAND
+ 4120  4098       12:31 412300 node server.js
+ 5310     1    03:14:07 286540 …/ms-playwright/…/chrome-headless-shell --headless …
+ 5342     1 02-06:40:12 198220 node ./worker.js</pre>
+<ul>
+  <li><b>ELAPSED</b> is the age: <code>02-06:40:12</code> means 2 days, 6 hours, 40 minutes.</li>
+  <li><b>RSS</b> is the memory it holds in RAM, in KB. So 286540 is about 280 MB.</li>
+  <li><b>COMMAND</b> shows what was started. Browsers downloaded by Playwright have <code>ms-playwright</code> in the path.</li>
+</ul>
+<p>Your everyday Chrome appears too, with many lines. That’s normal: one browser is made of many processes.</p>
+
+<h2 id="leftover-or-in-use"><span class="n" aria-hidden="true">2</span>Is it a leftover, or in use?</h2>
+<p>Look at the parent first. If the PPID is 1, the original parent has probably ended. The system’s first process then became the new parent.</p>
+<p><b>This is a hint, not proof.</b> On a Mac, apps you open normally also have parent 1. So do many background services that should be running.</p>
+<p>Next, check the folder it works in. Put your PID in place of 5342:</p>
+<pre data-copy>lsof -a -p 5342 -d cwd</pre>
+<p>The last column shows the folder. If it’s a project you have open, be careful. Then check if it’s a server waiting for connections:</p>
+<pre data-copy>lsof -nP -a -p 5342 -iTCP -sTCP:LISTEN</pre>
+<p>A line ending in <code>(LISTEN)</code> means it’s a server, so something may be using it. No output means it isn’t listening on a TCP port.</p>
+<p>It’s probably a leftover if all of these are true:</p>
+<ul>
+  <li>You recognise the command, for example a test browser.</li>
+  <li>It’s older than your current work, and its parent is gone.</li>
+  <li>No test, terminal, editor or coding agent of yours is using it.</li>
+</ul>
+<p>If you aren’t sure, leave it. A quiet leftover does little harm.</p>
+<details class="more"><summary>More detail: on Linux, the new parent may not be 1</summary>
+<p>Linux lets a process adopt the orphans below it. It’s called a <em>subreaper</em>, and systemd uses one for similar reasons. So a leftover on a Linux desktop may have a parent with a different number.</p>
+<p>To see who the parent is, put the PPID in place of 1830:</p>
+<pre data-copy>ps -o pid,ppid,etime,command -p 1830</pre>
+<p>If the answer is <code>systemd --user</code>, read it the same way as parent 1. It’s still only a hint, because services you want also run there.</p>
+</details>
+
+<h2 id="stop-politely"><span class="n" aria-hidden="true">3</span>Stop one process, politely first</h2>
+<figure class="dia"><p class="d-t">From a long list to one safe stop</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><b>List</b><span>Number, parent, age and command</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.800c-.7.300-1 .8-1 1.700M12 17.500h.01"/></svg></span><b>Check</b><span>Folder, port, and who still uses it</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></span><b>Ask it to close</b><span><code>kill 5342</code>, then wait ten seconds</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/></svg></span><b>Force it, if needed</b><span><code>kill -9 5342</code>, with no clean-up</span></li></ol><figcaption>Most leftovers end at the third step. If you aren’t sure at the second, stop there.</figcaption></figure>
+<p>Stopping a process ends its work, and anything it hasn’t saved is lost. It doesn’t delete the program. It stays stopped, unless another program starts it again.</p>
+<p>First, check that the number still belongs to the same process. Numbers get reused:</p>
+<pre data-copy>ps -o pid,ppid,etime,command -p 5342</pre>
+<p>If it’s still the one you want to stop, ask it to close:</p>
+<pre data-copy>kill 5342</pre>
+<p>This sends a polite request called TERM. The program can clean up before it ends. Wait about ten seconds, then run the <code>ps</code> line again. If only the header line is left, it worked.</p>
+<p>If it’s still there, and you’re sure, force it:</p>
+<pre data-copy>kill -9 5342</pre>
+<p>The program can’t refuse this or clean up. It may leave temporary files or its own child processes behind. That’s why it comes last.</p>
+<div class="note"><b>Don’t start with <code>killall node</code>.</b> It goes by name, so it can’t tell a leftover from a server you need. It can stop dev servers, editor tools and coding agents at the same time.</div>
+<details class="more"><summary>More detail: which Chrome line to stop</summary>
+<p>A headless browser has one main process and several helpers. Helper lines contain <code>--type=</code>, such as <code>--type=renderer</code>. The main line doesn’t.</p>
+<p>Stop the main one. The helpers normally close with it. List again afterwards to check.</p>
+</details>
+
+<h2 id="why-they-stay"><span class="n" aria-hidden="true">4</span>Why processes stay after tests</h2>
+<p>When a program ends, the programs it started don’t always end too. Someone has to tell them to stop. Usually the parent does this, but it can’t if it’s gone.</p>
+<ul>
+  <li><b>Tests that crash or are force-stopped.</b> Playwright closes its browsers when you press Ctrl-C. After <code>kill -9</code>, it never gets the chance.</li>
+  <li><b>A terminal that closes.</b> Programs are normally told that the terminal is gone. Some ignore it, or were started apart from the terminal.</li>
+  <li><b>Coding agents.</b> They start servers, browsers and helper tools for you. Claude Code users, for example, <a href="https://github.com/anthropics/claude-code/issues/1935">have reported</a> helper servers that kept running after they closed it.</li>
+</ul>
+
+<h2 id="orphan-or-zombie"><span class="n" aria-hidden="true">5</span>Orphan or zombie: only one uses memory</h2>
+<p>People often call every leftover a zombie process. They’re two different things.</p>
+<p>An <b>orphan</b> has lost its parent but is still running. It keeps its memory, and maybe a port. A <b>zombie</b> has already ended. Only a small record is left, waiting for its parent to read it.</p>
+<figure class="dia"><p class="d-t">Same list, three different things</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><div><b>In use</b><span>Its parent is running</span><em>Leave it alone</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><div><b>Orphan</b><span>Still running, but its parent has ended</span><em>Uses memory. Check it, then stop it</em></div></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>Zombie</b><span>Already ended, only a record is left</span><em>Uses almost nothing. Can’t be killed</em></div></li></ul><figcaption>If memory is short, look for orphans. Zombies aren’t the cause.</figcaption></figure>
+<p>This command lists zombies. It only reads:</p>
+<pre data-copy>ps -Ao pid,ppid,stat,command | awk '$3 ~ /^Z/'</pre>
+<p>No output means there are none. One or two do no harm, and <code>kill</code> has no effect on them. If the number keeps growing, the parent has a bug. Restart the parent, shown in the second column.</p>
+
+<h2 id="stop-it-happening"><span class="n" aria-hidden="true">6</span>Stop it happening again</h2>
+<p><b>In Playwright Test</b>, use the built-in <code>page</code>. The test runner opens and closes the browser for you.</p>
+<p><b>In your own script</b>, close the browser in <code>finally</code>. That part runs even when a step fails:</p>
+<pre data-copy>const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  await page.goto('http://localhost:3000');
+} finally {
+  await browser.close();
+}</pre>
+<p><b>In a shell script</b>, use a <code>trap</code>: a command the shell runs when the script ends. The script in the box below stops its own server this way.</p>
+<p>Neither helps after <code>kill -9</code> or a power cut, so look at the list now and then. If a process is in use but keeps growing, <a href="memory-leak-or-warm-up">check whether it’s a leak</a>. If a leftover is holding your port, see <a href="../fix/port-3000-already-in-use-mac">port 3000 already in use</a>.</p>
+<details class="more"><summary>More detail: a test script that cleans up</summary>
+<p>This starts a server, runs the tests, then stops that one server. Change the two <code>node</code> lines to your own commands:</p>
+<pre data-copy>#!/usr/bin/env bash
+node server.js &amp;
+server=$!
+trap 'kill "$server" 2&gt;/dev/null' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+node run-tests.js</pre>
+<p><code>$!</code> is the PID of the server just started. The first <code>trap</code> stops it whenever the script ends. The other three make sure that also happens when the terminal closes, on Ctrl-C and after a polite <code>kill</code>.</p>
+<p>Bash waits for the running test command to finish before it runs a trap. Start the real program, not a wrapper such as <code>npm run</code>. Otherwise you may stop only the wrapper. We checked this script for syntax only.</p>
+</details>
+<details class="more"><summary>More detail: zombies in Docker</summary>
+<p>In a container, your program is often process 1. Process 1 has to collect ended orphans, and many programs don’t do it. Playwright’s documentation recommends starting the container with <code>docker run --init</code>. This adds a tiny first process that does the collecting.</p>
+</details>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Is it safe to run killall node?</summary><p>Not without looking first. It asks every Node process of yours to stop: dev servers, editor tools and coding agents too. Stop one process by its number instead.</p></details><details><summary>Why are there so many Chrome processes?</summary><p>One browser is made of many processes, for example for tabs and graphics. A long list can be a single healthy browser. Look for the word headless and for the parent process.</p></details><details><summary>Do zombie processes use memory?</summary><p>Almost none. A zombie has already ended, and only a small record of it is left. If memory is short, look for processes that are still running.</p></details><details><summary>Why can’t I kill a zombie process?</summary><p>It is already dead, so a signal does nothing. The record goes away when its parent collects it, or when the parent ends.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://man7.org/linux/man-pages/man2/wait.2.html" rel="noopener">Linux manual: wait(2), notes on zombies</a></li><li><a href="https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html" rel="noopener">Linux manual: child subreaper, who adopts orphans</a></li><li><a href="https://man7.org/linux/man-pages/man1/ps.1.html" rel="noopener">Linux manual: ps(1)</a></li><li><a href="https://man7.org/linux/man-pages/man1/kill.1.html" rel="noopener">Linux manual: kill(1)</a></li><li><a href="https://playwright.dev/docs/library" rel="noopener">Playwright: Library, who closes the browser</a></li><li><a href="https://github.com/microsoft/playwright/blob/main/packages/utils/processLauncher.ts" rel="noopener">Playwright source: how it stops browsers</a></li><li><a href="https://playwright.dev/docs/docker" rel="noopener">Playwright: Docker and --init</a></li><li><a href="https://github.com/anthropics/claude-code/issues/1935" rel="noopener">Claude Code issue 1935: MCP servers left after exit</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See leftovers, and stop only those</h2>
+  <p>Brynfort lists Playwright and Puppeteer browsers and test workers whose parent has ended, with their memory. It stops them when you click, or by itself when memory is critical, if you turn that on. It goes by parent ID 1, so on Linux it can miss leftovers adopted by another process. <b>It doesn’t count other Node processes as leftovers</b>.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 5 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute test, with two small scripts, that tells a leak from normal growth.</span></a></li><li><a href="nextjs-node-high-memory-usage"><em>Memory · Dev servers · 5 min</em><b>Next.js high memory usage in dev: find the big part, then fix it</b><span>Find out which part of the Next.js dev server is big before you change a setting.</span></a></li><li><a href="../fix/port-3000-already-in-use-mac"><b>“Port 3000 is already in use”</b><span>Find the program that has the port, and stop only that one.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

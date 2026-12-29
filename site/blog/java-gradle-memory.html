@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java using too much memory? Check the Gradle daemon</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Several Java processes and gigabytes gone? See which is your IDE, the Gradle daemon, the Kotlin daemon or your app, then stop or limit the right one safely.">
+<link rel="canonical" href="https://brynfort.com/blog/java-gradle-memory">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/java-gradle-memory">
+<meta property="og:title" content="Java using too much memory on a Mac or Linux? Check the Gradle daemon first">
+<meta property="og:description" content="Several Java processes and gigabytes gone? See which is your IDE, the Gradle daemon, the Kotlin daemon or your app, then stop or limit the right one safely.">
+<meta property="og:image" content="https://brynfort.com/img/blog/java-gradle-memory.png">
+<meta property="og:image:alt" content="Java using too much memory on a Mac or Linux? Check the Gradle daemon first">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Java using too much memory on a Mac or Linux? Check the Gradle daemon first", "description": "Several Java processes and gigabytes gone? See which is your IDE, the Gradle daemon, the Kotlin daemon or your app, then stop or limit the right one safely.", "image": "https://brynfort.com/img/blog/java-gradle-memory.png", "inLanguage": "en", "citation": ["https://docs.gradle.org/current/userguide/gradle_daemon.html", "https://docs.gradle.org/current/userguide/build_environment.html", "https://kotlinlang.org/docs/gradle-compilation-and-caches.html", "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html", "https://docs.oracle.com/en/java/javase/25/docs/specs/man/jps.html", "https://docs.oracle.com/en/java/javase/25/gctuning/ergonomics.html", "https://www.jetbrains.com/help/idea/increasing-memory-heap.html", "https://developer.android.com/studio/intro/studio-config"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1133, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/java-gradle-memory"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Java using too much memory on a Mac or Linux? Check the Gradle daemon first", "item": "https://brynfort.com/blog/java-gradle-memory"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I stop the Gradle daemon?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, when no build is running. The next build starts a new one, so it is slower once. Stopping it doesn’t delete your code or build files."}}, {"@type": "Question", "name": "Why do I have several Gradle daemons?", "acceptedAnswer": {"@type": "Answer", "text": "A daemon is only reused when the Gradle version, Java version and memory settings all match. Your terminal and your IDE may also use different Java versions."}}, {"@type": "Question", "name": "Why does Java use more memory than -Xmx?", "acceptedAnswer": {"@type": "Answer", "text": "-Xmx limits only the heap, where Java keeps its objects. Class data, compiled code and threads need memory outside it."}}, {"@type": "Question", "name": "Should I turn the Gradle daemon off?", "acceptedAnswer": {"@type": "Answer", "text": "Usually not. Builds get slower, and Gradle may still start a daemon for a single build. A shorter idle timeout is a better first step."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Java using too much memory on a Mac or Linux? Check the Gradle daemon first</h1>
+  <p class="lede">One Android or Spring project can start four or five Java processes. Here is how to tell them apart, and which ones you can stop.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Memory</span><span>Dev servers</span><span>4 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#which-is-which">Which Java is which</a></li><li><a href="#stop-daemons">Stop idle Gradle daemons</a></li><li><a href="#heap-and-process">Heap and total memory</a></li><li><a href="#set-limits">Set Gradle’s limits</a></li><li><a href="#ide-heap">Change the IDE’s heap</a></li><li><a href="#too-small">When smaller is worse</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>If Java is using too much memory, first find out which Java it is. Run <code>jps -l</code> to list them by name. If you see <code>GradleDaemon</code> and nothing is building, run <code>./gradlew --stop</code> in your project. It deletes nothing, and only makes the next build slower.</div>
+
+<p>You finished a build an hour ago and closed the terminal. But your computer is slow, and the process list shows <code>java</code> four times. None of them says what it is for.</p>
+
+<h2 id="which-is-which"><span class="n" aria-hidden="true">1</span>Find out which Java is using too much memory</h2>
+<p>Each Java program runs in its own Java virtual machine, or JVM. That is the process you see. A <em>daemon</em> is a helper that stays in the background, ready for the next job.</p>
+<figure class="dia"><p class="d-t">One project, several Java processes</p><div class="d-box"><b>Your computer</b><small>Each part below is a separate process with its own heap</small><ul class="d-parts p2"><li class=""><b>The IDE</b>IntelliJ or Android Studio<em>Close projects you don’t need</em></li><li class="hot"><b>Gradle daemon</b>Runs builds, then waits<em>Safe to stop when idle</em></li><li class=""><b>Kotlin daemon</b>Compiles Kotlin code<em>Stops with the Gradle daemon</em></li><li class=""><b>Your app</b>The program you are working on<em>Stop it when you’re done</em></li></ul></div><figcaption>The outlined one is the first to check. It stays after the build has finished.</figcaption></figure>
+<p>This command lists your Java processes with their full names. It comes with a JDK, the Java developer tools:</p>
+<pre data-copy>jps -l</pre>
+<p>Example output:</p>
+<pre>41210 com.intellij.idea.Main
+41877 org.gradle.launcher.daemon.bootstrap.GradleDaemon
+42015 org.jetbrains.kotlin.daemon.KotlinCompileDaemon
+42390 com.example.shop.ShopApplication</pre>
+<p>The number is the process ID. The name tells you the job. Some programs, often the IDE (your code editor), show only a number.</p>
+<p>Now see how much memory one of them holds. Use your own number in place of 41877:</p>
+<pre data-copy>ps -o pid,rss,comm -p 41877</pre>
+<p><code>RSS</code> is the memory now in RAM, in KB. So 2,252,800 means about 2.1 GB. Check each one, and start with the largest.</p>
+<details class="more"><summary>More detail: names you may see, and the longer list</summary>
+<ul>
+  <li><code>GradleWrapperMain</code> is the small program behind <code>./gradlew</code>. It ends with the build.</li>
+  <li>A path with <code>org.eclipse.equinox.launcher</code> is often VS Code’s Java language server. It powers code completion.</li>
+  <li><code>GradleWorkerMain</code> is a helper for one job, such as running tests.</li>
+</ul>
+<p>To see the settings of each process too, such as its memory limit, add <code>v</code>:</p>
+<pre data-copy>jps -lv</pre>
+<p>Look for <code>-Xmx</code>. For example, <code>-Xmx2g</code> means a heap of up to 2 GB. <b>Read this output before you share it.</b> It shows start options, which sometimes include passwords.</p>
+<p>Oracle calls <code>jps</code> experimental, and it can miss a process. <code>jcmd -l</code> gives a similar list.</p>
+</details>
+
+<h2 id="stop-daemons"><span class="n" aria-hidden="true">2</span>Stop idle Gradle daemons safely</h2>
+<p>The Gradle daemon stays after a build to make the next one faster. By default it leaves after 3 idle hours, or earlier when your computer is short of memory.</p>
+<ol>
+  <li><b>Check that nothing is building.</b> In your project’s folder, this lists the daemons and what they are doing:
+<pre data-copy>./gradlew --status</pre>
+  <code>IDLE</code> is waiting, so you can stop it. <code>BUSY</code> means that a build is running. Let it finish.</li>
+  <li><b>Stop them.</b> This stops every daemon of the same Gradle version, including those of other projects:
+<pre data-copy>./gradlew --stop</pre>
+  It deletes no files. The next build starts a new daemon, and is slower once.</li>
+  <li><b>Check again</b> with <code>jps -l</code>. A <code>GradleDaemon</code> that is still there probably has another Gradle version. Repeat the steps in the project that uses it.</li>
+</ol>
+<p>The Kotlin daemon compiles Kotlin code. It stops with the Gradle daemon, or after 2 hours without work.</p>
+<details class="more"><summary>More detail: why there are several Gradle daemons</summary>
+<p>Gradle reuses a daemon only if it matches exactly. The Gradle version, Java version and memory settings must all be the same. If not, Gradle starts another one.</p>
+<p>A common cause is an IDE that uses one Java version while your terminal uses another. To see the terminal’s version:</p>
+<pre data-copy>echo $JAVA_HOME</pre>
+<p>Compare it with the Gradle JDK in your IDE’s settings. If you make them the same, both can share one daemon.</p>
+</details>
+
+<h2 id="heap-and-process"><span class="n" aria-hidden="true">3</span>Heap is only part of the memory</h2>
+<p>The <em>heap</em> is where Java keeps your program’s objects. <code>-Xmx</code> sets its largest size. But a JVM also needs memory for class data (called metaspace), compiled code and threads. That is why a 2 GB limit can give you a bigger process.</p>
+<figure class="dia"><p class="d-t">What fills a 2.1 GB Gradle daemon</p><div class="d-stack" aria-hidden="true"><i class="c1" style="flex:610 0 0"></i><i class="c2" style="flex:926 0 0"></i><i class="c3" style="flex:300 0 0"></i><i class="c4" style="flex:364 0 0"></i></div><ul class="d-key"><li><i class="c1" aria-hidden="true"></i><span>Heap, in use</span><b>610 MB</b></li><li><i class="c2" aria-hidden="true"></i><span>Heap, kept for later</span><b>926 MB</b></li><li><i class="c3" aria-hidden="true"></i><span>Metaspace (class data)</span><b>300 MB</b></li><li><i class="c4" aria-hidden="true"></i><span>Compiled code, threads and the rest</span><b>364 MB</b></li></ul><figcaption>An example, drawn to scale. <code>-Xmx</code> limits only the first two parts.</figcaption></figure>
+<p>This command shows the heap of one process. Very old Java versions may not have it:</p>
+<pre data-copy>jcmd 41877 GC.heap_info</pre>
+<p>Example output, shortened. The words differ between Java versions:</p>
+<pre>garbage-first heap   total reserved 2097152K, committed 1572864K, used 624640K
+Metaspace       used 301000K, committed 307200K</pre>
+<ul>
+  <li><b>Used is much lower than committed:</b> Java is keeping empty heap for later. That is normal.</li>
+  <li><b>Used stays close to reserved:</b> the heap is nearly full. A smaller limit would hurt.</li>
+</ul>
+<p>One reading proves little. To tell a leak from normal growth, see <a href="memory-leak-or-warm-up">memory leak or warm-up</a>.</p>
+
+<h2 id="set-limits"><span class="n" aria-hidden="true">4</span>Set the Gradle daemon’s memory and idle time</h2>
+<p>Open <code>gradle.properties</code> in your project’s folder. Look for a line that starts with <code>org.gradle.jvmargs</code>, and change it. If there is none, Gradle uses up to 512 MB of heap. This example allows 2 GB, and ends idle daemons after 30 minutes:</p>
+<pre data-copy>org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m
+org.gradle.daemon.idletimeout=1800000</pre>
+<p>The timeout is in milliseconds. Stop the old daemons afterwards, because they keep their old settings.</p>
+<p><b>The Kotlin daemon copies Gradle’s heap limit.</b> If you give Gradle 4 GB, Kotlin may take up to 4 GB as well. You can give Kotlin its own limit in the same file:</p>
+<pre data-copy>kotlin.daemon.jvmargs=-Xmx1500m</pre>
+<div class="note"><b>Did your change do nothing?</b> The file <code>~/.gradle/gradle.properties</code> in your home folder wins over the project’s file. It applies to all your projects.</div>
+
+<h2 id="ide-heap"><span class="n" aria-hidden="true">5</span>Change the memory of IntelliJ or Android Studio</h2>
+<p>The IDE has its own heap limit. Gradle’s settings don’t change it.</p>
+<ul>
+  <li><b>IntelliJ IDEA:</b> choose <b>Help › Change Memory Settings</b>. To see how much it uses, right-click the status bar and choose <b>Memory Indicator</b>.</li>
+  <li><b>Android Studio:</b> open Settings, then <b>Appearance &amp; Behavior › System Settings › Memory Settings</b>. Google gives 1280 MB as the default.</li>
+</ul>
+<p>Restart the IDE to apply it. Before you lower the limit, close projects you don’t need. Each open project adds work for the IDE.</p>
+<details class="more"><summary>More detail: your own app and VS Code</summary>
+<p><b>Your app.</b> Without <code>-Xmx</code>, Java usually allows a heap of a quarter of your RAM. On a 16 GB computer, that is 4 GB for each app. For local work, you can start an app with a lower limit:</p>
+<pre data-copy>java -Xmx512m -jar app.jar</pre>
+<p><b>VS Code.</b> Red Hat’s Java extension sets its language server to <code>-Xmx2G</code> by default. The setting is called <code>java.jdt.ls.vmargs</code>. Change only the <code>-Xmx</code> part.</p>
+</details>
+
+<h2 id="too-small"><span class="n" aria-hidden="true">6</span>When a smaller heap makes things worse</h2>
+<p>Java frees memory by <em>garbage collection</em>: it finds objects nobody uses and removes them. In a small heap, it must do this more often. Your build gets slower, and the processor works harder.</p>
+<p>Raise the limit again if you see one of these:</p>
+<ul>
+  <li><code>OutOfMemoryError: Java heap space</code> or <code>GC overhead limit exceeded</code>.</li>
+  <li>Builds that are clearly slower than before the change.</li>
+  <li>IntelliJ warning you that it is low on memory.</li>
+</ul>
+<p>Lower limits in small steps, and time the same build each time. There is no number that suits every project.</p>
+<p>If everything fits its limit and your Mac is still slow, you may be running too much at once. Check <a href="macos-memory-pressure-explained">memory pressure</a>, a better sign than one large process. Emulators and <a href="docker-desktop-memory-mac">Docker</a> take their own share.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Can I stop the Gradle daemon?</summary><p>Yes, when no build is running. The next build starts a new one, so it is slower once. Stopping it doesn’t delete your code or build files.</p></details><details><summary>Why do I have several Gradle daemons?</summary><p>A daemon is only reused when the Gradle version, Java version and memory settings all match. Your terminal and your IDE may also use different Java versions.</p></details><details><summary>Why does Java use more memory than -Xmx?</summary><p>-Xmx limits only the heap, where Java keeps its objects. Class data, compiled code and threads need memory outside it.</p></details><details><summary>Should I turn the Gradle daemon off?</summary><p>Usually not. Builds get slower, and Gradle may still start a daemon for a single build. A shorter idle timeout is a better first step.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://docs.gradle.org/current/userguide/gradle_daemon.html" rel="noopener">Gradle: Gradle Daemon</a></li><li><a href="https://docs.gradle.org/current/userguide/build_environment.html" rel="noopener">Gradle: Configuring the build environment</a></li><li><a href="https://kotlinlang.org/docs/gradle-compilation-and-caches.html" rel="noopener">Kotlin: Compilation and caches in the Kotlin Gradle plugin</a></li><li><a href="https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html" rel="noopener">Oracle JDK 25: The jcmd command</a></li><li><a href="https://docs.oracle.com/en/java/javase/25/docs/specs/man/jps.html" rel="noopener">Oracle JDK 25: The jps command</a></li><li><a href="https://docs.oracle.com/en/java/javase/25/gctuning/ergonomics.html" rel="noopener">Oracle JDK 25: Garbage collection ergonomics</a></li><li><a href="https://www.jetbrains.com/help/idea/increasing-memory-heap.html" rel="noopener">JetBrains: Increase the memory heap of the IDE</a></li><li><a href="https://developer.android.com/studio/intro/studio-config" rel="noopener">Android Developers: Configure Android Studio</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">See each Java process by name</h2>
+  <p>For Java apps and build daemons, Brynfort shows the heap beside its limit, and says when much of the memory is outside the heap. It can stop leftover Gradle and Kotlin daemons after you confirm. It may not list your IDE’s own process. <b>It doesn’t change your Gradle or IDE settings</b>, and stopping a daemon during a build makes that build fail.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 5 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute test, with two small scripts, that tells a leak from normal growth.</span></a></li><li><a href="macos-memory-pressure-explained"><em>Memory · 5 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Which memory numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="local-kubernetes-memory"><em>Memory · Dev servers · 5 min</em><b>Minikube, kind and Docker Desktop: why local Kubernetes uses so much memory</b><span>What a local cluster runs before your app, and how to stop or shrink it without losing data.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

@@ -10,10 +10,10 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Brynfort">
 <meta property="og:url" content="https://brynfort.com/blog/nextjs-node-high-memory-usage">
-<meta property="og:title" content="Next.js dev server using too much memory: find the big part, then fix it">
+<meta property="og:title" content="Next.js high memory usage in dev: find the big part, then fix it">
 <meta property="og:description" content="Why Next.js dev uses far more memory than production, what --max-old-space-size really limits, how to find the part that is big, and which fixes to try first.">
 <meta property="og:image" content="https://brynfort.com/img/blog/nextjs-node-high-memory-usage.png">
-<meta property="og:image:alt" content="Next.js dev server using too much memory: find the big part, then fix it">
+<meta property="og:image:alt" content="Next.js high memory usage in dev: find the big part, then fix it">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="article:published_time" content="2026-12-29">
@@ -26,7 +26,8 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="stylesheet" href="../css/article.css">
 <link rel="stylesheet" href="../css/blog.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Next.js dev server using too much memory: find the big part, then fix it", "description": "Why Next.js dev uses far more memory than production, what --max-old-space-size really limits, how to find the part that is big, and which fixes to try first.", "image": "https://brynfort.com/img/blog/nextjs-node-high-memory-usage.png", "inLanguage": "en", "citation": ["https://nextjs.org/docs/app/guides/memory-usage", "https://nextjs.org/blog/next-16-3-turbopack", "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackMemoryEviction", "https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/cli/next-dev.ts", "https://nodejs.org/api/process.html#processmemoryusage", "https://nodejs.org/api/cli.html", "https://github.com/v8/v8/blob/13.6.233.17/src/heap/heap.cc"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1637, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/nextjs-node-high-memory-usage"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Next.js dev server using too much memory: find the big part, then fix it", "item": "https://brynfort.com/blog/nextjs-node-high-memory-usage"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How much memory should next dev use?", "acceptedAnswer": {"@type": "Answer", "text": "There is no single right number: it depends on the size of the app, its dependencies and the Next.js version. A better test is the shape. Growth while you open new routes is expected; steady growth while you revisit the same few routes is worth investigating."}}, {"@type": "Question", "name": "Does --max-old-space-size reduce memory usage?", "acceptedAnswer": {"@type": "Answer", "text": "It can, if the JavaScript heap is the big part, because V8 collects garbage harder as it nears the limit. It does not limit Buffers, Turbopack’s native memory or the total of several processes."}}, {"@type": "Question", "name": "How do I fix “JavaScript heap out of memory” in Next.js?", "acceptedAnswer": {"@type": "Answer", "text": "If the app has simply outgrown the limit, raise it with NODE_OPTIONS=--max-old-space-size=4096 or higher, within the RAM you have. If the heap keeps climbing on the same work, take a heap snapshot, because a larger limit only delays the crash."}}, {"@type": "Question", "name": "Is it safe to delete the .next folder?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, with the dev server stopped. It holds build output and caches that Next.js creates again, so the next start and the first visit to each route will be slower. It is not a routine memory fix."}}]}]</script>
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Next.js high memory usage in dev: find the big part, then fix it", "description": "Why Next.js dev uses far more memory than production, what --max-old-space-size really limits, how to find the part that is big, and which fixes to try first.", "image": "https://brynfort.com/img/blog/nextjs-node-high-memory-usage.png", "inLanguage": "en", "citation": ["https://nextjs.org/docs/app/guides/memory-usage", "https://nextjs.org/blog/next-16-3-turbopack", "https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackMemoryEviction", "https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/cli/next-dev.ts", "https://nodejs.org/api/process.html#processmemoryusage", "https://nodejs.org/api/cli.html", "https://github.com/v8/v8/blob/13.6.233.17/src/heap/heap.cc"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1440, "keywords": "Memory, Dev servers", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/nextjs-node-high-memory-usage"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Next.js high memory usage in dev: find the big part, then fix it", "item": "https://brynfort.com/blog/nextjs-node-high-memory-usage"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How much memory should next dev use?", "acceptedAnswer": {"@type": "Answer", "text": "There is no single right number. It depends on your app, its packages and the Next.js version. Growth while you open new pages is expected; steady growth on the same few pages is worth checking."}}, {"@type": "Question", "name": "Does --max-old-space-size reduce memory usage?", "acceptedAnswer": {"@type": "Answer", "text": "It can, if the JavaScript heap is the big part. It doesn’t limit Buffers, Turbopack’s own memory or the total of several processes."}}, {"@type": "Question", "name": "How do I fix “JavaScript heap out of memory” in Next.js?", "acceptedAnswer": {"@type": "Answer", "text": "If your app has outgrown the limit, raise it with NODE_OPTIONS=--max-old-space-size=4096 or higher, within the RAM you have. If the heap keeps climbing on the same work, take a heap snapshot. A larger limit would only delay the crash."}}, {"@type": "Question", "name": "Is it safe to delete the .next folder?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if you stop the dev server first. Next.js creates the folder again, so the next start and first page visits will be slower. It isn’t a routine memory fix."}}]}]</script>
 <link rel="stylesheet" href="../css/header.css?v=2">
 <link rel="stylesheet" href="../css/footer.css">
 </head>
@@ -49,49 +50,43 @@
 <main id="main">
 <div class="g-head"><div class="g-wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
-  <h1>Next.js dev server using too much memory: find the big part, then fix it</h1>
-  <p class="lede">The Node process on port 3000 is a compiler, a bundler, a file watcher and your app in one. Here is how to tell which of them has the memory, and what to change.</p>
-  <p class="g-meta"><span>macOS and Linux</span><span>Memory</span><span>Dev servers</span><span>7 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+  <h1>Next.js high memory usage in dev: find the big part, then fix it</h1>
+  <p class="lede">The dev server is several programs in one. Here is how to see which part uses the memory, and what to change.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Memory</span><span>Dev servers</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
 </div></div>
 <div class="g-wrap g-body">
-<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#why-dev-is-bigger">Why dev is bigger</a></li><li><a href="#where-the-memory-is">Where the memory is</a></li><li><a href="#what-the-heap-flag-limits">What the heap flag limits</a></li><li><a href="#measure-it">Measure which part is big</a></li><li><a href="#heap-snapshot">Take a heap snapshot</a></li><li><a href="#symptom-table">Symptom, cause, fix</a></li><li><a href="#order-of-fixes">Order of fixes</a></li><li><a href="#several-dev-servers">Several dev servers</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#why-dev-is-bigger">Why dev uses more</a></li><li><a href="#where-the-memory-is">Where the memory is</a></li><li><a href="#measure-it">Measure it</a></li><li><a href="#order-of-fixes">Fixes, in order</a></li><li><a href="#what-the-heap-flag-limits">Set the heap limit</a></li><li><a href="#several-dev-servers">Several dev servers</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
 <article>
-<div class="answer"><b>Short answer</b><code>next dev</code> high memory usage is partly by design: the dev server compiles your app and caches the results as you work. Update to Next.js 16.3 or later first, because it made Turbopack’s dev cache much smaller. Then measure. <code>--max-old-space-size</code> limits only V8’s JavaScript heap, so it does nothing for Buffers, Turbopack’s native memory or child processes.</div>
+<div class="answer"><b>Short answer</b>Update to Next.js 16.3 or later first. It made the dev cache of Turbopack, the tool that bundles your code, much smaller. If memory is still high, measure which part is big. The <code>--max-old-space-size</code> flag limits only JavaScript’s own memory, not the whole process.</div>
 
-<p>You started <code>npm run dev</code> after breakfast. By mid-afternoon the fan is on, the editor stutters, and a process called <code>node</code> or <code>next-server</code> is at the top of the memory list with several gigabytes. The same app runs in production in a fraction of that. Or the terminal has already given up:</p>
+<p>You started <code>npm run dev</code> after breakfast. By mid-afternoon the fan is on, and a process called <code>node</code> or <code>next-server</code> holds several gigabytes. This is Next.js high memory usage in dev, and some of it is normal.</p>
+<p>Or the server has stopped with “JavaScript heap out of memory”. That is a different problem: one part, the heap, reached its limit. Go to <a href="#what-the-heap-flag-limits">the heap limit</a>.</p>
 
-<div class="screen" role="img" aria-label="A terminal where a Node process stops because its JavaScript heap is full"><span class="dim">~/code/shop ❯ npm run dev</span><br><span class="bad">FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory</span><br>~/code/shop ❯</div>
-
-<p>These are two different problems. In the first, a process is large. In the second, one part of it, the JavaScript heap, reached its limit. The fix depends on which one you have.</p>
-
-<h2 id="why-dev-is-bigger"><span class="n" aria-hidden="true">1</span>Why a dev server is bigger than production</h2>
-<p>In production, <code>next start</code> loads output that has already been built. In development, <code>next dev</code> has to turn source files into that output while you wait. It keeps parsed modules, the links between them and compiled results, so that saving one file doesn’t mean compiling everything again.</p>
-<p>It compiles a route when you first open it, so memory climbs as you click around. That is a warm-up, and it should flatten out once you stop visiting new pages. <a href="memory-leak-or-warm-up">A leak has a different shape</a>: it keeps climbing while you repeat the same work.</p>
+<h2 id="why-dev-is-bigger"><span class="n" aria-hidden="true">1</span>Why Next.js has high memory usage in dev</h2>
+<p>In production, your app is already built. In development, <code>next dev</code> builds it while you wait. It keeps the results in memory, so saving one file doesn’t mean building everything again.</p>
+<p>It builds each page when you first open it. So memory climbs as you click around, then should level off. That is a warm-up.</p>
+<p>A leak is memory that a program never gives back. <a href="memory-leak-or-warm-up">A leak looks different</a>: memory keeps climbing while you repeat the same work.</p>
 
 <h2 id="where-the-memory-is"><span class="n" aria-hidden="true">2</span>Where the memory is</h2>
+<figure class="dia"><p class="d-t">What is inside “the dev server”</p><div class="d-box"><b>Everything <code>npm run dev</code> starts</b><small>What you feel as one slow, heavy thing</small><div class="d-box"><b>The server process</b><small>This is the one on port 3000</small><ul class="d-parts p3"><li class="hot"><b>V8 heap</b>Your code, libraries, webpack’s module graph if you use it<em>In this process, the flag limits only this</em></li><li class=""><b>Buffers</b>Files, images, cached responses</li><li class=""><b>Native memory</b>Turbopack’s cache, compiled code</li></ul></div><ul class="d-parts p2"><li class=""><b>Loader workers</b>PostCSS and webpack loaders, each with its own heap</li><li class=""><b>The small parent</b>Starts the server and restarts it</li></ul></div><figcaption><code>--max-old-space-size</code> limits JavaScript heaps, not whole processes. Set through <code>NODE_OPTIONS</code>, it gives each Node process its own limit. Buffers and native memory aren’t covered.</figcaption></figure>
+<p>Three names in the picture need a short explanation:</p>
 <ul>
-  <li><b>V8 heap.</b> JavaScript objects, strings and closures: your server code, its libraries, and webpack’s module graph if you still use webpack.</li>
-  <li><b>Buffers.</b> <code>Buffer</code> and <code>ArrayBuffer</code> contents live outside the heap. Node reports them as <code>arrayBuffers</code>, which is included in <code>external</code>.</li>
-  <li><b>Native bundler memory.</b> Turbopack, the default bundler since Next.js 16, is written in Rust and loaded into the server process. Its cache counts towards the process, but not towards the heap.</li>
-  <li><b>Child processes.</b> <code>next dev</code> is a small parent that starts a separate server process. PostCSS and webpack loaders run in further Node processes, by default a pool of them.</li>
-  <li><b>Source maps.</b> The dev server runs with Node’s source map support on, so that errors point at your code. Parsed maps take memory too.</li>
-  <li><b>Tools beside it.</b> The TypeScript and ESLint servers belong to your editor. They look like more <code>node</code> processes, but no Next.js setting will shrink them.</li>
+  <li><b>V8 heap:</b> the space where JavaScript keeps its objects. V8 is the engine that runs JavaScript in Node.</li>
+  <li><b>Buffers:</b> blocks of raw data. They live outside the heap.</li>
+  <li><b>Native memory:</b> memory used by code that isn’t JavaScript. Turbopack is written in Rust, so its cache (saved results) is here.</li>
 </ul>
+<p>Your editor also runs <code>node</code> processes, for TypeScript and ESLint. No Next.js setting will shrink those.</p>
 
-<h2 id="what-the-heap-flag-limits"><span class="n" aria-hidden="true">3</span>What --max-old-space-size does and doesn’t limit</h2>
-<p>The flag sets the maximum size of V8’s old space, where objects go once they have survived a few garbage collections. Near the limit, V8 spends more time collecting. If that doesn’t free enough, the process stops with “JavaScript heap out of memory”.</p>
-<p>It is not a limit on the process. We ran Node 24.12 on an 8 GB Mac with <code>--max-old-space-size=64</code> and allocated a 200 MB Buffer. Nothing failed:</p>
-<pre>heapUsed 3 MB    external 201 MB    rss 243 MB</pre>
-<p>Without the flag, the default depends on RAM. In the V8 versions used by Node 24 and 26, on a 64-bit desktop or server, the old space limit is half of memory up to 2 GB, and rises to 4 GB when the machine has about 16 GB or more. Node uses a container’s memory limit in that sum if there is one.</p>
-<p><b>Next.js changes this default.</b> If you haven’t set the flag, version 16.5 starts the dev server with a heap limit of <b>half your total RAM</b>: 8 GB on a 16 GB laptop, 16 GB on a 32 GB one. It also restarts the server when the used heap passes 80% of the limit, and prints “Server is approaching the used memory threshold, restarting…”. If you see that line, your heap really is large.</p>
-<div class="note">The half-of-RAM figure comes from the machine’s total memory, not from a container’s limit. If you run <code>next dev</code> in a container with a memory cap, set the flag yourself, well below the cap.</div>
-
-<h2 id="measure-it"><span class="n" aria-hidden="true">4</span>Measure which part is big</h2>
-<p>Start with the processes. The third column is resident memory in KB:</p>
+<h2 id="measure-it"><span class="n" aria-hidden="true">3</span>Measure which part is big</h2>
+<p>This command lists your Node processes, biggest first. The third column is the memory in RAM, in KB:</p>
 <pre data-copy>ps -axo pid,ppid,rss,command | grep -E 'node|next' | grep -v grep | sort -k3,3 -rn | head</pre>
-<p>If one process dominates, find out whether it is the server on your port:</p>
+<ul>
+  <li><b>One process is much bigger:</b> continue with the next command.</li>
+  <li><b>Many are medium-sized:</b> look for old servers and editor tools. The second column is the parent, the process that started each one.</li>
+</ul>
+<p>This command shows which process is using port 3000. Change the number if your server uses another port:</p>
 <pre data-copy>lsof -nP -iTCP:3000 -sTCP:LISTEN</pre>
-<p>Then look inside that server. This route handler reports the split, and answers 404 in production. Save it as <code>app/api/dev-memory/route.ts</code> and open <code>/api/dev-memory</code>:</p>
+<p>If its PID (process number) matches the big process, look inside that server. Save this code as <code>app/api/dev-memory/route.ts</code>. Then open <code>/api/dev-memory</code> on your dev server; in production it answers 404:</p>
 <pre data-copy>import v8 from 'node:v8'
 
 export function GET() {
@@ -109,69 +104,82 @@ export function GET() {
     other: mb(m.rss - m.heapTotal - m.external),
   })
 }</pre>
-<p><code>other</code> is roughly everything native: Turbopack, compiled code, thread stacks and the allocator’s spare pages. Note the numbers after start-up, after opening your usual routes, and again after an hour of normal work. The part that grew is the part to fix.</p>
-<div class="note">On a Mac under pressure, <code>rss</code> leaves out memory that macOS has compressed, so it can fall while the process is no smaller, and <code>other</code> can even go negative. Use <code>footprint -p PID</code> for a figure that includes compressed memory. <a href="macos-memory-pressure-explained">Memory pressure explained</a> covers the difference.</div>
-
-<h2 id="heap-snapshot"><span class="n" aria-hidden="true">5</span>Take a heap snapshot</h2>
-<p>Do this only if <code>heapUsed</code> is the big number. A snapshot can’t show Turbopack’s memory. Start the server with a signal handler:</p>
+<p>Sizes are in MB. Note them after start-up, after opening your usual pages, and after an hour of work. If they level off, that’s a warm-up; if one keeps growing on the same pages, fix that part.</p>
+<figure class="dia"><p class="d-t">Which number is big? That decides the fix</p><ul class="d-grid"><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><div><b><code>heapUsed</code> is big</b><span>JavaScript objects are piling up</span><em>Take a heap snapshot, or raise the limit</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b><code>external</code> is big</b><span>Buffers are being held</span><em>Stream files, limit your caches</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><div><b><code>other</code> is big</b><span>Mostly the bundler’s native memory</span><em>Update Next.js, keep eviction on</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></span><div><b>Several processes are big</b><span>Workers, editor tools, old servers</span><em>Check parents, stop the leftovers</em></div></li></ul><figcaption>The first three come from the route above. For the fourth, use the <code>ps</code> list.</figcaption></figure>
+<div class="note">When a Mac is short of memory, it compresses some of it. <code>rss</code>, the process’s memory in RAM, leaves that out. So <code>rss</code> can fall while the process is no smaller, and <code>other</code> can go below zero. <code>footprint -p PID</code> includes compressed memory. <a href="macos-memory-pressure-explained">Memory pressure explained</a> has more.</div>
+<details class="more"><summary>More detail: find what fills the heap with a snapshot</summary>
+<p>Do this only if <code>heapUsed</code> is the big number. A heap snapshot is a file that lists the objects in the heap. It can’t show Turbopack’s memory.</p>
+<p>Read these warnings first:</p>
+<ul>
+  <li>The file can contain passwords, tokens and environment variables. Don’t attach it to a public issue.</li>
+  <li>A snapshot needs about twice the heap’s size in memory, and the server freezes while it’s written. Close other apps first if memory is short.</li>
+  <li>The <code>kill</code> command below ends the server if you didn’t start it with the flag.</li>
+</ul>
+<p>Start the server so that it can take snapshots:</p>
 <pre data-copy>NODE_OPTIONS='--heapsnapshot-signal=SIGUSR2' npm run dev</pre>
-<p>Use the app until memory is high, then send the signal to the <code>pid</code> from the route above (82887 is an example):</p>
+<p>Use the app until memory is high. Then ask for a snapshot, with the <code>pid</code> from your route in place of 82887:</p>
 <pre data-copy>kill -USR2 82887</pre>
-<p>Node writes a <code>.heapsnapshot</code> file to its working directory. In Chrome DevTools, open the Memory tab and load it. Take a second one after repeating the same action 20 times, and use the Comparison view to see which objects increased. A module-level <code>Map</code>, a database client created on every hot reload, and event listeners that are never removed are common finds.</p>
-<ul>
-  <li>Without that flag at start-up, <code>SIGUSR2</code> ends the process instead.</li>
-  <li>Node’s docs say a snapshot needs about twice the heap’s size in memory, and blocks the process while it is written. On a machine that is already swapping, close other things first.</li>
-  <li>The file contains strings from memory, which can include tokens and environment variables. Don’t attach it to a public issue.</li>
-</ul>
+<p>Node writes a <code>.heapsnapshot</code> file in its working folder. Load it in the Memory tab of Chrome DevTools. Repeat one action 20 times, take a second snapshot, and use the Comparison view to see which objects increased.</p>
+<p>Common finds are a <code>Map</code> kept at the top level of a file, and event listeners that are never removed. Another is a new database client on every hot reload.</p>
+</details>
 
-<h2 id="symptom-table"><span class="n" aria-hidden="true">6</span>Symptom, likely cause and fix</h2>
-<div class="tw"><table>
-<thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
-<tbody>
-<tr><td><code>other</code> is large, heap is small</td><td>Turbopack’s cache</td><td>Update Next.js; keep the file system cache and memory eviction on</td></tr>
-<tr><td>Heap grows with each new route, then levels off</td><td>Warm-up; large dependencies</td><td>Import less; restart after a wide tour of the app</td></tr>
-<tr><td>Heap grows on the same route</td><td>Leak in server code or a library</td><td>Compare two heap snapshots</td></tr>
-<tr><td>“Approaching the used memory threshold”</td><td>Heap at 80% of its limit</td><td>Raise the limit if RAM allows; otherwise treat as a leak</td></tr>
-<tr><td><code>external</code> is large</td><td>Buffers: files, images, cached responses</td><td>Stream them, or limit your own caches</td></tr>
-<tr><td>Many medium <code>node</code> processes</td><td>Loader workers, editor tools, old servers</td><td>Check parents with <code>ppid</code>; stop leftovers</td></tr>
-<tr><td>Only <code>next build</code> fails</td><td>Type checking, source maps or webpack</td><td>Follow the build options in the Next.js memory guide</td></tr>
-</tbody></table></div>
-
-<h2 id="order-of-fixes"><span class="n" aria-hidden="true">7</span>A sensible order of fixes</h2>
+<h2 id="order-of-fixes"><span class="n" aria-hidden="true">4</span>Fixes, in the order to try them</h2>
 <ol>
-  <li><b>Restart it.</b> This frees everything, and Turbopack’s disk cache makes the second start cheaper. If memory is fine for the rest of the day, you may be done.</li>
-  <li><b>Update Next.js.</b> The current version is 16.5.3. Since 16.3, Turbopack can evict cached results from memory once they are on disk. Vercel’s own example, its dashboard after compiling 50 routes, went from 21.5 GB to 2 GB. Expect a different number for your app.</li>
-  <li><b>Remove old workarounds.</b> Eviction needs <code>turbopackFileSystemCacheForDev</code>, which is on by default. If someone turned it off, or set <code>turbopackMemoryEviction: false</code>, undo that. If native memory is still high, try <code>experimental.turbopackMemoryEviction: 'full'</code>, which evicts all it can after each save to disk. It’s experimental, and evicted data has to be read back.</li>
-  <li><b>Import less.</b> Next.js names icon libraries and barrel files as common causes of extra modules. Import the one icon, not the index file.</li>
-  <li><b>If you must stay on webpack,</b> add <code>experimental.webpackMemoryOptimizations: true</code> (Next.js 15 or later). It lowers peak memory and may compile slightly slower.</li>
-  <li><b>Set the heap limit on purpose.</b> Lower it to make the server collect earlier on a small machine; raise it if a healthy app doesn’t fit:</li>
+  <li><b>Restart the dev server.</b> This frees all its memory. If memory stays fine for the rest of the day, you may be done.</li>
+  <li><b>Update Next.js.</b> The current version is 16.5.3. Since 16.3, Turbopack can drop results from memory once they are saved on disk. Vercel’s own dashboard went from 21.5 GB to 2 GB after 50 routes. Expect a different number for your app.</li>
+  <li><b>Remove old workarounds.</b> Look in your Next.js config file. If <code>turbopackFileSystemCacheForDev</code> is turned off, turn it on again. If you see <code>turbopackMemoryEviction: false</code>, remove it.</li>
+  <li><b>Import less.</b> Icon libraries often pull in many extra files. So do barrel files (index files that re-export many others). Import the one icon you need, not the index file.</li>
+  <li><b>Set the heap limit,</b> but only if <code>heapUsed</code> is the big number. The next section shows how.</li>
 </ol>
-<pre data-copy>NODE_OPTIONS='--max-old-space-size=4096' npm run dev</pre>
-<p>Too low, and the server will restart again and again or crash. Too high, and the system swaps or kills something. Every Node process started from that command inherits the variable, and each gets its own limit.</p>
-<p>The <code>productionBrowserSourceMaps</code> and <code>ignoreBuildErrors</code> settings often suggested for memory apply to builds. They won’t shrink <code>next dev</code>.</p>
-
-<h2 id="several-dev-servers"><span class="n" aria-hidden="true">8</span>Monorepos and several dev servers</h2>
-<p>Each <code>next dev</code> has its own heap, its own Turbopack cache and its own workers, even when the apps share most of their code. With the default limit, three servers may each grow a heap to half your RAM. None of them knows about the others.</p>
+<details class="more"><summary>More detail: Turbopack still big, webpack, and builds</summary>
 <ul>
-  <li>Start only the app you’re working on. With pnpm that is <code>pnpm --filter web dev</code>; with Turborepo, <code>turbo run dev --filter=web</code>.</li>
-  <li>Run the apps you only call, not edit, as a production build with <code>next start</code>.</li>
-  <li>Set a limit for each server so that the sum, plus your editor and browser, fits in RAM.</li>
-  <li>Look for servers left behind by closed terminals, other git worktrees and coding agents. <a href="../fix/port-3000-already-in-use-mac">Find what is on a port</a> before you stop it.</li>
+  <li><b><code>other</code> is still large:</b> try <code>experimental.turbopackMemoryEviction: 'full'</code>. It removes all it can from memory after each save to disk. It’s experimental, and removed data has to be read back.</li>
+  <li><b>You must stay on webpack:</b> add <code>experimental.webpackMemoryOptimizations: true</code> (Next.js 15 or later). It lowers peak memory and may build slightly slower.</li>
+  <li><b>Only <code>next build</code> fails:</b> follow the build options in the Next.js memory guide. <code>productionBrowserSourceMaps</code> and <code>ignoreBuildErrors</code> apply to builds. They won’t shrink <code>next dev</code>.</li>
 </ul>
-<p>If the total still doesn’t fit after this, the machine is short of memory for the work. Running fewer things at once will do more than another flag.</p>
-<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>How much memory should next dev use?</summary><p>There is no single right number: it depends on the size of the app, its dependencies and the Next.js version. A better test is the shape. Growth while you open new routes is expected; steady growth while you revisit the same few routes is worth investigating.</p></details><details><summary>Does --max-old-space-size reduce memory usage?</summary><p>It can, if the JavaScript heap is the big part, because V8 collects garbage harder as it nears the limit. It does not limit Buffers, Turbopack’s native memory or the total of several processes.</p></details><details><summary>How do I fix “JavaScript heap out of memory” in Next.js?</summary><p>If the app has simply outgrown the limit, raise it with NODE_OPTIONS=--max-old-space-size=4096 or higher, within the RAM you have. If the heap keeps climbing on the same work, take a heap snapshot, because a larger limit only delays the crash.</p></details><details><summary>Is it safe to delete the .next folder?</summary><p>Yes, with the dev server stopped. It holds build output and caches that Next.js creates again, so the next start and the first visit to each route will be slower. It is not a routine memory fix.</p></details></section>
+</details>
+
+<h2 id="what-the-heap-flag-limits"><span class="n" aria-hidden="true">5</span>Set the heap limit with --max-old-space-size</h2>
+<p>This flag sets how large the heap can grow. Near the limit, V8 spends more time clearing out unused objects. If that doesn’t free enough, the server stops with “JavaScript heap out of memory”.</p>
+<p>Next.js 16.5 sets a limit for the dev server if you don’t. It is <b>half your total RAM</b>: 8 GB on a 16 GB laptop. When the heap is 80% full, Next.js restarts the server and prints “Server is approaching the used memory threshold, restarting…”.</p>
+<p>If you see that line or the crash, choose one:</p>
+<ul>
+  <li><b>The heap levels off, but the app doesn’t fit:</b> raise the limit, if you have the RAM.</li>
+  <li><b>The heap keeps climbing on the same work:</b> treat it as a leak and take heap snapshots. A higher limit only delays the crash.</li>
+</ul>
+<p>This command starts the dev server with a heap limit of 4096 MB:</p>
+<pre data-copy>NODE_OPTIONS='--max-old-space-size=4096' npm run dev</pre>
+<p>Too low, and the server restarts again and again, or crashes. Too high, and your computer may swap (use the disk as slow extra memory) or kill a program.</p>
+<div class="note">In a container with a memory limit, set this flag yourself, well below that limit. Next.js looks at the machine’s total memory, not the container’s limit.</div>
+<details class="more"><summary>More detail: V8’s default sizes, and a test of the flag</summary>
+<p>The flag sets the size of V8’s “old space”. Objects move there after they survive a few clean-ups.</p>
+<p>Without the flag, and without Next.js, the default depends on RAM. These figures are for Node 24 and 26 on a 64-bit computer. The limit is half of memory, up to 2 GB. It rises to 4 GB when the machine has about 16 GB or more. If a container has a memory limit, Node uses that limit instead of the RAM.</p>
+<p>We tested the flag with Node 24.12 on an 8 GB Mac. We set <code>--max-old-space-size=64</code>, then created a 200 MB Buffer. Nothing failed, because Buffers are outside the heap:</p>
+<pre>heapUsed 3 MB    external 201 MB    rss 243 MB</pre>
+</details>
+
+<h2 id="several-dev-servers"><span class="n" aria-hidden="true">6</span>If you run several dev servers</h2>
+<p>Each server has its own heap, cache and workers, even when the apps share code. With the default limit, three servers may each grow a heap to half your RAM.</p>
+<ul>
+  <li>Start only the app you’re working on. With pnpm, use <code>pnpm --filter web dev</code>. With Turborepo, use <code>turbo run dev --filter=web</code>.</li>
+  <li>For apps you need but don’t edit, make a production build and run <code>next start</code>.</li>
+  <li>Give each server a limit. The sum, plus your editor and browser, should fit in RAM.</li>
+  <li>Look for servers left behind by closed terminals and coding agents. <a href="../fix/port-3000-already-in-use-mac">Find what is on a port</a> before you stop it.</li>
+</ul>
+<p>If it still doesn’t fit, run fewer things at once. That will do more than another flag.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>How much memory should next dev use?</summary><p>There is no single right number. It depends on your app, its packages and the Next.js version. Growth while you open new pages is expected; steady growth on the same few pages is worth checking.</p></details><details><summary>Does --max-old-space-size reduce memory usage?</summary><p>It can, if the JavaScript heap is the big part. It doesn’t limit Buffers, Turbopack’s own memory or the total of several processes.</p></details><details><summary>How do I fix “JavaScript heap out of memory” in Next.js?</summary><p>If your app has outgrown the limit, raise it with NODE_OPTIONS=--max-old-space-size=4096 or higher, within the RAM you have. If the heap keeps climbing on the same work, take a heap snapshot. A larger limit would only delay the crash.</p></details><details><summary>Is it safe to delete the .next folder?</summary><p>Yes, if you stop the dev server first. Next.js creates the folder again, so the next start and first page visits will be slower. It isn’t a routine memory fix.</p></details></section>
 <section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><ul><li><a href="https://nextjs.org/docs/app/guides/memory-usage" rel="noopener">Next.js: How to optimize memory usage</a></li><li><a href="https://nextjs.org/blog/next-16-3-turbopack" rel="noopener">Next.js: What’s new in Turbopack 16.3</a></li><li><a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackMemoryEviction" rel="noopener">Next.js: turbopackMemoryEviction</a></li><li><a href="https://github.com/vercel/next.js/blob/v16.5.3/packages/next/src/cli/next-dev.ts" rel="noopener">Next.js source: next-dev.ts, v16.5.3</a></li><li><a href="https://nodejs.org/api/process.html#processmemoryusage" rel="noopener">Node.js: process.memoryUsage()</a></li><li><a href="https://nodejs.org/api/cli.html" rel="noopener">Node.js: command-line options</a></li><li><a href="https://github.com/v8/v8/blob/13.6.233.17/src/heap/heap.cc" rel="noopener">V8 source: heap.cc, version 13.6 (Node 24)</a></li></ul><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
 </article>
 </div>
 <section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
   <img src="../img/brand/mark.svg" alt="" width="52" height="52">
   <h2 id="by-h">See what each dev server is holding</h2>
-  <p>Brynfort finds the dev servers running on your machine and shows the memory of each. It can start a saved Node server with a heap limit, and it watches 30 minutes of memory to tell <b>a leak from a warm-up</b>. The heap limit is Node’s own flag, so it has the limits described above.</p>
+  <p>Brynfort finds the dev servers running on your machine and shows the memory of each. It can start a saved Node server with a heap limit. It also watches 30 minutes of memory to tell <b>a leak from a warm-up</b>. The heap limit is Node’s own flag, so it has the limits described above.</p>
   <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
 </div></section>
-<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 9 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute method, with two small scripts, for telling a leak from a cache or a burst of work.</span></a></li><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 8 min</em><b>Docker Desktop using too much memory on a Mac: what holds it and what to do</b><span>Why the Linux VM holds gigabytes your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="../fix/coding-agent-killed-out-of-memory"><b>“zsh: killed claude”</b><span>Why your AI agent was closed, and how to get the conversation back.</span></a></li></ul></div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="memory-leak-or-warm-up"><em>Memory · Dev servers · 5 min</em><b>Memory leak or warm-up? How to tell from 30 minutes of readings</b><span>A 30-minute test, with two small scripts, that tells a leak from normal growth.</span></a></li><li><a href="docker-desktop-memory-mac"><em>Memory · Dev servers · 4 min</em><b>Docker Desktop using too much memory on a Mac: why, and how to get it back</b><span>Why Docker holds gigabytes that your containers don’t use, and how to get them back, quickest step first.</span></a></li><li><a href="../fix/coding-agent-killed-out-of-memory"><b>“zsh: killed claude”</b><span>Why your AI agent was closed, and how to get the conversation back.</span></a></li></ul></div></section>
 </main>
 <footer class="sf">
   <div class="sf-in">
