@@ -74,7 +74,7 @@ On macOS it also checks code signatures:
 What to do with a finding:
 - **Quarantine** moves the file into a private folder where it can't run. **Restore** checks it is unchanged since it was quarantined, then puts it back.
 - **Move to Trash** is offered for apps in your home folder. For one in `/Applications`, use Finder.
-- **Not a problem** stops that rule flagging that exact file again. It doesn't work yet for files inside archives, or for code-signature warnings.
+- **Not a problem** stops that rule flagging that exact file again. For an archive, that means the whole archive, as long as it stays the same.
 - **Trust this developer** (macOS) stops findings in apps signed by that developer, while the signature is intact. A copy changed after signing is still flagged, and so is an app named like another company's.
 - **Skip a folder** (under "Skipped and trusted", or `brynfort security skip add PATH`) keeps a folder or file out of quick, Downloads, Applications and full scans. Scanning it on purpose still checks it.
 

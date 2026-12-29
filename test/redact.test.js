@@ -72,3 +72,11 @@ test('a private key is hidden also when its first or last line was cut away', ()
   for (const t of [begin + body + end, begin + body, body + end, `ready\n${body}${end}\nlistening`]) assert.doesNotMatch(redact(t), /Ab1|Cd2|Ef3/, t);
   assert.match(redact(`ready\n${body}${end}\nlistening`), /^ready\n[^]*listening$/);
 });
+test('what a command costs is remembered without a key in its name', () => {
+  const C = require('../lib/costs.js');
+  assert.strictEqual(C.keyOf('vault login hvtokenvalue').key, 'vault login'); assert.strictEqual(C.keyOf(`tool auth ${F}`).key, 'tool auth'); assert.strictEqual(C.keyOf(`tool use ${F}`).key, 'tool use');
+  assert.strictEqual(C.keyOf('deploy --token hvtokenvalue').key, 'deploy');
+  assert.strictEqual(C.keyOf('npm run build').key, 'npm run build'); assert.strictEqual(C.keyOf('npx vitest run').key, 'npx vitest run');
+  const run = [{ t: 1, mb: 200, s: 1 }], kept = C.clean({ cmds: { a: { key: 'vault login hvtokenvalue', runs: run }, b: { key: 'npm run build', runs: run } } });
+  assert.deepStrictEqual(Object.keys(kept.cmds), ['b']);
+});

@@ -660,12 +660,14 @@ async function sample() {
 
   await cwds(list.filter((p) => (p.group === 'Claude Code' || p.group === 'Other AI agents') && p.mine).map((p) => p.pid));
 
+  // what the page shows of a command line: without the keys in it, worked out once per process
+  const shownCommand = (h, c) => { if (!h) return SECRETS.redact(c).slice(0, 400); if (h.raw !== c) { h.raw = c; h.shown = SECRETS.redact(c).slice(0, 400); } return h.shown; };
   const decorate = (p) => {
     const h = PROC_HIST.get(p.pid);
     const xmx = p.command.match(/-Xmx(\S+)/), heap = p.command.match(/max-old-space-size=(\d+)/);
     return {
       pid: p.pid, ppid: p.ppid, name: p.name, group: p.group, rss: p.rss, cpu: p.cpu, etime: p.etime, mine: p.mine,
-      command: p.command.slice(0, 400), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
+      command: shownCommand(h, p.command), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
       trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now }) : null,
@@ -2392,7 +2394,7 @@ function incidentAction(id, action, reason) {
     addIncident({ category: 'exclusion', severity: 'info', rule: it.rule, sha256: it.sha256, path: it.path, title: `You marked ${it.rule} as a false positive for this file`, source: 'you' });
   } else INC.setStatusAll(INCIDENTS_FILE, [id, ...copies], action, why || null);
   INC_KEYS = null;
-  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive. This rule won't flag this exact file again, unless it is inside an archive or the warning is about its signature.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] + (copies.length ? ` So ${copies.length === 1 ? 'is 1 identical copy' : `are ${copies.length} identical copies`}.` : '') };
+  return { ok: true, msg: { reviewed: 'Marked as reviewed.', 'false-positive': "Marked as a false positive. This rule won't flag this exact file again.", ignored: 'Ignored.', resolved: 'Marked as resolved.' }[action] + (copies.length ? ` So ${copies.length === 1 ? 'is 1 identical copy' : `are ${copies.length} identical copies`}.` : '') };
 }
 
 // where a quarantined file may come from or go back to: inside home or the temp folders, never Brynfort's own
@@ -2523,8 +2525,9 @@ async function* walk(roots, job) {
 }
 
 // Files unchanged since an earlier scan with the same rules aren't read again. Clean and skipped files are kept as a
-// 12-character fingerprint of path + inode + size + modification time; only files with findings keep their details.
-const fp = (file, st) => crypto.createHash('sha1').update(`${file}\0${st.dev}:${st.ino}:${st.size}:${st.mtimeMs}`).digest('base64').slice(0, 12);
+// 12-character fingerprint of path + inode + size + modification time + change time (a program can set the first time
+// back after changing a file, but not the second); only files with findings keep their details.
+const fp = (file, st) => crypto.createHash('sha1').update(`${file}\0${st.dev}:${st.ino}:${st.size}:${st.mtimeMs}:${st.ctimeMs}`).digest('base64').slice(0, 12);
 function scanCache() {
   if (SCANJ.cache) return SCANJ.cache;
   let c = null; try { c = JSON.parse(fs.readFileSync(SCAN_CACHE_FILE, 'utf8')); } catch {}
@@ -2671,6 +2674,9 @@ function cancelFileScan() { if (!SCANJ.job) return { ok: false, msg: 'No scan is
 // the page polls this list: past MAX_FOUND, findings are counted (they're all in the incident log) but not listed
 const MAX_FOUND = 1000;
 const pushFound = (job, f) => { if (job.found.length < MAX_FOUND) job.found.push(f); else job.foundMore++; };
+// "Not a problem" is about one exact file and one rule. The worker knows it too, but only by what it is reading: inside
+// an archive that is the member, and signatures are checked here.
+const notAProblem = (sha, rule) => !!sha && (config.scanExclusions || []).some((x) => x.sha256 === sha && x.rule === rule);
 async function runFileScan(job) {
   const cache = scanCache();
   for await (const file of walk(job.roots, job)) {
@@ -2678,16 +2684,16 @@ async function runFileScan(job) {
     job.files++; job.current = file.startsWith(SEC_HOME + '/') ? '~' + file.slice(SEC_HOME.length) : file;
     if (job.smart && BORING.test(file)) { job.skipped++; continue; }
     let st; try { st = fs.lstatSync(file); } catch { job.files--; continue; } // gone since the folder was listed
-    const key = fp(file, st);
+    const key = fp(file, st), again = job.kind === 'file'; // the one file you picked is always read
     let r;
-    if (cache.clean.has(key)) { r = { path: file, findings: [], partly: cache.partly.get(key) }; job.cached++; }
+    if (!again && cache.clean.has(key)) { r = { path: file, findings: [], partly: cache.partly.get(key) }; job.cached++; }
     else if (job.smart && cache.skipped.has(key)) r = { path: file, skipped: 'unchanged' }; // a scan you aim at a file reads it whatever it is
-    else if (cache.flagged.has(key)) { r = { path: file, ...cache.flagged.get(key) }; job.cached++; }
+    else if (!again && cache.flagged.has(key)) { r = { path: file, ...cache.flagged.get(key) }; job.cached++; }
     else {
       if (++job.sinceWorker >= 3000 && SCANJ.worker) { job.sinceWorker = 0; await SCANJ.worker.terminate().catch(() => {}); SCANJ.worker = null; } // hand its memory back
       r = await workerScan(file, job.smart);
       if (job.cancelled) { job.files--; break; } // stopped before its result counted
-      if (!r.error) { const extra = await osChecks(file, r, job); r.findings = [...(r.findings || []), ...extra]; if (!r.changed) { if (r.skipped) cache.skipped.add(key); else if (!r.findings.length) { cache.clean.add(key); if (r.partly) cache.partly.set(key, r.partly); } else cache.flagged.set(key, { sha256: r.sha256, findings: r.findings, signature: r.signature, team: r.team, partly: r.partly }); } }
+      if (!r.error) { const extra = await osChecks(file, r, job); r.findings = [...(r.findings || []), ...extra].filter((f) => f.path && f.path !== file || !notAProblem(r.sha256, f.rule)); if (again) { cache.clean.delete(key); cache.flagged.delete(key); cache.partly.delete(key); } if (!r.changed) { if (r.skipped) cache.skipped.add(key); else if (!r.findings.length) { cache.clean.add(key); if (r.partly) cache.partly.set(key, r.partly); } else cache.flagged.set(key, { sha256: r.sha256, findings: r.findings, signature: r.signature, team: r.team, partly: r.partly }); } }
     }
     if (r.error) {
       job.failed++; job.errors.push({ path: file, error: r.error });
@@ -2701,12 +2707,12 @@ async function runFileScan(job) {
     job.scanned++;
     if (r.partly) { job.partly[r.partly]++; if (job.partlyList.length < 200) job.partlyList.push({ path: file, why: r.partly }); }
     for (const f of r.findings || []) {
-      const where = f.path || file;
+      const where = f.path || file, cantMove = (where === file && quarantineProblem(file, st)) || undefined;
       const inc = addIncident({ category: f.provider === 'signature' ? 'application' : 'malware', source: 'file-scan', severity: f.severity, confidence: f.confidence, rule: f.rule, title: f.title,
         path: where, sha256: where === file ? r.sha256 : undefined, evidence: [...(f.member ? [`inside the archive: ${f.member}`] : []), ...f.evidence], signer: r.signature, team: r.team,
-        recommended: r.changed ? 'Scan again: the file changed while it was read.' : keyFileProblem(where) ? 'It sits where your keys or passwords are kept, so Brynfort will not move it. Check it yourself.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
+        recommended: r.changed ? 'Scan again: the file changed while it was read.' : keyFileProblem(where) ? 'It sits where your keys or passwords are kept, so Brynfort will not move it. Check it yourself.' : cantMove ? 'Brynfort can\'t move this one. Delete it yourself unless you know exactly what it is.' : 'Quarantine it unless you know exactly what it is.', key: where === file ? `${r.sha256}|${f.rule}|${where}` : `whole|${f.rule}|${where}` });
       pushFound(job, { incident: inc?.id || null, path: where, rule: f.rule, title: f.title, severity: f.severity, confidence: f.confidence, evidence: f.evidence, member: f.member,
-        sha256: where === file ? r.sha256 : undefined, signature: r.signature, team: f.rule === 'Impersonates_Known_App' ? undefined : r.team, changed: !!r.changed, falsePositives: f.falsePositives }); // a finding about a whole app has no file hash
+        sha256: where === file ? r.sha256 : undefined, signature: r.signature, team: f.rule === 'Impersonates_Known_App' ? undefined : r.team, changed: !!r.changed, falsePositives: f.falsePositives, cantMove }); // a finding about a whole app has no file hash
     }
   }
 }
@@ -2715,6 +2721,10 @@ async function runFileScan(job) {
 // Checked here and not in fileRootProblem, so one an older version quarantined can still be restored.
 const keyFileProblem = (p) => (DM.holdsKeys(p, SEC_HOME)
   ? `${secShort(p)} is where your keys or passwords are kept, so Brynfort won't move it: you could be locked out of your accounts. If you're sure it doesn't belong there, move it yourself.` : null);
+// why Quarantine would refuse this file, or null; the page then says so instead of showing the button
+const quarantineProblem = (file, st) => keyFileProblem(file) || fileRootProblem(file)
+  || (st.uid !== process.getuid() ? 'That file belongs to another user, so Brynfort won\'t move it.' : null)
+  || (st.nlink > 1 ? `${path.basename(file)} is hard-linked from somewhere else too, so moving it wouldn't remove it. Move it to the Trash yourself, or delete every copy.` : null);
 // quarantine the file an incident points at, if it is still exactly what was scanned
 // check: only say whether it could be moved, and move nothing
 async function quarantineFile(incidentId, check) {
@@ -2725,8 +2735,7 @@ async function quarantineFile(incidentId, check) {
   const file = it.path, bad = keyFileProblem(file) || fileRootProblem(file); if (bad) return { ok: false, msg: bad };
   let st; try { st = fs.lstatSync(file); } catch { if (!check) { INC.setStatus(INCIDENTS_FILE, it.id, 'resolved', 'the file is gone'); INC_KEYS = null; } return { ok: true, gone: true, msg: 'It is already gone.' }; }
   if (!st.isFile()) return { ok: false, msg: `${file} is not a regular file any more. Scan again.` };
-  if (st.uid !== process.getuid()) return { ok: false, msg: 'That file belongs to another user, so Brynfort won\'t move it.' };
-  if (st.nlink > 1) return { ok: false, msg: `${path.basename(file)} is hard-linked from somewhere else too, so moving it wouldn't remove it. Move it to the Trash yourself, or delete every copy.` };
+  const no = quarantineProblem(file, st); if (no) return { ok: false, msg: no };
   let sha; try { sha = fileSha(file); } catch (e) { return { ok: false, msg: `Couldn't read it: ${e.code || e.message}` }; }
   if (sha !== it.sha256) return { ok: false, msg: `${path.basename(file)} changed since the scan. Scan again before quarantining it.` };
   if (check) return { ok: true, msg: 'It can be moved.' };
