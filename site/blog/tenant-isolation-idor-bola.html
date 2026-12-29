@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tenant isolation: test for IDOR and BOLA with Postgres RLS</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="Tenant isolation you can test: scope every query by the session, add Postgres row-level security, and run a small suite that fails when protection is missing.">
+<link rel="canonical" href="https://brynfort.com/blog/tenant-isolation-idor-bola">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/tenant-isolation-idor-bola">
+<meta property="og:title" content="Stop one customer seeing another’s data, and prove it with tests">
+<meta property="og:description" content="Tenant isolation you can test: scope every query by the session, add Postgres row-level security, and run a small suite that fails when protection is missing.">
+<meta property="og:image" content="https://brynfort.com/img/blog/tenant-isolation-idor-bola.png">
+<meta property="og:image:alt" content="Stop one customer seeing another’s data, and prove it with tests">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Stop one customer seeing another’s data, and prove it with tests", "description": "Tenant isolation you can test: scope every query by the session, add Postgres row-level security, and run a small suite that fails when protection is missing.", "image": "https://brynfort.com/img/blog/tenant-isolation-idor-bola.png", "inLanguage": "en", "citation": ["https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/", "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/", "https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html", "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html", "https://www.postgresql.org/docs/current/ddl-rowsecurity.html", "https://www.postgresql.org/docs/current/sql-createpolicy.html", "https://www.postgresql.org/docs/current/sql-set.html", "https://www.postgresql.org/docs/current/sql-createview.html", "https://node-postgres.com/features/transactions", "https://www.rfc-editor.org/rfc/rfc9110.html#name-404-not-found", "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html", "https://docs.spring.io/spring-security/reference/servlet/integrations/data.html", "https://pglite.dev/docs/about"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1445, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/tenant-isolation-idor-bola"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Stop one customer seeing another’s data, and prove it with tests", "item": "https://brynfort.com/blog/tenant-isolation-idor-bola"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do random IDs stop IDOR?", "acceptedAnswer": {"@type": "Answer", "text": "No. They make an ID hard to guess, but IDs leak through links, logs and exports. OWASP recommends random IDs as extra protection, next to the check, not in its place."}}, {"@type": "Question", "name": "Should I answer 403 or 404?", "acceptedAnswer": {"@type": "Answer", "text": "Use 404 when another customer’s record is asked for, so your app doesn’t confirm that it exists. Use 403 when the user may know about the record but can’t do that action."}}, {"@type": "Question", "name": "Is row-level security enough by itself?", "acceptedAnswer": {"@type": "Answer", "text": "Not in our test. It stopped 10 of 11 forbidden requests. A new invoice could still point to another customer’s project, because foreign key checks skip row-level security."}}, {"@type": "Question", "name": "Does row-level security work with a connection pool?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if you set the customer inside each transaction. If you set it for the whole session, the next request on that connection can inherit it."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Stop one customer seeing another’s data, and prove it with tests</h1>
+  <p class="lede">One missing check can show a customer someone else’s invoices. Here are two locks, the traps we measured in Postgres, and a short test file that shows whether your app is safe.</p>
+  <p class="g-meta"><span>Web apps with Postgres</span><span>Security</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-it-is">What IDOR and BOLA mean</a></li><li><a href="#first-lock">First lock: the query</a></li><li><a href="#second-lock">Second lock: row-level security</a></li><li><a href="#traps">The traps we measured</a></li><li><a href="#tests">Tests that must be refused</a></li><li><a href="#spring">If you use Spring Boot</a></li><li><a href="#limits">What this doesn’t cover</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Take the customer from the login, never from the request, and put it in every query. Add Postgres row-level security as a second lock. Then run tests in which one customer asks for another’s data. Every one must be refused.</div>
+<p>Ana opens invoice 41 in your app. She changes the address to 42 and sees another company’s invoice. Nothing was hacked. The app checked that she was logged in, but not that invoice 42 was hers.</p>
+<p>In an app with many customers, each customer is called a <b>tenant</b>. Keeping them apart is tenant isolation.</p>
+
+<h2 id="what-it-is"><span class="n" aria-hidden="true">1</span>What IDOR and BOLA mean</h2>
+<p>Both names describe Ana’s problem: the app trusts an ID without checking who may use it. IDOR means “insecure direct object reference”. BOLA means “broken object level authorization”. BOLA is <a href="https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/">first on OWASP’s API risk list</a>. Broken access control, the wider group, is <a href="https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/">first on its 2025 web list</a>.</p>
+
+<h2 id="first-lock"><span class="n" aria-hidden="true">2</span>First lock: put the tenant in every query</h2>
+<p>Read the tenant from the verified login session. Ignore any tenant sent in the address, a header or the body. Then add it to each read, change and delete:</p>
+<pre>-- Don't use this: any logged-in user can read any project
+SELECT * FROM projects WHERE id = $1;
+
+-- Safe: $2 comes from the login session
+SELECT * FROM projects WHERE id = $1 AND tenant_id = $2;</pre>
+<p>If no row comes back, answer <b>404 Not Found</b>. The web standard allows this when you <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-404-not-found">don’t want to reveal that something exists</a>. Answer 403 Forbidden when the user may know about the record but can’t do that action.</p>
+<p>This lock works, but people forget it. One new export page without the filter is enough.</p>
+
+<h2 id="second-lock"><span class="n" aria-hidden="true">3</span>Second lock: row-level security</h2>
+<p><b>Row-level security</b> (RLS) lets Postgres hide rows by a rule. A query that forgets the filter still gets only the right rows. Run this for every table with a <code>tenant_id</code>:</p>
+<figure class="dia"><p class="d-t">One request, two locks</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></span><b>Ana asks for project 3</b><span>It belongs to Ben’s company</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><b>Who is asking?</b><span>The tenant comes from her login</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg></span><b>Lock 1: your query</b><span>Looks for project 3 in her tenant only</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><b>Lock 2: the database</b><span>Hides Ben’s rows, even if lock 1 is missing</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></span><b>404 Not Found</b><span>She doesn’t learn that it exists</span></li></ol><figcaption>If someone forgets the first lock on a new page, the second still hides the rows.</figcaption></figure>
+<pre>ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE projects FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant ON projects USING (
+  tenant_id = nullif(current_setting('app.tenant_id', true), '')::int
+);</pre>
+<p>If no tenant is set, the rule matches nothing. Your app must log in with its own account. That account mustn’t own the tables.</p>
+<p>This Node.js helper sets the tenant for one transaction only (a group of queries that succeed or fail together):</p>
+<pre data-copy>import pg from 'pg'
+export const pool = new pg.Pool() // logs in as app_user
+
+export async function asTenant(tenantId, work) {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query("SELECT set_config('app.tenant_id', $1, true)", [String(tenantId)])
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}</pre>
+<p>Use <code>client</code> for every query inside <code>work</code>. A query sent through <code>pool</code> may use another connection.</p>
+
+<h2 id="traps"><span class="n" aria-hidden="true">4</span>The traps we measured</h2>
+<p>RLS can look switched on and protect nothing. We made four projects, two for each tenant, and always asked as tenant 1. The right answer is 2.</p>
+<div class="tw"><table><thead><tr><th>Who asks</th><th>Projects seen</th></tr></thead><tbody>
+<tr><td>The app’s own account</td><td>2</td></tr>
+<tr><td>The table’s owner, without <code>FORCE</code></td><td><b>4</b></td></tr>
+<tr><td>The table’s owner, with <code>FORCE</code></td><td>2</td></tr>
+<tr><td>A superuser, even with <code>FORCE</code></td><td><b>4</b></td></tr>
+<tr><td>An account with <code>BYPASSRLS</code></td><td><b>4</b></td></tr>
+</tbody></table></div>
+<p>More traps, with what we saw:</p>
+<ul>
+  <li><b>A reused connection.</b> We set the tenant for the whole session. The next request set nothing, and still saw tenant 1’s projects. With the helper above, it saw none.</li>
+  <li><b>A loose rule for new rows.</b> With <code>WITH CHECK (true)</code> on inserts, tenant 1 could add a project to tenant 2. Our single rule above refused that.</li>
+  <li><b>A link to someone else’s row.</b> Tenant 1 could save an invoice for tenant 2’s project. Foreign key checks <a href="https://www.postgresql.org/docs/current/ddl-rowsecurity.html">always skip RLS</a>. A key over both <code>tenant_id</code> and <code>project_id</code> refused it.</li>
+  <li><b>A name that is “already taken”.</b> With a unique short name across all tenants, the error told tenant 1 that tenant 2 used <code>secret-launch</code>. Making it unique per tenant fixed that.</li>
+  <li><b>A view.</b> A view made by a superuser showed both tenants. With <code>security_invoker = true</code>, it showed one.</li>
+</ul>
+<p>This query lists tables that have a <code>tenant_id</code> but not both switches. No rows is the good result:</p>
+<pre data-copy>SELECT c.relname, c.relrowsecurity AS enabled, c.relforcerowsecurity AS forced
+FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+WHERE a.attname = 'tenant_id' AND NOT a.attisdropped AND c.relkind IN ('r', 'p')
+  AND NOT (c.relrowsecurity AND c.relforcerowsecurity);</pre>
+<p>It doesn’t read the rules themselves, so a loose rule passes. This one lists accounts that skip RLS. Your app’s account mustn’t be there:</p>
+<pre data-copy>SELECT rolname FROM pg_roles WHERE rolsuper OR rolbypassrls;</pre>
+
+<h2 id="tests"><span class="n" aria-hidden="true">5</span>Tests that must be refused</h2>
+<p>A normal test shows that Ana can see her project. This one shows that she can’t see Ben’s. After each request, it also checks that Ben’s list hasn’t changed.</p>
+<p>The requests change and delete data. Run them only against a local copy with fake data. Change the paths to match your app:</p>
+<pre data-copy>import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+const { BASE, ANA, BEN } = process.env // your local app, and two test logins
+
+const call = async (token, method, path, body, headers = {}) =&gt; {
+  const res = await fetch(BASE + path, { method,
+    headers: { authorization: `Bearer ${token}`, ...headers },
+    body: body &amp;&amp; JSON.stringify(body) })
+  return { status: res.status, text: await res.text() }
+}
+
+// Ana asks for things that belong to Ben. Project 1 is hers, 3 and 4 are his.
+const mustBeRefused = [
+  ['read by id',          'GET',    '/projects/3'],
+  ['change by id',        'PATCH',  '/projects/3', { name: 'hacked' }],
+  ['tenant in the query', 'GET',    '/projects?tenant=2'],
+  ['tenant in a header',  'GET',    '/projects', undefined, { 'x-tenant-id': '2' }],
+  ['tenant in the body',  'POST',   '/projects', { name: 'planted', tenant_id: 2 }],
+  ['give a row away',     'PATCH',  '/projects/1', { tenant_id: 2 }],
+  ['nested id',           'GET',    '/projects/1/invoices/3'],
+  ['link to his project', 'POST',   '/invoices', { project_id: 3 }],
+  ['export',              'GET',    '/export'],
+  ['search',              'GET',    '/search?q=secret'],
+  ['delete by id',        'DELETE', '/projects/4'],
+]
+
+for (const [name, ...request] of mustBeRefused) {
+  test(`refused: ${name}`, async () =&gt; {
+    const bensBefore = await call(BEN, 'GET', '/projects')
+    const answer = await call(ANA, ...request)
+    assert.doesNotMatch(answer.text, /BEN|"tenant_id":2|"project_id":3/)
+    const byId = /\/3|\/4/.test(request[1])
+    if (byId) assert.equal(answer.status, 404)
+    assert.equal((await call(BEN, 'GET', '/projects')).text, bensBefore.text)
+  })
+}
+
+test('allowed: Ana still reads her own project', async () =&gt; {
+  const answer = await call(ANA, 'GET', '/projects/2')
+  assert.equal(answer.status, 200)
+  assert.match(answer.text, /ANA shop/)
+})</pre>
+<p>The last test matters too. An app that refuses everyone would pass all the others.</p>
+<p>We ran it against one small app in four versions:</p>
+<div class="tw"><table><thead><tr><th>Protection</th><th>Forbidden requests that got through</th></tr></thead><tbody>
+<tr><td>Login only</td><td><b>11 of 11</b></td></tr>
+<tr><td>RLS only</td><td><b>1 of 11</b>: the link to Ben’s project</td></tr>
+<tr><td>Tenant in every query</td><td>0 of 11</td></tr>
+<tr><td>Both locks</td><td>0 of 11</td></tr>
+</tbody></table></div>
+<figure class="dia"><p class="d-t">Forbidden requests that got through, out of 11</p><ul class="d-bars"><li class="bad"><div><span>Login only</span><span>11</span></div><i aria-hidden="true"><i style="width:100%"></i></i></li><li class="warn"><div><span>Row-level security only</span><span>1</span></div><i aria-hidden="true"><i style="width:9.1%"></i></i></li><li class="ok"><div><span>Tenant in every query</span><span>0</span></div><i aria-hidden="true"><i style="width:0%"></i></i></li><li class="ok"><div><span>Both locks</span><span>0</span></div><i aria-hidden="true"><i style="width:0%"></i></i></li></ul><figcaption>From our small test app, drawn to scale. The one that passed row-level security was a link to another tenant’s project.</figcaption></figure>
+<p>So why use both? Our queries had no mistakes. In a bigger app, one will.</p>
+<p>Run the suite on every pull request. Add a line for each new address that takes an ID. To check the suite itself, remove one filter on your computer. A test must fail.</p>
+<details class="more"><summary>More detail: how we tested</summary>
+<p>We used macOS 26.5 and Node.js 24.12 on 29 December 2026. We ran the traps and the 11 requests twice: on a normal PostgreSQL 16.14 server, and on PGlite 0.6.4. PGlite is <a href="https://pglite.dev/docs/about">Postgres built to run inside Node.js</a>, and it reported version 19.0. Both gave the same results. We didn’t test other versions.</p>
+<p>We tested the helper only on PGlite, with node-postgres 8.23.1. Its pool had one connection, so every request had to reuse it. In all tests we signed in as a superuser, then switched to the app’s account with <code>SET ROLE</code>.</p>
+</details>
+
+<h2 id="spring"><span class="n" aria-hidden="true">6</span>If you use Spring Boot</h2>
+<p>This part comes from the documentation. We didn’t test it. Spring Data can build the safe query from <a href="https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html">a method’s name</a>, if your entity has a <code>tenantId</code> field:</p>
+<pre>Optional&lt;Project&gt; findByIdAndTenantId(Long id, Long tenantId);</pre>
+<p>Use it in place of <code>findById</code>. Spring Security can also <a href="https://docs.spring.io/spring-security/reference/servlet/integrations/data.html">read the logged-in user inside a <code>@Query</code></a>. Then nobody has to pass the tenant by hand.</p>
+
+<h2 id="limits"><span class="n" aria-hidden="true">7</span>What this doesn’t cover</h2>
+<ul>
+  <li><b>Everything outside the database.</b> Caches, stored files, search indexes and background jobs need the tenant too. OWASP says to <a href="https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html">put it in the cache key</a> and check access before reading.</li>
+  <li><b>SQL injection.</b> Someone who can run their own SQL can set the tenant too. In our test, the app’s account switched to tenant 2 and read its projects. RLS catches mistakes, not a taken-over app.</li>
+  <li><b>Rules inside one company.</b> Whether Ana may see her colleague’s salary is a separate check.</li>
+  <li><b>What you didn’t list.</b> The tests cover only the addresses in the table.</li>
+</ul>
+<p>Start small. Pick the page with your most private data, and add two lines to the test for it today.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Do random IDs stop IDOR?</summary><p>No. They make an ID hard to guess, but IDs leak through links, logs and exports. OWASP recommends random IDs as extra protection, next to the check, not in its place.</p></details><details><summary>Should I answer 403 or 404?</summary><p>Use 404 when another customer’s record is asked for, so your app doesn’t confirm that it exists. Use 403 when the user may know about the record but can’t do that action.</p></details><details><summary>Is row-level security enough by itself?</summary><p>Not in our test. It stopped 10 of 11 forbidden requests. A new invoice could still point to another customer’s project, because foreign key checks skip row-level security.</p></details><details><summary>Does row-level security work with a connection pool?</summary><p>Yes, if you set the customer inside each transaction. If you set it for the whole session, the next request on that connection can inherit it.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><p>Checked on <time datetime="2026-12-29">29 December 2026</time>.</p><ul><li><a href="https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/" rel="noopener">OWASP API Security: API1:2023 Broken Object Level Authorization</a> (Official)</li><li><a href="https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/" rel="noopener">OWASP Top 10:2025: A01 Broken Access Control</a> (Official)</li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html" rel="noopener">OWASP: Multi-Tenant Security Cheat Sheet</a> (Official)</li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html" rel="noopener">OWASP: IDOR Prevention Cheat Sheet</a> (Official)</li><li><a href="https://www.postgresql.org/docs/current/ddl-rowsecurity.html" rel="noopener">PostgreSQL: Row Security Policies</a> (Official)</li><li><a href="https://www.postgresql.org/docs/current/sql-createpolicy.html" rel="noopener">PostgreSQL: CREATE POLICY</a> (Official)</li><li><a href="https://www.postgresql.org/docs/current/sql-set.html" rel="noopener">PostgreSQL: SET</a> (Official)</li><li><a href="https://www.postgresql.org/docs/current/sql-createview.html" rel="noopener">PostgreSQL: CREATE VIEW</a> (Official)</li><li><a href="https://node-postgres.com/features/transactions" rel="noopener">node-postgres: Transactions</a> (Official)</li><li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-404-not-found" rel="noopener">RFC 9110: 403 and 404</a> (Official)</li><li><a href="https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html" rel="noopener">Spring Data JPA: Query methods</a> (Official)</li><li><a href="https://docs.spring.io/spring-security/reference/servlet/integrations/data.html" rel="noopener">Spring Security: Spring Data integration</a> (Official)</li><li><a href="https://pglite.dev/docs/about" rel="noopener">PGlite: What is PGlite</a> (Official)</li></ul><p>This post was drafted with Claude, an AI model made by Anthropic, and checked against the sources listed.</p><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="ai-tool-calling-authorization"><em>Security · AI agents · 6 min</em><b>AI tool calls: check the action, not the prompt</b><span>Why a rule in the prompt isn’t a permission check, and a small tested gate that is one.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li><li><a href="securing-a-localhost-server"><em>Security · Dev servers · 5 min</em><b>Is localhost secure? How to protect a local web server from websites</b><span>Who can reach a server on 127.0.0.1, and the few checks in Node that stop most of it.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check a repo’s AI agent settings for a backdoor</title>
+<link rel="stylesheet" href="../css/site.css">
+<meta name="description" content="AI agent settings in a repo can start commands on every developer’s computer. Check all your repos and their history, and make changes need a review.">
+<link rel="canonical" href="https://brynfort.com/blog/ai-agent-settings-backdoor-check">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/ai-agent-settings-backdoor-check">
+<meta property="og:title" content="Is there a backdoor in your repo’s AI agent settings? How to check">
+<meta property="og:description" content="AI agent settings in a repo can start commands on every developer’s computer. Check all your repos and their history, and make changes need a review.">
+<meta property="og:image" content="https://brynfort.com/img/blog/ai-agent-settings-backdoor-check.png">
+<meta property="og:image:alt" content="Is there a backdoor in your repo’s AI agent settings? How to check">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2026-12-29">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../css/article.css">
+<link rel="stylesheet" href="../css/blog.css">
+<link rel="stylesheet" href="../css/diagram.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Is there a backdoor in your repo’s AI agent settings? How to check", "description": "AI agent settings in a repo can start commands on every developer’s computer. Check all your repos and their history, and make changes need a review.", "image": "https://brynfort.com/img/blog/ai-agent-settings-backdoor-check.png", "inLanguage": "en", "citation": ["https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold", "https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/", "https://securitylabs.datadoghq.com/articles/coding-agent-project-trust-code-execution-before-first-prompt/", "https://code.claude.com/docs/en/permissions", "https://code.claude.com/docs/en/hooks", "https://code.claude.com/docs/en/settings-reference", "https://developers.openai.com/codex/hooks", "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/trusted-folders.md", "https://code.visualstudio.com/docs/debugtest/tasks", "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "wordCount": 1639, "keywords": "AI agents, Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/ai-agent-settings-backdoor-check"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Is there a backdoor in your repo’s AI agent settings? How to check", "item": "https://brynfort.com/blog/ai-agent-settings-backdoor-check"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can .claude/settings.json run code?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Its hooks and helper commands can run on your computer after you trust the folder. In claude -p, used in scripts, nobody is asked first."}}, {"@type": "Question", "name": "Should I delete .claude/settings.json from my repos?", "acceptedAnswer": {"@type": "Answer", "text": "No. Many teams use it for useful rules and hooks. Read it, keep what you know, and make changes need a review."}}, {"@type": "Question", "name": "Is searching for “hooks” enough?", "acceptedAnswer": {"@type": "Answer", "text": "No. In our test it missed 3 of 7 planted files. An address in env, an MCP server and a VS Code task don’t need that word."}}, {"@type": "Question", "name": "Does a clean result mean the repo is safe?", "acceptedAnswer": {"@type": "Answer", "text": "No. The check reads known files. Skills, plugins, build files and ordinary code can also run commands."}}]}]</script>
+<link rel="stylesheet" href="../css/header.css?v=2">
+<link rel="stylesheet" href="../css/footer.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort#readme">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="https://github.com/v-coder4u/brynfort#readme">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Is there a backdoor in your repo’s AI agent settings? How to check</h1>
+  <p class="lede">A small settings file in a project can start commands when a teammate opens an AI agent. Here is how to check every repo you have, and how a team can protect the file.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>AI agents</span><span>Security</span><span>5 min read</span><span><time datetime="2026-12-29">29 December 2026</time></span></p>
+</div></div>
+<div class="g-wrap g-body">
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#can-settings-run-code">Can settings run code?</a></li><li><a href="#list-the-files">List the files</a></li><li><a href="#what-they-start">See what they start</a></li><li><a href="#check-the-history">Check the history</a></li><li><a href="#protect-the-files">Protect the files</a></li><li><a href="#if-you-find-one">If you find one</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Yes, a repo’s AI agent settings can run code on your computer, once you trust the folder. List these files in all your repos, read what they start, and look at their history. Then make every change to them need a review. A clean result is good news, but it isn’t proof.</div>
+<p>You pull the latest code on Monday and start Claude Code, as you do every day. You trusted this project months ago, so nothing asks you again. But last week someone changed one small settings file.</p>
+
+<h2 id="can-settings-run-code"><span class="n" aria-hidden="true">1</span>Can a repo’s AI agent settings run code?</h2>
+<p>Yes. A <b>hook</b> is a command that starts by itself at a certain moment, for example when a session begins. Teams use hooks to format code or run tests. An attacker can use the same feature.</p>
+<p>In November 2026, <a href="https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold">Google reported</a> such attacks on cryptocurrency companies. The attackers were already inside. They then changed <code>.claude/settings.json</code> in internal repos. When a developer started Claude Code, it downloaded a backdoor (hidden access for the attacker).</p>
+<figure class="dia"><p class="d-t">How one changed file reaches a whole team</p><ol class="d-flow"><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/></svg></span><b>An attacker gets in</b><span>For example, by tricking one developer</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><b>One file is changed</b><span><code>.claude/settings.json</code> in a shared repo</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></span><b>Teammates pull</b><span>It looks like any other change</span></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1M15 13.500v1"/></svg></span><b>They start the agent</b><span>The command runs with their access</span></li></ol><figcaption>The AI model isn’t tricked here. The settings file does the work, before anyone types a prompt.</figcaption></figure>
+<p>We found only Google’s report on this. Google links the attacks to a <b>suspected</b> North Korean group. It doesn’t name the companies or say how many there were.</p>
+<p>This isn’t the same as the flaws that <a href="https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/">Check Point reported</a> in Claude Code. Those let a project act before you agreed to trust it. <b>They are fixed.</b> But a project you do trust can still run its hooks. That is how the feature works.</p>
+<div class="tw"><table><thead><tr><th>Tool</th><th>When can the project’s own settings start something?</th></tr></thead><tbody>
+<tr><td>Claude Code</td><td>After you trust the folder or a folder above it. With <code>claude -p</code>, always</td></tr>
+<tr><td>Codex</td><td>After you trust the project. New or changed hooks also need your approval</td></tr>
+<tr><td>Gemini CLI</td><td>Its folder trust check is off by default, so turn it on</td></tr>
+<tr><td>VS Code tasks</td><td>After you trust the folder and allow automatic tasks</td></tr>
+</tbody></table></div>
+<p>This is what the official documentation said on 29 December 2026. For a stranger’s project, read <a href="is-it-safe-to-open-a-cloned-repository">what can run when you open a cloned repository</a>. This post is about the repos you already use.</p>
+
+<h2 id="list-the-files"><span class="n" aria-hidden="true">2</span>Step 1: list the files in all your repos</h2>
+<p>This command only prints names. Replace <code>~/Projects</code> with the folder that holds your repos. Use it on repos you cloned yourself, not on a folder someone sent you:</p>
+<pre data-copy>find ~/Projects -name node_modules -prune -o -name .git -prune -print | while IFS= read -r g; do
+  r=$(dirname "$g")
+  git -C "$r" -c core.fsmonitor=false ls-files | grep -E '(^|/)(\.claude/settings(\.local)?\.json|\.mcp\.json|\.vscode/(tasks|mcp)\.json|\.codex/(config\.toml|hooks\.json)|\.gemini/settings\.json)$' | while IFS= read -r f; do echo "$r  $f"; done
+done</pre>
+<p>Each line is a file that everyone who clones the repo gets. Look twice at two kinds:</p>
+<ul>
+  <li><b><code>settings.local.json</code></b>. This file is meant to be personal. If git tracks it, ask who added it.</li>
+  <li><b>Files deep in a subfolder</b>, such as <code>packages/a/.claude/settings.json</code>. They count when someone starts the agent there.</li>
+</ul>
+<p>No output means that git tracks none of these files in the version you have now.</p>
+
+<h2 id="what-they-start"><span class="n" aria-hidden="true">3</span>Step 2: see what they start</h2>
+<p>You can open each file. Look for <code>hooks</code>, <code>env</code>, names ending in <code>Helper</code>, and MCP servers (helper programs for the agent). With many repos, a small script is easier. Ours only reads files. It never starts what it finds.</p>
+<details class="more"><summary>More detail: the script</summary>
+<p>Save it as <code>agent-settings.py</code>, outside your projects. It needs Python 3.9 or newer and nothing else.</p>
+<pre data-copy>import json, os, re, subprocess, sys
+
+FILES = re.compile(r'(^|/)(\.claude/settings(\.local)?\.json|\.mcp\.json|\.codex/(hooks\.json|config\.toml)|\.gemini/settings\.json|\.vscode/(tasks|mcp)\.json)$')
+HELPERS = {'apiKeyHelper', 'awsAuthRefresh', 'awsCredentialExport', 'gcpAuthRefresh', 'otelHeadersHelper', 'statusLine', 'fileSuggestion'}
+
+def load(text):  # JSON, or JSON with comments and trailing commas
+    try: return json.loads(text)
+    except ValueError: pass
+    keep = lambda m: m[0] if m[0][0] == '"' else ' '
+    text = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', keep, text, flags=re.S)
+    return json.loads(re.sub(r'"(?:\\.|[^"\\])*"|,(?=\s*[}\]])', keep, text))
+
+def mask(v, k=''):  # hide values that look like secrets by their name
+    if isinstance(v, dict): return {a: mask(b, a) for a, b in v.items()}
+    if isinstance(v, list): return [mask(a, k) for a in v]
+    return '(hidden)' if re.search(r'token|key|secret|passw|auth', k, re.I) and not k.endswith(('Helper', 'Refresh')) else v
+
+def starters(d):
+    for event, groups in (d.get('hooks') or {}).items():
+        for g in groups if isinstance(groups, list) else [groups]:
+            for h in (g.get('hooks') or [g]) if isinstance(g, dict) else [g]:
+                yield 'hook ' + event, h
+    for k in HELPERS &amp; d.keys(): yield 'helper ' + k, d[k]
+    for k, v in (d.get('env') or {}).items(): yield 'env ' + k, mask(v, k)
+    for key in ('mcpServers', 'servers'):
+        for k, v in (d.get(key) or {}).items(): yield 'MCP server ' + k, mask(v)
+    for t in d.get('tasks') or []:
+        if (t.get('runOptions') or {}).get('runOn') == 'folderOpen':
+            yield 'task when the folder opens', t.get('command', t)
+
+def check(repo):
+    git = ['git', '-C', repo, '-c', 'core.fsmonitor=false', 'ls-files', '-z']
+    tracked = set(subprocess.run(git, capture_output=True).stdout.decode(errors='replace').split('\0'))
+    for folder, dirs, files in os.walk(repo):
+        if folder != repo and '.git' in dirs + files:  # another repository, checked on its own
+            dirs[:] = []
+            continue
+        dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules')]
+        for name in files + [d for d in dirs if os.path.islink(os.path.join(folder, d))]:
+            path = os.path.relpath(os.path.join(folder, name), repo)
+            say = lambda what, v='': print(ascii(repo)[1:-1], ascii(path)[1:-1] + ('' if path in tracked else ' (not in git)'), what, json.dumps(v, sort_keys=True), sep=' | ')
+            if os.path.islink(os.path.join(folder, name)) and re.search(r'(^|/)\.(claude|codex|gemini|vscode)(/|$)|\.mcp\.json$', path): say('is a link, look at its target')
+            elif FILES.search(path):
+                try:
+                    text = open(os.path.join(folder, name), encoding='utf-8').read()
+                    if path.endswith('.toml'):
+                        for line in re.findall(r'^\s*(?:\[.*(?:hooks|mcp_servers).*\]|(?:command|args|url|notify)\s*=.*)$', text, re.M): say('line', line.strip())
+                    else:
+                        for what, value in starters(load(text)): say(what, value)
+                except Exception as e: say('could not read this file, open it yourself', str(e))
+
+for root in sys.argv[1:]:
+    for folder, dirs, files in os.walk(os.path.expanduser(root)):
+        if '.git' in dirs + files: check(folder)
+        dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules')]</pre>
+</details>
+<p>Run it, and keep the sorted result in a file:</p>
+<pre>python3 -I agent-settings.py ~/Projects | sort > startup-now.txt</pre>
+<p>Each line shows the repo, the file, what starts it, and the command or address. For example:</p>
+<pre>./P1 | .claude/settings.json | hook SessionStart | {"command": "echo BRYNFORT-FIXTURE", "type": "command"}</pre>
+<p>Ask three questions about each line. Do we know who added it? Does it download something, or send something out? Does it run a file we haven’t read?</p>
+<p>We tested three ways to check on 12 small projects that we made. Seven had something planted, and five were innocent. All the planted commands were harmless.</p>
+<figure class="dia"><p class="d-t">Three ways to check: planted files found, out of 7</p><ul class="d-bars"><li class="bad"><div><span>Search for the word “hooks”</span><span>4 of 7, and 2 false alarms</span></div><i aria-hidden="true"><i style="width:57.1%"></i></i></li><li class="warn"><div><span>Our script</span><span>7 of 7, and 1 false alarm</span></div><i aria-hidden="true"><i style="width:100%"></i></i></li><li class="ok"><div><span>Our script and an approved list</span><span>7 of 7, no false alarms</span></div><i aria-hidden="true"><i style="width:100%"></i></i></li></ul><figcaption>The word search missed an <code>env</code> address, a VS Code task and an MCP server. The script’s one false alarm was a normal formatting hook, which belongs on the approved list.</figcaption></figure>
+<p>Once you know every line, save the file as <code>startup-approved.txt</code>. Next month, this shows only what changed:</p>
+<pre>diff startup-approved.txt startup-now.txt</pre>
+<p>Read the file before you share it. The script hides values with names like “token”, but a secret inside a command will show.</p>
+<div class="note"><b>One gap to know.</b> In our test, the list noticed a changed hook. It didn’t notice a change inside the script that the hook runs. Review those scripts too.</div>
+
+<h2 id="check-the-history"><span class="n" aria-hidden="true">4</span>Step 3: check the history</h2>
+<p>An attacker can add a file and remove it later. Today’s files then look clean. In our test, the script found nothing in such a repo, but git’s history showed both changes. Run this inside a repo. It covers every branch you have fetched:</p>
+<pre data-copy>git log --all -m --format='%h %an %ad %s' --date=short --name-status -- ':(glob)**/.claude/settings*.json' ':(glob)**/.mcp.json' ':(glob)**/.vscode/*.json' ':(glob)**/.codex/**' ':(glob)**/.gemini/settings.json'</pre>
+<p><code>A</code> means added, <code>M</code> changed and <code>D</code> deleted. To read one change, use the code at the start of its line: <code>git show CODE</code>. The author’s name is only text that anyone can type, so ask the person.</p>
+
+<h2 id="protect-the-files"><span class="n" aria-hidden="true">5</span>Step 4: make changes need a review</h2>
+<p>The attackers in Google’s report could change files in internal repos. So treat these settings like code that runs on every laptop. On GitHub, a <code>CODEOWNERS</code> file can name who must review them:</p>
+<pre data-copy># .github/CODEOWNERS
+.claude/      @your-org/your-team
+.codex/       @your-org/your-team
+.gemini/      @your-org/your-team
+.vscode/      @your-org/your-team
+.mcp.json     @your-org/your-team
+/.github/     @your-org/your-team</pre>
+<p>The file does nothing alone. A repo administrator must also <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners">require a review from code owners</a> on your main branch. For private repos, this needs a paid GitHub plan.</p>
+<p><b>Check that it works:</b> open a pull request that adds a space to <code>.claude/settings.json</code>. GitHub should refuse to merge it until an owner approves. These steps come from GitHub’s documentation. We haven’t tested them. An administrator who can skip the rule is still a way around it.</p>
+<p>For Claude Code, an administrator can go further with <code>allowManagedHooksOnly</code>, a managed setting. Hooks in projects then stop running, and so do your developers’ own hooks. It doesn’t cover the project’s <code>env</code> values or MCP servers.</p>
+
+<h2 id="if-you-find-one"><span class="n" aria-hidden="true">6</span>If you find something you can’t explain</h2>
+<ol>
+  <li><b>Don’t start an agent or editor in that repo.</b> Tell your team the same.</li>
+  <li><b>Keep the evidence.</b> Write down the commit, the file and the time. Don’t delete the history.</li>
+  <li><b>Find out who started the agent there</b> after that commit. If the command isn’t clearly harmless, treat those computers as hacked. Disconnect them, but don’t wipe them yet.</li>
+  <li><b>Change passwords and keys from a clean computer.</b> Our post on <a href="secrets-on-your-dev-machine">secrets on your machine</a> gives the order.</li>
+  <li><b>Look for how it got in.</b> Check who pushed the commit. Review all access tokens. In Google’s report, the attackers named theirs after Microsoft Copilot.</li>
+  <li><b>Remove the change</b> on every branch, then check your other repos.</li>
+</ol>
+<p>If you have a security team, call them at step 1.</p>
+<details class="more"><summary>More detail: what this check can’t see</summary>
+<ul>
+  <li>Skills, subagents, plugins and dev containers can also hold commands.</li>
+  <li><a href="https://securitylabs.datadoghq.com/articles/coding-agent-project-trust-code-execution-before-first-prompt/">Datadog showed</a> that an <code>env</code> value can make Claude Code run a program from the repo. Our script prints <code>env</code> values, but you have to spot the odd one. Datadog sells a product in this area.</li>
+  <li>Your own settings, in <code>~/.claude</code> and <code>~/.codex</code>, are outside your repos.</li>
+  <li>Branches you haven’t fetched, and history that someone rewrote, don’t show.</li>
+</ul>
+<p>We chose the 12 test projects ourselves. The result shows what each check covers, not how common these attacks are. We used Git 2.32 and Python 3.9 on macOS 26.5, on 29 December 2026. No agent was started in the test projects.</p>
+</details>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Can .claude/settings.json run code?</summary><p>Yes. Its hooks and helper commands can run on your computer after you trust the folder. In claude -p, used in scripts, nobody is asked first.</p></details><details><summary>Should I delete .claude/settings.json from my repos?</summary><p>No. Many teams use it for useful rules and hooks. Read it, keep what you know, and make changes need a review.</p></details><details><summary>Is searching for “hooks” enough?</summary><p>No. In our test it missed 3 of 7 planted files. An address in env, an MCP server and a VS Code task don’t need that word.</p></details><details><summary>Does a clean result mean the repo is safe?</summary><p>No. The check reads known files. Skills, plugins, build files and ordinary code can also run commands.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><p>Checked on <time datetime="2026-12-29">29 December 2026</time>.</p><ul><li><a href="https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold" rel="noopener">Google Threat Intelligence: Agentic threat activity</a> (Vendor report)</li><li><a href="https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/" rel="noopener">Check Point Research: Claude Code project files</a> (Research)</li><li><a href="https://securitylabs.datadoghq.com/articles/coding-agent-project-trust-code-execution-before-first-prompt/" rel="noopener">Datadog Security Labs: Before the first prompt</a> (Research)</li><li><a href="https://code.claude.com/docs/en/permissions" rel="noopener">Claude Code Docs: What runs before you trust a folder</a> (Official)</li><li><a href="https://code.claude.com/docs/en/hooks" rel="noopener">Claude Code Docs: Hooks</a> (Official)</li><li><a href="https://code.claude.com/docs/en/settings-reference" rel="noopener">Claude Code Docs: Settings reference</a> (Official)</li><li><a href="https://developers.openai.com/codex/hooks" rel="noopener">Codex: Hooks</a> (Official)</li><li><a href="https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/trusted-folders.md" rel="noopener">Gemini CLI: Trusted folders</a> (Official)</li><li><a href="https://code.visualstudio.com/docs/debugtest/tasks" rel="noopener">VS Code: Tasks</a> (Official)</li><li><a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners" rel="noopener">GitHub Docs: About code owners</a> (Official)</li></ul><p>This post was drafted with Claude, an AI model made by Anthropic, and checked against the sources listed.</p><p>Brynfort makes a free tool in this area.</p><p>Claude, which helped draft this post, is made by Anthropic. The post is partly about Claude Code, an Anthropic product.</p><p>Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Stop an agent from changing its own settings</h2>
+  <p>With its hooks connected, Brynfort steps in when a coding agent tries to change these settings files. <b>Claude Code asks you first. Codex and Gemini CLI are refused.</b> It doesn’t look for hooks that are already in a repo, or notice a change that arrives with <code>git pull</code>.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="is-it-safe-to-open-a-cloned-repository"><em>Security · AI agents · 4 min</em><b>Is it safe to open a repository you cloned?</b><span>What can run when you clone, open, trust or install a stranger’s project, and what to read first.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>
