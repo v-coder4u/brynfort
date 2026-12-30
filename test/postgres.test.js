@@ -311,7 +311,7 @@ test('names from a server are cleaned and short, and no SQL text is asked for', 
 test('the opened row: four numbers, the connections as a bar, and unknown stays unknown', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), MB = 2 ** 20;
   const line = (n) => page.match(new RegExp(`^const ${n} = .*$`, 'm'))[0], a = page.indexOf('function pgBody('), b = page.indexOf('// a small Redis uses');
-  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'dbTile', 'dbWhen', 'dbHelp'].map(line).join('\n')}\n${page.slice(a, b)}\nreturn pgBody;`)(MB, 2 ** 30, () => true);
+  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'dbTile', 'dbWhen', 'dbHelp', 'pgUnit'].map(line).join('\n')}\n${page.slice(a, b)}\nreturn pgBody;`)(MB, 2 ** 30, () => true);
   const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const d = { conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' };
   const m = { up: 1798700000, active: 2, idle: 11, open: 1, hidden: 0, other: 0, waiting: 0, count: 2, longest: null, tx: null, waits: [], dbs: [{ name: 'shop', conns: 14, deadlocks: 0, temp_files: 3, temp_bytes: 48 * MB, since: null }, { name: '<img src=x>', conns: 0, deadlocks: null, temp_files: 0, temp_bytes: 0, since: null }] };

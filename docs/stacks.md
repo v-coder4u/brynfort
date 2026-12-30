@@ -49,6 +49,10 @@ It uses your own `redis-cli` or `valkey-cli` to ask one question (`INFO`), which
 
 Brynfort doesn't force-stop Redis, because what it hasn't saved would be lost.
 
+## Which projects use a database
+
+The Postgres and Redis rows show which of your projects and programs are connected right now. Brynfort takes this from the open connections on your computer, so it needs no database password. Connections through a socket file, between containers, or from another account can't be tied to a program: they are counted and said.
+
 ## Database logs
 
 **Show its log** in the Postgres or Redis row reads the end of that database's own log, newest line first, with its problems one click away. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.

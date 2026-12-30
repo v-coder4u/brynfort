@@ -22,6 +22,7 @@ const PG_MORE = () => ({ up: Math.floor(Date.now() / 1000) - 3 * 86400, active: 
   dbs: [['postgres', 0, 0, 0, 0], ['shop', 13, 2, 3, 48e6], ['shop_test', 1, 0, 0, 0]].map(([name, conns, deadlocks, temp_files, temp_bytes]) => ({ name, conns, deadlocks, temp_files, temp_bytes, since: null })) });
 const RD = require('../../lib/databases/redis.js');
 const LOGS = require('../../lib/databases/logs.js');
+const DB_USERS = (port, who, pids, view) => ({ ...view, users: require('../../lib/databases/users.js').users(pids.map((pid) => ({ pid, local: ['127.0.0.1', 50000], remote: ['127.0.0.1', port] })), { port, total: view.conns, who: (pid) => ({ name: who[pid][0] || who[pid][1], project: who[pid][0], program: who[pid][1] }) }) });
 const PG_LOG = ['31 09:12:04|LOG:  checkpoint complete: wrote 42 buffers', '31 09:14:30|ERROR:  relation "orders_old" does not exist at character 15', '31 09:14:30|STATEMENT:  select * from orders_old', '31 09:20:11|FATAL:  database "shop_dev" does not exist', '31 09:31:52|ERROR:  duplicate key value violates unique constraint "users_email_key"', '31 09:31:52|DETAIL:  Key (email)=(ana@example.com) already exists.', '31 09:40:00|LOG:  duration: 1840.112 ms  statement: select 1'].map((l) => `2026-12-${l.split('|')[0]}.000 IST [812] ${l.split('|')[1]}`).join('\n');
 const RD_LOG = ['08:55:01.120 * Ready to accept connections tcp', '09:10:02.004 * 100 changes in 300 seconds. Saving...', '09:10:02.160 * Background saving terminated with success', '09:25:40.511 # WARNING: The TCP backlog setting of 511 cannot be enforced'].map((l) => `1020:M 31 Dec 2026 ${l}`).join('\n');
 // 30 min of made-up readings (every 30 s) ending now, judged by the real rules: f(minute ago) → MB
@@ -397,8 +398,8 @@ const fixed = {
     servers: [{ id: 'web', name: 'shop-web (Next.js)', ports: [3000], visitors: 2, rss: 1310 * MB }, { id: 'api', name: 'shop-api (Spring Boot)', ports: [8080], visitors: 4, rss: 1480 * MB },
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
-    postgres: PG.judge({ conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' }, PG_MORE(), { shop: 412 * MB, shop_test: 38 * MB, postgres: 7.4 * MB }),
-    redis: RD.judge({ name: 'Redis', version: '8.4.0', run: 'demo', keys: 1284, expires: 1190, ops: 18, up: 3 * 86400, now: Math.floor(Date.now() / 1000), clients: 7, used: 3.21 * MB, peak: 5.02 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: Math.floor(Date.now() / 1000) - 1800, unsaved: 12, aof: false, refusedWrites: 0 }).view,
+    postgres: DB_USERS(5432, { 1: ['shop', 'node'], 2: ['shop', 'node'], 3: ['shop', 'python3'], 4: [null, 'TablePlus'] }, [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4], PG.judge({ conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' }, PG_MORE(), { shop: 412 * MB, shop_test: 38 * MB, postgres: 7.4 * MB })),
+    redis: DB_USERS(6379, { 1: ['shop', 'node'], 2: ['blog', 'ruby'] }, [1, 1, 1, 2, 2], RD.judge({ name: 'Redis', version: '8.4.0', run: 'demo', keys: 1284, expires: 1190, ops: 18, up: 3 * 86400, now: Math.floor(Date.now() / 1000), clients: 7, used: 3.21 * MB, peak: 5.02 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: Math.floor(Date.now() / 1000) - 1800, unsaved: 12, aof: false, refusedWrites: 0 }).view),
     docker: [{ name: 'shop-redis', mem: '12.4MiB / 7.6GiB', cpu: '0.21%' }, { name: 'shop-mailpit', mem: '18.9MiB / 7.6GiB', cpu: '0.05%' }],
   }),
   '/api/browser/tabs': () => ({ running: true, browser: 'Google Chrome', name: 'Chrome', rss: 2150 * MB,

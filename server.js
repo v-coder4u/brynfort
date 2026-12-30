@@ -13,6 +13,7 @@ const LINUX = require('./lib/linux.js');
 const PG = require('./lib/databases/postgres.js');
 const RD = require('./lib/databases/redis.js');
 const LOGS = require('./lib/databases/logs.js');
+const USERS = require('./lib/databases/users.js');
 const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command); // never ended by force: what it hasn't saved is lost
 const { cacheInfo } = require('./lib/cache-info.js');
 const ADVICE = require('./lib/cache-advice.js');
@@ -3130,7 +3131,7 @@ async function findPsql() {
 // It gets an environment of its own and a hard stop. Never the error's own text: that holds the command line.
 const runPsql = (file, args, env, timeout = 5000) => new Promise((res) => execFile(file, args, { timeout, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
   (e, out, err) => res({ ok: !e, late: !!e && (e.killed || e.signal === 'SIGKILL' || /timeout expired/.test(err)), out: String(out || ''), err: String(err || '') })));
-const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, logPlaces: (kind) => LOGS.places(kind, os.homedir()),
+const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, conns: () => openConns(), logPlaces: (kind) => LOGS.places(kind, os.homedir()),
   sockets: (port) => ['/tmp', '/var/run/postgresql'].some((d) => fs.existsSync(`${d}/.s.PGSQL.${port}`)) };
 async function postgresView() {
   const pg = config.postgres; if (!pg) return { state: 'hidden' };
@@ -3167,7 +3168,7 @@ function databases() {
     const asked = config.postgres;
     try {
       const [pg, others] = await Promise.all([Date.now() < DBS.pgUntil ? DBS.pg : postgresView(), _dbHooks.others()]), view = { postgres: pg, ...others };
-      if (config.postgres === asked) { if (Date.now() >= DBS.pgUntil) { DBS.pg = pg; DBS.pgUntil = Date.now() + (PG.WAIT[pg.state] || 0); } DBS.view = view; DBS.t = Date.now(); } // settings saved meanwhile: ask again next time
+      if (config.postgres === asked) { if (Date.now() >= DBS.pgUntil) { DBS.pg = pg; DBS.pgUntil = Date.now() + (PG.WAIT[pg.state] || 0); } DBS.view = await withUsers(view).catch(() => view); DBS.t = Date.now(); return DBS.view; } // settings saved meanwhile: ask again next time
       return view;
     } finally { DBS.running = null; }
   })());
@@ -3191,6 +3192,23 @@ async function redisView() {
   if (d.state === 'not-running' && servers.length) return RD.state('elsewhere', { port });
   if (d.state) { RDS.view = d; RDS.until = Date.now() + (RD.WAIT[d.state] || 0); return d; }
   const { view, keep } = RD.judge(d, RDS.before, { port, container: kind === 'container' }); RDS.before = keep; return view;
+}
+// Who is connected to them now: one look at the open connections, for both. Null when that couldn't be read
+const openConns = async () => { const r = await (IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000)); return r.ok ? (IS_LINUX ? NET.parseSsTcp(r.out) : NET.parseLsofTcp(r.out)) : null; };
+const NO_USERS = new Set(['hidden', 'not-running', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'bad-name']);
+async function withUsers(view) {
+  const want = [['postgres', +config.postgres?.port || 5432], ['redis', _dbHooks.redisPort]].filter(([k]) => view[k] && !NO_USERS.has(view[k].state)); if (!want.length) return view;
+  const conns = await _dbHooks.conns(); if (!conns) return view;
+  const list = await _dbHooks.list(), byPid = new Map(list.map((p) => [p.pid, p])), known = new Map(), out = { ...view }, ports = want.map(([, p]) => p);
+  for (const x of [...(snap?.services || []), ...(snap?.detected || [])]) for (const pid of x.pids || []) known.set(pid, x);
+  await cwds([...new Set(conns.filter((c) => ports.includes(c.remote[1]) && byPid.get(c.pid)?.mine).map((c) => c.pid))]);
+  const who = (pid) => {
+    const p = byPid.get(pid); if (!p || pid === process.pid || p.ppid === process.pid) return null; // Brynfort's own questions
+    const x = known.get(pid), root = projectRoot(x?.cwd || cwdMap[pid] || ''), program = NET.appName(p);
+    return root ? { name: projectName(root), project: root, program: x ? plain(x.name || x.label) : program } : { name: program, project: null, program };
+  };
+  for (const [k, port] of want) out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) };
+  return out;
 }
 // The end of its log, when someone asks for it. Read once, shown once, never stored. The rules are in lib/databases/logs.js.
 const linkOf = (p) => { try { return fs.readlinkSync(p); } catch { return ''; } };
