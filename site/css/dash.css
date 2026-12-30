@@ -206,7 +206,7 @@
 .dw-did dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .dw-did dt { font: 700 15px var(--d-mono); } .dw-did dd { font-size: 10.5px; color: var(--d-soft); line-height: 1.3; }
 .dw-found { display: flex; align-items: center; gap: 6px; } .dw-found .dw-b:first-of-type { margin-left: auto; }
 .dw h5 { margin: 8px 0 2px; font-size: 11.5px; font-weight: 600; }
-.dw-find li, .dw-ses li { display: grid; align-items: center; gap: 9px; padding: 6px 0; border-top: 1px solid #F0F1F4; } .dw-find li:first-child, .dw-ses li:first-child { border-top: 0; }
+.dw-find li, .dw-ses li { display: grid; align-items: center; gap: 1px 9px; padding: 6px 0; border-top: 1px solid #F0F1F4; } .dw-find li:first-child, .dw-ses li:first-child { border-top: 0; }
 .dw-find li { grid-template-columns: 22px minmax(0, 11rem) minmax(0, 1fr) auto; } .dw-ses li { grid-template-columns: 16px minmax(0, 8rem) minmax(0, 1fr) auto; }
 .dw-find b, .dw-ses b { font-weight: 600; overflow-wrap: anywhere; } .dw-find span:not(.dw-b) { color: var(--d-soft); font-size: 11px; } .dw-find i { font-style: normal; }
 .dw-find svg { width: 22px; height: 22px; padding: 4px; border-radius: 6px; background: var(--d-warn-bg); color: var(--d-warn); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .dw-find.bad svg { background: var(--d-bad-bg); color: var(--d-bad); }
@@ -223,6 +223,8 @@
 @container (max-width: 620px) {
   .dw-find li { grid-template-columns: 22px minmax(0, 1fr) auto; } .dw-find span:not(.dw-b) { grid-column: 2; grid-row: 2; } .dw-find .dw-b { grid-column: 3; grid-row: 1 / span 2; }
   .dw-ses li { grid-template-columns: 16px minmax(0, 1fr) auto; } .dw-ses li span { grid-column: 2; grid-row: 2; } .dw-ses .dw-gb { grid-column: 3; grid-row: 1 / span 2; }
-  .dw-did dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dw-run { grid-template-columns: 116px minmax(0, 1fr); } .dw-gauge svg { width: 116px; height: 116px; } .dw-gauge b { font-size: 22px; } .dw-gauge small { font-size: 8px; }
+  .dw-did dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dw-run { grid-template-columns: 136px minmax(0, 1fr); gap: 12px; } .dw-gauge svg { width: 136px; height: 136px; } .dw-gauge b { font-size: 24px; } .dw-gauge small { font-size: 8px; }
 }
 @container (max-width: 430px) { .dw-run { grid-template-columns: 1fr; } .dw-gauge svg { width: 140px; height: 140px; } .dw-gauge b { font-size: 26px; } .dw-gauge small { font-size: 8.5px; } }
+.dw .dw-brand { padding: 0 6px 6px; } .dw-side > button { gap: 7px; } .dw-side b { min-width: 16px; padding: 0 4px; }
+@media (min-width: 1181px), (min-width: 641px) and (max-width: 980px) { .dw-app { grid-template-columns: 166px minmax(0, 1fr); } }
