@@ -335,8 +335,8 @@ test('the opened row: four numbers, the connections as a bar, and unknown stays 
 test('a connection from this computer is tied to its project; others keep their own name', () => {
   const now = { up: 1, active: 1, idle: 0, open: 1, hidden: 0, other: 0, waiting: 1, count: 1, longest: null, tx: { app: 'psql', user: 'me', db: 'shop', for: 700, quiet: 600, cport: 50002 }, dbs: [],
     waits: [{ app: '', user: 'shop', db: 'shop', for: 128, ran: 130, cport: 50001, by_app: 'psql', by_user: 'me', by_type: 'client backend', by_state: 'idle in transaction', by_for: 700, by_cport: 50002 }] };
-  const m = PG.split(`{"part" : "more", ${JSON.stringify(now).slice(1)}\n`).more; assert.equal(m.waits[0].cport, 50001); assert.equal(m.waits[0].by.cport, 50002);
+  const m = PG.split(`{"part": "more", ${JSON.stringify(now).slice(1)}\n`).more; assert.equal(m.waits[0].cport, 50001); assert.equal(m.waits[0].by.cport, 50002);
   assert.match(PG.look(PG.tagged(m, (p) => ({ 50001: 'shop', 50002: 'blog' }[p] || ''))).lines[0], /^Project "shop" has waited 2 min for "psql" from project "blog", which left a transaction open/);
   assert.match(PG.look(PG.tagged(m, () => '')).lines[0], /^A connection of user "shop" has waited 2 min for "psql", which/);
-  assert.equal(PG.split(`{"part" : "more", ${JSON.stringify({ ...now, tx: { ...now.tx, cport: -1 } }).slice(1)}\n`).more.tx.cport, undefined, 'a socket file has no port');
+  assert.equal(PG.split(`{"part": "more", ${JSON.stringify({ ...now, tx: { ...now.tx, cport: -1 } }).slice(1)}\n`).more.tx.cport, undefined, 'a socket file has no port');
 });
