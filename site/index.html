@@ -1251,7 +1251,7 @@ box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 30px 60px -28px rgba(15, 23, 42, .
 .who-shot .dw-h { font-size: 13px !important; } .who-shot .dw-h small { font-size: 12px !important; }
 .dw-role { margin: -2px 6px 8px !important; font-size: 11px; color: var(--d-soft); }
 .dw-ic { width: 15px; height: 15px; flex: none; } .dw-ic.ln { fill: none; stroke: #3A3F47; stroke-width: 1.5; stroke-linejoin: round; }
-.dw-do li { max-height: 90px; } .dw-do li > span { flex: 1; } .dw-do li small, .dw-ses li span { display: block; font-size: 10.5px; color: var(--d-soft); }
+.dw-do li { max-height: 160px; } .dw-do li > span { flex: 1; } .dw-do li small, .dw-ses li span { display: block; font-size: 10.5px; color: var(--d-soft); }
 .dw em.dw-gb { flex: none; padding: 0; background: none; color: var(--d-soft); font: 11px var(--d-mono); }
 .dw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dw-tile.w, .dw-tile.c { border-color: var(--d-line); } .dw-tile small { display: block; font-size: 10.5px; color: var(--d-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dw-did dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .dw-did dt { font: 700 15px var(--d-mono); } .dw-did dd { font-size: 10.5px; color: var(--d-soft); line-height: 1.3; }
@@ -1266,10 +1266,17 @@ box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 30px 60px -28px rgba(15, 23, 42, .
 .dw-adv tr.g th { padding-top: 10px; font-size: 11px; border-bottom: 0; } .dw .dw-adv em.ok { background: var(--d-ok-bg) !important; color: var(--d-ok) !important; font-family: inherit; } .dw .dw-adv em { font-family: inherit; }
 @media (max-width: 1180px) and (min-width: 981px), (max-width: 640px) { .dw-role { display: none; } }
 @media (max-width: 640px) {
-.dw-tiles, .dw-did dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dw-do .dw-gb, .dw-found .dw-b { display: none; }
+.dw-tiles, .dw-did dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dw-found .dw-b { display: none; }
 .dw-find li { grid-template-columns: 22px minmax(0, 1fr) auto; } .dw-find span:not(.dw-b) { grid-column: 2 / -1; grid-row: 2; }
 .dw-ses li { grid-template-columns: 16px minmax(0, 1fr) auto; } .dw-ses li span { grid-column: 2 / -1; grid-row: 2; }
 }
+.dw-main { container-type: inline-size; }
+@container (max-width: 620px) {
+.dw-find li { grid-template-columns: 22px minmax(0, 1fr) auto; } .dw-find span:not(.dw-b) { grid-column: 2; grid-row: 2; } .dw-find .dw-b { grid-column: 3; grid-row: 1 / span 2; }
+.dw-ses li { grid-template-columns: 16px minmax(0, 1fr) auto; } .dw-ses li span { grid-column: 2; grid-row: 2; } .dw-ses .dw-gb { grid-column: 3; grid-row: 1 / span 2; }
+.dw-did dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dw-run { grid-template-columns: 116px minmax(0, 1fr); } .dw-gauge svg { width: 116px; height: 116px; } .dw-gauge b { font-size: 22px; } .dw-gauge small { font-size: 8px; }
+}
+@container (max-width: 430px) { .dw-run { grid-template-columns: 1fr; } .dw-gauge svg { width: 140px; height: 140px; } .dw-gauge b { font-size: 26px; } .dw-gauge small { font-size: 8.5px; } }
 .film { padding: clamp(4rem, 8vw, 6.5rem) 0 clamp(4.5rem, 9vw, 7.5rem); color: #E6EBF1; scroll-margin-top: 3rem;
 background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136, 0) 70%), var(--night); }
 .film-in { width: min(70rem, 100% - 3rem); margin: 0 auto; text-align: center; }
@@ -1711,9 +1718,9 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
                   <p class="dw-sub" id="dwSub">At this rate memory runs out in about 14 min.</p>
                   <h4 id="dwDoH">Do this now</h4>
                   <ul class="dw-do" id="dwDo">
-                    <li data-k="claude"><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#d97757" d="M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z"/></svg><span>Shrink the Claude session in <b>~/code/shop</b><small>It keeps growing (+22 MB a minute). Paste /compact into it.</small></span><em class="dw-gb">1.68 GB</em><button type="button" class="dw-b" data-done="Copied. Paste it into that session.">Copy /compact</button></li>
-                    <li data-k="web" data-free="1.02" data-log="shop-web restarted."><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#17212D" d="M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z"/></svg><span>Restart <b>shop-web (Next.js)</b><small>Growing for 30 min (+29 MB a minute), most likely a memory leak.</small></span><em class="dw-gb">1.28 GB</em><button type="button" class="dw-b">Restart</button></li>
-                    <li data-k="api" data-free="1.45" data-log="shop-api stopped."><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#6db33f" d="M21.8537 1.4158a10.4504 10.4504 0 0 1-1.284 2.2471A11.9666 11.9666 0 1 0 3.8518 20.7757l.4445.3951a11.9543 11.9543 0 0 0 19.6316-8.2971c.3457-3.0126-.568-6.8649-2.0743-11.458zM5.5805 20.8745a1.0174 1.0174 0 1 1-.1482-1.4323 1.0396 1.0396 0 0 1 .1482 1.4323zm16.1991-3.5806c-2.9385 3.9263-9.2601 2.5928-13.2852 2.7904 0 0-.7161.0494-1.4323.1481 0 0 .2717-.1234.6174-.2469 2.8398-.9877 4.1732-1.1853 5.9018-2.0743 3.2349-1.6545 6.4698-5.2844 7.1118-9.0379-1.2347 3.6053-4.9881 6.7167-8.3959 7.9761-2.3459.8643-6.5685 1.7039-6.5685 1.7039l-.1729-.0988c-2.8645-1.4076-2.9632-7.6304 2.2718-9.6306 2.2966-.889 4.4696-.395 6.9637-.9877 2.6422-.6174 5.7043-2.5929 6.939-5.1857 1.3828 4.1732 3.062 10.643.0493 14.6434z"/></svg><span>Stop <b>shop-api (Spring Boot)</b> if you aren't using it<small>You can start it again any time.</small></span><em class="dw-gb">1.45 GB</em><button type="button" class="dw-b bad">Stop</button></li>
+                    <li data-k="claude"><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#d97757" d="M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z"/></svg><span>Shrink the Claude session in <b>~/code/shop</b><small>1.68 GB, growing 22 MB a minute</small></span><button type="button" class="dw-b" data-done="Copied. Paste it into that session.">Copy /compact</button></li>
+                    <li data-k="web" data-free="1.02" data-log="shop-web restarted."><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#17212D" d="M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z"/></svg><span>Restart <b>shop-web (Next.js)</b><small>1.28 GB, most likely a memory leak</small></span><button type="button" class="dw-b">Restart</button></li>
+                    <li data-k="api" data-free="1.45" data-log="shop-api stopped."><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#6db33f" d="M21.8537 1.4158a10.4504 10.4504 0 0 1-1.284 2.2471A11.9666 11.9666 0 1 0 3.8518 20.7757l.4445.3951a11.9543 11.9543 0 0 0 19.6316-8.2971c.3457-3.0126-.568-6.8649-2.0743-11.458zM5.5805 20.8745a1.0174 1.0174 0 1 1-.1482-1.4323 1.0396 1.0396 0 0 1 .1482 1.4323zm16.1991-3.5806c-2.9385 3.9263-9.2601 2.5928-13.2852 2.7904 0 0-.7161.0494-1.4323.1481 0 0 .2717-.1234.6174-.2469 2.8398-.9877 4.1732-1.1853 5.9018-2.0743 3.2349-1.6545 6.4698-5.2844 7.1118-9.0379-1.2347 3.6053-4.9881 6.7167-8.3959 7.9761-2.3459.8643-6.5685 1.7039-6.5685 1.7039l-.1729-.0988c-2.8645-1.4076-2.9632-7.6304 2.2718-9.6306 2.2966-.889 4.4696-.395 6.9637-.9877 2.6422-.6174 5.7043-2.5929 6.939-5.1857 1.3828 4.1732 3.062 10.643.0493 14.6434z"/></svg><span>Stop <b>shop-api (Spring Boot)</b> if you aren't using it<small>1.45 GB. You can start it again any time.</small></span><button type="button" class="dw-b bad">Stop</button></li>
                   </ul>
                 </div>
               </div>

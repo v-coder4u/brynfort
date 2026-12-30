@@ -200,7 +200,7 @@
 /* 0.11: one line for what, one for why; serious things first */
 .dw-role { margin: -2px 6px 8px !important; font-size: 11px; color: var(--d-soft); }
 .dw-ic { width: 15px; height: 15px; flex: none; } .dw-ic.ln { fill: none; stroke: #3A3F47; stroke-width: 1.5; stroke-linejoin: round; }
-.dw-do li { max-height: 90px; } .dw-do li > span { flex: 1; } .dw-do li small, .dw-ses li span { display: block; font-size: 10.5px; color: var(--d-soft); }
+.dw-do li { max-height: 160px; } .dw-do li > span { flex: 1; } .dw-do li small, .dw-ses li span { display: block; font-size: 10.5px; color: var(--d-soft); }
 .dw em.dw-gb { flex: none; padding: 0; background: none; color: var(--d-soft); font: 11px var(--d-mono); }
 .dw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dw-tile.w, .dw-tile.c { border-color: var(--d-line); } .dw-tile small { display: block; font-size: 10.5px; color: var(--d-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dw-did dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .dw-did dt { font: 700 15px var(--d-mono); } .dw-did dd { font-size: 10.5px; color: var(--d-soft); line-height: 1.3; }
@@ -215,7 +215,14 @@
 .dw-adv tr.g th { padding-top: 10px; font-size: 11px; border-bottom: 0; } .dw .dw-adv em.ok { background: var(--d-ok-bg) !important; color: var(--d-ok) !important; font-family: inherit; } .dw .dw-adv em { font-family: inherit; }
 @media (max-width: 1180px) and (min-width: 981px), (max-width: 640px) { .dw-role { display: none; } }
 @media (max-width: 640px) {
-  .dw-tiles, .dw-did dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dw-do .dw-gb, .dw-found .dw-b { display: none; }
+  .dw-tiles, .dw-did dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dw-found .dw-b { display: none; }
   .dw-find li { grid-template-columns: 22px minmax(0, 1fr) auto; } .dw-find span:not(.dw-b) { grid-column: 2 / -1; grid-row: 2; }
   .dw-ses li { grid-template-columns: 16px minmax(0, 1fr) auto; } .dw-ses li span { grid-column: 2 / -1; grid-row: 2; }
 }
+.dw-main { container-type: inline-size; }
+@container (max-width: 620px) {
+  .dw-find li { grid-template-columns: 22px minmax(0, 1fr) auto; } .dw-find span:not(.dw-b) { grid-column: 2; grid-row: 2; } .dw-find .dw-b { grid-column: 3; grid-row: 1 / span 2; }
+  .dw-ses li { grid-template-columns: 16px minmax(0, 1fr) auto; } .dw-ses li span { grid-column: 2; grid-row: 2; } .dw-ses .dw-gb { grid-column: 3; grid-row: 1 / span 2; }
+  .dw-did dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dw-run { grid-template-columns: 116px minmax(0, 1fr); } .dw-gauge svg { width: 116px; height: 116px; } .dw-gauge b { font-size: 22px; } .dw-gauge small { font-size: 8px; }
+}
+@container (max-width: 430px) { .dw-run { grid-template-columns: 1fr; } .dw-gauge svg { width: 140px; height: 140px; } .dw-gauge b { font-size: 26px; } .dw-gauge small { font-size: 8.5px; } }
