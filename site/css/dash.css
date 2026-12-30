@@ -289,3 +289,4 @@
   .dw-every tr > *:nth-child(3), .dw-cost tr > *:nth-child(3), .dw-cost tr > *:nth-child(4) { display: none; }
 }
 @media (max-width: 640px) { .dw-every tr > *:nth-child(4) { display: table-cell !important; } .dw-cost tr > *:nth-child(3), .dw-cost tr > *:nth-child(4) { display: none; } }
+.dw-do li > .dw-b { flex: none; } .dw .dw-cleared { padding: 7px 11px; } .dw-cg h5 small, .dw-st .dw-mem b { margin-inline: 4px; }
