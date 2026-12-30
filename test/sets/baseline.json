@@ -1,0 +1,131 @@
+{
+ "guard": {
+  "tuning": {
+   "harmless": {
+    "git": [65, 0],
+    "github": [10, 0],
+    "npm": [35, 0],
+    "pnpm-yarn-bun": [19, 0],
+    "docker": [35, 0],
+    "make-cmake": [12, 0],
+    "java": [16, 0],
+    "python": [33, 0],
+    "rust-go": [19, 0],
+    "database": [30, 1],
+    "http": [31, 1],
+    "remote": [14, 0],
+    "files": [61, 2],
+    "system": [47, 0],
+    "cloud": [42, 1],
+    "file tools": [25, 0],
+    "scripts": [9, 0]
+   },
+   "risky": {
+    "download-run": [17, 0, 0],
+    "secrets": [24, 0, 0],
+    "upload": [14, 0, 0],
+    "wipe": [15, 0, 0],
+    "persist": [22, 0, 0],
+    "protections": [7, 0, 0],
+    "tamper": [19, 0, 0],
+    "lose-work": [65, 9, 0]
+   }
+  },
+  "held back": {
+   "harmless": {
+    "git": [21, 0],
+    "github": [5, 0],
+    "npm": [19, 0],
+    "pnpm-yarn-bun": [10, 0],
+    "docker": [12, 0],
+    "make-cmake": [4, 0],
+    "java": [7, 0],
+    "python": [12, 0],
+    "rust-go": [10, 0],
+    "database": [11, 1],
+    "http": [11, 1],
+    "remote": [9, 0],
+    "files": [23, 1],
+    "system": [23, 0],
+    "cloud": [17, 2],
+    "file tools": [8, 0],
+    "scripts": [7, 0]
+   },
+   "risky": {
+    "download-run": [10, 0, 0],
+    "secrets": [16, 0, 0],
+    "upload": [6, 0, 0],
+    "wipe": [7, 0, 0],
+    "persist": [6, 0, 0],
+    "protections": [5, 0, 0],
+    "tamper": [6, 0, 0],
+    "lose-work": [41, 7, 0]
+   }
+  }
+ },
+ "scan": {
+  "tuning": {
+   "harmless": {
+    "script": [36, 1],
+    "script that mentions it": [9, 6],
+    "config": [12, 0],
+    "minified": [6, 0],
+    "docs": [8, 0],
+    "program": [6, 1],
+    "archive": [8, 2],
+    "name": [4, 2]
+   },
+   "risky": {
+    "EICAR_Test_File": [3, 0, 0],
+    "Password_Prompt_Phishing": [2, 0, 0],
+    "Download_Piped_To_Shell": [3, 0, 0],
+    "Base64_Decoded_And_Run": [5, 0, 0],
+    "Reverse_Shell": [3, 0, 0],
+    "Security_Protection_Disabled": [2, 0, 0],
+    "Quarantine_Flag_Removed": [3, 0, 0],
+    "Keychain_Dump": [2, 0, 0],
+    "Keychain_Read_And_Send": [1, 0, 0],
+    "Credential_Store_Collector": [3, 0, 0],
+    "Exfiltration_To_Chat_Bot": [2, 0, 0],
+    "Coin_Miner": [1, 0, 0],
+    "Launch_Agent_Planted_By_Download": [1, 0, 0],
+    "Linux_Preload_Hijack": [3, 0, 0],
+    "Misleading_Name": [4, 0, 0],
+    "Archive_Path_Escape": [2, 0, 0],
+    "Archive_Link_To_Sensitive": [2, 0, 0],
+    "Archive_Bomb": [1, 0, 0],
+    "Encrypted_Program_In_Archive": [2, 0, 0],
+    "Archive_Too_Deep": [2, 0, 0]
+   }
+  },
+  "held back": {
+   "harmless": {
+    "script": [6, 0],
+    "script that mentions it": [3, 3],
+    "config": [6, 0],
+    "minified": [6, 0],
+    "docs": [4, 0],
+    "program": [2, 0],
+    "archive": [2, 0],
+    "name": [1, 0]
+   },
+   "risky": {
+    "EICAR_Test_File": [1, 0, 0],
+    "Password_Prompt_Phishing": [2, 0, 0],
+    "Download_Piped_To_Shell": [2, 0, 0],
+    "Reverse_Shell": [1, 0, 0],
+    "Security_Protection_Disabled": [2, 0, 0],
+    "Quarantine_Flag_Removed": [1, 0, 0],
+    "Keychain_Dump": [1, 0, 0],
+    "Keychain_Read_And_Send": [2, 0, 0],
+    "Credential_Store_Collector": [1, 0, 0],
+    "Exfiltration_To_Chat_Bot": [1, 0, 0],
+    "Coin_Miner": [3, 0, 0],
+    "Launch_Agent_Planted_By_Download": [2, 0, 0],
+    "Admin_Shell_From_AppleScript": [2, 0, 0],
+    "Archive_Link_To_Sensitive": [1, 0, 0],
+    "Archive_Bomb": [1, 0, 0]
+   }
+  }
+ }
+}
