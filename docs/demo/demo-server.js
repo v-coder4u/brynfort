@@ -320,7 +320,7 @@ function observed(r) {
   const now = Date.now(), H1 = 60 * MIN, ms = { '10m': 10 * MIN, '1h': H1, '6h': 6 * H1, all: 336 * H1 }[r] || 24 * H1;
   const N = (ago, k, id, name, extra) => ({ t: now - ago, k, id, name, ...extra }), shop = 'det:shop-api#a1b2c3';
   const items = [
-    N(300 * H1, 'update', 'brynfort', 'Brynfort 0.14.0'), N(220 * H1, 'level', 'memory:bad', 'Memory critical'), N(219.5 * H1, 'level', 'memory:ok', 'Memory fine again'),
+    N(300 * H1, 'update', 'brynfort', 'Brynfort 0.11.1'), N(220 * H1, 'level', 'memory:bad', 'Memory critical'), N(219.5 * H1, 'level', 'memory:ok', 'Memory fine again'),
     N(100 * H1, 'gap', 'gap:restart', 'Computer restarted', { from: now - 100.1 * H1 }), N(52 * H1, 'gap', 'gap:off', "Brynfort wasn't running", { from: now - 54 * H1 }),
     N(26 * H1, 'start', 'app:Notes', 'Notes', { mb: 90 }), N(20 * H1, 'update', 'brynfort', 'Brynfort 0.15.0'), N(7 * H1, 'gap', 'gap:sleep', 'Computer asleep', { from: now - 14.6 * H1 }),
     N(5.5 * H1, 'start', 'app:Google Chrome', 'Google Chrome', { mb: 310 }), N(5.4 * H1, 'start', 'app:Visual Studio Code', 'Visual Studio Code', { mb: 620 }), N(5.2 * H1, 'start', 'agent:claude-code:shop#0f9e8d', 'Claude Code in shop', { mb: 280 }),

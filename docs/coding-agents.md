@@ -55,7 +55,7 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 
 ## Work you could lose
 
-*New in 0.12.0.* An agent can also do damage by an honest mistake. Before a command deletes work or data that is hard or impossible to get back, Claude Code asks you first. It says what you would lose, and often gives a safer way. Codex and Gemini CLI can't ask, so the command is blocked and the agent is told to ask you.
+*New in 0.15.0.* An agent can also do damage by an honest mistake. Before a command deletes work or data that is hard or impossible to get back, Claude Code asks you first. It says what you would lose, and often gives a safer way. Codex and Gemini CLI can't ask, so the command is blocked and the agent is told to ask you.
 
 | Kind | Examples |
 |---|---|

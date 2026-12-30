@@ -58,7 +58,7 @@ const between = (a, b) => { const s = b.up - a.up, cmds = {}; let n = 0; for (co
     const list = (o) => Object.entries(o).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ');
   for (const r of rows) console.log(`${r.version}, commands a minute. No page open: ${list(r.cmds)}. Page open: ${list(r.openCmds)}.`);
   } finally { for (const x of all) { const gone = new Promise((r) => x.c.on('exit', r)); x.c.kill(); await gone; fs.rmSync(x.home, { recursive: true, force: true }); } }
-  // what one round of measuring costs that an open page asks for (a hidden tab did too, up to 0.12.0)
+  // what one round of measuring costs that an open page asks for (a hidden tab did too, up to 0.11.1)
   const dirs = ['Library/Caches', '.gradle/caches', '.npm', '.m2/repository', '.cache'].map((d) => path.join(os.homedir(), d)).filter((d) => fs.existsSync(d));
   const du = await run('du', ['-sk', ...dirs], 20000), dk = await run('docker', ['stats', '--no-stream', '--format', '{{.ID}}'], 8000);
   console.log(`Measuring ${dirs.length} cache folders once: ${du.ms >= 20000 ? 'over 20 s (stopped)' : du.ms + ' ms'}. Docker once: ${dk.ok ? `${dk.ms} ms, ${dk.out.trim().split('\n').filter(Boolean).length} containers` : 'not running'}.`);

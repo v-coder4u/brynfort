@@ -89,7 +89,7 @@ Click **Scan** on this card. It looks through your own git projects (ones you've
 - `.claude/settings.json`, `.claude/settings.local.json` and `.mcp.json`
 - `.codex/hooks.json` and `.codex/config.toml`
 - `.gemini/settings.json`
-- `.cursor/hooks.json` and `.cursor/mcp.json` (Cursor, now called Grok Build), and for its terminal version `.grok/config.toml` and `.grok/hooks/`. New in 0.12.0
+- `.cursor/hooks.json` and `.cursor/mcp.json` (Cursor, now called Grok Build), and for its terminal version `.grok/config.toml` and `.grok/hooks/`. New in 0.15.0
 - `.vscode/tasks.json`, for tasks that start when the folder opens
 
 Hooks are normal, so it asks for a look only when a command matches a risky pattern, or when something changed since you marked the file as OK. That includes a script in the project that a command names. It runs when you click Scan, only reads, and sends no notifications.
