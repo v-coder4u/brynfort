@@ -26,7 +26,7 @@ You can also connect and disconnect them from the dashboard.
 
 - Each file is backed up first, and everything else in it is kept, including a Claude status line you already have.
 - **Codex** only runs new hooks after you trust them: open Codex and run `/hooks` once.
-- **It reads scripts before they run.** `bash setup.sh`, `npm run setup`, `npm install` (your project's own install scripts) and `make install` are judged by what's in them, including scripts they call, and the question shows you the line. It doesn't look into the packages npm downloads, or into compiled programs, and well-disguised code can still get past it: it's a safety net, not a sandbox.
+- **It reads scripts before they run.** `bash setup.sh`, `npm run setup`, `npm install` (your project's own install scripts) and `make install` are judged by what's in them, including scripts they call, and the question names the file and the line number (never the line itself, which could hold a password). It doesn't look into the packages npm downloads, or into compiled programs, and well-disguised code can still get past it: it's a safety net, not a sandbox.
 - When Brynfort isn't running, the hooks check the security rules by themselves, so a wipe or a downloaded script still needs your OK. Only the low-memory check stops, and Claude Code tells you so once an hour. What they catch meanwhile is added to the incident log when Brynfort is back.
 - To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `BRYNFORT_FORCE=1`.
 

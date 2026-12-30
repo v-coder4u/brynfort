@@ -126,7 +126,7 @@ function localSecurity(command) {
   if (cfg.guardSecurity === false) return null;
   const HOOK = require(path.join(APP, 'lib', 'security', 'hook.js'));
   const r = require(path.join(APP, 'lib', 'security', 'agent.js')).checkAction({ tool: undefined, command, paths: [], real: (p) => HOOK.realInHome(p, os.homedir()), read: HOOK.readScript, home: os.homedir(), port: PORT, stateDir: STATE, work: cfg.guardWork !== false, root: HOOK.projectOf(process.cwd(), os.homedir()), cwd: process.cwd() });
-  return r ? `Brynfort: this command ${r.reason}. Not run.${r.tip ? ` ${r.tip}.` : ''} If you meant it, run it yourself without brynfort guard; --force skips only the memory check.` : null;
+  return r ? `Brynfort: this command ${require(path.join(APP, 'lib', 'security', 'secrets.js')).redact(r.reason)}. Not run.${r.tip ? ` ${require(path.join(APP, 'lib', 'security', 'secrets.js')).redact(r.tip)}.` : ''} If you meant it, run it yourself without brynfort guard; --force skips only the memory check.` : null;
 }
 
 // brynfort guard [--check] [--force] -- <command...>: exit 2 with the reason when it's risky (always checked, even when

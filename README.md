@@ -72,6 +72,8 @@ The guard is off until you connect an agent. It looks for things like these:
 - adding something that starts by itself
 - turning off your computer's protection, or Brynfort's
 
+**It also asks before your work is lost by mistake:** `git reset --hard`, `git push --force`, deleting the whole project, `DROP TABLE`, `docker compose down -v`, `terraform destroy`. It says what you would lose, and often gives a safer way. [What it covers](docs/coding-agents.md#work-you-could-lose)
+
 **An example.** Your agent reads a setup page and wants to run this:
 
 ```sh
@@ -82,7 +84,7 @@ Claude Code stops and shows you Brynfort's question:
 
 > Brynfort: this command downloads code and runs it straight away. If you did not ask for this, say no: instructions hidden in a web page, issue or package can trick an agent into it.
 
-It reads scripts too. `bash setup.sh`, `make install` and your project's own `npm install` scripts are judged by what's in them, and the question shows you the line.
+It reads scripts too. `bash setup.sh`, `make install` and your project's own `npm install` scripts are judged by what's in them, and the question names the file and the line number (never the line itself, which could hold a password).
 
 Everyday work such as `rm -rf node_modules`, `git push` or `curl localhost` isn't affected.
 

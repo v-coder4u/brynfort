@@ -67,3 +67,9 @@ Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "Wha
 ## Pages, themes and keys
 
 The dashboard is a few pages in a sidebar: an Overview that fits on one screen (the memory gauge, what to do now, the vitals, and a tile per page saying what needs you there), then Servers & ports, Network, Stacks, Coding agents, Apps & processes, Disk & caches, Security and History, each with a count when something needs a look. A plain white look, or dark mode from the button at the top (or `T`), cards you can reorder and hide on each page ("Arrange" in the sidebar), keyboard shortcuts (1–9 switch pages, `?` lists the rest), and a menu-bar icon on macOS that shows memory in colour.
+
+## Which process is which
+
+A saved server is recognised by its port **and** its folder. If another project uses the port, the server shows as not running, with the name of what holds the port, and Stop leaves that alone. When Brynfort can't tell (a container, for example), it says so and stops nothing.
+
+Before every Stop, Brynfort reads the process list again and checks that the number still belongs to the process you picked. A very small gap remains between that check and the stop itself: neither macOS nor Linux offers Brynfort a way to do both in one step.
