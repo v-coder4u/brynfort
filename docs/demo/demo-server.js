@@ -21,6 +21,9 @@ const PG_MORE = () => ({ up: Math.floor(Date.now() / 1000) - 3 * 86400, active: 
   waits: [{ app: 'shop-api', user: 'shop', db: 'shop', for: 128, query: 130, by: { app: 'psql', user: 'me', type: 'client backend', state: 'idle in transaction', for: 740 } }],
   dbs: [['postgres', 0, 0, 0, 0], ['shop', 13, 2, 3, 48e6], ['shop_test', 1, 0, 0, 0]].map(([name, conns, deadlocks, temp_files, temp_bytes]) => ({ name, conns, deadlocks, temp_files, temp_bytes, since: null })) });
 const RD = require('../../lib/databases/redis.js');
+const LOGS = require('../../lib/databases/logs.js');
+const PG_LOG = ['31 09:12:04|LOG:  checkpoint complete: wrote 42 buffers', '31 09:14:30|ERROR:  relation "orders_old" does not exist at character 15', '31 09:14:30|STATEMENT:  select * from orders_old', '31 09:20:11|FATAL:  database "shop_dev" does not exist', '31 09:31:52|ERROR:  duplicate key value violates unique constraint "users_email_key"', '31 09:31:52|DETAIL:  Key (email)=(ana@example.com) already exists.', '31 09:40:00|LOG:  duration: 1840.112 ms  statement: select 1'].map((l) => `2026-12-${l.split('|')[0]}.000 IST [812] ${l.split('|')[1]}`).join('\n');
+const RD_LOG = ['08:55:01.120 * Ready to accept connections tcp', '09:10:02.004 * 100 changes in 300 seconds. Saving...', '09:10:02.160 * Background saving terminated with success', '09:25:40.511 # WARNING: The TCP backlog setting of 511 cannot be enforced'].map((l) => `1020:M 31 Dec 2026 ${l}`).join('\n');
 // 30 min of made-up readings (every 30 s) ending now, judged by the real rules: f(minute ago) → MB
 const demoTrend = (now, nowMb, f, capMb) => TREND.trend(Array.from({ length: 61 }, (_, i) => { const ago = 30 - i / 2; return [now - ago * 60000, (ago ? f(ago) : nowMb) * 2 ** 20]; }), { now, capBytes: capMb ? capMb * 2 ** 20 : 0 });
 const DISK_LEAVES = [ // [path under /Users/dev, GB]
@@ -487,6 +490,7 @@ http.createServer((req, res) => {
     const now = Date.now();
     return send(200, { name: 'next-server (v15.1.0)', group: 'Next.js', growth: 31, samples: Array.from({ length: 120 }, (_, i) => [now - (119 - i) * 5000, (900 + i * 3.4 + 40 * Math.sin(i / 6)) * MB]) });
   }
+  if (url.pathname === '/api/databases/log') { const pg = url.searchParams.get('of') !== 'redis'; return send(200, { ok: true, file: true, last: false, where: pg ? '/opt/homebrew/var/log/postgresql@16.log' : '/opt/homebrew/var/log/redis.log', ...LOGS.read(pg ? 'postgres' : 'redis', pg ? PG_LOG : RD_LOG) }); }
   if (fixed[url.pathname]) { const v = fixed[url.pathname](); return send(200, v, typeof v === 'string' ? 'text/plain; charset=utf-8' : 'application/json'); }
   send(404, { ok: false, msg: 'not found' });
 }).listen(PORT, '127.0.0.1', () => console.log(`Brynfort demo (made-up data) → http://localhost:${PORT}`));

@@ -12,6 +12,7 @@ const IS_LINUX = process.platform === 'linux';
 const LINUX = require('./lib/linux.js');
 const PG = require('./lib/databases/postgres.js');
 const RD = require('./lib/databases/redis.js');
+const LOGS = require('./lib/databases/logs.js');
 const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command); // never ended by force: what it hasn't saved is lost
 const { cacheInfo } = require('./lib/cache-info.js');
 const ADVICE = require('./lib/cache-advice.js');
@@ -3129,7 +3130,7 @@ async function findPsql() {
 // It gets an environment of its own and a hard stop. Never the error's own text: that holds the command line.
 const runPsql = (file, args, env, timeout = 5000) => new Promise((res) => execFile(file, args, { timeout, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
   (e, out, err) => res({ ok: !e, late: !!e && (e.killed || e.signal === 'SIGKILL' || /timeout expired/.test(err)), out: String(out || ''), err: String(err || '') })));
-const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases,
+const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, logPlaces: (kind) => LOGS.places(kind, os.homedir()),
   sockets: (port) => ['/tmp', '/var/run/postgresql'].some((d) => fs.existsSync(`${d}/.s.PGSQL.${port}`)) };
 async function postgresView() {
   const pg = config.postgres; if (!pg) return { state: 'hidden' };
@@ -3190,6 +3191,31 @@ async function redisView() {
   if (d.state === 'not-running' && servers.length) return RD.state('elsewhere', { port });
   if (d.state) { RDS.view = d; RDS.until = Date.now() + (RD.WAIT[d.state] || 0); return d; }
   const { view, keep } = RD.judge(d, RDS.before, { port, container: kind === 'container' }); RDS.before = keep; return view;
+}
+// The end of its log, when someone asks for it. Read once, shown once, never stored. The rules are in lib/databases/logs.js.
+const linkOf = (p) => { try { return fs.readlinkSync(p); } catch { return ''; } };
+async function filesOf(pids) {
+  if (!IS_LINUX) return LOGS.openFiles((await run('lsof', ['-nP', '-a', '-p', pids.join(','), '-Fpftn'], 4000)).out);
+  return pids.flatMap((pid) => { let l = []; try { l = fs.readdirSync(`/proc/${pid}/fd`); } catch {} return [{ pid, fd: 'cwd', type: 'DIR', name: linkOf(`/proc/${pid}/cwd`) }, ...l.map((fd) => { const name = linkOf(`/proc/${pid}/fd/${fd}`); return { pid, fd, type: /^\/(?!dev\/)/.test(name) ? 'REG' : 'other', name }; })]; });
+}
+async function databaseLog(of) {
+  const redis = of === 'redis', kind = redis ? 'redis' : 'postgres', port = redis ? _dbHooks.redisPort : +config.postgres?.port || 5432, no = (why) => ({ ok: false, say: LOGS.WHY[why] });
+  const list = await _dbHooks.list(); await _dbHooks.ports();
+  const held = PG.holderOf(_dbHooks.holders(port)), p = held && list.find((x) => x.pid === held.pid), what = p ? (redis ? PG.holderKind(p, RD.isServer, 'redis') : PG.holderKind(p)) : null;
+  const show = (text, where, more = {}) => { const v = LOGS.read(kind, text); return v.lines.length || !text.trim() ? { ok: true, where, ...more, ...v } : no('form'); };
+  if (what === 'container') {
+    const ps = await run('docker', ['ps', '--filter', `publish=${port}`, '--format', '{{.ID}}|{{.Names}}'], 5000), all = ps.out.trim().split('\n').filter(Boolean).map((l) => l.split('|'));
+    if (!ps.ok || !all.length || !/^[0-9a-f]{6,64}$/.test(all[0][0])) return no('docker'); if (all.length > 1) return no('many');
+    const r = await run('docker', ['logs', '--tail', '1000', all[0][0]], 8000); return r.ok ? show(`${r.out}\n${r.err}`, `the container ${plain(all[0][1], 60)}`) : no('docker');
+  }
+  if (p && what !== kind) return no('foreign');
+  let file, last = false;
+  if (p) {
+    const logger = redis ? null : list.find((x) => x.ppid === p.pid && /^\S*postgres:.*\blogger\b/.test(x.command))?.pid; let named = '';
+    if (redis && _dbHooks.redisCli()) { const r = await runPsql(_dbHooks.redisCli(), [...RD.args({ host: held.host, port }).slice(0, -1), 'CONFIG', 'GET', 'logfile'], RD.env(), 3000); named = (String(r.out || '').match(/^logfile\r?\n(\S[^\r\n]*)/) || [])[1] || ''; }
+    const f = LOGS.fileOf(await filesOf([p.pid, ...(logger ? [logger] : [])]), { pid: p.pid, logger, named }); if (f.why) return no(p.mine ? f.why : 'account'); file = f.file;
+  } else { if (held) return no('account'); file = LOGS.newest(_dbHooks.logPlaces(kind)); last = true; if (!file) return no('none'); }
+  const t = LOGS.tail(file); return t.why ? no(t.why) : show(t.text, file, { file: true, last });
 }
 async function otherDatabases() {
   const res = { redis: null, docker: null };
@@ -4545,6 +4571,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/patterns') return send(res, 200, patternsView(snap));
       if (url.pathname === '/api/disk-map/access') return send(res, 200, diskAccess());
       if (url.pathname === '/api/sessions') return send(res, 200, sessions());
+      if (url.pathname === '/api/databases/log') { const of = url.searchParams.get('of'); return ['postgres', 'redis'].includes(of) ? send(res, 200, await databaseLog(of)) : send(res, 400, { ok: false, say: 'Which log?' }); }
       if (url.pathname === '/api/databases') return send(res, 200, await databases());
       if (url.pathname === '/api/network') return send(res, 200, await networkView());
       if (url.pathname === '/api/stacks') return send(res, 200, await stacksView(url.searchParams.get('refresh') === '1'));
@@ -4691,7 +4718,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },

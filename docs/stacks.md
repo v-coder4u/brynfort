@@ -48,3 +48,9 @@ The Databases card shows the Redis or Valkey on port 6379: connections, memory, 
 It uses your own `redis-cli` or `valkey-cli` to ask one question (`INFO`), which holds counters, no keys and no values. It never sends a password. If your Redis wants one, the card says that it can't read the numbers. A port that leads to another computer isn't asked.
 
 Brynfort doesn't force-stop Redis, because what it hasn't saved would be lost.
+
+## Database logs
+
+**Show its log** in the Postgres or Redis row reads the end of that database's own log, newest line first, with its problems one click away. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.
+
+Brynfort reads it only when you click, and stores nothing. It leaves out SQL and the values from your tables, and hides what looks like a key or password. An app's own error text can still hold data, so look before you share it.

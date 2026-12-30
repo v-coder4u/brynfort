@@ -731,6 +731,10 @@
   .db-tile.warn b{color:var(--warn)}.db-note .sub{margin-top:4px}.db-limit .legend{margin-top:7px}
   .heapbar .k-work,.legend b.k-work{background:var(--m-app)}.heapbar .k-open,.legend b.k-open{background:var(--warn)}.heapbar .k-idle,.legend b.k-idle{background:color-mix(in srgb,var(--m-app) 42%,transparent)}.heapbar .k-rest,.legend b.k-rest{background:var(--mut)}
   .heapbar i[class^=k-]{border-radius:0;box-shadow:inset -1px 0 0 var(--inset)}.db-list{margin-bottom:10px}
+  .db-log{margin-top:12px}.db-loghead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.db-loghead>b{margin-right:4px}
+  .db-loglines{max-height:300px;overflow:auto;margin-bottom:8px;padding:8px 14px;border-radius:var(--r);background:var(--inset);font:12px/1.55 var(--mono);color:var(--soft-tx)}
+  .db-loglines>div{display:grid;grid-template-columns:172px minmax(0,1fr);gap:12px;padding:2px 0}.db-loglines time{color:var(--mut)}.db-loglines span{overflow-wrap:anywhere}.db-loglines .warn b{color:var(--warn)}.db-loglines .bad b{color:var(--bad-tx)}.db-loglines p{margin:4px 0}
+  @media (max-width:820px){.db-loglines>div{grid-template-columns:minmax(0,1fr);gap:0;padding:4px 0}}
   .db-size{height:3px;margin-top:5px;max-width:220px;border-radius:2px;background:var(--inset);overflow:hidden}.db-size i{display:block;height:100%;border-radius:2px;background:var(--m-app)}
   @media (max-width:820px){.db-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
   #stackOthers{margin:12px 6px 0}
@@ -3895,6 +3899,24 @@ function redisBody(r) {
     <div class="stk-facts"><span><b>${esc(`${r.name} ${r.version}`)}</b></span><span>port <b>${esc(String(r.port))}</b>${r.container ? ', in a container' : ''}</span>${r.since == null ? '' : `<span>running since <b>${esc(dbWhen(r.since))}</b></span>`}<span>${r.limit === 0 ? '<b>no memory limit</b>, the usual setting' : r.limit == null ? 'memory limit unknown' : ''}</span></div>
     <div class="sub">Brynfort reads only counters: no keys and no values.</div>`;
 }
+// the end of a database's own log, read when asked for. Kept only while it is open
+const DBLOG = {};
+const LOG_FOR = (d) => !['hidden', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'other-account', 'bad-name'].includes(d?.state);
+function dbLog(of) {
+  const l = DBLOG[of], v = l?.view; if (!l) return `<button onclick="dbLogOpen('${of}')">Show its log</button>`;
+  const rows = v?.ok ? (l.only ? v.faults : v.lines) : [];
+  return `<div class="db-loghead"><b>Its log</b>${v?.ok ? `<span class="seg"><button class="${l.only ? '' : 'on'}" aria-pressed="${!l.only}" onclick="DBLOG['${of}'].only = false; dbLogDraw('${of}')">Newest lines</button><button class="${l.only ? 'on' : ''}" aria-pressed="${!!l.only}" onclick="DBLOG['${of}'].only = true; dbLogDraw('${of}')">Problems (${v.faults.length})</button></span>` : ''}
+    <button onclick="dbLogOpen('${of}')"${l.busy ? ' disabled' : ''}>${l.busy ? 'Reading…' : 'Read again'}</button><button onclick="delete DBLOG['${of}']; dbLogDraw('${of}')">Close</button></div>
+    ${!v ? '' : !v.ok ? `<div class="db-note">${esc(v.say)}</div>` : `<div class="db-loglines" tabindex="0" aria-label="Log lines, newest first">${rows.map((x) => `<div class="${x.lv}"><time>${esc(x.t)}</time><span>${x.lv ? `<b>${x.lv === 'bad' ? 'Serious' : 'Problem'}:</b> ` : ''}${esc(x.say)}</span></div>`).join('') || `<p>${l.only ? 'No problems in the part Brynfort read.' : 'It is empty.'}</p>`}</div>
+    <div class="sub">${v.last ? 'It isn\'t running: this is the newest log in the usual places. ' : ''}Newest first, from ${v.file ? `<button class="linkish" onclick="copy(this.textContent)" title="Copy the path">${esc(v.where)}</button>` : esc(v.where)}. ${v.hidden ? `${v.hidden} line${v.hidden === 1 ? '' : 's'} left out: SQL, values from your data, or text of an unknown form. ` : ''}An app's own error text can still hold data, so look before you share it. Brynfort doesn't store any of this.</div>`}`;
+}
+const dbLogDraw = (of) => { const e = $(`dblog-${of}`); if (e) e.innerHTML = dbLog(of); };
+async function dbLogOpen(of) {
+  const l = DBLOG[of] ||= {}; l.busy = true; dbLogDraw(of);
+  let v; try { const r = await fetch(`/api/databases/log?of=${of}`); v = r.ok ? await r.json() : null; } catch {}
+  l.busy = false; l.view = v || { ok: false, say: 'Brynfort couldn\'t read it.' }; dbLogDraw(of);
+}
+const dbLogBox = (of, d) => (LOG_FOR(d) ? `<div class="db-log" id="dblog-${of}">${dbLog(of)}</div>` : '');
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
   const pg = d.postgres, rd = d.redis;
@@ -3902,15 +3924,17 @@ async function loadDbs() {
   const rows = [
     // every sentence comes from lib/databases/postgres.js: what couldn't be read is said, never shown as 0 or as fine
     pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say || 'Brynfort couldn\'t check.',
-      ...(pg?.state === 'ok' ? { mem: [pg.shared_buffers, 'cache'] } : {}), ...(pg ? { body: pgBody(pg) } : {}) },
+      ...(pg?.state === 'ok' ? { mem: [pg.shared_buffers, 'cache'] } : {}), ...(pg ? { body: pgBody(pg) + dbLogBox('postgres', pg) } : {}) },
     // every sentence comes from lib/databases/redis.js, as for Postgres
-    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say || 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: redisBody(rd) } : {}) },
+    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say || 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: redisBody(rd) + dbLogBox('redis', rd) } : {}) },
     // only when the Docker card above is hidden
     (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : 'Docker isn\'t installed' }
       : { id: 'db-docker', name: 'Containers', lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,
         body: `<table><thead><tr><th>Container</th><th class="n">Memory</th><th class="n">CPU</th></tr></thead><tbody>${dk.map((c) => `<tr><td>${esc(c.name)}</td><td class="n">${esc(c.mem)}</td><td class="n">${esc(c.cpu)}</td></tr>`).join('')}</tbody></table>` },
   ];
+  const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]); // reading a log goes on where it was
   $('dbs').innerHTML = rows.filter(Boolean).map((x) => stackRow(x, false)).join('');
+  for (const [k, y] of at) { const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
   if (window._stacks) renderStacks(window._stacks);
 }
 

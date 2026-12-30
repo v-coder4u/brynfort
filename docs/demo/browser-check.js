@@ -204,6 +204,9 @@ async function main() {
     if (!await ev("document.querySelector('#stackCards details').open")) problem("the first stack that needs a look isn't open");
     await ev("[...document.querySelectorAll('.stk')].forEach((d) => { if ('open' in d) d.open = true; })"); await sleep(300);
     for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
+    await ev("dbLogOpen('postgres'); dbLogOpen('redis')"); await until('both logs', () => ev("document.querySelectorAll('#dbs .db-loglines').length === 2"));
+    for (const x of await ev(LAYOUT)) problem(`logs open: ${x}`);
+    if (await ev("/ana@example|select \\* from/.test(document.querySelector('#dbs').innerText)")) problem('a log shows SQL or a value from a table');
     if (await ev("document.querySelectorAll('#dbs .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
     await shot('stacks-all-open');
 
