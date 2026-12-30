@@ -342,7 +342,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
   <img src="../img/brand/mark.svg" alt="" width="52" height="52">
   <h2 id="by-h">A second check, next to the mode</h2>
-  <p>Brynfort’s hooks check Claude Code’s shell commands and file access before they run. If one matches a risky pattern, such as reading SSH keys, <b>Claude Code asks you</b>. It’s a tripwire, not a sandbox. It has no rule for <code>.env</code> files, force pushes or <code>git reset --hard</code>, and doesn’t check MCP tools.</p>
+  <p>Brynfort’s hooks check Claude Code’s shell commands and file access before they run. If one matches a risky pattern, such as reading SSH keys or <code>git reset --hard</code>, <b>Claude Code asks you</b>. It’s a tripwire, not a sandbox. It has no rule for <code>.env</code> files, and doesn’t check MCP tools.</p>
   <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
