@@ -25,7 +25,7 @@ Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You c
 | `checkUpdates` | Daily check for a newer release on GitHub, shown as an Update button (default `true`; nothing installs until you click) |
 | `autoCleanup` | When memory is critical, stop leftover Playwright browsers and test workers (default `false`) |
 | `autoRestart` | Restart a server that is well over its limit and still growing (default `false`) |
-| `postgres` | Optional `user`, `db`, `password`, `port`, `psql` for the Postgres panel. `psql` is found automatically. `false` hides the panel |
+| `postgres` | Optional `user`, `db`, `password`, `port`, `psql` for the Postgres panel. `psql` is found automatically. `user` and `db` take a name, not a connection string. A password is never sent in clear text, and is sent only when Postgres (or Docker, or a pooler) has the port or `psql` is version 16 or newer. `~/.pgpass` works too. `false` hides the panel |
 | `thresholds` | `warnFreePct` 25, `criticalFreePct` 12, `warnMinutes` 20, `criticalMinutes` 5, `alertMinutes` 10 (see [When memory counts as low](memory-and-servers.md#when-memory-counts-as-low)) |
 | `guardCommands[]` | Extra commands to hold back, e.g. `{ "pattern": "\\bmake release\\b", "label": "a release build", "gb": 2 }`. `pattern` is a regular expression |
 | `appGroups[]` | Your own "By app" groups, checked before the built-in ones: `{ "pattern": "acme-agent\|acme-sync", "name": "Acme tools" }` (regular expression, case-insensitive) |

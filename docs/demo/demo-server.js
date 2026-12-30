@@ -388,7 +388,7 @@ const fixed = {
     servers: [{ id: 'web', name: 'shop-web (Next.js)', ports: [3000], visitors: 2, rss: 1310 * MB }, { id: 'api', name: 'shop-api (Spring Boot)', ports: [8080], visitors: 4, rss: 1480 * MB },
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
-    postgres: { conns: 14, shared_buffers: '128MB', work_mem: '4MB', max_connections: 100 },
+    postgres: { state: 'ok', lv: 'ok', say: 'Running, 14 connections open.', conns: 14, shared_buffers: '128MB', work_mem: '4MB', max_connections: 100, version: '16.14' },
     redis: { used: '3.21M', peak: '5.02M', maxmemory: '256.00M', policy: 'allkeys-lru' },
     docker: [{ name: 'shop-redis', mem: '12.4MiB / 7.6GiB', cpu: '0.21%' }, { name: 'shop-mailpit', mem: '18.9MiB / 7.6GiB', cpu: '0.05%' }],
   }),

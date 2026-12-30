@@ -1489,7 +1489,7 @@ function renderProcs(d) {
     <td class="sub" style="white-space:nowrap">${esc(p.group)}</td>
     <td class="n">${fmt(p.rss)}</td><td class="n">${p.cpu.toFixed(0)}%</td>
     <td class="n sub">${(p.ports || []).join(', ')}</td><td class="n sub" title="${esc(p.etime)}">${esc(upFor(p.etime))}</td>
-    <td class="n">${p.mine ? `<div class="row"><button class="danger" title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></div>` : '<span class="sub" title="Belongs to the system or another user; Brynfort leaves it alone">system</span>'}</td></tr>`).join('');
+    <td class="n">${p.part ? '<span class="sub" title="One connection or helper of Postgres. Stop Postgres itself, or close the app that uses it">part of Postgres</span>' : p.mine ? `<div class="row"><button class="danger" title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></div>` : '<span class="sub" title="Belongs to the system or another user; Brynfort leaves it alone">system</span>'}</td></tr>`).join('');
 }
 
 // Apps, biggest first; each opens to the processes in it (the server sends the 60 biggest). The system comes last: it isn't something to quit.
@@ -1543,7 +1543,7 @@ function drawApps(d) {
     return `<div class="ap-p">${mini(brands()?.ofProcess(p.name, p.group), appGlyph(p.group))}<button type="button" class="ag-name" data-k="p${p.pid}" title="Its memory over time" onclick="showHist(${p.pid})">${esc(p.name)}</button><small>${[p.cwd && esc(home(p.cwd)), p.ports?.length && `port ${p.ports.map(esc).join(', ')}`, up && `running ${esc(up)}`].filter(Boolean).join(', ')}</small>${t && TREND_TAG[t.kind] && t.kind !== 'settled' ? growthTag(p.growth, t) : ''}<b>${fmt(p.rss)}</b>${p.mine ? `<button type="button" class="danger" data-k="q${p.pid}" onclick="kill(${p.pid},'${nq(p.name)}',false)">Stop</button>` : '<span class="sub">system</span>'}</div>`; };
   const row = (g) => { const ps = d.top.filter((p) => p.group === g.name), more = g.count - ps.length, share = Math.round(100 * g.rss / d.mem.total);
     return `<details class="ap${rest(g) ? ' sys' : ''}" data-k="g-${esc(g.name)}"><summary>${tile(appGlyph(g.name), '', Object.hasOwn(GROUP_INFO, g.name) || rest(g) || /^(Chrome|Brave|Edge|Arc|Chromium)$/.test(g.name) ? brands()?.of(g.name) : null)}<span class="ag-main"><b>${esc(g.name)}</b><small>${g.count} ${g.count === 1 ? 'process' : 'processes'}${g.cpu >= 5 ? `, ${g.cpu.toFixed(0)}% processor` : ''}</small></span>
-      <span class="ap-bar"><i style="width:${Math.max(1, 100 * g.rss / max).toFixed(1)}%"></i></span><span class="ap-mem" title="${share < 1 ? 'under 1' : share}% of this computer's memory"><b>${fmt(g.rss)}</b></span></summary>
+      <span class="ap-bar"><i style="width:${Math.max(1, 100 * g.rss / max).toFixed(1)}%"></i></span><span class="ap-mem" title="${g.upTo ? 'At most: its processes share some of this memory, and macOS counts it in each' : `${share < 1 ? 'under 1' : share}% of this computer's memory`}"><b>${g.upTo ? '≤ ' : ''}${fmt(g.rss)}</b></span></summary>
       <div class="ap-in"><p class="ap-what">${esc(groupInfo(g.name, d))}</p>${ps.map(proc).join('') || '<p class="ag-none">Only small processes, too small to list one by one.</p>'}${ps.length && more > 0 ? `<p class="ag-none">and ${more} smaller ${more === 1 ? 'one' : 'ones'}</p>` : ''}${STOP_INFO[g.name] ? `<div class="ap-all"><span>${esc(STOP_INFO[g.name])}</span><button type="button" class="danger" data-k="all-${esc(g.name)}" onclick="killGroup('${nq(g.name)}')">Stop all ${esc(g.name)}</button></div>` : ''}</div></details>`; };
   putHtml($('groups'), agCut('apps', all, 8).map(row).join('') + agMoreBtn('apps', all, 8));
 }
@@ -1573,7 +1573,7 @@ function drawChart(c, rows, colors, order, maxV = 100, labels, times, from, to, 
 
 function procFoot(pid) {
   const p = [...(last?.top || []), ...(last?.claude || []), ...(last?.agents || [])].find((x) => x.pid === pid); if (!p) return '';
-  return `<p class="sub" style="margin:14px 0 6px">Started with</p><code class="up-cmd" style="margin:0 0 14px">${esc(p.command)}</code>${p.mine ? `<div class="cd-foot"><span class="sub">Stop asks it to quit and save. Force stop ends it at once: anything unsaved is lost.</span><button data-k="f" onclick="kill(${pid},'${nq(p.name)}',true)">Force stop</button><button class="danger" data-k="s" onclick="kill(${pid},'${nq(p.name)}',false)">Stop</button></div>` : ''}`;
+  return `<p class="sub" style="margin:14px 0 6px">Started with</p><code class="up-cmd" style="margin:0 0 14px">${esc(p.command)}</code>${p.mine && !p.part ? `<div class="cd-foot"><span class="sub">Stop asks it to quit and save. Force stop ends it at once: anything unsaved is lost.</span><button data-k="f" onclick="kill(${pid},'${nq(p.name)}',true)">Force stop</button><button class="danger" data-k="s" onclick="kill(${pid},'${nq(p.name)}',false)">Stop</button></div>` : ''}`;
 }
 async function showHist(pid, refresh) {
   const d = await (await fetch('/api/history?pid=' + pid)).json();
@@ -3254,6 +3254,7 @@ function drawSettings() {
     ${S.postgres.off ? '' : `<div class="grid"><label>User${field('postgres.user', S.postgres.user, 'text', `placeholder="your ${esc(last?.osName || 'macOS')} user"`)}</label><label>Database${field('postgres.db', S.postgres.db, 'text', 'placeholder="postgres"')}</label>
       <label>Port${field('postgres.port', S.postgres.port, 'text', 'placeholder="5432"')}</label>
       <label>Password${field('postgres.password', '', 'password', `placeholder="${S.postgres.hasPassword ? 'saved (unchanged)' : 'none, uses ~/.pgpass'}" autocomplete="new-password"`)}</label></div>
+      <p class="sub" style="margin:6px 0 0">A password saved here is plain text in Brynfort's settings file, which only your account can read. Brynfort can also use the one in ~/.pgpass.</p>
       ${S.postgres.hasPassword ? '<label class="sw" style="margin-top:6px"><input type="checkbox" data-k="postgres.clearPassword"> Remove the saved password</label>' : ''}`}
 
     ${pane('stacks')}
@@ -3839,12 +3840,12 @@ async function loadSessions() { window._sess = await (await fetch('/api/sessions
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
   const pg = d.postgres, rd = d.redis;
-  const many = pg && pg.conns > 40, dk = d.docker;
+  const dk = d.docker;
   const rows = [
-    !pg || pg.error ? { id: 'db-pg', name: 'Postgres', lv: 'off', say: pg ? pg.error : 'Not found' }
-      : { id: 'db-pg', name: 'Postgres', lv: many ? 'warn' : 'ok', say: many ? `${pg.conns} open connections: a dev server may be leaking them.` : `Running, ${pg.conns} connection${Number(pg.conns) === 1 ? '' : 's'} open.`, mem: [pg.shared_buffers, 'shared buffers'],
-        body: `<div class="kv"><span>Connections</span><span>${esc(String(pg.conns))} of ${esc(String(pg.max_connections))}</span><span>shared_buffers</span><span>${esc(pg.shared_buffers)}</span><span>work_mem</span><span>${esc(pg.work_mem)}</span></div>
-          <div class="sub">${/GB$/.test(pg.shared_buffers) ? `On a ${last ? Math.round(last.mem.total / GB) : ''} GB Mac, shared_buffers of 256MB is plenty for local dev.` : 'Settings are fine for local dev.'}</div>` },
+    // every sentence comes from lib/databases/postgres.js: what couldn't be read is said, never shown as 0 or as fine
+    pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say || 'Brynfort couldn\'t check.',
+      ...(pg?.state === 'ok' ? { mem: [pg.shared_buffers, 'shared buffers'], body: `<div class="kv"><span>Connections</span><span>${esc(String(pg.conns))} of ${esc(String(pg.max_connections))}</span><span>shared_buffers</span><span>${esc(pg.shared_buffers)}</span><span>work_mem</span><span>${esc(pg.work_mem)}</span><span>Version</span><span>${esc(pg.version)}</span></div>` }
+        : pg?.detail ? { body: `<div class="sub">Postgres said: ${esc(pg.detail)}</div>` } : {}) },
     !rd ? { id: 'db-redis', name: 'Redis', lv: 'off', say: 'Not running' }
       : { id: 'db-redis', name: 'Redis', lv: rd.maxmemory === '0B' ? 'warn' : 'ok', say: rd.maxmemory === '0B' ? 'Running with no memory limit. Set one, e.g. 256mb.' : 'Running, with a memory limit.', mem: [rd.used, 'used'],
         body: `<div class="kv"><span>Most used</span><span>${esc(rd.peak)}</span><span>maxmemory</span><span>${rd.maxmemory === '0B' ? 'no limit' : esc(rd.maxmemory)}</span><span>When full</span><span>${esc(rd.policy)}</span></div>` },
@@ -3880,7 +3881,7 @@ if (PAGE !== 'security') loadSecurity().catch(() => {}); // an earlier scan or a
 if (location.hash === '#settings') openSettings();
 whileSeen(loadCaches, 120000);
 whileSeen(loadSessions, 30000);
-whileSeen(loadDbs, 60000);
+whileSeen(() => (!window._dbs || PAGE === 'stacks' || PAGE === 'servers') && loadDbs().catch(() => {}), 60000); // only the pages that show them
 whileSeen(() => range !== '10m' && loadRange(), 30000);
 addEventListener('resize', () => { if (last) render(last); drawRange(); });
 </script>
