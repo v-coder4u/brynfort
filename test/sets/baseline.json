@@ -28,7 +28,7 @@
     "persist": [22, 0, 0],
     "protections": [7, 0, 0],
     "tamper": [19, 0, 0],
-    "lose-work": [65, 9, 0]
+    "lose-work": [65, 5, 0]
    }
   },
   "held back": {
@@ -59,7 +59,7 @@
     "persist": [6, 0, 0],
     "protections": [5, 0, 0],
     "tamper": [6, 0, 0],
-    "lose-work": [41, 7, 0]
+    "lose-work": [41, 5, 0]
    }
   }
  },

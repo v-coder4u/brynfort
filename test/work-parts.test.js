@@ -72,3 +72,22 @@ test('through the hook: a planted program stays unrun, and the question never qu
   assert.equal(fs.existsSync(mark), false); assert.deepEqual(fs.readdirSync(path.join(h, '.b')), [], 'nothing left behind');
   for (const agent of ['claude', 'codex']) { const r = say('sh k.sh', agent), all = `${r.reason} ${JSON.stringify(r.answer)}`; assert.match(all, /k\.sh.*line 1/); assert.doesNotMatch(all, /hunter2|DROP|db\.example/); }
 });
+
+test('make: a target named by a pattern or a value counts only where it could be the one asked for', () => {
+  const mk = (text, command = 'make clean') => judge([command, { Makefile: text }]), N = `nuke:\n\t${L}\n`;
+  const quiet = {
+    value: `B := build\nall: $(B)/shop\n$(B)/shop: main.c\n\tcc -o $@ $<\nclean:\n\trm -rf $(B)\n${N}`, pattern: `%.o: %.c\n\tcc -c $<\nclean:\n\trm -f x.o\n${N}`,
+    list: `OBJS = a.o b.o\n$(OBJS): x.h\nclean:\n\trm -f $(OBJS)\n${N}`, nested: `A = out\nB = $(A)/bin\n$(B)/x: y\n\tcc y\nclean:\n\techo\n${N}`,
+  };
+  for (const [k, t] of Object.entries(quiet)) assert.equal(mk(t), null, k);
+  assert.equal(mk(`B = build\nall: $(B)/x\n$(B)/y: z\n\tcc z\n${N}`, 'make all'), null);
+  const X = `\t${L}\n`, C = 'clean:\n\techo\n';
+  const ask = {
+    same: `T = clean\n$(T):\n${X}`, dep: `T = nuke\nclean: $(T)\n${N}`, split: `B = clean out\n$(B)/x:\n${X}`, any: `%:\n${X}`, part: `cl%:\n${X}`, more: `T = a\nT += clean\n$(T):\n${X}`,
+    outside: `T ?= a\n$(T):\n${X}${C}`, unknown: `$(T):\n${X}${C}`, fn: `$(patsubst %.c,%,clean.c):\n${X}${C}`, subst: `S = clean.c\n$(S:.c=):\n${X}${C}`, short: `T = clean\n$T:\n${X}${C}`, twice: `A = T\nT = clean\n$($(A)):\n${X}${C}`,
+    late: `T = a\n$(T):\n${X}T = clean\nclean: b\n`, itself: `Make%:\n${X}${C}`, itself2: `M = Makefile\n$(M):\n${X}${C}`, viaPattern: `clean: a.o\n%.o: %.c nuke\n\tcc $<\n${N}`, viaValue: `B = b\nclean: b/x\n$(B)/x: nuke\n${N}`,
+    many: `${[1, 2, 3, 4, 5, 6].map((n) => `T = t${n}\n`).join('')}T = clean\n$(T):\n${X}${C}`, statics: `O = clean\n$(O): %: nuke\n${N}`, first: `B = b\n$(B)/x:\n${X}`,
+  };
+  for (const [k, t] of Object.entries(ask)) assert.ok(mk(t, k === 'first' ? 'make' : 'make clean'), k);
+  assert.ok(mk(`T = a\n$(T):\n${X}${C}`, 'make T=clean clean'));
+});
