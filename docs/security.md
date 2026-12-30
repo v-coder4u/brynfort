@@ -73,9 +73,9 @@ Every finding goes into an incident log whose entries are chained together by ha
 
 So it is an extra look, not an antivirus. macOS's own XProtect keeps running alongside it.
 
-## Scan for secrets
+## Keys and passwords in files
 
-This looks through your own git projects (ones you've committed to) for:
+Click **Scan** on this card. It looks through your own git projects (ones you've committed to) for:
 - API keys and tokens in files git tracks: AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic and private keys
 - `.env` files that git would commit, or already tracks
 - key files other users can read, such as those in `~/.ssh`

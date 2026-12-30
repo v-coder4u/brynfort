@@ -15,7 +15,7 @@ No. Every action needs an `X-DevMon` header that other sites can't send, and req
 ## Who can open it, and what it asks for
 
 - **Only you can use Brynfort.** It listens on your own computer only, and every request must also prove it comes from your account:
-  - **The dashboard:** install opens it for you, and `brynfort` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `brynfort` instead, or paste the key from `~/.brynfort/token`.
+  - **The dashboard:** on a Mac, install opens it for you; `brynfort` (or `npx brynfort`) and the menu bar's "Open Brynfort" sign your browser in. It stays signed in until it hasn't been used for 180 days. Typing `localhost:7777` into a browser that isn't signed in shows a lock screen: run `brynfort` instead, or paste the key from `~/.brynfort/token`.
   - **Agent hooks, CLI and menu bar:** they sign every request, and they ignore an answer that doesn't prove it came from Brynfort. So a program that grabs Brynfort's port while it's off can't fake answers to your agents.
   - **From `curl`:** add `-H "X-DevMon-Token: $(cat ~/.brynfort/token)"`.
   - **If the key leaks:** delete `~/.brynfort/token` and restart Brynfort to get a new one.

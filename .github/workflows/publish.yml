@@ -36,8 +36,29 @@ jobs:
       - run: npm run check
       - run: npm test
 
+  # The test job above is Linux only. The full tests and the real Mac installs run by themselves on main: their newest run
+  # on exactly this commit must be green. No run (the last merge changed only the website), or a Mac that never came:
+  # start or re-run it from the Actions page, then start this again.
+  checked:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Every test on this commit passed, on Macs too
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          ok=1
+          for w in test.yml macos-install.yml; do
+            got=$(gh run list --workflow "$w" --commit "$GITHUB_SHA" --limit 1 --json status,conclusion,url --jq '.[0] | "\(.status) \(.conclusion) \(.url)"')
+            echo "$w: ${got:-no run on this commit}"
+            case "$got" in "completed success "*) ;; *) ok=0; echo "::error::$w is not green on $GITHUB_SHA";; esac
+          done
+          [ $ok = 1 ]
+
   stage:
-    needs: test
+    needs: [test, checked]
     runs-on: ubuntu-latest # npm accepts only GitHub's own machines
     timeout-minutes: 10
     environment: npm # asks the maintainer first; only main may use it

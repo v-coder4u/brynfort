@@ -30,7 +30,7 @@ Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You c
 | `appGroups[]` | Your own "By app" groups, checked before the built-in ones: `{ "pattern": "acme-agent\|acme-sync", "name": "Acme tools" }` (regular expression, case-insensitive) |
 | `extraCaches[]` | Your own caches to offer for clearing: `{ "path": "~/.cache/acme", "label": "Acme cache" }`. A `~/…` path is one shared folder; a plain path like `.acme-cache` is looked for in every project. Paths that could be a home or system folder are refused |
 | `root` | Optional folder to scan for project caches. Without it, Brynfort scans the folders of your dev servers |
-| `secretsRoot` | Where "Scan for secrets" looks for git projects, and the agent settings check for projects (default: your home folder) |
+| `secretsRoot` | Where the "Keys and passwords in files" scan looks for git projects, and the agent settings check for projects (default: your home folder) |
 | `diskRules[]` | Your disk map rules: `{ "path": "~/work/datasets", "as": "cache" }`, where `as` is `cache` (Delete), `files` (Move to Trash) or `keep` (never a button) |
 | `roles`, `stacks` | What you build and which Stacks cards show. Set them in the dashboard |
 | `scanSkip[]` | Folders and files the quick, Downloads, Applications and full scans leave out (`brynfort security skip add PATH`) |

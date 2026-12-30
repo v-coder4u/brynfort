@@ -93,6 +93,13 @@ const saveConfig = () => writeConfig(config);
 const PORT = +process.env.PORT || +config.port || 7777;
 const VERSION = (() => { try { return require('./package.json').version; } catch { return '0.0.0'; } })();
 
+// a whole file at once: written beside it, then put in its place, so a crash or a full disk half-way keeps the old one.
+// It never throws: what Brynfort remembers is still in memory, and the next write tries again.
+function replaceFile(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try { fs.writeFileSync(tmp, text, { mode: 0o600 }); toDisk(tmp); fs.renameSync(tmp, file); return true; }
+  catch (e) { try { fs.rmSync(tmp, { force: true }); } catch {} console.error(`couldn't save ${path.basename(file)}: ${e.message}`); return false; }
+}
 function run(cmd, args, timeout = 8000, env) {
   return new Promise((res) =>
     execFile(cmd, args, { timeout, maxBuffer: 64 << 20, env: env ? { ...process.env, ...env } : process.env }, (e, out, err) =>
@@ -116,9 +123,19 @@ async function memory() {
   return {
     total, used: app + wired + compressed, app, wired, compressed, cached,
     compressedStored: p['Pages stored in compressor'] || 0,
-    swapTotal: n('total'), swapUsed: n('used'),
+    swapTotal: n('total'), swapUsed: n('used'), swapMoved: 'Swapins' in p ? p.Swapins + (p.Swapouts || 0) : null,
     freePct: process.env.DEVMON_SIMULATE_FREE ? +process.env.DEVMON_SIMULATE_FREE : +((mp.out.match(/free percentage:\s*(\d+)%/) || [0, -1])[1]), // simulate only for testing
   };
+}
+// How much is moving between memory and the disk now, from a counter that only goes up: [[t, bytes]], oldest first.
+// Over the last minute; null when that isn't known: just started, back from sleep, or the counter began again.
+const SWAP_HIST = [];
+function swapActivity(h) {
+  if (!h.length) return null;
+  const end = h.length - 1; let i = end;
+  while (i > 0 && h[end][0] - h[i - 1][0] <= 60000 && h[i][0] - h[i - 1][0] <= 30000 && h[i][1] >= h[i - 1][1]) i--;
+  const secs = (h[end][0] - h[i][0]) / 1000;
+  return secs >= 20 ? { perSec: Math.round((h[end][1] - h[i][1]) / secs), secs: Math.round(secs) } : null;
 }
 let lastCpu = os.cpus();
 function cpu() {
@@ -135,6 +152,15 @@ async function disk(at) {
   const r = await run('df', at ? ['-kP', at] : IS_LINUX ? ['-kP', '/'] : ['-k', '/System/Volumes/Data']);
   const f = (r.out.trim().split('\n')[1] || '').split(/\s+/);
   return { total: +f[1] * 1024, used: +f[2] * 1024, avail: +f[3] * 1024 };
+}
+
+// For every sample: free space straight from the system, without starting a program. df, for what this volume itself
+// holds (the system's own number counts every volume on the disk), once a minute.
+let dfSeen = { t: 0, d: null };
+async function diskNow(now = Date.now()) {
+  if (!dfSeen.d || !(dfSeen.d.total > 0) || now - dfSeen.t >= 60000 || now < dfSeen.t) return (dfSeen = { t: now, d: await disk() }).d;
+  try { const s = await fs.promises.statfs(IS_LINUX ? '/' : '/System/Volumes/Data'); return { ...dfSeen.d, avail: s.bavail * s.bsize }; }
+  catch { return (dfSeen = { t: now, d: await disk() }).d; }
 }
 
 // ---------- processes ----------
@@ -711,7 +737,7 @@ function noteActivity(p, now) {
   if (busy || p.recent === null || !LAST_ACTIVE.has(p.pid)) LAST_ACTIVE.set(p.pid, now);
 }
 async function sample() {
-  const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
+  const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), diskNow(), netTotals()]);
   try { await realMemory(list, pm); } catch {} // what VMs and dev servers really hold, not ps's number (above)
   { // a pid given to another program since the last look: nothing known about the old one is about the new one
     const was = new Map(LAST_PS.map((p) => [p.pid, p]));
@@ -724,6 +750,7 @@ async function sample() {
   absorbOffline();
   const c = cpu();
   const now = Date.now();
+  if (mem.swapMoved != null) { SWAP_HIST.push([now, mem.swapMoved]); while (SWAP_HIST.length > 15) SWAP_HIST.shift(); mem.swapIO = swapActivity(SWAP_HIST); }
   const avail = mem.total - mem.used;
   SYS_HIST.push({ t: now, mem: Math.round(100 * mem.used / mem.total), cpu: c.avg, press: mem.freePct >= 0 ? 100 - mem.freePct : null, avail });
   while (SYS_HIST.length > 720) SYS_HIST.shift();
@@ -758,7 +785,7 @@ async function sample() {
       command: shownCommand(h, p.command), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
-      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now }) : null,
+      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: isJava(p) }) : null,
       idleMin: Math.round((now - (LAST_ACTIVE.get(p.pid) ?? now)) / 60000),
       ...(p.group === 'Claude Code' || p.group === 'Other AI agents' ? { line: TREND.line(LONG_HIST.get(p.pid), now), quiet: !SEEN_ACTIVE.has(p.pid) } : {}),
       ...(p.group === 'Other AI agents' ? { agent: agentName(p.command) } : {}),
@@ -776,9 +803,10 @@ async function sample() {
   await readHolders(pm, config.services);
   const services = serviceStatus(list, pm);
   const detected = await detectServers(list, pm, new Set(services.flatMap((x) => x.pids)));
+  const javaPids = new Set(list.filter(isJava).map((p) => p.pid));
   for (const x of [...services, ...detected]) { // a leak or warming up, for the server as a whole
     TREND.record(SVC_HIST, x.id, now, x.rss, x.running);
-    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0 }) : null;
+    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0, java: (x.pids || []).some((pid) => javaPids.has(pid)) }) : null;
   }
   for (const id of SVC_HIST.keys()) if (![...services, ...detected].some((x) => x.id === id)) SVC_HIST.delete(id);
   const live = new Set(list.map((p) => p.pid));
@@ -3118,7 +3146,8 @@ const EVENTS_FILE = path.join(DATA_DIR, 'events.jsonl');
 const DAY = 24 * 3600 * 1000;
 const readJsonl = (f) => { try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } };
 let HIST24 = readJsonl(HIST_FILE).filter((h) => Date.now() - h.t < DAY);
-fs.writeFileSync(HIST_FILE, HIST24.map((h) => JSON.stringify(h)).join('\n') + (HIST24.length ? '\n' : ''));
+const rewriteHistory = () => replaceFile(HIST_FILE, HIST24.map((h) => JSON.stringify(h) + '\n').join(''));
+rewriteHistory();
 let lastPersist = 0, lastTrim = Date.now();
 function persistHistory(s) {
   if (s.t - lastPersist < 30000) return;
@@ -3129,7 +3158,7 @@ function persistHistory(s) {
   fs.appendFileSync(HIST_FILE, JSON.stringify(point) + '\n');
   if (s.t - lastTrim > 3600000) {
     lastTrim = s.t; HIST24 = HIST24.filter((x) => s.t - x.t < DAY);
-    fs.writeFileSync(HIST_FILE, HIST24.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    rewriteHistory();
   }
 }
 function rangeHistory(r) {
@@ -3624,15 +3653,16 @@ async function countDuplicates() {
 
 // ---------- crash reports ----------
 let EVENTS = readJsonl(EVENTS_FILE).slice(-100);
+const saveEvents = () => replaceFile(EVENTS_FILE, EVENTS.map((x) => JSON.stringify(x) + '\n').join(''));
 { // the last lines of a server's log, saved by a version that didn't hide keys in them
   const was = JSON.stringify(EVENTS);
   for (const e of EVENTS) if (Array.isArray(e.logTail)) e.logTail = SECRETS.redact(e.logTail.join('\n')).split('\n');
-  if (JSON.stringify(EVENTS) !== was) try { const tmp = `${EVENTS_FILE}.tmp`; fs.writeFileSync(tmp, EVENTS.map((x) => JSON.stringify(x)).join('\n') + '\n', { mode: 0o600 }); fs.renameSync(tmp, EVENTS_FILE); } catch {}
+  if (JSON.stringify(EVENTS) !== was) saveEvents();
 }
 function addEvent(e) {
   if (e.likely && !e.why) try { const w = whyAt(HIST24, e.t); if (w.causes.length) e.why = w; } catch {} // what led up to it
   EVENTS.push(e); if (EVENTS.length > 100) EVENTS = EVENTS.slice(-100);
-  fs.writeFileSync(EVENTS_FILE, EVENTS.map((x) => JSON.stringify(x)).join('\n') + '\n');
+  saveEvents();
 }
 function sessionFor(cwd, before) {
   if (!cwd) return null;
@@ -3869,11 +3899,12 @@ const HEAVY = [
   [/\b(phpunit|pest)\b|\bartisan test\b/, 'a PHP test run', 0.8],
   [/\b(vue-)?tsc\b(?![^|;&]*--version)/, 'a TypeScript type check', 1.5],
 ];
+// Told to agents, so only what they can do: Brynfort takes orders from the signed-in person, not from an agent.
 function suggestions(s, pid) {
   const out = [];
-  for (const x of [...s.services, ...s.detected].filter((v) => v.running)) out.push(`stop ${plain(x.name)} (${mbOrGb(x.rss)}) if not needed: curl -s -XPOST -H 'X-DevMon: 1' -H 'Content-Type: application/json' localhost:${PORT}/api/service/stop -d '{"id":"${String(x.id).replace(/[^\w.-]/g, '')}"}'`);
+  for (const x of [...s.services, ...s.detected].filter((v) => v.running)) out.push(`ask the user to stop ${plain(x.name)} (${mbOrGb(x.rss)}) in Brynfort if it isn't needed`);
   for (const c of s.claude.filter((c) => c.pid !== pid && c.idleMin >= 20)) out.push(`ask the user to close the idle Claude session in ${plain(short(c.cwd), 80)} (${mbOrGb(c.rss)}, idle ${c.idleMin} min)`);
-  if (s.orphans.length) out.push(`stop ${s.orphans.length} leftover browser/test processes: curl -s -XPOST -H 'X-DevMon: 1' localhost:${PORT}/api/free-memory`);
+  if (s.orphans.length) out.push(`ask the user to stop ${s.orphans.length} leftover browser/test process${s.orphans.length === 1 ? '' : 'es'} in Brynfort (Free memory)`);
   const browser = s.groups.filter((g) => BROWSERS.some(([, n]) => n === g.name)).sort((a, b) => b.rss - a.rss)[0];
   if (browser && browser.rss > 1.5 * GB) out.push(`ask the user to close ${browser.name} tabs (${browser.name} is using ${mbOrGb(browser.rss)})`);
   const daemons = s.groups.find((g) => g.name === 'Build daemons');
@@ -4498,7 +4529,7 @@ const server = http.createServer(async (req, res) => {
         '/api/disk-map/reveal': () => revealDiskItem(b.path),
         '/api/browser/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/chrome/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
-        '/api/events/clear': async () => { EVENTS = []; fs.writeFileSync(EVENTS_FILE, ''); return { ok: true, msg: 'Cleared' }; },
+        '/api/events/clear': async () => { EVENTS = []; return saveEvents() ? { ok: true, msg: 'Cleared' } : { ok: false, msg: "Couldn't clear them: the file couldn't be saved. Is the disk full?" }; },
         '/api/settings': async () => applyQuickSettings(b),
         '/api/update': async () => startUpdate(),
       };
@@ -4541,7 +4572,7 @@ module.exports = {
   stacksView, stackFix, STACK_FIXES, bin,
   jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
-  isGrowing,
+  isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
   historyExtras, explainView, whyAt, rangeHistory,

@@ -1410,15 +1410,16 @@ function render(d) {
   // names and sizes only, so it fits one screen (the empty part shows as empty in the bar); what each part is: hover it, or the ? (Ask Brynfort)
   $('memParts').innerHTML = parts.filter((x) => x.n !== 'Empty').map((x) => `<div title="${esc(x.what)}"><b style="background:${x.c}"></b><span>${x.n}</span><em>${fmt(x.v)}</em></div>`).join('');
 
-  // swap only goes down when apps come back or quit, so a lot of it with plenty available was parked earlier:
-  // worth knowing, not an alarm. Red only when memory is short as well.
-  const swapHeavy = m.swapUsed > m.total * .5, swapSome = m.swapUsed > m.total * .15, swapNow = swapHeavy && lv !== 'ok';
+  // swap only goes down when apps come back or quit, so a lot of it was often parked earlier: worth knowing, not an
+  // alarm. Red only while memory is really moving there and back, and memory is short as well.
+  const swapHeavy = m.swapUsed > m.total * .5, swapSome = m.swapUsed > m.total * .15, swapBusy = (m.swapIO?.perSec || 0) >= Ask.SWAP_BUSY, swapNow = swapBusy && lv !== 'ok';
   $('pressBig').innerHTML = m.swapUsed > 0 ? R(fmt(m.swapUsed)) : `0<small>nothing moved</small>`;
   $('pressBig').style.color = swapNow ? 'var(--bad)' : swapSome ? 'var(--warn)' : '';
   // the bar is against the size of memory: half of it on the disk is as bad as it gets
   Object.assign($('swapBar').style, { width: Math.min(100, 200 * m.swapUsed / m.total) + '%', background: swapNow ? 'var(--bad)' : swapSome ? 'var(--warn)' : 'var(--acc)' });
   $('swapVerdict').innerHTML = !m.swapUsed ? '<b>Nothing parked on the disk.</b> That\'s ideal.'
-    : swapNow ? '<b>This much makes everything slow.</b> Close something big.'
+    : swapNow ? `<b>${fmt(m.swapIO.perSec)} a second is moving there and back.</b> That can make everything slow: close something big.`
+    : swapBusy ? `<b>${fmt(m.swapIO.perSec)} a second is moving there and back.</b> That can feel slow for a moment.`
     : swapHeavy ? '<b>Parked there earlier.</b> Apps you haven\'t used for a while will be slow to come back.'
     : swapSome ? '<b>Apps you haven\'t used for a while</b> will be slow to come back.'
     : '<b>A little is normal.</b>';
@@ -3825,14 +3826,21 @@ async function tick() {
 if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
 applyTheme(theme());
 renderSide(null); route();
+// The bigger readings (every cache folder, Docker, databases) are taken only while somebody is looking: not in a tab
+// behind another one or a minimised window. Coming back takes one that is due straight away.
+function whileSeen(fn, ms) {
+  let at = Date.now(); fn();
+  const due = () => { if (document.hidden || Date.now() - at < ms * 0.9) return; at = Date.now(); fn(); };
+  setInterval(due, ms); addEventListener('visibilitychange', due);
+}
 tick(); setInterval(tick, 5000);
 { const v = sessionStorage.getItem('brynfort-updated'); if (v) { sessionStorage.removeItem('brynfort-updated'); setTimeout(() => toast(`Updated to Brynfort ${v}.`), 600); } }
 if (PAGE !== 'security') loadSecurity().catch(() => {}); // an earlier scan or anything in quarantine (the Security page loads it itself)
 if (location.hash === '#settings') openSettings();
-loadCaches(); setInterval(loadCaches, 120000);
-loadSessions(); setInterval(loadSessions, 30000);
-loadDbs(); setInterval(loadDbs, 60000);
-setInterval(() => range !== '10m' && loadRange(), 30000);
+whileSeen(loadCaches, 120000);
+whileSeen(loadSessions, 30000);
+whileSeen(loadDbs, 60000);
+whileSeen(() => range !== '10m' && loadRange(), 30000);
 addEventListener('resize', () => { if (last) render(last); drawRange(); });
 </script>
 </body>

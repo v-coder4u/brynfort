@@ -30,11 +30,11 @@ A trend only counts once free memory is already getting low, so a short spike wh
 
 ## Dev servers with a memory limit
 
-Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a cap (`--max-old-space-size` for Node, `-Xmx` for Java), restarts it if it keeps growing past the cap, and switches between sets of servers with profiles.
+Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a memory limit (automatic for Node; for Java, write `-Xmx{cap}m` in its command), can restart it if it keeps growing well past the limit (off until you turn it on in Settings), and switches between sets of servers with profiles.
 
 ## A leak, or just a warm-up?
 
-A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn't. Brynfort watches 30 minutes of each server's memory and says which it is ("leaking 29 MB/min for 30 min; reaches its limit in about 25 min"), so builds and start-ups don't raise false alarms. A coding agent's session growing with its conversation is never called a leak.
+A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn't. Brynfort watches 30 minutes of each server's memory and says which it is ("leaking 29 MB/min for 30 min; reaches its limit in about 25 min"), so most builds and start-ups don't raise false alarms. It can still be wrong, for example about a Java app that fills its heap slowly. A coding agent's session growing with its conversation is never called a leak.
 
 ## What's normal for you
 

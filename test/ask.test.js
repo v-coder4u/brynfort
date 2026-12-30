@@ -8,7 +8,7 @@ const leakTrend = { kind: 'leak', slope: 29, span: 30, toCapMin: 25, say: 'It ha
 function snap(over = {}) {
   return {
     t: NOW, thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5 },
-    mem: { total: 16 * GB, used: 13 * GB, freePct: 21, swapUsed: 3 * GB },
+    mem: { total: 16 * GB, used: 13 * GB, freePct: 21, swapUsed: 3 * GB, swapIO: { perSec: 9 * MB, secs: 60 } },
     cpu: { avg: 37 }, forecast: { minutesLeft: 14 }, disk: { avail: 103 * GB, total: 494 * GB },
     groups: [{ name: 'macOS + other apps', rss: 2.8 * GB, count: 410 }, { name: 'Claude Code', rss: 2.3 * GB, count: 2 }, { name: 'Chrome', rss: 2.1 * GB, count: 30 }, { name: 'Next.js', rss: 1.3 * GB, count: 1 }],
     top: [
@@ -48,7 +48,7 @@ test('"why is my Mac slow?" names the level, the biggest apps (not the catch-all
   const text = r.lines.map((l) => l.text).join(' | ');
   assert.match(text, /Claude Code 2\.3 GB/); assert.doesNotMatch(text, /other apps/);
   assert.match(text, /shop-web \(Next\.js\) is leaking/);
-  assert.match(text, /moved to disk/);
+  assert.match(text, /moved to and from the disk: 9 MB a second/);
   assert.ok(acts(r).includes('restart'));
 });
 
