@@ -10,6 +10,7 @@ const { execFile, execFileSync, spawn } = require('child_process');
 const IS_LINUX = process.platform === 'linux';
 // Linux counterparts of the macOS readings below
 const LINUX = require('./lib/linux.js');
+const PG = require('./lib/databases/postgres.js');
 const { cacheInfo } = require('./lib/cache-info.js');
 const ADVICE = require('./lib/cache-advice.js');
 const TREND = require('./lib/trend.js');
@@ -90,6 +91,7 @@ function loadConfig() {
 }
 let config = loadConfig();
 try { if (fs.statSync(CONFIG_FILE).mode & 0o077) fs.chmodSync(CONFIG_FILE, 0o600); } catch {} // older installs wrote it readable by all
+try { for (const f of fs.readdirSync(path.dirname(CONFIG_FILE))) if (f.startsWith(`${path.basename(CONFIG_FILE)}.broken-`)) fs.chmodSync(path.join(path.dirname(CONFIG_FILE), f), 0o600); } catch {} // and the copies they kept
 const saveConfig = () => writeConfig(config);
 const PORT = +process.env.PORT || +config.port || 7777;
 const VERSION = (() => { try { return require('./package.json').version; } catch { return '0.0.0'; } })();
@@ -258,16 +260,16 @@ async function ports(force) {
   if (!force && Date.now() - portCache.t < 10000) return portCache.map;
   if (IS_LINUX) {
     const ss = await run('ss', ['-Htlnp']);
-    if (ss.ok) { portCache = { t: Date.now(), map: LINUX.parseSs(ss.out) }; return portCache.map; }
+    if (ss.ok) { portCache = { t: Date.now(), map: LINUX.parseSs(ss.out), held: LINUX.portHolders(ss.out) }; return portCache.map; }
   }
   const r = await run('lsof', ['-nP', '-iTCP', '-sTCP:LISTEN', '-Fpn']);
-  const map = {}; let pid;
+  const map = {}, held = {}; let pid; // held: port → who listens there, and on which address
   for (const l of r.out.split('\n')) {
     if (l[0] === 'p') pid = +l.slice(1);
-    else if (l[0] === 'n' && pid) (map[pid] ||= new Set()).add(l.split(':').pop());
+    else if (l[0] === 'n' && pid) { const port = l.split(':').pop(); (map[pid] ||= new Set()).add(port); (held[port] ||= []).push({ pid, host: l.slice(1, -port.length - 1).replace(/^\[|\]$/g, '') }); }
   }
   for (const k in map) map[k] = [...map[k]];
-  portCache = { t: Date.now(), map };
+  portCache = { t: Date.now(), map, held };
   return map;
 }
 const cwdMap = {};
@@ -749,6 +751,7 @@ function noteActivity(p, now) {
 }
 async function sample() {
   const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), diskNow(), netTotals()]);
+  if (IS_LINUX) PG.ownMemory(list, (pid) => { try { return fs.readFileSync(`/proc/${pid}/status`, 'utf8'); } catch { return ''; } }); // Postgres's shared memory, once
   try { await realMemory(list, pm); } catch {} // what VMs and dev servers really hold, not ps's number (above)
   { // a pid given to another program since the last look: nothing known about the old one is about the new one
     const was = new Map(LAST_PS.map((p) => [p.pid, p]));
@@ -792,7 +795,7 @@ async function sample() {
     const xmx = p.command.match(/-Xmx(\S+)/), heap = p.command.match(/max-old-space-size=(\d+)/);
     return {
       pid: p.pid, ppid: p.ppid, name: p.name, group: p.group, rss: p.rss, cpu: p.cpu, etime: p.etime, mine: p.mine,
-      command: shownCommand(h, p.command), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
+      command: shownCommand(h, p.command), ...(PG.isPart(p.command) ? { part: true } : {}), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
       trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: isJava(p) }) : null,
@@ -803,6 +806,8 @@ async function sample() {
   };
   const groups = {};
   for (const p of list) { const g = (groups[p.group] ||= { name: p.group, rss: 0, cpu: 0, count: 0 }); g.rss += p.rss; g.cpu += p.cpu; g.count++; }
+
+  if (!IS_LINUX && groups.Postgres?.count > 1) groups.Postgres.upTo = true; // macOS can't say how much of it is shared between its processes
 
   // whole-machine forecast: how fast is available memory shrinking?
   const availSlope = slopeMbPerMin(SYS_HIST.map((h) => [h.t, h.avail]), 5 * 60000);
@@ -972,6 +977,8 @@ async function kill(pid, force, seen) {
   if (!p) return { ok: false, msg: 'It isn\'t running any more.' };
   if (!p.mine) return { ok: false, msg: 'Not your process (needs sudo).' };
   if (!startedBy(p, seen)) return { ok: false, msg: `Nothing was stopped: the process you picked has ended, and its number (${pid}) now belongs to ${p.name}.` };
+  // a forced end of one makes Postgres close every connection and repair itself
+  if (PG.isPart(p.command)) return { ok: false, msg: 'Nothing was stopped: this is one connection or helper of Postgres. Close the app that uses it, or stop Postgres itself.' };
   recentKills.set(pid, Date.now());
   helpedStop(`Stopped ${NET.appName(p, p.name)}`, [pid]);
   try { process.kill(pid, force ? 'SIGKILL' : 'SIGTERM'); return { ok: true, msg: `Sent ${force ? 'SIGKILL' : 'SIGTERM'} to ${pid}` }; }
@@ -3103,24 +3110,61 @@ function sessions(fresh = false) {
 }
 
 // ---------- databases ----------
-function findPsql() {
-  const pg = config.postgres || {};
-  const pgDirs = (base) => { try { return fs.readdirSync(base).sort().reverse().map((v) => path.join(base, v, 'bin/psql')); } catch { return []; } };
-  const tries = [pg.psql, ...(process.env.PATH || '').split(':').map((d) => path.join(d, 'psql')), '/opt/homebrew/bin/psql', '/usr/local/bin/psql',
-    '/Applications/Postgres.app/Contents/Versions/latest/bin/psql', ...pgDirs('/Library/PostgreSQL'), ...pgDirs('/usr/lib/postgresql'), ...pgDirs('/opt/homebrew/opt').filter((p) => p.includes('postgresql'))];
-  return tries.find((p) => p && fs.existsSync(p));
-}
-async function databases() {
-  const pg = config.postgres; const res = { postgres: null, redis: null, docker: null };
-  const psql = pg && findPsql();
-  const pgPort = String((pg && pg.port) || 5432);
-  if (psql && Object.values(await ports()).some((p) => p.includes(pgPort))) {
-    const env = pg.password ? { PGPASSWORD: pg.password } : undefined; // otherwise psql uses ~/.pgpass / PGPASSWORD / trust auth
-    const r = await run(psql, ['-w', '-U', pg.user || process.env.PGUSER || ME, '-d', pg.db || 'postgres', '-h', 'localhost', '-p', pgPort, '-tAF', '|', '-c',
-      "select (select count(*) from pg_stat_activity), current_setting('shared_buffers'), current_setting('work_mem'), current_setting('max_connections')"], 5000, env);
-    if (r.ok) { const [conns, sb, wm, mc] = r.out.trim().split('|'); res.postgres = { conns: +conns, shared_buffers: sb, work_mem: wm, max_connections: +mc }; }
-    else res.postgres = { error: r.err.split('\n')[0] + ' (set user/db/password under "postgres" in config.json)' };
+// Postgres: the rules are in lib/databases/postgres.js. Asked at most every 15 s, by one psql at a time, however many pages are open.
+let PSQL = { file: null, major: 0, m: 0 };
+async function findPsql() {
+  for (const file of PG.psqlPlaces(config.postgres || {}, process.env.PATH)) {
+    if (PG.fileProblem(file)) continue;
+    const m = fs.statSync(file).mtimeMs;
+    if (PSQL.file !== file || PSQL.m !== m) PSQL = { file, m, major: PG.majorOf((await run(file, ['--version'], 5000)).out) };
+    return PSQL;
   }
+  return null;
+}
+// It gets an environment of its own and a hard stop. Never the error's own text: that holds the command line.
+const runPsql = (file, args, env) => new Promise((res) => execFile(file, args, { timeout: 5000, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
+  (e, out, err) => res({ ok: !e, late: !!e && (e.killed || e.signal === 'SIGKILL' || /timeout expired/.test(err)), out: String(out || ''), err: String(err || '') })));
+const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, others: otherDatabases,
+  sockets: (port) => ['/tmp', '/var/run/postgresql'].some((d) => fs.existsSync(`${d}/.s.PGSQL.${port}`)) };
+async function postgresView() {
+  const pg = config.postgres; if (!pg) return { state: 'hidden' };
+  const port = +pg.port || 5432, user = pg.user || process.env.PGUSER || ME, db = pg.db || 'postgres';
+  for (const [field, v] of [['user', user], ['database', db]]) { const why = PG.nameProblem(v); if (why) return PG.state('bad-name', { field, why }); }
+  const list = await _dbHooks.list(), map = await _dbHooks.ports(), held = PG.holderOf(_dbHooks.holders(port));
+  const p = held && list.find((x) => x.pid === held.pid); let kind = p ? PG.holderKind(p) : null;
+  if (!p) {
+    if (!held && !_dbHooks.sockets(port)) {
+      const mine = list.find((x) => x.mine && PG.isServer(x.command) && map[x.pid]?.length);
+      return mine ? PG.state('other-port', { port, other: map[mine.pid][0] }) : PG.state('not-running');
+    }
+    if (!(pg.user || pg.db || pg.password)) return PG.state('other-account', { port });
+    kind = 'unseen'; // someone filled in this server's login: it is asked, and gets only a safe login
+  }
+  if (kind === 'other') return PG.state('not-postgres', { port, name: plain(p.name) });
+  const psql = await _dbHooks.psql(); if (!psql) return PG.state('no-psql');
+  if (pg.password && !PG.login(kind, psql.major).password) return PG.state('old-psql');
+  const ask = (options) => runPsql(psql.file, PG.args({ port, user, db }), PG.env({ host: held?.host || '127.0.0.1', kind, major: psql.major, password: pg.password, options }));
+  let r = await ask(true), f = r.ok ? null : PG.failure(r.err);
+  if (f?.state === 'no-options') { r = await ask(false); f = r.ok ? null : PG.failure(r.err); } // a pooler takes no start-up options
+  if (r.late) return PG.state('timeout');
+  if (f) return PG.state(f.state === 'no-options' ? 'refused' : f.state, { user: plain(user), db: plain(db), detail: f.detail });
+  const d = PG.parse(r.out); return d ? PG.judge(d) : PG.state('bad-reply');
+}
+const DBS = { t: 0, view: null, running: null, pgUntil: 0, pg: null };
+const dbReset = () => { Object.assign(DBS, { t: 0, view: null, pgUntil: 0, pg: null }); };
+function databases() {
+  if (DBS.view && Date.now() - DBS.t < 15e3) return Promise.resolve(DBS.view);
+  return (DBS.running ||= (async () => {
+    const asked = config.postgres;
+    try {
+      const [pg, others] = await Promise.all([Date.now() < DBS.pgUntil ? DBS.pg : postgresView(), _dbHooks.others()]), view = { postgres: pg, ...others };
+      if (config.postgres === asked) { if (Date.now() >= DBS.pgUntil) { DBS.pg = pg; DBS.pgUntil = Date.now() + (PG.WAIT[pg.state] || 0); } DBS.view = view; DBS.t = Date.now(); } // settings saved meanwhile: ask again next time
+      return view;
+    } finally { DBS.running = null; }
+  })());
+}
+async function otherDatabases() {
+  const res = { redis: null, docker: null };
   const rc = await run('redis-cli', ['info', 'memory'], 3000);
   if (rc.ok) {
     const g = (k) => (rc.out.match(new RegExp(k + ':(\\S+)')) || [])[1];
@@ -4093,14 +4137,15 @@ function promptContext(pid) {
 }
 
 // ---------- settings (the dashboard's Settings panel) ----------
-function settingsView() {
+// names: for a coding agent, which may look but not see what is in a server's environment (often a database address)
+function settingsView(names = false) {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
     notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, historyDays: OBSERVE.daysOf(config.historyDays), stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
-    services: config.services.map((s) => ({ ...s, env: s.env || {} })), profiles: config.profiles,
+    services: config.services.map((s) => ({ ...s, env: names ? Object.fromEntries(Object.keys(s.env || {}).map((k) => [k, '•••'])) : s.env || {} })), profiles: config.profiles,
     postgres: config.postgres === false ? { off: true } : { user: pg.user || '', db: pg.db || '', port: pg.port || '', psql: pg.psql || '', hasPassword: !!pg.password },
   };
 }
@@ -4209,13 +4254,15 @@ function saveSettings(b) {
     else {
       const pg = { ...(config.postgres || {}) };
       for (const k of ['user', 'db', 'psql']) { const v = String(b.postgres[k] ?? '').trim(); if (v) pg[k] = v; else delete pg[k]; }
+      for (const [k, name] of [['user', 'user'], ['db', 'database']]) { const why = pg[k] && PG.nameProblem(pg[k]); if (why) return err(`The Postgres ${name} ${why}`); }
+      if (pg.psql && pg.psql !== config.postgres?.psql) { const why = PG.fileProblem(pg.psql); if (why) return err(why); }
       const pp = String(b.postgres.port ?? '').trim(); if (pp) { if (int(pp, 1, 65535) == null) return err('Postgres port must be a number'); pg.port = +pp; } else delete pg.port;
       if (b.postgres.clearPassword) delete pg.password; else if (b.postgres.password) pg.password = String(b.postgres.password);
       next.postgres = pg;
     }
   }
   const updatesWas = config.checkUpdates !== false;
-  config = next; saveConfig(); cacheCache.t = 0; STACKS.t = 0;
+  config = next; saveConfig(); cacheCache.t = 0; STACKS.t = 0; dbReset();
   if ((next.checkUpdates !== false) !== updatesWas) checkForUpdate();
   const portChanged = (next.port || 7777) !== PORT && !process.env.PORT;
   if (!portChanged) return { ok: true, msg: 'Settings saved' };
@@ -4442,7 +4489,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/brands.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/brands.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/roles.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/favicon.ico') return send(res, 204, '');
-      if (url.pathname === '/api/config') return send(res, 200, settingsView());
+      if (url.pathname === '/api/config') return send(res, 200, settingsView(!!(await whoAsks(req)).agent));
       if (url.pathname === '/api/update') return send(res, 200, { version: VERSION, run: UPDATER.lastRun(STATE_DIR), log: UPDATER.logFile(STATE_DIR) });
       if (url.pathname === '/api/stats') {
         if (url.searchParams.get('client') === 'bar') Object.assign(BAR, { t: Date.now(), notify: url.searchParams.get('notify') || 'unknown' });
@@ -4620,6 +4667,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
+  databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; }, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
