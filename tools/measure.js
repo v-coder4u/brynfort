@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// What Brynfort itself costs, on this computer, as it is being used right now. About 80 seconds.
+// What Brynfort itself costs, on this computer, as it is being used right now. About a minute.
 //   node tools/measure.js [name for this run] [folder of another version to compare with]
 // Each version runs at the same moment, on a spare port with throwaway settings, so both see the same conditions.
 // It reads the computer as Brynfort always does; it changes nothing, stops nothing and sends nothing. It prints numbers and
@@ -17,7 +17,9 @@ function count() {
   for (const f of ['execFile', 'spawn']) { const real = cp[f]; cp[f] = function (cmd, ...a) { const done = note(cmd), c = real.call(this, cmd, ...a); c.on('close', done); return c; }; }
   { const real = cp.execFileSync; cp.execFileSync = function (cmd, ...a) { const done = note(cmd); try { return real.call(this, cmd, ...a); } finally { done(); } }; }
   for (const f of ['writeFileSync', 'appendFileSync']) { const real = fs[f]; fs[f] = function (p, d, ...a) { n.writes++; n.wrote += Buffer.byteLength(d); return real.call(this, p, d, ...a); }; }
-  process.on('message', () => process.send({ ...n, cpu: process.cpuUsage(), rss: process.memoryUsage().rss, up: process.uptime() }));
+  const now = () => ({ ...n, cpu: process.cpuUsage(), rss: process.memoryUsage().rss, up: process.uptime() });
+  process.on('disconnect', () => process.exit()); // the measuring program is gone
+  process.on('message', (m) => process.send(now(), () => { if (m === 'end') process.exit(); }));
 }
 
 const [name = 'now', other] = process.argv.slice(2), ROOT = path.resolve(__dirname, '..');
@@ -30,10 +32,14 @@ async function copy(app) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-measure-')), port = await freePort();
   fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ notify: false, checkUpdates: false }));
   const env = { ...process.env, BF_MEASURE: '1', HOME: home, DEVMON_HOME: home, PORT: String(port), CLAUDE_SETTINGS: path.join(home, 's'), CODEX_HOOKS: path.join(home, 'c'), GEMINI_SETTINGS: path.join(home, 'g'), CLAUDE_PROJECTS: home, DEVMON_SEC_HOME: home, DEVMON_DISK_HOME: home };
-  const t = Date.now(), c = spawn(process.execPath, ['--require', __filename, path.join(app, 'server.js')], { env, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+  const t = Date.now(), c = spawn('/bin/sh', ['-c', '"$@" >/dev/null; times', 'sh', process.execPath, '--require', __filename, path.join(app, 'server.js')], { env, stdio: ['ignore', 'pipe', 'inherit', 'ipc'] });
+  let times = ''; c.stdout.on('data', (d) => { times += d; }); // the shell's `times`: processor time of the copy and of every command it started
   for (;;) { try { await fetch(`http://127.0.0.1:${port}/favicon.ico`); break; } catch { if (c.exitCode != null || Date.now() - t > 20000) throw new Error('a copy did not start'); await sleep(10); } }
   const ms = Date.now() - t, H = { 'X-DevMon-Token': fs.readFileSync(path.join(home, 'token'), 'utf8').trim() };
-  return { c, home, start: ms, version: require(path.join(app, 'package.json')).version, ask: () => new Promise((r) => { c.once('message', r); c.send('?'); }),
+  return { c, home, start: ms, version: require(path.join(app, 'package.json')).version, ask: (m = '?') => new Promise((r) => { c.once('message', r); c.send(m); }),
+    async end() { if (c.exitCode != null) return null; const gone = new Promise((r) => c.on('close', r)), last = await this.ask('end'); await gone;
+      const all = [...(times.trim().split('\n').pop() || '').matchAll(/(\d+)m([\d.]+)s/g)].reduce((a, m) => a + 60 * m[1] + +m[2], 0);
+      return all ? r1(Math.max(0, (all - (last.cpu.user + last.cpu.system) / 1e6) / last.up) * 100) : null; },
     get: async () => { const a = performance.now(); await (await fetch(`http://127.0.0.1:${port}/api/stats`, { headers: H })).text(); return performance.now() - a; } };
 }
 const between = (a, b) => { const s = b.up - a.up, cmds = {}; let n = 0; for (const k in b.cmds) { const d = b.cmds[k] - (a.cmds[k] || 0); if (d) { cmds[k] = r1(d * 60 / s); n += d; } }
@@ -45,19 +51,20 @@ const between = (a, b) => { const s = b.up - a.up, cmds = {}; let n = 0; for (co
   const apps = [...(other ? [path.resolve(other)] : []), ROOT], all = [];
   try {
     for (const a of apps) all.push(await copy(a));
-    console.log('Measuring for about 80 seconds. Keep using the computer as usual…');
-    await sleep(12000);
-    const a = await Promise.all(all.map((x) => x.ask())); await sleep(36000);
+    console.log('Measuring for about a minute. Keep using the computer as usual…');
+    await sleep(10000);
+    const a = await Promise.all(all.map((x) => x.ask())); await sleep(30000);
     const b = await Promise.all(all.map((x) => x.ask())), wait = all.map(() => []);
-    for (let i = 0; i < 6; i++) { for (const [k, x] of all.entries()) wait[k].push(await x.get()); await sleep(5000); }
+    for (let i = 0; i < 4; i++) { for (const [k, x] of all.entries()) wait[k].push(await x.get()); await sleep(5000); }
     const c = await Promise.all(all.map((x) => x.ask()));
+    const helpers = []; for (const x of all) helpers.push(await x.end());
     const rows = all.map((x, i) => { const idle = between(a[i], b[i]), open = between(b[i], c[i]);
       return { version: x.version, 'start, ms (one try)': x.start, 'no page open: processor, % of one core': idle.cpu, 'no page open: commands a minute': idle.perMin, 'page open: processor, %': open.cpu, 'page open: commands a minute': open.perMin,
-        'memory, MB': open.rss, 'answers the page in, ms (middle)': r1(mid(wait[i])), 'slowest answer, ms': r1(Math.max(...wait[i])), 'commands running at once (average) x1000': idle.busy, 'writes, KB a minute': idle.kb, cmds: idle.cmds, openCmds: open.cmds }; });
+        'the commands it starts: processor, %': helpers[i], 'memory, MB': open.rss, 'answers the page in, ms (middle)': r1(mid(wait[i])), 'slowest answer, ms': r1(Math.max(...wait[i])), 'commands running at once (average) x1000': idle.busy, 'writes, KB a minute': idle.kb, cmds: idle.cmds, openCmds: open.cmds }; });
     for (const k of Object.keys(rows[0]).filter((k) => !/cmds/i.test(k))) console.log(`${k.padEnd(44)}${rows.map((r) => String(r[k]).padStart(12)).join('')}`);
     const list = (o) => Object.entries(o).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ');
   for (const r of rows) console.log(`${r.version}, commands a minute. No page open: ${list(r.cmds)}. Page open: ${list(r.openCmds)}.`);
-  } finally { for (const x of all) { const gone = new Promise((r) => x.c.on('exit', r)); x.c.kill(); await gone; fs.rmSync(x.home, { recursive: true, force: true }); } }
+  } finally { for (const x of all) { await x.end().catch(() => {}); fs.rmSync(x.home, { recursive: true, force: true }); } }
   // what one round of measuring costs that an open page asks for (a hidden tab did too, up to 0.11.1)
   const dirs = ['Library/Caches', '.gradle/caches', '.npm', '.m2/repository', '.cache'].map((d) => path.join(os.homedir(), d)).filter((d) => fs.existsSync(d));
   const du = await run('du', ['-sk', ...dirs], 20000), dk = await run('docker', ['stats', '--no-stream', '--format', '{{.ID}}'], 8000);
