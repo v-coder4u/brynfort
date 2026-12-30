@@ -59,6 +59,18 @@ Brynfort never offers to stop a coding agent's session, a database or Docker her
 
 The Overview lists each time memory got tight in the last 24 hours and why: what started or grew just before it ("shop-api started, +1.4 GB; Claude Code grew +1 GB"), and what would avoid it next time. Crashes and the "memory critical" notification name the likely cause too.
 
+## What happened
+
+The History page lists what changed under the chart: apps opened and closed, servers and coding agents started and ended, ports opened, Brynfort updates, and when the computer slept or restarted. Pick **Apps**, **Servers**, **Updates** or **Sleep and restarts** to see one kind. Next to the 24-hour view there is one for all the days it keeps (14, unless you change it in Settings).
+
+- A browser tab or another helper counts for its app. It is never listed as an app that started.
+- Anything that ran for less than about 30 seconds is left out, and so are the system's own background programs.
+- On Linux only well-known apps are listed, because Linux doesn't mark which programs are apps.
+- When nothing was measured for a while, Brynfort says why only if it knows: the computer slept, it was restarted, or Brynfort wasn't running. Otherwise it says that the reason isn't known.
+- It can say that something ended, not why. For crashes, see the next part.
+
+**Clear history** deletes these notes. What is kept, and what never is: [Privacy and access](privacy.md).
+
 ## Why something crashed
 
 When a dev server or Claude session disappears, Brynfort checks whether the system killed it for memory and saves what was running just before. For a Claude session it gives you the `claude --resume` command to get it back.

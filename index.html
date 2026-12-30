@@ -684,7 +684,7 @@
   @media (max-width:640px){#evKinds button{padding:0 8px}}
   #evBar .seg{margin-left:0}.words summary::before{content:"";display:inline-block;width:0;height:0;border:4px solid transparent;border-left:5px solid currentColor;border-right:0;margin-right:7px;transition:transform .15s}.words[open] summary::before{transform:rotate(90deg)}
   #helpedLog dl{margin:14px 0 0;display:grid;gap:6px;font-size:12.5px;color:var(--mut)}#helpedLog dl div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px}#helpedLog dt{color:var(--soft-tx);font-weight:600}#helpedLog dd{margin:0}@media (max-width:640px){#helpedLog dl div{grid-template-columns:1fr;gap:1px}}
-  #pattern2:not(:empty){margin-top:8px}.tl-bar{display:flex;margin:14px 0 4px}.tl-bar[hidden]{display:none}#timelineList{margin-top:10px}.brief>div:empty,#briefRo:empty{display:none}
+  #pattern2:not(:empty){margin-top:8px}.tl-bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}#evKinds{flex-wrap:wrap}.tl-bar[hidden]{display:none}#timelineList{margin-top:10px}.brief>div:empty,#briefRo:empty{display:none}
   .t-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--mut)}.legend b.k-tight{background:color-mix(in srgb,var(--warn) 35%,transparent)}
   #evKinds button[data-n]:not([data-n=""])::after{content:attr(data-n);margin-left:6px;opacity:.65;font-weight:500}.tl-item>div>b{font-weight:600}.tl-n{margin-left:8px;font-size:12px;color:var(--mut)}.tl-item.crash.bad{background:color-mix(in srgb,var(--bad) 6%,transparent);border-radius:8px}
   #evKinds button:not(:has(~ button:not([hidden]))){border-radius:0 8px 8px 0}#weekHours{height:96px}
@@ -992,11 +992,11 @@
   </div>
   <div class="blk" data-blk="events">
   <section class="card c12" id="sec-events">
-    <h2><span id="range2Title">Last 24 hours</span> <span class="seg" id="ranges2"><button data-r="10m">10 min</button><button data-r="1h">1 h</button><button data-r="6h">6 h</button><button data-r="24h" class="on">24 h</button></span><span class="sp"></span>
+    <h2><span id="range2Title">Last 24 hours</span> <span class="seg" id="ranges2"><button data-r="10m">10 min</button><button data-r="1h">1 h</button><button data-r="6h">6 h</button><button data-r="24h" class="on">24 h</button><button data-r="all" id="obsAll" hidden></button></span><span class="sp"></span>
       <span class="legend" style="text-transform:none;letter-spacing:0"><span><b style="background:#ff5468"></b>Memory</span><span><b style="background:#5b9dff"></b>Processor</span><span><b class="k-tight"></b>Tight</span><span><b style="background:#ff5d8f;width:2px"></b>Crash</span></span></h2>
     <div class="t-wrap" id="wrap2"><canvas id="chart2" style="height:210px"></canvas><i class="t-cur" id="cur2" hidden></i><div class="t-tip" id="tip2" hidden></div></div><div class="t-marks" id="marks2" aria-hidden="true"></div><div class="t-axis" id="axis2" aria-hidden="true"></div>
     <div class="sub" id="pattern2"></div>
-    <div class="tl-bar" id="evBar"><span class="seg" id="evKinds"><button data-k="" class="on">All</button><button data-k="tight">Memory</button><button data-k="crash">Crashed or ended</button><button data-k="guard">Guard</button><button data-k="note">Notifications</button></span></div>
+    <div class="tl-bar" id="evBar"><span class="seg" id="evKinds"><button data-k="" class="on">All</button><button data-k="tight">Memory</button><button data-k="crash">Crashed or ended</button><button data-k="guard">Guard</button><button data-k="note">Notifications</button><button data-k="app">Apps</button><button data-k="server">Servers</button><button data-k="update">Updates</button><button data-k="gap">Sleep and restarts</button></span><span class="sp"></span><button type="button" id="obsClear" onclick="clearObserve()" hidden>Clear history</button></div>
     <div id="timelineList" class="tl"></div>
   </section>
   </div>
@@ -1390,7 +1390,7 @@ function render(d) {
   if (PAGE === 'network') { renderTraffic(d); loadNetwork(); }
   if (PAGE === 'stacks' || (PAGE === 'overview' && roleView().tiles.includes('stacks'))) loadStacks();
   helpedNews(d.helped); if (PAGE === 'history' || PAGE === 'overview') renderHelped(d);
-  if (PAGE === 'history') renderTimeline(d);
+  if (PAGE === 'history') { if (Date.now() - OBS_AT > 60e3) loadObserve().catch(() => {}); renderTimeline(d); }
   document.title = (lv === 'ok' ? '' : lv === 'bad' ? '🔴 ' : '🟠 ') + `${PAGE === 'overview' ? '' : PAGES[PAGE] + ' · '}Brynfort · ${100 - usedPct}% available`;
   $('autoRestart').checked = d.autoRestart; 
   const runningIds = d.services.filter((s) => s.running || s.starting).map((s) => s.id).sort().join(',');
@@ -2357,24 +2357,25 @@ let range2 = '24h';
 $('ranges2').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   range2 = b.dataset.r; for (const x of $('ranges2').children) x.classList.toggle('on', x === b);
-  $('range2Title').textContent = { '10m': 'Last 10 minutes', '1h': 'Last hour', '6h': 'Last 6 hours', '24h': 'Last 24 hours' }[range2]; loadRange2();
+  $('range2Title').textContent = { '10m': 'Last 10 minutes', '1h': 'Last hour', '6h': 'Last 6 hours', '24h': 'Last 24 hours', all: `Last ${OBS.days} days` }[range2]; loadRange2();
 });
 async function loadRange2() {
+  loadObserve().catch(() => {});
   const d = await (await fetch('/api/range?r=' + range2)).json();
   drawChart($('chart2'), d.points.map((h) => [h.press ?? h.mem, h.cpu]), ['#ff5468', '#5b9dff'], [1, 0], 100, (v) => `${Math.round(v)}%`, d.points.map((h) => h.t), d.from, d.to, d.events, TL_EP);
   R2 = d; drawMarks();
-  $('axis2').innerHTML = Array.from({ length: 5 }, (_, i) => `<span>${i === 4 ? 'now' : esc(new Date(d.from + (d.to - d.from) * i / 4).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span>`).join('');
-  const hot = d.points.filter((p) => (p.press ?? p.mem) >= 90).length;
+  $('axis2').innerHTML = Array.from({ length: 5 }, (_, i) => `<span>${i === 4 ? 'now' : esc(range2 === 'all' ? new Date(d.from + (d.to - d.from) * i / 4).toLocaleDateString([], { day: 'numeric', month: 'short' }) : clock2(d.from + (d.to - d.from) * i / 4))}</span>`).join('');
+  const hot = range2 === 'all' ? 0 : d.points.filter((p) => (p.press ?? p.mem) >= 90).length;
   $('pattern2').textContent = d.points.length ? (hot ? `Memory was more than 90% in use for about ${Math.max(1, Math.round(hot / 2))} min in this window.` : '') : '';
   if (last) renderTimeline(last); // the list follows the chosen range
 }
 // the chart and the list are one story: a mark under the chart for each thing that happened, the values under the pointer,
 // and pointing at a row shows its moment on the chart
 let R2 = null, TL_ITEMS = [];
-const at2 = (t) => (100 * (t - R2.from)) / (R2.to - R2.from), clock2 = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const at2 = (t) => (100 * (t - R2.from)) / (R2.to - R2.from), clock2 = (t) => `${range2 === 'all' ? new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' : ''}${new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 function drawMarks() {
   if (!R2) return;
-  putHtml($('marks2'), TL_ITEMS.filter((x) => x.t >= R2.from && x.t <= R2.to && (!TL_KIND || x.k === TL_KIND)).reverse()
+  putHtml($('marks2'), TL_ITEMS.filter((x) => x.t >= R2.from && x.t <= R2.to && (TL_KIND ? x.k === TL_KIND : x.k !== 'app')).reverse()
     .map((x) => `<button type="button" tabindex="-1" class="${x.k} ${x.tag[0]}" style="left:${at2(x.t).toFixed(2)}%" data-t="${x.t}" data-kind="${x.k}" title="${esc(`${clock2(x.t)} ${x.tag[1]}: ${x.text || ''}`)}"></button>`).join(''));
 }
 function moment2(t, tip) { // null hides it
@@ -2403,22 +2404,46 @@ $('marks2').addEventListener('click', (e) => {
 let TL_KIND = '', TL_EP = [];
 $('evKinds').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; TL_KIND = b.dataset.k; for (const x of $('evKinds').children) x.classList.toggle('on', x === b); if (last) renderTimeline(last); });
 async function loadTimeline() { const v = await (await fetch('/api/explain')).json(); TL_EP = v.episodes || []; if (last) renderTimeline(last); if (PAGE === 'history') loadRange2(); }
+// what Brynfort noted (lib/observe.js): apps, servers and agents that start or end, updates, sleep
+let OBS = { days: 0, items: [] }, OBS_AT = 0;
+async function loadObserve() {
+  OBS_AT = Date.now(); const r = range2, v = await (await fetch('/api/observe?r=' + r)).json(); if (r !== range2) return;
+  OBS = v; $('obsAll').hidden = v.days < 2 && r !== 'all'; $('obsAll').textContent = `${v.days} days`; $('obsClear').hidden = !v.days; if (last) renderTimeline(last);
+}
+const clearObserve = () => confirm(`Clear the history of apps, servers, updates and sleep?\n\nThis deletes all of it from this computer (up to ${OBS.days} days), with the ${OBS.days}-day chart. It can't be undone. The last 24 hours of memory and processor, crashes, guard stops and notifications stay.`) && post('/api/observe/clear').then(() => loadRange2());
+function obsRow(e, now) {
+  const kind = e.id.split(':')[0], at = (t) => new Date(t).toLocaleString([], { ...(now - t > 72e6 ? { day: 'numeric', month: 'short' } : {}), hour: '2-digit', minute: '2-digit' }), mb = e.mb ? fmt(e.mb * 1048576) : '';
+  if (e.k === 'start' || e.k === 'exit') {
+    const on = e.k === 'start', app = kind === 'app', agent = kind === 'agent';
+    return { t: e.t, k: app || agent ? 'app' : 'server', tag: ['', app ? 'App' : agent ? 'Agent' : 'Server'], name: e.name, text: `${e.name} ${app ? (on ? 'opened' : 'closed') : on ? 'started' : 'ended'}`, sub: mb && (on ? `Using ${mb} half a minute later` : `It was using ${mb}`) };
+  }
+  if (e.k === 'port') return { t: e.t, k: 'server', tag: ['', 'Port'], text: `${e.name} opened port ${e.id.split(':')[1]}`, sub: '' };
+  if (e.k === 'update') return { t: e.t, k: 'update', tag: ['', 'Update'], text: `Updated to ${e.name}`, sub: '' };
+  if (e.k === 'gap') return { t: e.t, k: 'gap', tag: ['', { sleep: 'Sleep', restart: 'Restart' }[e.id.split(':')[1]] || 'Not measured'], text: e.name, sub: e.from ? `Nothing measured from ${at(e.from)} to ${at(e.t)}${e.id === 'gap:unknown' ? '. Why is not known' : ''}` : '' };
+  // the last day's tight moments come with their causes (/api/explain); before that, only that it happened
+  return e.k === 'level' && e.id !== 'memory:ok' && now - e.t > 864e5 ? { t: e.t, k: 'tight', tag: [e.id === 'memory:bad' ? 'bad' : 'warn', 'Memory'], text: e.name, sub: '' } : null;
+}
 function renderTimeline(d) {
-  const span = { '10m': 6e5, '1h': 36e5, '6h': 216e5, '24h': 864e5 }[range2], hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), when = (t) => `${new Date(t).toDateString() === new Date().toDateString() ? '' : 'yesterday '}${hhmm(t)}`;
+  const span = { '10m': 6e5, '1h': 36e5, '6h': 216e5, '24h': 864e5, all: OBS.days * 864e5 }[range2], hhmm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), when = (t) => { const a = new Date().setHours(0, 0, 0, 0); return `${t >= a ? '' : t >= a - 864e5 ? 'yesterday ' : new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' '}${hhmm(t)}`; };
   const items = [
     ...TL_EP.map((e) => ({ t: e.from, k: 'tight', tag: ['warn', 'Memory tight'], text: `Down to ${Number(e.minFree)}% available until ${hhmm(e.to)}`, sub: (e.causes || []).map((c) => c.text).join(', ') || e.note, next: (e.advice || []).join(' ') })),
     ...(d.events || []).map((e) => ({ t: e.t, k: 'crash', tag: [e.likely ? 'bad' : '', e.likely ? 'Crash' : 'Ended'], text: e.title, sub: [e.reason, e.why?.summary?.replace(/; /g, ', ')].filter(Boolean).join('. Before it: '), next: e.likely ? (e.why?.advice || []).join(' ') : '' })),
     ...(d.blocked || []).map((b) => ({ t: b.t, k: 'guard', tag: [b.kind === 'security' ? 'warn' : '', b.asked ? 'Guard asked' : 'Guard stopped'], text: `${b.agent || 'Agent'}: ${b.kind === 'security' ? b.reason : `${b.what || 'a heavy command'}${b.freePct != null ? ` at ${b.freePct}% free` : ''}`}`, sub: b.cmd, code: true })),
     ...(d.notices || []).map((n) => ({ t: n.t, k: 'note', tag: ['', 'Notification'], text: n.msg, sub: '' })),
+    ...OBS.items.map((e) => obsRow(e, d.t)).filter(Boolean),
   ].filter((x) => d.t - x.t < span).sort((a, b) => b.t - a.t);
-  $('evBar').hidden = !TL_KIND && (items.length <= 5 || new Set(items.map((x) => x.k)).size < 2); // a short list needs no filter
+  $('evBar').hidden = !TL_KIND && !OBS.items.length && (items.length <= 5 || new Set(items.map((x) => x.k)).size < 2); // a short list needs no filter
   for (const b of $('evKinds').children) { const n = items.filter((x) => x.k === b.dataset.k).length; if (!b.dataset.k) continue; b.hidden = !n && TL_KIND !== b.dataset.k; b.dataset.n = n || ''; }
   TL_ITEMS = items; drawMarks();
   // the same thing several times in a row is one line
   const rows = [];
-  for (const x of items) { if (TL_KIND && x.k !== TL_KIND) continue; const p = rows[rows.length - 1]; if (p && p.k === x.k && p.tag[1] === x.tag[1] && p.text === x.text) { p.n++; p.first = x.t; } else rows.push({ ...x, n: 1 }); }
-  const html = rows.length ? agCut('tl', rows, 5).map((x) => `<div class="tl-item ${x.k} ${x.tag[0]}" data-t="${x.t}" data-first="${x.first || x.t}" data-kind="${x.k}"><span class="tl-t mono">${esc(when(x.t))}</span><span class="tl-k"><span class="tag ${x.tag[0]}">${esc(x.tag[1])}</span></span><div><b>${esc(x.text || '')}</b>${x.n > 1 ? `<span class="tl-n">${x.n} times since ${esc(when(x.first))}</span>` : ''}${x.sub ? (x.code ? `<code class="tl-cmd">${esc(x.sub)}</code>` : `<div class="sub">${esc(x.sub)}</div>`) : ''}${x.next ? `<div class="tl-next"><b>Next time:</b> ${esc(x.next)}</div>` : ''}</div></div>`).join('') + agMoreBtn('tl', rows, 5)
+  for (const x of items) { if (TL_KIND && x.k !== TL_KIND) continue; const p = rows[rows.length - 1];
+    // apps opened and closed one after another are one line under All, so they don't push the rest out of sight
+    if (!TL_KIND && x.k === 'app' && p?.k === 'app') { (p.all ||= [p.name]).push(x.name); p.tag = ['', 'Apps']; p.first = x.t; const n = [...new Set(p.all)]; p.text = `${p.all.length} times an app or agent opened or closed`; p.sub = n.slice(0, 6).join(', ') + (n.length > 6 ? ` and ${n.length - 6} more` : ''); continue; }
+    if (p && p.k === x.k && p.tag[1] === x.tag[1] && p.text === x.text) { p.n++; p.first = x.t; } else rows.push({ ...x, n: 1 }); }
+  let html = rows.length ? agCut('tl', rows, 5).map((x) => `<div class="tl-item ${x.k} ${x.tag[0]}" data-t="${x.t}" data-first="${x.first || x.t}" data-kind="${x.k}"><span class="tl-t mono">${esc(when(x.t))}</span><span class="tl-k"><span class="tag ${x.tag[0]}">${esc(x.tag[1])}</span></span><div><b>${esc(x.text || '')}</b>${x.n > 1 ? `<span class="tl-n">${x.n} times since ${esc(when(x.first))}</span>` : ''}${x.sub ? (x.code ? `<code class="tl-cmd">${esc(x.sub)}</code>` : `<div class="sub">${esc(x.sub)}</div>`) : ''}${x.next ? `<div class="tl-next"><b>Next time:</b> ${esc(x.next)}</div>` : ''}</div></div>`).join('') + agMoreBtn('tl', rows, 5)
     : `<p class="sub">${TL_KIND ? 'Nothing of this kind' : 'Nothing happened'} in the ${$('range2Title').textContent.toLowerCase()}.</p>`;
+  if (OBS.more || OBS.full) html += `<p class="sub">${OBS.more ? 'Only the newest 500 notes are shown. ' : ''}${OBS.full ? 'So much happened today that the rest of today is not noted.' : ''}</p>`;
   putHtml($('timelineList'), html);
 }
 // ---------- History: usual sizes and busy hours (from /api/patterns, with the suggestions) ----------
@@ -3152,6 +3177,7 @@ function drawSettings() {
       ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}
       <div class="opt-h">Privacy</div>
       ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub for a newer release. Nothing about you or your computer is sent, and nothing installs until you click.')}
+      <label class="opt"><span><b>Days of history to keep</b><span class="sub">When apps, servers and agents started or ended, sleep and updates: names, sizes and times, on this computer only. From 1 to 30. 0 keeps none and deletes what is there.</span></span>${field('historyDays', S.historyDays, 'number', 'min="0" max="30" style="width:76px;flex:none"')}</label>
     </div>
     <details class="set-adv" id="setAdv"${SET_ADV ? ' open' : ''} ontoggle="SET_ADV = this.open"><summary>Port and project folders</summary>
     <div class="grid"><label>Port (Brynfort restarts, hooks follow)${field('port', S.port, 'number', 'min="1024" max="65535"')}</label>
@@ -3264,7 +3290,7 @@ const setDel = (k, i) => { SET[k].splice(i, 1); if (k === 'services') ENV_OPEN.c
 function settingsTabFor(msg) {
   const pat = (msg.match(/^Not a valid pattern: (.*)$/) || [])[1];
   if (pat != null) return (SET.guardCommands || []).some((g) => g.pattern === pat) ? 'agents' : 'groups';
-  return [[/^Port must|projects folder/i, 'general'], [/Critical|whole number from 1/, 'memory'], [/^Memory for/, 'agents'], [/^Give the group/, 'groups'],
+  return [[/^Port must|^Days of history|projects folder/i, 'general'], [/Critical|whole number from 1/, 'memory'], [/^Memory for/, 'agents'], [/^Give the group/, 'groups'],
     [/^Cache folder|^Disk map rule/, 'disk'], [/Postgres/, 'databases'], [/server|limit must|folder and command|environment variable/i, 'servers']].find(([re]) => re.test(msg))?.[1] || null;
 }
 async function saveSettings() {

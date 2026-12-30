@@ -49,6 +49,7 @@ const DEFAULT_CONFIG = {
   backgroundChecks: true,      // every hour: tell you about new startup items and key files others can read (needs notify)
   weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
+  historyDays: 14,             // days of "What happened" to keep (1-30); 0 = keep none
   checkUpdates: true,          // once a day, ask GitHub whether a newer Brynfort release exists (the only request Brynfort makes to the internet on its own)
   // Servers Brynfort can start for you. Running dev servers are also found automatically; "Save" one in the page to add it here.
   // { id, name, cwd (absolute, ~/..., or relative to "root"), port, capMb, kind: 'node'|'java'|'other', cmd ({cap} = capMb), env }
@@ -242,11 +243,9 @@ function parsePs(text, me, from = Date.now(), to = from) {
   }
   return list;
 }
-// Linux also gives the exact start (in ticks since boot), which a clock that is set can't shift
-const sameProc = (a, b) => a.pid === b.pid && (a.tick && b.tick ? a.tick === b.tick : !!a.born && !!b.born && a.born[0] <= b.born[1] + 500 && b.born[0] <= a.born[1] + 500);
-// in a list read at `t`, this pid was already this process: it had started by then
-const FIRST = new Map(); // pid → { p, at }: the first list it was in, as this process
-const startedBy = (p, t) => { const f = FIRST.get(p.pid); return (!!f && f.at <= t && sameProc(f.p, p)) || (!!p.born && p.born[0] <= t + 500); };
+// who is who, one rule for everything (lib/identity.js): sameProc, the first list each process was in, apps, servers, agents
+const IDENT = require('./lib/identity.js');
+const { sameProc } = IDENT, PROCS = IDENT.follow(), { first: FIRST, startedBy } = PROCS;
 const _stopHooks = { list: () => psList().catch(() => []), wait: 8000 }; // an empty list: it couldn't be read
 const CANT_TELL = 'Couldn\'t check which programs are running, so nothing was stopped. Try again.';
 let portCache = { t: 0, map: {} };
@@ -743,8 +742,7 @@ async function sample() {
     const was = new Map(LAST_PS.map((p) => [p.pid, p]));
     for (const p of list) { const o = was.get(p.pid); if (o && o.born && p.born && !sameProc(o, p)) { delete cwdMap[p.pid]; for (const m of [PROC_HIST, LONG_HIST, LAST_ACTIVE, SEEN_ACTIVE, recentKills]) m.delete(p.pid); } }
   }
-  for (const p of list) { const f = FIRST.get(p.pid); FIRST.set(p.pid, f && sameProc(f.p, p) ? { p, at: f.at } : { p, at: list.at || Date.now() }); }
-  { const now = new Set(list.map((p) => p.pid)); for (const pid of FIRST.keys()) if (!now.has(pid)) FIRST.delete(pid); }
+  PROCS.see(list);
   if (IS_LINUX) CPU_SEEN = LINUX.recentCpu(list, CPU_SEEN, list.at, (pid, p) => p.stat);
   LAST_PS = list;
   absorbOffline();
@@ -842,6 +840,8 @@ async function sample() {
   for (const x of snap.services) if (x.running && x.rss > 0) LAST_SEEN[x.id] = Math.round(x.rss / MB);
   const prev = prevSnap; prevSnap = snap;
   persistHistory(snap);
+  safeObserve(list, pm, snap); // what started, ended or slept (lib/observe.js)
+  snap.changes = OBSERVED.recent(60 * 60000).slice(-200); // for "Why is it slow?": what started just before
   if (prev) detectExits(prev, snap);
   await autoRestartCheck(snap);
   await guard(snap);
@@ -3161,13 +3161,37 @@ function persistHistory(s) {
     rewriteHistory();
   }
 }
+const thin = (pts) => { const k = Math.ceil(pts.length / 400); return k > 1 ? pts.filter((_, i) => i % k === 0) : pts; };
 function rangeHistory(r) {
-  const ms = { '10m': 10 * 60000, '1h': 3600000, '6h': 6 * 3600000, '24h': DAY }[r] || 600000;
+  const ms = RANGES[r] || 600000;
   const now = Date.now();
+  if (r === 'all') return { from: now - spanOf(r), to: now, points: thin(OBSERVED.points(spanOf(r))), events: EVENTS.filter((e) => now - e.t <= spanOf(r)).map((e) => ({ t: e.t, title: e.title, likely: e.likely })) }; // from the 10-minute summaries
   let pts = r === '10m' ? SYS_HIST.map(({ avail, io, ...x }) => x) : HIST24.filter((x) => now - x.t <= ms).map(({ avail, top, srv, ...x }) => x);
-  if (pts.length > 400) { const k = Math.ceil(pts.length / 400); pts = pts.filter((_, i) => i % k === 0); }
+  pts = thin(pts);
   return { from: now - ms, to: now, points: pts, events: EVENTS.filter((e) => now - e.t <= ms).map((e) => ({ t: e.t, title: e.title, likely: e.likely })) };
 }
+
+// ---------- what happened (lib/observe.js) ----------
+// Apps, servers and agents that start or end, sleep, Brynfort off or updated, kept `historyDays` days in data/observe.
+// It reads what this sample already has and starts no command. OBSERVED.recent(ms) is for "Why is it slow?".
+const OBSERVE = require('./lib/observe.js');
+const OBSERVED = OBSERVE.open({ dir: path.join(DATA_DIR, 'observe'), version: VERSION, days: () => config.historyDays, lastSeen: HIST24.at(-1)?.t, log: (m) => console.error(m) });
+let obsAt = 0;
+function safeObserve(list, pm, s) { // never stops the sampler
+  try {
+    if (list.at && list.at < obsAt && obsAt - list.at < 60000) return; // two samples at once: the older list came last
+    obsAt = list.at || s.t;
+    const running = [...s.services, ...s.detected].filter((x) => x.running), project = (c) => projectRoot(c.cwd);
+    const { all, owner } = IDENT.entities(list, { servers: running, keyOfPid: PROCS.key, linux: IS_LINUX,
+      agents: [...s.claude.map((c) => ({ pid: c.pid, name: 'Claude Code', project: project(c) })), ...s.agents.map((c) => ({ pid: c.pid, name: c.agent, project: project(c) }))] });
+    // only what listens on purpose: not the system's own, not Brynfort, not the numbers the system hands out by itself
+    const ports = s.ports.filter((p) => p.mine && !p.sys && !p.self && p.port < (IS_LINUX ? 32768 : 49152)).map((p) => { const o = owner.get(p.pid); return { port: p.port, id: o ? o.id : 'other', name: o ? o.name : 'Another program' }; });
+    OBSERVED.step({ now: s.t, cpus: lastCpu, unread: !list.length || !Object.keys(pm).length, all, ports, level: level(s),
+      mem: s.mem.freePct >= 0 ? 100 - s.mem.freePct : 100 * s.mem.used / s.mem.total, cpu: s.cpu.avg, swap: s.mem.swapUsed, disk: s.disk?.avail });
+  } catch (e) { console.error('what happened:', e.message); }
+}
+const RANGES = { '10m': 10 * 60000, '1h': 3600000, '6h': 6 * 3600000, '24h': DAY };
+const spanOf = (r) => (r === 'all' ? OBSERVE.daysOf(config.historyDays) * DAY : RANGES[r] || DAY);
 
 // ---------- smarter, step 4: what each command really costs ----------
 // The pretool hook adds a watch for every shell command an agent runs; the sampler follows the shell the agent started
@@ -4061,7 +4085,7 @@ function settingsView() {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, historyDays: OBSERVE.daysOf(config.historyDays), stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
     services: config.services.map((s) => ({ ...s, env: s.env || {} })), profiles: config.profiles,
@@ -4083,6 +4107,7 @@ function saveSettings(b) {
     for (const [k, v] of Object.entries(b.stacks)) if (STK.idx.IDS.includes(k) && (v === 'show' || v === 'hide')) next.stacks[k] = v;
   }
   if (b.port != null) { const p = int(b.port, 1024, 65535); if (p == null) return err('Port must be a number from 1024 to 65535'); next.port = p; }
+  if (b.historyDays != null) { const d = /^\d{1,2}$/.test(String(b.historyDays).trim()) ? +b.historyDays : 99; if (d > 30) return err('Days of history must be a whole number from 0 to 30'); next.historyDays = d; } // an empty field isn't 0: that would delete it
   if (b.root != null) { if (b.root) next.root = String(b.root); else delete next.root; }
   if (b.secretsRoot != null) {
     const r = String(b.secretsRoot).trim().replace(/^~(?=\/|$)/, SEC_HOME);
@@ -4284,7 +4309,7 @@ const CALLER = require('./lib/security/caller.js');
 const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
-  '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update']);
+  '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update', '/api/observe/clear']);
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -4432,6 +4457,7 @@ const server = http.createServer(async (req, res) => {
         }
         return send(res, 200, diskHomeState());
       }
+      if (url.pathname === '/api/observe') return send(res, 200, OBSERVED.view(spanOf(url.searchParams.get('r'))));
       if (url.pathname === '/api/explain') return send(res, 200, explainView(HIST24));
       if (url.pathname === '/api/patterns') return send(res, 200, patternsView(snap));
       if (url.pathname === '/api/disk-map/access') return send(res, 200, diskAccess());
@@ -4531,6 +4557,7 @@ const server = http.createServer(async (req, res) => {
         '/api/browser/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/chrome/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/events/clear': async () => { EVENTS = []; return saveEvents() ? { ok: true, msg: 'Cleared' } : { ok: false, msg: "Couldn't clear them: the file couldn't be saved. Is the disk full?" }; },
+        '/api/observe/clear': async () => (OBSERVED.clear() ? { ok: true, msg: 'History cleared' } : { ok: false, msg: "Couldn't delete all of it. Look in the data/observe folder of Brynfort's own folder." }),
         '/api/settings': async () => applyQuickSettings(b),
         '/api/update': async () => startUpdate(),
       };
@@ -4576,7 +4603,7 @@ module.exports = {
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
-  historyExtras, explainView, whyAt, rangeHistory,
+  safeObserve, OBSERVED, historyExtras, explainView, whyAt, rangeHistory,
   listening, networkView, netSample, watchApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,

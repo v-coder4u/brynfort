@@ -239,3 +239,12 @@ test('a fix for a busy processor is judged by the processor', () => {
   const c = (a, b, cpu = 500) => { const p = pair(() => ({ cpu: a }), () => ({ cpu: b })); return check({ ...p, act: { ...act, about: 'cpu', cpu } }); };
   assert.match(c(92, 35).say, /^That helped: the processor went from 92% to 35% busy/); assert.equal(c(92, 90).word, 'no'); assert.equal(c(92, 30, 50).word, 'unsure');
 });
+
+test('a server or an agent that history knows under a slightly different name is blamed once', () => {
+  const t = NOW, start = (id, name, mb) => ({ t: t - 6 * MIN, k: 'start', id, name, mb });
+  const hist = Array.from({ length: 120 }, (_, i) => ({ t: t - (119 - i) * 5000, cpu: 20, press: i > 70 ? 91 : 50, io: i > 70 ? 9 * MB : 0, mem: 80 }));
+  const snap = { t, platform: 'darwin', mem: { total: 16 * GB, used: 15 * GB, freePct: 9, swapIO: { perSec: 9 * MB, secs: 60 } }, cpu: { avg: 20, cores: Array(8).fill(20) }, disk: { total: 500 * GB, avail: 90 * GB }, groups: [],
+    detected: [{ id: 'auto-5', name: 'shop (Next.js)', label: 'shop', running: true, rss: 1.4 * GB, etime: '06:00', pids: [5] }], claude: [{ pid: 7, rss: 1.2 * GB, etime: '06:00' }] };
+  const r = diagnose({ snap, hist, events: [start('det:shop#ab12cd', 'shop', 1400), start('agent:claude-code:shop#ab12cd', 'Claude Code in shop', 1200)] });
+  assert.equal(r.rule, 'memory'); assert.equal((r.cause.text.match(/shop/g) || []).length, 1, r.cause.text); assert.doesNotMatch(r.cause.text, /Claude Code in/);
+});
