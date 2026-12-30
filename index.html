@@ -732,10 +732,15 @@
   .heapbar .k-work,.legend b.k-work{background:var(--m-app)}.heapbar .k-open,.legend b.k-open{background:var(--warn)}.heapbar .k-idle,.legend b.k-idle{background:color-mix(in srgb,var(--m-app) 42%,transparent)}.heapbar .k-rest,.legend b.k-rest{background:var(--mut)}
   .heapbar i[class^=k-]{border-radius:0;box-shadow:inset -1px 0 0 var(--inset)}.db-list{margin-bottom:10px}
   .db-users{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 10px;font-size:12.5px;color:var(--mut)}.db-user{padding:3px 10px;border-radius:999px;background:var(--inset);max-width:100%;overflow-wrap:anywhere}.db-user b{color:var(--tx)}.db-user.on{box-shadow:inset 0 0 0 1px var(--sep)}
-  .db-log{margin-top:12px}.db-loghead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.db-loghead>b{margin-right:4px}
-  .db-loglines{max-height:300px;overflow:auto;margin-bottom:8px;padding:8px 14px;border-radius:var(--r);background:var(--inset);font:12px/1.55 var(--mono);color:var(--soft-tx)}
-  .db-loglines>div{display:grid;grid-template-columns:172px minmax(0,1fr);gap:12px;padding:2px 0}.db-loglines time{color:var(--mut)}.db-loglines span{overflow-wrap:anywhere}.db-loglines .warn b{color:var(--warn)}.db-loglines .bad b{color:var(--bad-tx)}.db-loglines p{margin:4px 0}
-  @media (max-width:820px){.db-loglines>div{grid-template-columns:minmax(0,1fr);gap:0;padding:4px 0}}
+  .db-log{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--sep);border-radius:var(--r)}.db-loghead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.db-loghead .seg{margin-left:0}
+  .db-logtitle{flex:1 1 200px;min-width:0}.db-logtitle b{display:block;font-size:14px}.db-logtitle small{font-size:12px;color:var(--mut)}.db-loghead input{width:170px;max-width:100%}
+  .db-loglines{max-height:min(480px,60vh);overflow:auto;margin:12px 0 8px;font-size:13px;line-height:1.5;color:var(--tx)}
+  .db-loglines h4{position:sticky;top:0;z-index:1;margin:0;padding:5px 10px;background:var(--inset);border-radius:6px;font-size:12px;font-weight:600;color:var(--mut)}
+  .db-loglines .ln{display:grid;grid-template-columns:66px 62px minmax(0,1fr);gap:10px;padding:6px 10px;border-bottom:1px solid var(--sep)}.db-loglines [hidden]{display:none!important}
+  .db-loglines time{font:12px/1.6 var(--mono);color:var(--mut)}.db-loglines i{font-style:normal;font-size:12px;font-weight:600;line-height:1.6}.db-loglines span{overflow-wrap:anywhere}.db-loglines small{display:block;font-size:12.5px;color:var(--mut)}
+  .db-loglines .warn{box-shadow:inset 3px 0 0 var(--warn)}.db-loglines .bad{box-shadow:inset 3px 0 0 var(--bad)}.db-loglines .warn i{color:var(--warn)}.db-loglines .bad i{color:var(--bad-tx)}
+  .db-loglines .fold span{color:var(--mut)}.db-loglines .times{padding:1px 7px;border-radius:999px;background:var(--inset);font-size:12px;white-space:nowrap}.db-loglines p{margin:8px 10px;color:var(--mut)}
+  @media (max-width:820px){.db-loglines .ln{grid-template-columns:66px minmax(0,1fr)}.db-loglines .ln span{grid-column:1/-1}.db-loghead input{flex:1 1 140px}}
   .db-size{height:3px;margin-top:5px;max-width:220px;border-radius:2px;background:var(--inset);overflow:hidden}.db-size i{display:block;height:100%;border-radius:2px;background:var(--m-app)}
   @media (max-width:820px){.db-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
   #stackOthers{margin:12px 6px 0}
@@ -3890,7 +3895,7 @@ function redisBody(r) {
   const ago = (t) => { const m = Math.max(0, Math.round((now - t * 1000) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const good = typeof r.saved === 'number', since = r.log ? 'also logs every change' : r.unsaved == null ? '' : r.unsaved ? `${many(r.unsaved, 'change')} since then` : 'nothing new since then';
   const pct = r.limit ? Math.min(100, r.used / r.limit * 100) : 0;
-  return `${r.look ? `<div class="db-note ${r.lv}"><b>Needs a look</b>${esc(r.look)}</div>` : ''}
+  return `${r.look ? `<div class="db-note ${r.lv}"><b>Needs a look</b>${esc(r.look)} <button onclick="dbLogOpen('redis')">Show log</button></div>` : ''}
     <div class="db-tiles">
       ${dbTile('Memory', dbMem(r.used), r.peak == null ? '' : `most so far ${dbMem(r.peak)}`)}
       ${dbTile('Connections', num(r.conns), r.ops == null ? 'open right now' : `${many(r.ops, 'command')} a second`)}
@@ -3913,14 +3918,31 @@ const withUse = (d) => `${d.say}${d.lv !== 'warn' && d.lv !== 'bad' && d.users?.
 const DBLOG = {};
 const LOG_FOR = (d) => !['hidden', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'other-account', 'bad-name'].includes(d?.state);
 function dbLog(of) {
-  const l = DBLOG[of], v = l?.view; if (!l) return `<button onclick="dbLogOpen('${of}')">Show its log</button>`;
-  const rows = v?.ok ? (l.only ? v.faults : v.lines) : [];
-  return `<div class="db-loghead"><b>Its log</b>${v?.ok ? `<span class="seg"><button class="${l.only ? '' : 'on'}" aria-pressed="${!l.only}" onclick="DBLOG['${of}'].only = false; dbLogDraw('${of}')">Newest lines</button><button class="${l.only ? 'on' : ''}" aria-pressed="${!!l.only}" onclick="DBLOG['${of}'].only = true; dbLogDraw('${of}')">Problems (${v.faults.length})</button></span>` : ''}
-    <button onclick="dbLogOpen('${of}')"${l.busy ? ' disabled' : ''}>${l.busy ? 'Reading…' : 'Read again'}</button><button onclick="delete DBLOG['${of}']; dbLogDraw('${of}')">Close</button></div>
-    ${!v ? '' : !v.ok ? `<div class="db-note">${esc(v.say)}</div>` : `<div class="db-loglines" tabindex="0" aria-label="Log lines, newest first">${rows.map((x) => `<div class="${x.lv}"><time>${esc(x.t)}</time><span>${x.lv ? `<b>${x.lv === 'bad' ? 'Serious' : 'Problem'}:</b> ` : ''}${esc(x.say)}</span></div>`).join('') || `<p>${l.only ? 'No problems in the part Brynfort read.' : 'It is empty.'}</p>`}</div>
+  const l = DBLOG[of], v = l?.view, name = of === 'redis' ? 'Redis' : 'Postgres';
+  if (!l) return `<div class="db-loghead"><span class="db-logtitle"><b>Log</b><small>What ${name} wrote down: errors, restarts and saves</small></span><button class="primary" onclick="dbLogOpen('${of}')">Show log</button></div>`;
+  const ok = v?.ok, only = ok && (l.only ?? v.faults.length > 0), tab = (on, set, text) => `<button class="${on ? 'on' : ''}" aria-pressed="${!!on}" onclick="DBLOG['${of}'].only = ${set}; dbLogDraw('${of}')">${text}</button>`;
+  // "2026-12-31 09:20:11 IST" / "31 Dec 2026 09:20:11" → its day and its time, as the server wrote them
+  const at = (t) => { const m = String(t).match(/^(.*?) ?(\d\d:\d\d:\d\d)(.*)$/); return m ? [m[1] + m[3], m[2]] : ['', t]; };
+  let day = null; const rows = !ok ? [] : (only ? v.faults : v.lines).map((x) => {
+    const [d, time] = at(x.t), head = d && d !== day ? `<h4>${esc(d)}</h4>` : ''; day = d || day;
+    if (x.fold) return `${head}<div class="ln fold"><time>${esc(time)}</time><i></i><span>${x.fold === 1 ? esc(x.say) : `${x.fold} routine lines since ${esc(at(x.from)[0] === d ? at(x.from)[1] : x.from)}`}</span></div>`;
+    return `${head}<div class="ln ${x.lv}"><time>${esc(time)}</time><i>${x.lv === 'bad' ? 'Serious' : x.lv ? 'Problem' : ''}</i><span>${esc(x.say)}${x.times > 1 ? ` <b class="times" title="First seen ${esc(x.first)}">${x.times} times</b>` : ''}${x.means ? `<small>${esc(x.means)}</small>` : ''}</span></div>`;
+  });
+  return `<div class="db-loghead"><span class="db-logtitle"><b>Log</b>${ok ? `<small>${v.faults.length ? `${v.faults.length} kind${v.faults.length === 1 ? '' : 's'} of problem` : 'No problems'} in the last ${v.read.toLocaleString('en-US')} lines</small>` : ''}</span>${ok ? `<span class="seg">${tab(only, true, `Problems (${v.faults.length})`)}${tab(!only, false, 'All lines')}</span><input type="search" placeholder="Find in this log" aria-label="Find in this log" value="${esc(l.find || '')}" oninput="dbLogFind('${of}', this.value)">` : ''}
+      <button onclick="dbLogOpen('${of}')"${l.busy ? ' disabled' : ''}>${l.busy ? 'Reading…' : 'Read again'}</button><button onclick="delete DBLOG['${of}']; dbLogDraw('${of}')">Close</button></div>
+    ${!v ? '' : !ok ? `<div class="db-note">${esc(v.say)}</div>` : `<div class="db-loglines" tabindex="0" aria-label="Log lines, newest first">${rows.join('') || `<p>${only ? 'No problems in the part Brynfort read.' : 'It is empty.'}</p>`}<p class="none" hidden>Nothing here has that text.</p></div>
     <div class="sub">${v.last ? 'It isn\'t running: this is the newest log in the usual places. ' : ''}Newest first, from ${v.file ? `<button class="linkish" onclick="copy(this.textContent)" title="Copy the path">${esc(v.where)}</button>` : esc(v.where)}. ${v.hidden ? `${v.hidden} line${v.hidden === 1 ? '' : 's'} left out: SQL, values from your data, or text of an unknown form. ` : ''}An app's own error text can still hold data, so look before you share it. Brynfort doesn't store any of this.</div>`}`;
 }
-const dbLogDraw = (of) => { const e = $(`dblog-${of}`); if (e) e.innerHTML = dbLog(of); };
+// hides what doesn't match, without drawing again: the field keeps its place
+function dbLogFind(of, text) {
+  const l = DBLOG[of], box = document.querySelector(`#dblog-${of} .db-loglines`), q = text.trim().toLowerCase(); if (!l || !box) return;
+  l.find = text; let n = 0, head = null, any = false;
+  for (const e of box.children) {
+    if (e.tagName === 'H4') { if (head) head.hidden = !any; head = e; any = false; } else if (e.classList.contains('ln')) { const hit = !q || e.textContent.toLowerCase().includes(q); e.hidden = !hit; if (hit) { n++; any = true; } }
+  }
+  if (head) head.hidden = !any; const none = box.querySelector('.none'); if (none) none.hidden = !q || n > 0;
+}
+const dbLogDraw = (of) => { const e = $(`dblog-${of}`); if (e) { e.innerHTML = dbLog(of); if (DBLOG[of]?.find) dbLogFind(of, DBLOG[of].find); } };
 async function dbLogOpen(of) {
   const l = DBLOG[of] ||= {}; l.busy = true; dbLogDraw(of);
   let v; try { const r = await fetch(`/api/databases/log?of=${of}`); v = r.ok ? await r.json() : null; } catch {}
@@ -3943,7 +3965,9 @@ async function loadDbs() {
         body: `<table><thead><tr><th>Container</th><th class="n">Memory</th><th class="n">CPU</th></tr></thead><tbody>${dk.map((c) => `<tr><td>${esc(c.name)}</td><td class="n">${esc(c.mem)}</td><td class="n">${esc(c.cpu)}</td></tr>`).join('')}</tbody></table>` },
   ];
   const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]); // reading a log goes on where it was
+  if (document.activeElement?.matches?.('#dbs input')) return; // someone is typing in a log's field: next time
   $('dbs').innerHTML = rows.filter(Boolean).map((x) => stackRow(x, false)).join('');
+  for (const k of ['postgres', 'redis']) if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find);
   for (const [k, y] of at) { const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
   if (window._stacks) renderStacks(window._stacks);
 }

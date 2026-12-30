@@ -55,6 +55,6 @@ The Postgres and Redis rows show which of your projects and programs are connect
 
 ## Database logs
 
-**Show its log** in the Postgres or Redis row reads the end of that database's own log, newest line first, with its problems one click away. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.
+**Show log** in the Postgres or Redis row reads the end of that database's own log, newest line first. Problems come first: one that repeats is shown once with how often it happened, and common ones say what they mean. Routine lines, like regular saves, are folded into one. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.
 
 Brynfort reads it only when you click, and stores nothing. It leaves out SQL and the values from your tables, and hides what looks like a key or password. An app's own error text can still hold data, so look before you share it.
