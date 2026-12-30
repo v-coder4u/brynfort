@@ -21,7 +21,7 @@ The Stacks page has a card for each kind of development on your computer. Choose
 
 For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads.
 
-It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs.
+It says when an app is running out of heap, when what survives several clean-ups keeps growing (likely a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs.
 
 It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
 

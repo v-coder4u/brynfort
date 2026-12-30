@@ -1,6 +1,7 @@
 // Work you could lose (lib/security/work.js): made-up command lines are judged as text. Nothing here is ever run.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { cpuMs } = require('./helpers.js');
 const { checkAction } = require('../lib/security/agent.js');
 const { judgeTool } = require('../lib/security/hook.js');
 
@@ -126,7 +127,7 @@ test('review: doubling a variable again and again stays quick', () => {
 test('odd and very long input: no crash, and quick', () => {
   for (const c of ['"', "'", '$(', '`', '\\', '<<EOF', 'git', 'git push', 'rm', 'rm -rf', 'psql', 'ssh', 'xargs', 'sudo', 'bash -c', 'docker', 'find', 'cd', '((((', '"$(', 'kubectl delete', '\u00019\u0001', 'psql \u00019\u0001', '$($($($($($($(x)))))))']) assert.doesNotThrow(() => sh(c), c);
   for (const [name, c] of Object.entries({ words: 'a '.repeat(50000), quotes: `'a' `.repeat(25000), subs: '$('.repeat(50000), ticks: '`a` '.repeat(25000), docs: '<<A '.repeat(25000), lines: 'cat <<A\n'.repeat(12000), sql: `psql -c "${"alter table x ' ".repeat(7000)}"`, comments: `psql -c "${'/* '.repeat(30000)}"`, parts: 'git x;'.repeat(20000), slashes: `rm -rf ${'/'.repeat(100000)}x`, mongo: `mongosh --eval ".deleteMany(${' '.repeat(110000)}x"`, marks: `psql <<A\n${'x'.repeat(60000)}\nA\n${'\u00010\u0001'.repeat(15000)}`, blank: `psql -c "${'\n'.repeat(60000)}x"`, spaces: `psql -c "${' '.repeat(100000)}x"` })) {
-    const t = process.hrtime.bigint(); require('../lib/security/work.js').losesWork(c, { home, cwd }); const ms = Number(process.hrtime.bigint() - t) / 1e6;
+    const ms = cpuMs(() => require('../lib/security/work.js').losesWork(c, { home, cwd }));
     assert.ok(ms < 400, `${name}: ${Math.round(ms)} ms`);
   }
 });

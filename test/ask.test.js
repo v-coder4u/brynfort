@@ -8,7 +8,7 @@ const leakTrend = { kind: 'leak', slope: 29, span: 30, toCapMin: 25, say: 'It ha
 function snap(over = {}) {
   return {
     t: NOW, thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5 },
-    mem: { total: 16 * GB, used: 13 * GB, freePct: 21, swapUsed: 3 * GB },
+    mem: { total: 16 * GB, used: 13 * GB, freePct: 21, swapUsed: 3 * GB, swapIO: { perSec: 9 * MB, secs: 60 } },
     cpu: { avg: 37 }, forecast: { minutesLeft: 14 }, disk: { avail: 103 * GB, total: 494 * GB },
     groups: [{ name: 'macOS + other apps', rss: 2.8 * GB, count: 410 }, { name: 'Claude Code', rss: 2.3 * GB, count: 2 }, { name: 'Chrome', rss: 2.1 * GB, count: 30 }, { name: 'Next.js', rss: 1.3 * GB, count: 1 }],
     top: [
@@ -41,21 +41,30 @@ test('an empty question has no answer; one before the first reading says so', ()
   assert.match(answer('why slow', { d: null }).say, /first readings/);
 });
 
-test('"why is my Mac slow?" names the level, the biggest apps (not the catch-all) and the leak', () => {
+test('"why is my Mac slow?" is the answer of lib/diagnose.js: what was measured, the cause, a button', () => {
   const r = ask('Why is my Mac so slow?');
-  assert.equal(r.tone, 'warn');
-  assert.match(r.say, /getting tight/); assert.match(r.say, /14 min/);
+  assert.equal(r.tone, 'warn'); assert.equal(r.why, true);
+  assert.match(r.say, /^Your Mac is short of memory/);
   const text = r.lines.map((l) => l.text).join(' | ');
-  assert.match(text, /Claude Code 2\.3 GB/); assert.doesNotMatch(text, /other apps/);
-  assert.match(text, /shop-web \(Next\.js\) is leaking/);
-  assert.match(text, /moved to disk/);
-  assert.ok(acts(r).includes('restart'));
+  assert.match(text, /Measured: 21% of memory is free and 9 MB a second is being moved to and from the disk/);
+  assert.match(text, /Possible cause: .*Claude Code \(2\.3 GB\)/); assert.doesNotMatch(text, /other apps/); // nothing was seen growing by a known amount
+  assert.match(text, /Not the cause: the processor \(37%\) and disk space \(103 GB free\)/);
+  // a server that grew by a known amount is named, with its button
+  const g = ask('Why is it slow?', { services: [{ ...snap().services[0], trend: { ...leakTrend, grew: 870 * MB } }] });
+  assert.match(g.lines[1].text, /^Likely cause: shop-web \(Next\.js\) grew by 870 MB in 30 min/); assert.equal(g.acts[0].act.do, 'restart'); assert.match(g.lines[1].sub, /up to about 1\.3 GB/);
+});
+
+test('"why is memory tight?" names the level, the biggest apps and the leak', () => {
+  const r = ask('Why is memory tight?'), text = r.lines.map((l) => l.text).join(' | ');
+  assert.match(r.say, /getting tight/); assert.match(r.say, /14 min/);
+  assert.match(text, /Claude Code 2\.3 GB/); assert.doesNotMatch(text, /other apps/); assert.match(text, /shop-web \(Next\.js\) is leaking/);
+  assert.match(text, /moved to and from the disk: 9 MB a second/); assert.ok(acts(r).includes('restart'));
 });
 
 test('with plenty free, a slow Mac is not blamed on memory', () => {
-  const r = ask('my computer is sluggish', { mem: { total: 16 * GB, used: 6 * GB, freePct: 60, swapUsed: 0 }, forecast: { minutesLeft: null }, services: [], leaks: [], claude: [], orphans: [] });
-  assert.equal(r.tone, 'ok');
-  assert.ok(r.lines.some((l) => /isn't the problem/.test(l.text)));
+  const r = ask('my computer is sluggish', { mem: { total: 16 * GB, used: 6 * GB, freePct: 60, swapUsed: 0, swapIO: { perSec: 0, secs: 60 } }, forecast: { minutesLeft: null }, services: [], leaks: [], claude: [], orphans: [] });
+  assert.equal(r.tone, 'ok'); assert.equal(r.say, 'Nothing I can measure explains it.');
+  assert.ok(r.lines.some((l) => /^Not the cause: memory \(60% free/.test(l.text)));
 });
 
 test('"what can I close?" puts the biggest win first and every item has a button', () => {

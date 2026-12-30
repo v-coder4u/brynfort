@@ -6,7 +6,7 @@ What takes the space, what is safe to clear, and which app uses your connection.
 
 ## Which caches to clear
 
-Each cache on the Disk page gets advice with its reason: safe to clear, can be cleared at a small cost, close something first (and what), or better to keep. It goes by the kind of cache, its size, your free disk space and which programs are running. For example, Maven's folder is a "keep", because libraries you built yourself can't be downloaded again. "Clear these" shows the list first, checks each cache again just before clearing it, and tells you how much free space you had before and after. When Brynfort can't be sure, it doesn't recommend clearing. This frees disk space, not memory.
+Each cache on the Disk page gets advice with its reason: safe to clear, can be cleared at a small cost, close something first (and what), or better to keep. It goes by the kind of cache, its size, your free disk space and which programs are running. For example, Maven's folder is a "keep", because libraries you built yourself can't be downloaded again. The Clear button shows the list first, checks each cache again just before clearing it, and tells you how much free space you had before and after. When Brynfort can't be sure, it doesn't recommend clearing. This frees disk space, not memory.
 
 ![The caches: safe to clear, costs a little, close something first, better to keep](caches.png?v=2026-12-29)
 
@@ -31,6 +31,6 @@ The Servers page also lists every port something of yours listens on, with the s
 
 The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot.
 
-**Data used by app** adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
+**Apps**, on the same page, adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
 
 ![The Network page: download and upload, and data used by each app](network.png?v=2026-12-29)

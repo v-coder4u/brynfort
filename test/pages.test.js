@@ -134,3 +134,20 @@ test('history: one card for the day\'s chart and what happened, and only crashes
   assert.match(html, /id="sec-events">[\s\S]{0,2500}id="chart2"[\s\S]{0,1200}id="timelineList"/);
   assert.match(html, /for \(const e of events \|\| \[\]\) \{ if \(!e\.likely\) continue;/);
 });
+
+test('"Why is it slow?": one button in the memory card, and the result of a fix is checked once, a minute later', async () => {
+  assert.equal(html.split('id="whySlow"').length - 1, 1);
+  const card = html.slice(html.indexOf('<h2>Your memory'), html.indexOf('id="memBar"')); assert.match(card, /openAsk\('Why is it slow\?'\)/);
+  assert.ok(html.indexOf('src="/diagnose.js"') < html.indexOf('src="/ask.js"'));
+  const src = script.slice(script.indexOf('let ASKCHECK'), script.indexOf('function closeAsk()'));
+  const run = async (answered, ask = { hidden: true }) => {
+    const said = [], waits = [], seen = [];
+    const f = Function('fetch', 'setTimeout', 'Diagnose', '$', 'toast', 'askRender', 'ASKLAST', `${src}; return askCheck;`)(
+      async () => ({ json: async () => ({ t: 2, mem: {} }) }), (ok, ms) => { waits.push(ms); ok(); }, { check: (x) => { seen.push(x); return { word: 'no', say: "It didn't help." }; } }, () => ask, (t) => said.push(t), () => said.push('drawn'), { why: true });
+    await f({ about: 'memory' }, { t: 1, mem: {} }, answered); return { said, waits, seen };
+  };
+  assert.deepEqual(await run(false), { said: [], waits: [], seen: [] }, 'cancelled');
+  assert.deepEqual((await run({ ok: false })).waits, [], 'refused by the server');
+  const r = await run({ ok: true }); assert.deepEqual([r.said, r.waits, r.seen.length, r.seen[0].before.t, r.seen[0].after.t], [["It didn't help."], [60000], 1, 1, 2]);
+  assert.deepEqual((await run({ ok: true }, { hidden: false })).said, ['drawn'], 'the open answer shows it');
+});

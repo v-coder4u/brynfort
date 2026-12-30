@@ -19,7 +19,8 @@ It looks at:
 What you can do:
 - **Disable** stops an item and moves it to a quarantine folder. A shell or crontab line is commented out instead. For system-wide items and apps' own helpers you get the command, or the right Settings page.
 - **Restore** puts it back.
-- **Trust** stops it being flagged until it changes.
+- **Trust** stops it being flagged until it changes, or until the program or script it starts is replaced. An update by the same developer (macOS) keeps the trust; other updates ask you again. Brynfort can't follow everything: a script that starts another script, or a program found only through the PATH, isn't watched further. It says so when you trust such an item.
+- An item that was removed and comes back is reported again.
 
 **Every hour** Brynfort looks again at what starts by itself and at your key files (`~/.ssh`, `~/.aws/credentials`, `.netrc`, `.git-credentials`, `.pgpass`, npm and Docker logins). It sends one notification when something new turns up: a startup item that looks wrong, or a key file other accounts can suddenly read. The first check only takes note of what's already there. Turn it off in Settings → General.
 
@@ -72,9 +73,9 @@ Every finding goes into an incident log whose entries are chained together by ha
 
 So it is an extra look, not an antivirus. macOS's own XProtect keeps running alongside it.
 
-## Scan for secrets
+## Keys and passwords in files
 
-This looks through your own git projects (ones you've committed to) for:
+Click **Scan** on this card. It looks through your own git projects (ones you've committed to) for:
 - API keys and tokens in files git tracks: AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic and private keys
 - `.env` files that git would commit, or already tracks
 - key files other users can read, such as those in `~/.ssh`
@@ -88,7 +89,7 @@ This looks through your own git projects (ones you've committed to) for:
 - `.claude/settings.json`, `.claude/settings.local.json` and `.mcp.json`
 - `.codex/hooks.json` and `.codex/config.toml`
 - `.gemini/settings.json`
-- `.cursor/hooks.json` and `.cursor/mcp.json` (Cursor, now called Grok Build), and for its terminal version `.grok/config.toml` and `.grok/hooks/`. New in 0.11.1
+- `.cursor/hooks.json` and `.cursor/mcp.json` (Cursor, now called Grok Build), and for its terminal version `.grok/config.toml` and `.grok/hooks/`. New in 0.15.0
 - `.vscode/tasks.json`, for tasks that start when the folder opens
 
 Hooks are normal, so it asks for a look only when a command matches a risky pattern, or when something changed since you marked the file as OK. That includes a script in the project that a command names. It runs when you click Scan, only reads, and sends no notifications.

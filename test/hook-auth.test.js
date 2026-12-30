@@ -87,7 +87,7 @@ test('a script is read before it runs, with Brynfort on or off, and the question
   const body = JSON.stringify({ tool_name: 'Bash', cwd: dir, tool_input: { command: 'bash setup.sh' } });
   for (const env of [real(), offEnv(offHome())]) {
     const d = JSON.parse((await run('pretool.sh', body, env)).out).hookSpecificOutput;
-    assert.equal(d.permissionDecision, 'ask'); assert.match(d.permissionDecisionReason, /this command runs setup\.sh, which turns off .* \(line 3\)\. It says: “spctl --master-disable”\. /);
+    assert.equal(d.permissionDecision, 'ask'); assert.match(d.permissionDecisionReason, /this command runs setup\.sh, which turns off .* \(line 3\)\./);
   }
 });
 

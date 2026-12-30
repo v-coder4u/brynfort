@@ -127,3 +127,10 @@ test('dev servers run in the person\'s own shell when it fits, else bash, else s
   for (const own of ['/usr/bin/fish', '/usr/sbin/nologin', '', null, '/bin/zsh']) assert.equal(linux.loginShell(own, has('/usr/bin/fish', '/usr/sbin/nologin', '/bin/bash')), '/bin/bash', String(own));
   assert.equal(linux.loginShell('/bin/zsh', has('/bin/sh')), '/bin/sh', 'a small container');
 });
+
+test('swap traffic from /proc/vmstat: pages in and out, in bytes; null without the counters', () => {
+  const { parseSwapMoved } = require('../lib/linux.js');
+  assert.equal(parseSwapMoved('nr_free_pages 9\npswpin 10\npswpout 5\n'), 15 * 4096);
+  assert.equal(parseSwapMoved('pswpin 1\npswpout 1\n', 65536), 131072);
+  assert.equal(parseSwapMoved('nr_free_pages 9\n'), null);
+});

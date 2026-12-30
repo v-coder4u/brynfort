@@ -3,6 +3,7 @@
   "autoRestart": false,
   "guardClaude": true,
   "notify": true,
+  "historyDays": 14,
   "thresholds": {
     "warnFreePct": 25,
     "criticalFreePct": 12,

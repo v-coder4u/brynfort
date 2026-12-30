@@ -32,7 +32,8 @@ test('server: memory counts only for processes that have really ended', async ()
     S._setLastPs([{ pid: a.pid, rss: 3 * GB, mine: true, name: 'node', group: 'Node (other)' }, { pid: b.pid, rss: 5 * GB, mine: true, name: 'node', group: 'Node (other)' }]);
     S.helpedStop('Stopped both', [a.pid, a.pid, b.pid, 2 ** 30]); S.helpedStop('pressed again', [a.pid]); a.kill('SIGKILL'); await sleep(900);
     assert.deepEqual([S.loadHelped().total.mem, S.loadHelped().total.stops], [3 * GB, 1], 'b is still running');
-    assert.equal((await S.kill(b.pid, true)).ok, true); await sleep(900);
+    S._stopHooks.list = async () => [{ pid: b.pid, mine: true, name: 'node', group: 'Node (other)', command: 'node', born: [Date.now() - 5000, Date.now() - 3000] }]; // ps may be off limits where tests run
+    assert.equal((await S.kill(b.pid, true, Date.now())).ok, true); await sleep(900);
     assert.equal(S.loadHelped().total.mem, 8 * GB); assert.equal(S.loadHelped().recent[0].what, 'Stopped Node (other)');
   } finally { a.kill('SIGKILL'); b.kill('SIGKILL'); }
   const f = path.join(S.STATE_DIR, 'data', 'helped.json'); assert.equal(fs.statSync(f).mode & 0o777, 0o600);

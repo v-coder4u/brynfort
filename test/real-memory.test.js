@@ -24,3 +24,24 @@ test('a tiny program that halves is not taken for a restart; a real drop is', ()
   const h = new Map(); TREND.record(h, 'a', 0, 4 * MB); TREND.record(h, 'a', 60000, 1.5 * MB); assert.equal(h.get('a').length, 2);
   TREND.record(h, 'b', 0, 400 * MB); TREND.record(h, 'b', 60000, 100 * MB); assert.equal(h.get('b').length, 1);
 });
+
+test('footprint is asked in rounds: about every 30 s for all together, not for each short-lived helper', () => {
+  const S = require('./helpers.js').loadServer('footprint-rounds'), T0 = 1_800_000_000_000, foot = new Map(); let runs = 0;
+  // a dev server (from the start), a worker that joins later, and a new little helper at every look
+  for (let i = 0; i < 60; i++) {
+    const now = T0 + i * 5000, p = (pid, born, rss = 50 * 2 ** 20) => ({ pid, rss, born: [born, born + 1000] });
+    const list = [p(1, T0 - 60000), ...(i > 3 ? [p(2, T0 + 15000)] : []), p(100 + i, now - 1000)];
+    const due = S.footprintDue(list, foot, now); if (due.length) runs++;
+    for (const pid of due) foot.set(pid, { t: now, bytes: 1 });
+    assert.ok(!due.some((pid) => pid >= 100), 'a helper that just started');
+  }
+  assert.ok(foot.has(1) && foot.has(2)); assert.ok(runs >= 9 && runs <= 13, `${runs} runs in 5 minutes`);
+  assert.deepEqual(S.footprintDue([{ pid: 7, rss: 900 * 2 ** 20, born: [T0, T0] }], new Map(), T0 + 1000), [7]); // a big one straight away
+  assert.deepEqual(S.footprintDue([{ pid: 8, rss: 1, born: null }], new Map(), T0), [8]); // no start time: as before
+});
+test('free memory and swap come from one sysctl; memory_pressure only when that gives nothing', () => {
+  const S = require('./helpers.js').loadServer('one-sysctl');
+  assert.deepEqual(S.parseSysctl('vm.swapusage: total = 2048.00M  used = 512.50M  free = 1535.50M  (encrypted)\nkern.memorystatus_level: 41\n'), { swapTotal: 2048 * 2 ** 20, swapUsed: 512.5 * 2 ** 20, freePct: 41 });
+  assert.equal(S.parseSysctl('vm.swapusage: total = 0.00M  used = 0.00M  free = 0.00M').freePct, null);
+  assert.equal(S.parseSysctl('').freePct, null); assert.equal(S.parseSysctl('kern.memorystatus_level: 400').freePct, null);
+});
