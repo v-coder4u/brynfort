@@ -25,7 +25,7 @@ Or from a clone:
 ```sh
 git clone https://github.com/v-coder4u/brynfort.git && cd brynfort
 node bin/brynfort.js       # run it now (opens the dashboard, signed in)
-./install.sh               # start at login, then opens the dashboard
+./install.sh               # start at login (on a Mac it then opens the dashboard)
 ```
 
 Installing changes no AI agent's settings by itself. It shows which agents it found and which files would change, and connects them only if you answer yes. Without a terminal to ask in, it connects none.

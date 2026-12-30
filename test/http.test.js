@@ -66,6 +66,13 @@ test('Brynfort server', { skip: !mac && 'macOS and Linux only' }, async (t) => {
     assert.match(await r.text(), /function answer/);
   });
 
+  await t.test('serves the "Why is it slow?" rules', async () => {
+    const r = await get(port, '/diagnose.js');
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /^text\/javascript/);
+    assert.match(await r.text(), /function diagnose/);
+  });
+
   await t.test('refuses requests for another host name (DNS rebinding)', async () => {
     assert.equal(await rawStatus(port, '/api/stats', 'GET', { Host: 'evil.example.com' }), 403);
     assert.equal(await rawStatus(port, '/api/settings', 'POST', { Host: `evil.example.com:${port}`, 'X-DevMon': '1', 'Content-Type': 'application/json' }), 403);
@@ -97,7 +104,7 @@ test('demo server sends every field the page reads from a real server', { skip: 
   const realPort = await freePort(), demoPort = await freePort(), home = tempDir('drift');
   await startServer(path.join(ROOT, 'server.js'), { PORT: String(realPort), DEVMON_HOME: home, CLAUDE_SETTINGS: path.join(home, 'claude.json'), CODEX_HOOKS: path.join(home, 'codex.json'), GEMINI_SETTINGS: path.join(home, 'gemini.json') });
   await startServer(path.join(ROOT, 'docs', 'demo', 'demo-server.js'), { PORT: String(demoPort) });
-  for (const p of ['/api/stats', '/api/config', '/api/explain', '/api/packages']) {
+  for (const p of ['/api/stats', '/api/config', '/api/explain', '/api/packages', '/api/observe']) {
     const real = await (await get(realPort, p)).json(), demo = await (await get(demoPort, p)).json();
     const missing = Object.keys(real).filter((k) => !(k in demo) && !['host', 'update', 'port', 'file', 'savedPort', 'claudeHooks', 'hookCalls'].includes(k));
     assert.deepEqual(missing, [], `demo ${p} is missing: ${missing.join(', ')}`);
@@ -114,6 +121,7 @@ test('demo serves the disk map', { skip: !mac && 'macOS and Linux only' }, async
   for (const k of ['cache', 'deps', 'devtools', 'docs', 'media', 'trash']) assert.ok(kinds.has(k), `demo has a ${k} block`);
   assert.equal((await get(port, '/treemap.js')).status, 200);
   assert.equal((await get(port, '/ask.js')).status, 200);
+  assert.equal((await get(port, '/diagnose.js')).status, 200);
 });
 
 test('brynfort guard and status, for tools without hooks', { skip: !mac && 'macOS and Linux only' }, async () => {

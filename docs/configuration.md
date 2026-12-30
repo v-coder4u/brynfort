@@ -20,6 +20,7 @@ Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You c
 | `notify` | Desktop notifications (default `true`) |
 | `backgroundChecks` | Every hour, look again at what starts by itself and at your key files, and notify about anything new (default `true`) |
 | `weeklyReport` | One notification on Monday morning summing up the week (default `true`) |
+| `historyDays` | Days of "What happened" to keep on the History page: when apps, servers and agents started or ended, sleep, and updates (1 to 30, default `14`). `0` keeps none and deletes what is there. It uses about 3 MB at most |
 | `port` | Dashboard and API port (default `7777`). Changing it in Settings restarts Brynfort on the new port and updates the agent hooks; the menu-bar icon follows on its own |
 | `checkUpdates` | Daily check for a newer release on GitHub, shown as an Update button (default `true`; nothing installs until you click) |
 | `autoCleanup` | When memory is critical, stop leftover Playwright browsers and test workers (default `false`) |
@@ -30,7 +31,7 @@ Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You c
 | `appGroups[]` | Your own "By app" groups, checked before the built-in ones: `{ "pattern": "acme-agent\|acme-sync", "name": "Acme tools" }` (regular expression, case-insensitive) |
 | `extraCaches[]` | Your own caches to offer for clearing: `{ "path": "~/.cache/acme", "label": "Acme cache" }`. A `~/…` path is one shared folder; a plain path like `.acme-cache` is looked for in every project. Paths that could be a home or system folder are refused |
 | `root` | Optional folder to scan for project caches. Without it, Brynfort scans the folders of your dev servers |
-| `secretsRoot` | Where "Scan for secrets" looks for git projects, and the agent settings check for projects (default: your home folder) |
+| `secretsRoot` | Where the "Keys and passwords in files" scan looks for git projects, and the agent settings check for projects (default: your home folder) |
 | `diskRules[]` | Your disk map rules: `{ "path": "~/work/datasets", "as": "cache" }`, where `as` is `cache` (Delete), `files` (Move to Trash) or `keep` (never a button) |
 | `roles`, `stacks` | What you build and which Stacks cards show. Set them in the dashboard |
 | `scanSkip[]` | Folders and files the quick, Downloads, Applications and full scans leave out (`brynfort security skip add PATH`) |

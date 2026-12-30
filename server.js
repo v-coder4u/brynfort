@@ -49,6 +49,7 @@ const DEFAULT_CONFIG = {
   backgroundChecks: true,      // every hour: tell you about new startup items and key files others can read (needs notify)
   weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
+  historyDays: 14,             // days of "What happened" to keep (1-30); 0 = keep none
   checkUpdates: true,          // once a day, ask GitHub whether a newer Brynfort release exists (the only request Brynfort makes to the internet on its own)
   // Servers Brynfort can start for you. Running dev servers are also found automatically; "Save" one in the page to add it here.
   // { id, name, cwd (absolute, ~/..., or relative to "root"), port, capMb, kind: 'node'|'java'|'other', cmd ({cap} = capMb), env }
@@ -93,6 +94,13 @@ const saveConfig = () => writeConfig(config);
 const PORT = +process.env.PORT || +config.port || 7777;
 const VERSION = (() => { try { return require('./package.json').version; } catch { return '0.0.0'; } })();
 
+// a whole file at once: written beside it, then put in its place, so a crash or a full disk half-way keeps the old one.
+// It never throws: what Brynfort remembers is still in memory, and the next write tries again.
+function replaceFile(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try { fs.writeFileSync(tmp, text, { mode: 0o600 }); toDisk(tmp); fs.renameSync(tmp, file); return true; }
+  catch (e) { try { fs.rmSync(tmp, { force: true }); } catch {} console.error(`couldn't save ${path.basename(file)}: ${e.message}`); return false; }
+}
 function run(cmd, args, timeout = 8000, env) {
   return new Promise((res) =>
     execFile(cmd, args, { timeout, maxBuffer: 64 << 20, env: env ? { ...process.env, ...env } : process.env }, (e, out, err) =>
@@ -101,9 +109,15 @@ function run(cmd, args, timeout = 8000, env) {
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 // ---------- memory / cpu / disk ----------
+function parseSysctl(text) {
+  const n = (k) => { const m = text.match(new RegExp(k + ' = ([\\d.]+)M')); return m ? +m[1] * MB : 0; }, l = text.match(/^kern\.memorystatus_level: (\d+)$/m);
+  return { swapTotal: n('total'), swapUsed: n('used'), freePct: l && +l[1] <= 100 ? +l[1] : null };
+}
 async function memory() {
   if (IS_LINUX) return LINUX.memory();
-  const [vm, sw, mp] = await Promise.all([run('vm_stat', []), run('sysctl', ['vm.swapusage']), run('memory_pressure', ['-Q'])]);
+  const [vm, sw] = await Promise.all([run('vm_stat', []), run('sysctl', ['vm.swapusage', 'kern.memorystatus_level'])]), sys = parseSysctl(sw.out);
+  // the number memory_pressure prints is that same system value (compared on a real Mac); ask it only when sysctl gives none
+  if (sys.freePct == null) sys.freePct = +(((await run('memory_pressure', ['-Q'])).out.match(/free percentage:\s*(\d+)%/) || [0, -1])[1]);
   const ps = +(vm.out.match(/page size of (\d+)/) || [0, 16384])[1];
   const p = {};
   for (const l of vm.out.split('\n')) { const m = l.match(/^"?(.+?)"?:\s+(\d+)\./); if (m) p[m[1]] = +m[2] * ps; }
@@ -112,13 +126,22 @@ async function memory() {
   const wired = p['Pages wired down'] || 0;
   const compressed = p['Pages occupied by compressor'] || 0;
   const cached = (p['File-backed pages'] || 0) + (p['Pages purgeable'] || 0);
-  const n = (k) => { const m = sw.out.match(new RegExp(k + ' = ([\\d.]+)M')); return m ? +m[1] * MB : 0; };
   return {
     total, used: app + wired + compressed, app, wired, compressed, cached,
     compressedStored: p['Pages stored in compressor'] || 0,
-    swapTotal: n('total'), swapUsed: n('used'),
-    freePct: process.env.DEVMON_SIMULATE_FREE ? +process.env.DEVMON_SIMULATE_FREE : +((mp.out.match(/free percentage:\s*(\d+)%/) || [0, -1])[1]), // simulate only for testing
+    swapTotal: sys.swapTotal, swapUsed: sys.swapUsed, swapMoved: 'Swapins' in p ? p.Swapins + (p.Swapouts || 0) : null,
+    freePct: process.env.DEVMON_SIMULATE_FREE ? +process.env.DEVMON_SIMULATE_FREE : sys.freePct, // simulate only for testing
   };
+}
+// How much is moving between memory and the disk now, from a counter that only goes up: [[t, bytes]], oldest first.
+// Over the last minute; null when that isn't known: just started, back from sleep, or the counter began again.
+const SWAP_HIST = [];
+function swapActivity(h) {
+  if (!h.length) return null;
+  const end = h.length - 1; let i = end;
+  while (i > 0 && h[end][0] - h[i - 1][0] <= 60000 && h[i][0] - h[i - 1][0] <= 30000 && h[i][1] >= h[i - 1][1]) i--;
+  const secs = (h[end][0] - h[i][0]) / 1000;
+  return secs >= 20 ? { perSec: Math.round((h[end][1] - h[i][1]) / secs), secs: Math.round(secs) } : null;
 }
 let lastCpu = os.cpus();
 function cpu() {
@@ -135,6 +158,15 @@ async function disk(at) {
   const r = await run('df', at ? ['-kP', at] : IS_LINUX ? ['-kP', '/'] : ['-k', '/System/Volumes/Data']);
   const f = (r.out.trim().split('\n')[1] || '').split(/\s+/);
   return { total: +f[1] * 1024, used: +f[2] * 1024, avail: +f[3] * 1024 };
+}
+
+// For every sample: free space straight from the system, without starting a program. df, for what this volume itself
+// holds (the system's own number counts every volume on the disk), once a minute.
+let dfSeen = { t: 0, d: null };
+async function diskNow(now = Date.now()) {
+  if (!dfSeen.d || !(dfSeen.d.total > 0) || now - dfSeen.t >= 60000 || now < dfSeen.t) return (dfSeen = { t: now, d: await disk() }).d;
+  try { const s = await fs.promises.statfs(IS_LINUX ? '/' : '/System/Volumes/Data'); return { ...dfSeen.d, avail: s.bavail * s.bsize }; }
+  catch { return (dfSeen = { t: now, d: await disk() }).d; }
 }
 
 // ---------- processes ----------
@@ -216,11 +248,9 @@ function parsePs(text, me, from = Date.now(), to = from) {
   }
   return list;
 }
-// Linux also gives the exact start (in ticks since boot), which a clock that is set can't shift
-const sameProc = (a, b) => a.pid === b.pid && (a.tick && b.tick ? a.tick === b.tick : !!a.born && !!b.born && a.born[0] <= b.born[1] + 500 && b.born[0] <= a.born[1] + 500);
-// in a list read at `t`, this pid was already this process: it had started by then
-const FIRST = new Map(); // pid → { p, at }: the first list it was in, as this process
-const startedBy = (p, t) => { const f = FIRST.get(p.pid); return (!!f && f.at <= t && sameProc(f.p, p)) || (!!p.born && p.born[0] <= t + 500); };
+// who is who, one rule for everything (lib/identity.js): sameProc, the first list each process was in, apps, servers, agents
+const IDENT = require('./lib/identity.js');
+const { sameProc } = IDENT, PROCS = IDENT.follow(), { first: FIRST, startedBy } = PROCS;
 const _stopHooks = { list: () => psList().catch(() => []), wait: 8000 }; // an empty list: it couldn't be read
 const CANT_TELL = 'Couldn\'t check which programs are running, so nothing was stopped. Try again.';
 let portCache = { t: 0, map: {} };
@@ -693,9 +723,16 @@ function footprintPids(list, pm) {
   const dev = Object.entries(pm || {}).filter(([, l]) => l.some((x) => +x >= 1024)).map(([pid]) => byPid.get(+pid)).filter((p) => mine(p) && !NOT_DEV.has(p.group));
   return [...new Set([...list.filter((p) => isVmProcess(p.command)), ...treeOf(dev.map((p) => p.pid), list)].filter(mine).map((p) => p.pid))].slice(0, 80);
 }
+// Which of them to ask about now: all together once one is 30 s old, so it is one command every half minute. A small one
+// waits until it has run for 15 s: a dev server's helpers come and go all the time, and each would cost a command.
+function footprintDue(list, seen, now) {
+  const age = (p) => { const f = seen.get(p.pid); return f ? now - f.t : Infinity; }, settled = (p) => seen.has(p.pid) || !p.born || p.rss > 300 * MB || now - p.born[0] >= 15000;
+  const ready = list.filter(settled);
+  return ready.some((p) => !(age(p) <= 30000)) ? ready.filter((p) => !(age(p) <= 10000)).map((p) => p.pid) : [];
+}
 async function realMemory(list, pm, now = Date.now()) {
   if (IS_LINUX) return;
-  const pids = footprintPids(list, pm), ask = pids.filter((pid) => !(now - VM_FOOT.get(pid)?.t <= 30000));
+  const pids = footprintPids(list, pm), of = new Set(pids), ask = footprintDue(list.filter((p) => of.has(p.pid)), VM_FOOT, now);
   if (ask.length) { const got = parseFootprints((await run('/usr/bin/footprint', ask.flatMap((pid) => ['-p', String(pid)]), 5000)).out); for (const pid of ask) VM_FOOT.set(pid, { t: now, bytes: got.get(pid) || null }); }
   const want = new Set(pids);
   for (const p of list) { const f = want.has(p.pid) && VM_FOOT.get(p.pid); if (f && f.bytes > p.rss) p.rss = f.bytes; }
@@ -711,21 +748,21 @@ function noteActivity(p, now) {
   if (busy || p.recent === null || !LAST_ACTIVE.has(p.pid)) LAST_ACTIVE.set(p.pid, now);
 }
 async function sample() {
-  const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), disk(), netTotals()]);
+  const [mem, list, pm, dk, net] = await Promise.all([memory(), psList(), ports(), diskNow(), netTotals()]);
   try { await realMemory(list, pm); } catch {} // what VMs and dev servers really hold, not ps's number (above)
   { // a pid given to another program since the last look: nothing known about the old one is about the new one
     const was = new Map(LAST_PS.map((p) => [p.pid, p]));
     for (const p of list) { const o = was.get(p.pid); if (o && o.born && p.born && !sameProc(o, p)) { delete cwdMap[p.pid]; for (const m of [PROC_HIST, LONG_HIST, LAST_ACTIVE, SEEN_ACTIVE, recentKills]) m.delete(p.pid); } }
   }
-  for (const p of list) { const f = FIRST.get(p.pid); FIRST.set(p.pid, f && sameProc(f.p, p) ? { p, at: f.at } : { p, at: list.at || Date.now() }); }
-  { const now = new Set(list.map((p) => p.pid)); for (const pid of FIRST.keys()) if (!now.has(pid)) FIRST.delete(pid); }
+  PROCS.see(list);
   if (IS_LINUX) CPU_SEEN = LINUX.recentCpu(list, CPU_SEEN, list.at, (pid, p) => p.stat);
   LAST_PS = list;
   absorbOffline();
   const c = cpu();
   const now = Date.now();
+  if (mem.swapMoved != null) { SWAP_HIST.push([now, mem.swapMoved]); while (SWAP_HIST.length > 15) SWAP_HIST.shift(); mem.swapIO = swapActivity(SWAP_HIST); }
   const avail = mem.total - mem.used;
-  SYS_HIST.push({ t: now, mem: Math.round(100 * mem.used / mem.total), cpu: c.avg, press: mem.freePct >= 0 ? 100 - mem.freePct : null, avail });
+  SYS_HIST.push({ t: now, mem: Math.round(100 * mem.used / mem.total), cpu: c.avg, press: mem.freePct >= 0 ? 100 - mem.freePct : null, avail, io: mem.swapIO?.perSec ?? null });
   while (SYS_HIST.length > 720) SYS_HIST.shift();
 
   // per-process history (top 80 + all of mine over 100 MB)
@@ -758,7 +795,7 @@ async function sample() {
       command: shownCommand(h, p.command), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
-      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now }) : null,
+      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: isJava(p) }) : null,
       idleMin: Math.round((now - (LAST_ACTIVE.get(p.pid) ?? now)) / 60000),
       ...(p.group === 'Claude Code' || p.group === 'Other AI agents' ? { line: TREND.line(LONG_HIST.get(p.pid), now), quiet: !SEEN_ACTIVE.has(p.pid) } : {}),
       ...(p.group === 'Other AI agents' ? { agent: agentName(p.command) } : {}),
@@ -776,9 +813,10 @@ async function sample() {
   await readHolders(pm, config.services);
   const services = serviceStatus(list, pm);
   const detected = await detectServers(list, pm, new Set(services.flatMap((x) => x.pids)));
+  const javaPids = new Set(list.filter(isJava).map((p) => p.pid));
   for (const x of [...services, ...detected]) { // a leak or warming up, for the server as a whole
     TREND.record(SVC_HIST, x.id, now, x.rss, x.running);
-    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0 }) : null;
+    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0, java: (x.pids || []).some((pid) => javaPids.has(pid)) }) : null;
   }
   for (const id of SVC_HIST.keys()) if (![...services, ...detected].some((x) => x.id === id)) SVC_HIST.delete(id);
   const live = new Set(list.map((p) => p.pid));
@@ -814,6 +852,8 @@ async function sample() {
   for (const x of snap.services) if (x.running && x.rss > 0) LAST_SEEN[x.id] = Math.round(x.rss / MB);
   const prev = prevSnap; prevSnap = snap;
   persistHistory(snap);
+  safeObserve(list, pm, snap); // what started, ended or slept (lib/observe.js)
+  snap.changes = OBSERVED.recent(60 * 60000).slice(-200); // for "Why is it slow?": what started just before
   if (prev) detectExits(prev, snap);
   await autoRestartCheck(snap);
   await guard(snap);
@@ -3118,7 +3158,8 @@ const EVENTS_FILE = path.join(DATA_DIR, 'events.jsonl');
 const DAY = 24 * 3600 * 1000;
 const readJsonl = (f) => { try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } };
 let HIST24 = readJsonl(HIST_FILE).filter((h) => Date.now() - h.t < DAY);
-fs.writeFileSync(HIST_FILE, HIST24.map((h) => JSON.stringify(h)).join('\n') + (HIST24.length ? '\n' : ''));
+const rewriteHistory = () => replaceFile(HIST_FILE, HIST24.map((h) => JSON.stringify(h) + '\n').join(''));
+rewriteHistory();
 let lastPersist = 0, lastTrim = Date.now();
 function persistHistory(s) {
   if (s.t - lastPersist < 30000) return;
@@ -3129,16 +3170,40 @@ function persistHistory(s) {
   fs.appendFileSync(HIST_FILE, JSON.stringify(point) + '\n');
   if (s.t - lastTrim > 3600000) {
     lastTrim = s.t; HIST24 = HIST24.filter((x) => s.t - x.t < DAY);
-    fs.writeFileSync(HIST_FILE, HIST24.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    rewriteHistory();
   }
 }
+const thin = (pts) => { const k = Math.ceil(pts.length / 400); return k > 1 ? pts.filter((_, i) => i % k === 0) : pts; };
 function rangeHistory(r) {
-  const ms = { '10m': 10 * 60000, '1h': 3600000, '6h': 6 * 3600000, '24h': DAY }[r] || 600000;
+  const ms = RANGES[r] || 600000;
   const now = Date.now();
-  let pts = r === '10m' ? SYS_HIST.map(({ avail, ...x }) => x) : HIST24.filter((x) => now - x.t <= ms).map(({ avail, top, srv, ...x }) => x);
-  if (pts.length > 400) { const k = Math.ceil(pts.length / 400); pts = pts.filter((_, i) => i % k === 0); }
+  if (r === 'all') return { from: now - spanOf(r), to: now, points: thin(OBSERVED.points(spanOf(r))), events: EVENTS.filter((e) => now - e.t <= spanOf(r)).map((e) => ({ t: e.t, title: e.title, likely: e.likely })) }; // from the 10-minute summaries
+  let pts = r === '10m' ? SYS_HIST.map(({ avail, io, ...x }) => x) : HIST24.filter((x) => now - x.t <= ms).map(({ avail, top, srv, ...x }) => x);
+  pts = thin(pts);
   return { from: now - ms, to: now, points: pts, events: EVENTS.filter((e) => now - e.t <= ms).map((e) => ({ t: e.t, title: e.title, likely: e.likely })) };
 }
+
+// ---------- what happened (lib/observe.js) ----------
+// Apps, servers and agents that start or end, sleep, Brynfort off or updated, kept `historyDays` days in data/observe.
+// It reads what this sample already has and starts no command. OBSERVED.recent(ms) is for "Why is it slow?".
+const OBSERVE = require('./lib/observe.js');
+const OBSERVED = OBSERVE.open({ dir: path.join(DATA_DIR, 'observe'), version: VERSION, days: () => config.historyDays, lastSeen: HIST24.at(-1)?.t, log: (m) => console.error(m) });
+let obsAt = 0;
+function safeObserve(list, pm, s) { // never stops the sampler
+  try {
+    if (list.at && list.at < obsAt && obsAt - list.at < 60000) return; // two samples at once: the older list came last
+    obsAt = list.at || s.t;
+    const running = [...s.services, ...s.detected].filter((x) => x.running), project = (c) => projectRoot(c.cwd);
+    const { all, owner } = IDENT.entities(list, { servers: running, keyOfPid: PROCS.key, linux: IS_LINUX,
+      agents: [...s.claude.map((c) => ({ pid: c.pid, name: 'Claude Code', project: project(c) })), ...s.agents.map((c) => ({ pid: c.pid, name: c.agent, project: project(c) }))] });
+    // only what listens on purpose: not the system's own, not Brynfort, not the numbers the system hands out by itself
+    const ports = s.ports.filter((p) => p.mine && !p.sys && !p.self && p.port < (IS_LINUX ? 32768 : 49152)).map((p) => { const o = owner.get(p.pid); return { port: p.port, id: o ? o.id : 'other', name: o ? o.name : 'Another program' }; });
+    OBSERVED.step({ now: s.t, cpus: lastCpu, unread: !list.length || !Object.keys(pm).length, all, ports, level: level(s),
+      mem: s.mem.freePct >= 0 ? 100 - s.mem.freePct : 100 * s.mem.used / s.mem.total, cpu: s.cpu.avg, swap: s.mem.swapUsed, disk: s.disk?.avail });
+  } catch (e) { console.error('what happened:', e.message); }
+}
+const RANGES = { '10m': 10 * 60000, '1h': 3600000, '6h': 6 * 3600000, '24h': DAY };
+const spanOf = (r) => (r === 'all' ? OBSERVE.daysOf(config.historyDays) * DAY : RANGES[r] || DAY);
 
 // ---------- smarter, step 4: what each command really costs ----------
 // The pretool hook adds a watch for every shell command an agent runs; the sampler follows the shell the agent started
@@ -3624,15 +3689,16 @@ async function countDuplicates() {
 
 // ---------- crash reports ----------
 let EVENTS = readJsonl(EVENTS_FILE).slice(-100);
+const saveEvents = () => replaceFile(EVENTS_FILE, EVENTS.map((x) => JSON.stringify(x) + '\n').join(''));
 { // the last lines of a server's log, saved by a version that didn't hide keys in them
   const was = JSON.stringify(EVENTS);
   for (const e of EVENTS) if (Array.isArray(e.logTail)) e.logTail = SECRETS.redact(e.logTail.join('\n')).split('\n');
-  if (JSON.stringify(EVENTS) !== was) try { const tmp = `${EVENTS_FILE}.tmp`; fs.writeFileSync(tmp, EVENTS.map((x) => JSON.stringify(x)).join('\n') + '\n', { mode: 0o600 }); fs.renameSync(tmp, EVENTS_FILE); } catch {}
+  if (JSON.stringify(EVENTS) !== was) saveEvents();
 }
 function addEvent(e) {
   if (e.likely && !e.why) try { const w = whyAt(HIST24, e.t); if (w.causes.length) e.why = w; } catch {} // what led up to it
   EVENTS.push(e); if (EVENTS.length > 100) EVENTS = EVENTS.slice(-100);
-  fs.writeFileSync(EVENTS_FILE, EVENTS.map((x) => JSON.stringify(x)).join('\n') + '\n');
+  saveEvents();
 }
 function sessionFor(cwd, before) {
   if (!cwd) return null;
@@ -3869,11 +3935,12 @@ const HEAVY = [
   [/\b(phpunit|pest)\b|\bartisan test\b/, 'a PHP test run', 0.8],
   [/\b(vue-)?tsc\b(?![^|;&]*--version)/, 'a TypeScript type check', 1.5],
 ];
+// Told to agents, so only what they can do: Brynfort takes orders from the signed-in person, not from an agent.
 function suggestions(s, pid) {
   const out = [];
-  for (const x of [...s.services, ...s.detected].filter((v) => v.running)) out.push(`stop ${plain(x.name)} (${mbOrGb(x.rss)}) if not needed: curl -s -XPOST -H 'X-DevMon: 1' -H 'Content-Type: application/json' localhost:${PORT}/api/service/stop -d '{"id":"${String(x.id).replace(/[^\w.-]/g, '')}"}'`);
+  for (const x of [...s.services, ...s.detected].filter((v) => v.running)) out.push(`ask the user to stop ${plain(x.name)} (${mbOrGb(x.rss)}) in Brynfort if it isn't needed`);
   for (const c of s.claude.filter((c) => c.pid !== pid && c.idleMin >= 20)) out.push(`ask the user to close the idle Claude session in ${plain(short(c.cwd), 80)} (${mbOrGb(c.rss)}, idle ${c.idleMin} min)`);
-  if (s.orphans.length) out.push(`stop ${s.orphans.length} leftover browser/test processes: curl -s -XPOST -H 'X-DevMon: 1' localhost:${PORT}/api/free-memory`);
+  if (s.orphans.length) out.push(`ask the user to stop ${s.orphans.length} leftover browser/test process${s.orphans.length === 1 ? '' : 'es'} in Brynfort (Free memory)`);
   const browser = s.groups.filter((g) => BROWSERS.some(([, n]) => n === g.name)).sort((a, b) => b.rss - a.rss)[0];
   if (browser && browser.rss > 1.5 * GB) out.push(`ask the user to close ${browser.name} tabs (${browser.name} is using ${mbOrGb(browser.rss)})`);
   const daemons = s.groups.find((g) => g.name === 'Build daemons');
@@ -4030,7 +4097,7 @@ function settingsView() {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, historyDays: OBSERVE.daysOf(config.historyDays), stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
     services: config.services.map((s) => ({ ...s, env: s.env || {} })), profiles: config.profiles,
@@ -4052,6 +4119,7 @@ function saveSettings(b) {
     for (const [k, v] of Object.entries(b.stacks)) if (STK.idx.IDS.includes(k) && (v === 'show' || v === 'hide')) next.stacks[k] = v;
   }
   if (b.port != null) { const p = int(b.port, 1024, 65535); if (p == null) return err('Port must be a number from 1024 to 65535'); next.port = p; }
+  if (b.historyDays != null) { const d = /^\d{1,2}$/.test(String(b.historyDays).trim()) ? +b.historyDays : 99; if (d > 30) return err('Days of history must be a whole number from 0 to 30'); next.historyDays = d; } // an empty field isn't 0: that would delete it
   if (b.root != null) { if (b.root) next.root = String(b.root); else delete next.root; }
   if (b.secretsRoot != null) {
     const r = String(b.secretsRoot).trim().replace(/^~(?=\/|$)/, SEC_HOME);
@@ -4212,7 +4280,7 @@ function startUpdate() {
 // hook routes only) the hook key, the raw token, or a browser session. Signed requests get a proof in the answer.
 // Browsers get a session of their own (kept in the page's localStorage, which belongs to this port alone), never a
 // cookie: cookies are sent to every localhost port, where another account's server could pick them up.
-const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /roles.js', 'GET /brands.js', 'GET /favicon.ico', 'POST /api/session']);
+const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /diagnose.js', 'GET /roles.js', 'GET /brands.js', 'GET /favicon.ico', 'POST /api/session']);
 const HOOK_ROUTES = new Set(['GET /api/claude/statusline', 'POST /api/claude/pretool', 'POST /api/claude/prompt']);
 const AUTHS = { nonces: new Map(), codes: new Map(), fails: [], since: 0 }; // since: set when listening (AUTH.sinceFor)
 // sessions.json keeps only a hash of each session, so the file can't be used to sign in; at most 20, least used dropped
@@ -4253,7 +4321,7 @@ const CALLER = require('./lib/security/caller.js');
 const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
-  '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update']);
+  '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update', '/api/observe/clear']);
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -4370,6 +4438,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/') return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
       if (url.pathname === '/treemap.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/ask.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
+      if (url.pathname === '/diagnose.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/diagnose.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/brands.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/brands.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/roles.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/favicon.ico') return send(res, 204, '');
@@ -4400,6 +4469,7 @@ const server = http.createServer(async (req, res) => {
         }
         return send(res, 200, diskHomeState());
       }
+      if (url.pathname === '/api/observe') return send(res, 200, OBSERVED.view(spanOf(url.searchParams.get('r'))));
       if (url.pathname === '/api/explain') return send(res, 200, explainView(HIST24));
       if (url.pathname === '/api/patterns') return send(res, 200, patternsView(snap));
       if (url.pathname === '/api/disk-map/access') return send(res, 200, diskAccess());
@@ -4498,7 +4568,8 @@ const server = http.createServer(async (req, res) => {
         '/api/disk-map/reveal': () => revealDiskItem(b.path),
         '/api/browser/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/chrome/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
-        '/api/events/clear': async () => { EVENTS = []; fs.writeFileSync(EVENTS_FILE, ''); return { ok: true, msg: 'Cleared' }; },
+        '/api/events/clear': async () => { EVENTS = []; return saveEvents() ? { ok: true, msg: 'Cleared' } : { ok: false, msg: "Couldn't clear them: the file couldn't be saved. Is the disk full?" }; },
+        '/api/observe/clear': async () => (OBSERVED.clear() ? { ok: true, msg: 'History cleared' } : { ok: false, msg: "Couldn't delete all of it. Look in the data/observe folder of Brynfort's own folder." }),
         '/api/settings': async () => applyQuickSettings(b),
         '/api/update': async () => startUpdate(),
       };
@@ -4537,14 +4608,14 @@ module.exports = {
   serviceStatus, stopService, noteActivity, idleSince: (pid) => LAST_ACTIVE.get(pid), _cwdMap: cwdMap, keepSpawned, loadSpawned, SPAWNED_FILE, repoGit, FIRST, signalAll, forceLater, stopIfSame, ourSpawn, _stopHooks, _spawned: (id, pid, t) => { spawned[id] = pid; spawnedAt[id] = t; }, helped, helpedStop, loadHelped, resetHelped, _helpedHooks, _setLastPs: (l) => { LAST_PS = l; },
   leftovers,
   notify, noticeAction, NOTICES, guard,
-  parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
+  footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
   jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
-  isGrowing,
+  isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
   packagesView, removePackages, packageDuplicates,
-  historyExtras, explainView, whyAt, rangeHistory,
+  safeObserve, OBSERVED, historyExtras, explainView, whyAt, rangeHistory,
   listening, networkView, netSample, watchApps, loadUsage, resetUsage, _netHooks, recordPatterns, patternsView, COSTS, WATCHES, loadCosts, resetCosts, safeCosts, costOf, patternsSummary, safePatterns, resetPatterns, reloadPatterns, applyLimit, saveProfile,
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
