@@ -7,7 +7,7 @@
   const hv = document.getElementById('heroVisual'), mouse = $('#cuMouse'), ctl = $('#cuCtl');
   const mbWas = hv?.querySelector('.mb .was');
   const TOTAL = 16, START = 3.36;
-  let avail = START, run = 0, visible = false, started = false;
+  let avail = START, back = 21.6, restarts = 2, run = 0, visible = false, started = false;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- what the dashboard does ----------
@@ -31,9 +31,10 @@
   }
   function act(b) {
     const li = b.closest('li');
-    if (li?.dataset.free) { avail += +li.dataset.free; sync(li.dataset.k, true); li.classList.add('gone'); setTimeout(() => li.remove(), 450); memory(); }
+    if (li?.dataset.free) { avail += +li.dataset.free; back += +li.dataset.free; if (li.dataset.k === 'web') restarts++; did(); sync(li.dataset.k, true); li.classList.add('gone'); setTimeout(() => li.remove(), 450); memory(); }
     else if (li) { const was = b.textContent; b.textContent = 'Copied'; setTimeout(() => (b.textContent = was), 1400); }
   }
+  function did() { $('#dwBack').textContent = back.toFixed(1) + ' GB'; $('#dwRes').textContent = restarts; }
   // the other pages follow what happened on the Overview: shop-api stopped, shop-web restarted
   function sync(k, done) {
     $$(`[data-row="${k}"]`).forEach((r) => r.classList.toggle('done', done));
@@ -42,17 +43,16 @@
     $('#dwSrvMem').textContent = (1.45 * !api + (web ? .26 : 1.28) + .29).toFixed(2) + ' GB';
     // the page's own sentences (BRIEF.servers in the app) for each state
     $('#dwSrvSay').textContent = !web ? 'shop-web (Next.js) is leaking memory.' : !api ? 'A server keeps growing. Brynfort is watching whether it levels off.' : 'Leftover test browsers are holding memory.';
-    $('#dwSrvBrief').className = 'dw-brief ' + (web ? 'warn' : 'bad'); $('#dwSrvFast').textContent = !web ? '+29 MB/min' : !api ? '+22 MB/min' : 'flat'; $('#dwSrvFast').className = api && web ? '' : 'w';
+    $('#dwSrvBrief').className = 'dw-brief ' + (web ? 'warn' : 'bad'); $('#dwSrvFast').textContent = !web ? '+29 MB/min' : !api ? '+22 MB/min' : 'flat'; $('#dwSrvFast').className = api && web ? '' : 'w'; $('#dwSrvS').textContent = api && web ? 'all steady' : 'one growing';
   }
   function trash() {
     $('#dwInc').classList.add('done');
-    for (const id of ['#dwSecRo', '#dwSecN']) $(id).textContent = '12'; $('#dwSecT').textContent = '12 to look at';
-    $('#dwSecSay').textContent = '12 things to look at.';
+    $('#dwSecN').textContent = '15'; $('#dwSecT').textContent = '15 to look at'; $('#dwSecSay').textContent = '8 serious things to look at first.';
   }
   function reset() {
     avail = START; const list = $('#dwDo'); list.replaceChildren(...first.map((n) => n.cloneNode(true)));
-    $('#dwInc').classList.remove('done'); for (const id of ['#dwSecRo', '#dwSecN']) $(id).textContent = '13'; $('#dwSecT').textContent = '13 to look at';
-    $('#dwSecSay').textContent = '13 things to look at.'; sync('api', false); sync('web', false); $$('.dw-cache tr.done').forEach((r) => r.classList.remove('done')); memory(); page('overview');
+    $('#dwInc').classList.remove('done'); $('#dwSecN').textContent = '16'; $('#dwSecT').textContent = '16 to look at';
+    $('#dwSecSay').textContent = '9 serious things to look at first.'; back = 21.6; restarts = 2; did(); sync('api', false); sync('web', false); $$('.dw-cache tr.done').forEach((r) => r.classList.remove('done')); memory(); page('overview');
   }
   const first = $$('#dwDo > li').map((n) => n.cloneNode(true));
   fig.addEventListener('click', (e) => {
