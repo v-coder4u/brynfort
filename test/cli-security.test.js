@@ -74,3 +74,14 @@ test('devmon opens the dashboard through a private file, so the sign-in code nev
   assert.equal(fs.readFileSync(`${copy}.mode`, 'utf8').trim(), '600');
   assert.ok(!fs.existsSync(args), 'the file is removed afterwards');
 });
+
+// --check only (it exits before running anything), in an empty folder with a throwaway home, and with commands that would do nothing there
+test('brynfort guard --check: several words keep their borders, and guardWork is respected', () => {
+  const fs = require('fs'), path = require('path'), H = require('./helpers.js'), { spawnSync } = require('child_process');
+  const state = H.tempDir('guard-work-state'), dir = H.tempDir('guard-work-cwd');
+  const check = (...a) => spawnSync(process.execPath, [path.join(H.ROOT, 'bin', 'brynfort.js'), 'guard', '--force', '--check', '--', ...a], { cwd: dir, env: { ...process.env, HOME: H.tempDir('guard-work-home'), DEVMON_HOME: state, PORT: '1' }, encoding: 'utf8' });
+  const no = check('psql', '-c', 'DROP TABLE users'); assert.equal(no.status, 2); assert.match(no.stderr, /deletes a database table and its data\. Not run\. Make a backup first/);
+  assert.equal(check('echo', 'undo; git reset --hard').status, 0, 'one word with a ; in it is not two commands');
+  fs.writeFileSync(path.join(state, 'config.json'), '{"guardWork":false}');
+  assert.equal(check('psql', '-c', 'DROP TABLE users').status, 0);
+});

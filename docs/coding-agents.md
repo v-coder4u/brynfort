@@ -53,6 +53,25 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 
 ![The Coding agents page: sessions with their memory, and the guard with what it checks](claude-guard.png?v=2026-12-29)
 
+## Work you could lose
+
+*New in 0.12.0.* An agent can also do damage by an honest mistake. Before a command deletes work or data that is hard or impossible to get back, Claude Code asks you first. It says what you would lose, and often gives a safer way. Codex and Gemini CLI can't ask, so the command is blocked and the agent is told to ask you.
+
+| Kind | Examples |
+|---|---|
+| Changes you haven't committed | `git reset --hard`, `git checkout .`, `git restore`, `git clean -f`, `git stash drop` |
+| Git history | `git push --force`, deleting a branch on the server, `git branch -D` |
+| Folders | the whole project, its `.git`, or a folder outside the project |
+| Databases | `DROP TABLE`, `TRUNCATE`, `DELETE` without `WHERE`, `redis-cli flushall`, `prisma migrate reset`, `rails db:drop` |
+| Docker and Kubernetes | `docker compose down -v`, `docker volume rm`, `kubectl delete namespace` |
+| Servers and cloud accounts | `terraform destroy`, `aws s3 rm --recursive`, `gh repo delete` |
+
+Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules`, `docker compose down`, or a commit message that only mentions one of these. (`--force-with-lease` is safer than `--force`, but it can still overwrite commits.)
+
+It reads the command the agent types. It doesn't look for these inside scripts, npm scripts or `.sql` files, and it doesn't ask when `rm` deletes a single file or a normal folder inside the project. Commit often, and keep a backup.
+
+You can turn it off on the Coding agents page or in Settings.
+
 ## What the guard can't do
 
 - **It isn't a sandbox.** An AI agent runs as you, so a program it starts can do what you can. The guard recognises the usual ways an agent gets tricked, and a command can be disguised to get past it. Keep your agent's own permission settings and sandbox on.

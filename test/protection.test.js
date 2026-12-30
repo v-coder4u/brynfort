@@ -73,7 +73,7 @@ test('losing the guard some other way is noticed; an allowed change is not', () 
 });
 
 test("the guard's rules: Brynfort's own off switches, and what looks like them", () => {
-  const judge = (command, o = {}) => checkAction({ tool: 'Bash', command, paths: [], home: '/Users/me', port: 7777, stateDir: '/Users/me/.devmon', cwd: '/Users/me/p', selfPid: 4242, ...o })?.group;
+  const judge = (command, o = {}) => checkAction({ tool: 'Bash', command, paths: [], home: '/Users/me', port: 7777, stateDir: '/Users/me/.devmon', cwd: '/Users/me/p', selfPid: 4242, work: false, ...o })?.group;
   for (const c of ['brynfort uninstall', 'npx brynfort uninstall', 'npx -y brynfort@latest uninstall', 'pnpm dlx brynfort uninstall', 'devmon uninstall', 'node ~/.devmon/app/bin/devmon.js uninstall', 'brynfort hooks all --remove', 'brynfort hooks --remove codex', 'brynfort protection off',
     'node ~/.devmon/app/claude/install-hooks.js all --remove', 'sh ~/devmon/uninstall.sh', 'launchctl bootout gui/501/local.devmon.server', 'launchctl unload ~/x/local.devmon.server.plist', 'systemctl --user stop devmon.service', 'systemctl --user disable --now devmon', 'pkill -f devmon', 'killall DevMonBar',
     'npm uninstall -g brynfort', 'brew uninstall brynfort', 'kill 4242', 'kill -9 4242', 'kill $(lsof -ti:7777)', 'cd /tmp && npx brynfort uninstall', "bash -c 'brynfort uninstall'", 'sudo launchctl remove local.devmon.server',
@@ -97,7 +97,7 @@ const signed = (p) => ({ 'X-DevMon-Auth': A.sign(tok, 'POST', p) });
 
 test('an agent with a valid key still cannot change the protection, sign in, or trust things', async () => {
   asked(AGENT);
-  for (const [p, b] of [['/api/config', { weeklyReport: false }], ['/api/settings', { guardClaude: false }], ['/api/login-code', {}], ['/api/security/incident-group', { rule: 'tamper', upTo: 9e15 }], ['/api/security/protection', { on: false }], ['/api/security/protection', { on: true }], ['/api/claude/install', { agent: 'claude', remove: true }], ['/api/security/trust', { id: 'x' }], ['/api/security/scan-skip', { path: '/x' }]]) {
+  for (const [p, b] of [['/api/config', { weeklyReport: false }], ['/api/settings', { guardClaude: false }], ['/api/settings', { guardWork: false }], ['/api/config', { guardWork: false }], ['/api/login-code', {}], ['/api/security/incident-group', { rule: 'tamper', upTo: 9e15 }], ['/api/security/protection', { on: false }], ['/api/security/protection', { on: true }], ['/api/claude/install', { agent: 'claude', remove: true }], ['/api/security/trust', { id: 'x' }], ['/api/security/scan-skip', { path: '/x' }]]) {
     const r = await post(p, b); assert.equal(r.status, 403, p); assert.match(r.msg, /Claude Code sent this/);
   }
   assert.equal(m.getConfig().guardClaude, true); assert.equal(m.getConfig().weeklyReport, true);

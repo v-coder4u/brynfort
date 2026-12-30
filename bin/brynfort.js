@@ -125,8 +125,8 @@ function localSecurity(command) {
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(STATE, 'config.json'), 'utf8')) || {}; } catch {}
   if (cfg.guardSecurity === false) return null;
   const HOOK = require(path.join(APP, 'lib', 'security', 'hook.js'));
-  const r = require(path.join(APP, 'lib', 'security', 'agent.js')).checkAction({ tool: undefined, command, paths: [], real: (p) => HOOK.realInHome(p, os.homedir()), read: HOOK.readScript, home: os.homedir(), port: PORT, stateDir: STATE, cwd: process.cwd() });
-  return r ? `Brynfort: this command ${r.reason}. Not run. If you meant it, run it yourself without brynfort guard; --force skips only the memory check.` : null;
+  const r = require(path.join(APP, 'lib', 'security', 'agent.js')).checkAction({ tool: undefined, command, paths: [], real: (p) => HOOK.realInHome(p, os.homedir()), read: HOOK.readScript, home: os.homedir(), port: PORT, stateDir: STATE, work: cfg.guardWork !== false, root: HOOK.projectOf(process.cwd(), os.homedir()), cwd: process.cwd() });
+  return r ? `Brynfort: this command ${r.reason}. Not run.${r.tip ? ` ${r.tip}.` : ''} If you meant it, run it yourself without brynfort guard; --force skips only the memory check.` : null;
 }
 
 // brynfort guard [--check] [--force] -- <command...>: exit 2 with the reason when it's risky (always checked, even when
@@ -136,7 +136,8 @@ async function guard(args) {
   const opts = i < 0 ? args.filter((a) => a.startsWith('--')) : args.slice(0, i);
   const argv = i < 0 ? args.filter((a) => !a.startsWith('--')) : args.slice(i + 1);
   if (!argv.length) { console.error('Usage: brynfort guard [--check] [--force] -- <command> [args...]'); process.exit(64); }
-  const command = argv.join(' ');
+  // several words keep their borders: git commit -m "a; b" is one command, not two
+  const command = argv.length === 1 ? argv[0] : require(path.join(APP, 'lib', 'security', 'hook.js')).quoted(argv);
   // The security rules are checked here, on this machine, every time: with --force, and when Brynfort isn't running or
   // something else holds its port. A guard that runs whatever it's given when the server can't be reached would run
   // `rm -rf ~/Library` the moment Brynfort is down. Only the memory check below needs the server, and only it fails open.

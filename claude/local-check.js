@@ -15,7 +15,7 @@ try {
   const body = JSON.parse(fs.readFileSync(0, 'utf8'));
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(stateDir, 'config.json'), 'utf8')) || {}; } catch {}
   const on = cfg.guardSecurity !== false;
-  const r = on ? judgeTool(body, agent, { home: process.env.DEVMON_SEC_HOME || os.homedir(), port: +port || 7777, stateDir }) : null;
+  const r = on ? judgeTool(body, agent, { home: process.env.DEVMON_SEC_HOME || os.homedir(), port: +port || 7777, stateDir, work: cfg.guardWork !== false }) : null;
   if (r) {
     out = forAgent(agent, 'guard', r.answer);
     // kept for the dashboard: Brynfort adds these to its incident log when it is back (server.js absorbOffline)
