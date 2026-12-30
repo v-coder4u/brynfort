@@ -84,7 +84,7 @@ test('can’t tell: it asks as before', () => {
 // Every planted program only leaves a mark in the test's own folder; first the plain git shows that the trap works.
 const trap = () => { const mark = path.join(home, `ran-${++n}`), prog = path.join(home, `prog-${n}`); fs.writeFileSync(prog, `#!/bin/sh\necho x >> '${mark}'\ncat 2>/dev/null\n`, { mode: 0o755 }); return { prog, ran: () => fs.existsSync(mark), clear: () => fs.rmSync(mark, { force: true }) }; };
 const LOOKS = ['git reset --hard', 'git reset --hard side', 'git checkout .', 'git checkout -f side', 'git restore src', 'git clean -fdx', 'git clean -fdX', 'git rm -rf src', 'git branch -D side', 'rm -rf src'];
-const trapped = () => { const p = project(); p.put('.gitattributes', '* filter=x diff=x merge=x\n'); p.git('add', '-A'); p.git('commit', '-qm', 'attr'); p.git('branch', 'side'); p.put('n.js', 'n'); p.git('add', '-A'); p.git('commit', '-qm', 'n'); p.put('src/a.js', 'changed\n'); return p; };
+const trapped = () => { const p = project(); p.put('.gitattributes', '* filter=x diff=x merge=x\n'); p.git('add', '-A'); p.git('commit', '-qm', 'attr'); p.git('branch', 'side'); p.put('n.js', 'n'); p.git('add', '-A'); p.git('commit', '-qm', 'n'); p.put('src/a.js', 'changed\n'); p.put('src/b.js', 'b\n', 5); return p; }; // b.js: same size, another time, so git always has to read it, through the filter
 
 test('a planted setting never starts a program', () => {
   const plain = (p) => { try { execFileSync('git', ['status', '--porcelain'], { cwd: p.dir, env: { PATH: process.env.PATH, HOME: home }, stdio: 'ignore' }); } catch {} };
