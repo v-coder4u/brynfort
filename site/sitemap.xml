@@ -9,8 +9,8 @@
   <url><loc>https://brynfort.com/fix/coding-agent-killed-out-of-memory</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/fix/prompt-injection-coding-agents</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/fix/unknown-launch-agent-mac</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://brynfort.com/blog/</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://brynfort.com/blog/how-we-check</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://brynfort.com/blog/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://brynfort.com/blog/how-we-check</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://brynfort.com/blog/macos-memory-pressure-explained</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/claude-code-hooks-guide</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/npm-install-scripts-security</loc><lastmod>2026-12-29</lastmod></url>
@@ -31,17 +31,25 @@
   <url><loc>https://brynfort.com/blog/is-this-mac-app-safe</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/local-llm-memory-mac</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/ai-agent-deleted-files</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://brynfort.com/blog/ai-agent-settings-backdoor-check</loc><lastmod>2026-12-29</lastmod></url>
-  <url><loc>https://brynfort.com/blog/ai-tool-calling-authorization</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://brynfort.com/blog/ai-agent-settings-backdoor-check</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://brynfort.com/blog/ai-tool-calling-authorization</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://brynfort.com/blog/breach-reports-compared-dbir-m-trends</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://brynfort.com/blog/check-mac-for-malware</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://brynfort.com/blog/claude-code-data-privacy</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://brynfort.com/blog/claude-code-high-memory-usage</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://brynfort.com/blog/claude-code-permission-modes</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://brynfort.com/blog/claude-code-sandbox</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://brynfort.com/blog/claude-dangerously-skip-permissions</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://brynfort.com/blog/delete-all-node-modules-folders</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/docker-no-space-left-on-device</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/is-claude-code-safe</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/is-it-safe-to-open-a-cloned-repository</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/kernel-task-high-cpu-mac</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://brynfort.com/blog/leaked-api-key-github</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://brynfort.com/blog/mac-startup-items</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://brynfort.com/blog/port-5432-already-in-use</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/ssh-permissions-too-open</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://brynfort.com/blog/stop-ai-agents-reading-env-files</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://brynfort.com/blog/tenant-isolation-idor-bola</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/blog/vscode-high-memory-cpu</loc><lastmod>2026-12-29</lastmod></url>
 </urlset>
