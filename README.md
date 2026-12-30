@@ -84,7 +84,7 @@ Claude Code stops and shows you Brynfort's question:
 
 > Brynfort: this command downloads code and runs it straight away. If you did not ask for this, say no: instructions hidden in a web page, issue or package can trick an agent into it.
 
-It reads scripts too. `bash setup.sh`, `make install` and your project's own `npm install` scripts are judged by what's in them, and the question shows you the line.
+It reads scripts too. `bash setup.sh`, `make install` and your project's own `npm install` scripts are judged by what's in them, and the question names the file and the line number (never the line itself, which could hold a password).
 
 Everyday work such as `rm -rf node_modules`, `git push` or `curl localhost` isn't affected.
 
