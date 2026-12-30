@@ -1,0 +1,20 @@
+/* The documentation (site/docs, made by tools/site-docs.js): every guide on the left, with the open one's sections under it */
+.d-body { grid-template-columns: 14.5rem minmax(0, 46rem); }
+.d-nav { position: sticky; top: 5.5rem; max-height: calc(100vh - 7rem); overflow-y: auto; font-size: .95rem; line-height: 1.4; }
+.d-nav > b, .d-menu > b { display: block; margin: 1.4rem 0 .35rem; font-size: .85rem; font-weight: 600; color: var(--fg-2); } .d-nav > b:first-child { margin-top: 0; }
+.d-nav ul, .d-menu ul { list-style: none; margin: 0; padding: 0; } .d-nav ul a, .d-menu a { display: block; padding: .36rem .7rem; border-radius: 9px; color: var(--fg); text-decoration: none; }
+.d-nav ul a:hover { background: var(--subtle); } .d-nav ul > li > a[aria-current="page"], .d-menu a[aria-current="page"] { background: #E9EEF7; color: var(--rampart); font-weight: 600; }
+.d-nav .g-toc { position: static; list-style: none; margin: .35rem 0 .6rem .8rem; padding: 0; border-left: 1px solid var(--border); font-size: .9rem; }
+.d-nav .g-toc a { padding: .28rem 0 .28rem .85rem; border-radius: 0; color: var(--fg-2); background: none; } .d-nav .g-toc a:hover { background: none; color: var(--fg); } .d-nav .g-toc a[aria-current] { color: var(--rampart); background: none; }
+.d-body article > :first-child { margin-top: 0; } .d-body article h2 { display: block; padding-top: .2rem; } .d-body article h3 { margin: 2rem 0 .7rem; font-size: 1.2rem; } .d-body article li > ul { margin: .55rem 0 0; }
+.d-pic { margin: 1.8rem 0; } .d-pic a { display: block; border-radius: 14px; overflow: hidden; box-shadow: var(--ring), 0 24px 44px -34px rgba(15, 23, 42, .45); } .d-pic img { display: block; width: 100%; height: auto; }
+.tw.many { overflow-x: auto; } .tw.many td:first-child { width: auto; }
+.d-next { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.5rem; } .d-next a { padding: 1rem 1.2rem; border-radius: 16px; box-shadow: var(--ring); color: var(--fg); text-decoration: none; } .d-next a:hover { box-shadow: 0 0 0 1px var(--rampart); }
+.d-next a:last-child { text-align: right; } .d-next a:first-child { text-align: left; } .d-next span { display: block; font-size: .88rem; color: var(--fg-2); } .d-next b { font-weight: 600; }
+.d-menu { display: none; }
+@media (max-width: 900px) {
+  .d-body { grid-template-columns: minmax(0, 1fr); } .d-nav { display: none; } .d-menu { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); padding: 0 1.15rem; }
+  .d-menu summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; font-weight: 600; cursor: pointer; list-style: none; } .d-menu summary::-webkit-details-marker { display: none; } .d-menu summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .d-menu[open] summary::after { content: "–"; }
+  .d-menu > b { margin-top: .6rem; } .d-menu a { padding: .6rem .7rem; } .d-menu ul:last-child { padding-bottom: .8rem; }
+}
+@media (max-width: 560px) { .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }

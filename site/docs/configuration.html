@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · Brynfort docs</title>
+<meta name="description" content="What you can change, and where.">
+<link rel="canonical" href="https://brynfort.com/docs/configuration">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:title" content="Settings">
+<meta property="og:description" content="What you can change, and where.">
+<meta property="og:url" content="https://brynfort.com/docs/configuration">
+<meta property="og:image" content="https://brynfort.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Brynfort: designed to diagnose, built to protect.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFFFFF">
+<style data-from="site article docs header footer">
+:root {
+--rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
+--white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
+--stopped: #C2392F; --passed: #3E8A63; --waiting: #C98A1B;
+--stopped-text: #B0322A; --passed-text: #2F7150; --waiting-text: #8A5A0C;
+--stopped-bg: #FBEAE8; --passed-bg: #E8F3EC; --waiting-bg: #FBF1E0;
+--font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+--font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+--font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+--t-xs: .8125rem; --t-sm: .9375rem; --t-base: 1.0625rem; --t-lg: 1.25rem; --t-xl: 1.6rem;
+--t-h2: clamp(2rem, 4.2vw, 3.2rem); --t-h1: clamp(2.25rem, 5vw, 4.25rem);
+--s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem; --s9: 7rem;
+--r-sm: 8px; --r: 12px; --r-lg: 20px; --r-pill: 999px;
+--ring: 0 0 0 1px var(--border); --shadow-1: 0 6px 16px -10px rgba(15, 24, 35, .3); --shadow-2: 0 40px 80px -50px rgba(15, 24, 35, .45);
+--content: 76rem; --measure: 40rem; --header-h: 64px;
+--ease: cubic-bezier(.2, .7, .2, 1); --t-fast: 150ms; --t-mid: 250ms; --t-slow: 400ms;
+--focus: 0 0 0 3px rgba(31, 95, 191, .35);
+color-scheme: light;
+}
+@font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+:where(a, button, [tabindex], input, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { :root { --t-fast: 0ms; --t-mid: 0ms; --t-slow: 0ms; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+body { margin: 0; background: #fff; color: var(--fg); font: 400 1.0625rem/1.65 var(--font-sans); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+a { color: var(--rampart); text-underline-offset: .2em; text-decoration-thickness: 1px; } a:hover { text-decoration-thickness: 2px; }
+code, pre { font-family: var(--font-mono); font-feature-settings: "calt" 0, "liga" 0; }
+code { font-size: .86em; background: var(--subtle); padding: .12em .35em; border-radius: 5px; overflow-wrap: anywhere; }
+.skip { position: absolute; left: -999px; top: 0; z-index: 99; background: #fff; padding: .5rem 1rem; } .skip:focus { left: 1rem; }
+.g-wrap { width: min(68rem, 100% - 3rem); margin-inline: auto; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.025em; line-height: 1.12; margin: 0; }
+p, ul, ol { margin: 0 0 1.1rem; }
+.g-head { background: var(--canvas); border-bottom: 1px solid var(--border); padding: clamp(2.2rem, 5vw, 3.6rem) 0 clamp(2.2rem, 5vw, 3.4rem); }
+.g-head h1 { font-size: clamp(2.1rem, 4.6vw, 3.3rem); max-width: 20em; text-wrap: balance; }
+.g-head .lede { max-width: 46rem; margin: 1.1rem 0 0; font-size: 1.18rem; line-height: 1.55; color: var(--fg-2); }
+.center { text-align: center; padding-block: clamp(3.5rem, 8vw, 6rem) clamp(2.5rem, 5vw, 3.8rem); } .center h1 { margin-inline: auto; font-size: clamp(2.6rem, 6vw, 4.2rem); } .center .lede { margin-inline: auto; max-width: 38rem; text-wrap: balance; }
+.crumbs { font-size: .92rem; color: var(--fg-2); margin-bottom: 1.2rem; } .crumbs a { color: inherit; }
+.g-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.4rem 0 0; } .g-meta span { font-size: .88rem; padding: .25rem .8rem; border-radius: 999px; background: #fff; box-shadow: var(--ring); }
+.g-body { display: grid; grid-template-columns: 13.5rem minmax(0, 44rem); gap: clamp(2rem, 6vw, 5rem); align-items: start; padding-block: 2.8rem 4.5rem; }
+.g-toc { position: sticky; top: 5.5rem; font-size: .94rem; line-height: 1.4; } .g-toc b { font-weight: 600; }
+.g-toc ol { list-style: none; margin: .7rem 0 0; padding: 0; border-left: 1px solid var(--border); }
+.g-toc a { display: block; padding: .4rem 0 .4rem 1rem; margin-left: -1px; border-left: 2px solid transparent; color: var(--fg-2); text-decoration: none; }
+.g-toc a:hover { color: var(--fg); } .g-toc a[aria-current] { color: var(--rampart); border-color: var(--rampart); font-weight: 600; }
+article { min-width: 0; } article h2 { display: flex; align-items: center; gap: .7rem; font-size: 1.65rem; margin: 3rem 0 1rem; }
+article h2 .n { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--rampart); color: #fff; font: 600 .95rem/1 var(--font-sans); letter-spacing: 0; }
+article ul, article ol { padding-left: 1.25rem; } article li { margin-bottom: .55rem; } article li::marker { color: var(--fg-2); }
+.answer { padding: 1.2rem 1.4rem; border-radius: 18px; background: var(--passed-bg); box-shadow: 0 0 0 1px #D2E7DA; } .answer b { display: block; margin-bottom: .25rem; color: var(--passed-text); }
+pre { margin: 0 0 1.3rem; padding: 1rem 1.15rem; overflow-x: auto; border-radius: 14px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border); font-size: .85rem; line-height: 1.65; } pre .c { color: var(--fg-2); }
+.cmd { position: relative; margin: 0 0 1.3rem; } .cmd pre { margin: 0; padding-right: 5.6rem; }
+.cmd button { position: absolute; top: .55rem; right: .55rem; font: 600 .85rem/1 var(--font-sans); color: var(--fg); background: #fff; border: 0; border-radius: 999px; box-shadow: var(--ring); padding: .5rem .85rem; cursor: pointer; } .cmd button:hover { box-shadow: 0 0 0 1px var(--rampart); }
+.screen { margin: 1.6rem 0; padding: 1rem 1.2rem; border-radius: 14px; background: #fff; box-shadow: var(--ring), 0 20px 40px -30px rgba(15, 23, 42, .4); font: .86rem/1.75 var(--font-mono); overflow-wrap: anywhere; } .screen .bad { color: var(--stopped-text); font-weight: 700; } .screen .dim { color: var(--fg-2); }
+.macdlg { max-width: 25rem; margin: 1.8rem auto; padding: 1.2rem 1.3rem; border-radius: 16px; background: #F6F6F8; box-shadow: 0 0 0 1px #DADDE3, 0 26px 50px -28px rgba(15, 23, 42, .45); font-size: .93rem; line-height: 1.45; } .macdlg p { margin: .3rem 0 .8rem; color: #566377; }
+.macdlg ul { list-style: none; margin: 0; padding: .2rem .8rem; border-radius: 10px; background: #fff; box-shadow: var(--ring); } .macdlg li { display: flex; justify-content: space-between; margin: 0; padding: .4rem 0; font-variant-numeric: tabular-nums; } .macdlg li + li { border-top: 1px solid var(--border); } .macdlg .paused { color: var(--stopped-text); }
+.note { padding: 1rem 1.2rem; border-radius: 14px; background: var(--canvas); font-size: .98rem; color: var(--fg-2); } .note code { color: var(--fg); background: #fff; }
+.tw { margin: 0 0 1.4rem; border-radius: 16px; box-shadow: var(--ring); overflow: hidden; } table { width: 100%; border-collapse: collapse; font-size: .98rem; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { font-weight: 500; font-size: .9rem; color: var(--fg-2); background: var(--canvas); } td { border-top: 1px solid var(--border); } td:first-child { font-weight: 600; width: 40%; }
+.g-faq details { margin-bottom: .6rem; border-radius: 14px; box-shadow: var(--ring); } .g-faq summary { position: relative; cursor: pointer; list-style: none; padding: .95rem 3rem .95rem 1.15rem; font-weight: 600; } .g-faq summary::-webkit-details-marker { display: none; }
+.g-faq summary::after { content: "+"; position: absolute; right: 1.1rem; top: 50%; margin-top: -.8rem; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .g-faq [open] summary::after { transform: rotate(45deg); } .g-faq details p { margin: 0; padding: 0 1.15rem 1.1rem; color: var(--fg-2); }
+.g-by { background: var(--canvas); border-block: 1px solid var(--border); padding: clamp(3.5rem, 7vw, 5.5rem) 0; text-align: center; } .g-by img { display: block; margin: 0 auto 1.2rem; }
+.g-by h2 { font-size: clamp(2rem, 4.4vw, 3rem); text-wrap: balance; } .g-by p { max-width: 42rem; margin: 1rem auto 0; color: var(--fg-2); } .g-by p b { color: var(--fg); }
+.run { display: inline-flex; align-items: center; gap: 1.4rem; margin-top: 1.7rem; padding: .5rem .5rem .5rem 1.5rem; border-radius: 999px; background: var(--rampart); } .run code { background: none; padding: 0; color: #fff; font-size: 1.05rem; } .run code::before { content: "$ "; opacity: .55; }
+.run button { font: 600 .95rem/1 var(--font-sans); border: 0; border-radius: 999px; background: #fff; color: var(--rampart); padding: .65rem 1.05rem; cursor: pointer; } .g-by .need { font-size: .95rem; } .go { display: inline-block; margin-top: 1.1rem; font-weight: 600; text-decoration: none; } .go:hover { text-decoration: underline; }
+.g-more { padding: clamp(3rem, 6vw, 4.5rem) 0; } .g-more h2 { font-size: 1.65rem; margin-bottom: 1.2rem; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards a { display: block; height: 100%; padding: 1.35rem 1.4rem; border-radius: 18px; background: #fff; box-shadow: var(--ring), 0 18px 36px -30px rgba(15, 23, 42, .3); color: var(--fg); text-decoration: none; transition: box-shadow .2s; } .cards a:hover { box-shadow: 0 0 0 2px var(--rampart); }
+.cards b { display: block; font-weight: 600; font-size: 1.12rem; line-height: 1.35; letter-spacing: -.015em; } .cards span { display: block; margin-top: .35rem; color: var(--fg-2); font-size: .98rem; line-height: 1.5; }
+.g-list { max-width: 56rem; padding-block: 1rem 5rem; } .g-list h2 { font-size: 1.25rem; margin: 2.2rem 0 1rem; } .g-list > .cards:first-child { margin-top: 1.8rem; } .g-tail { margin: 2.6rem 0 0; text-align: center; color: var(--fg-2); }
+.btn { display: inline-block; margin-top: 1.7rem; padding: .75rem 1.5rem; border-radius: 999px; background: var(--rampart); color: #fff; font-weight: 600; text-decoration: none; } .btn:hover { background: var(--rampart-hover); }
+@media (max-width: 900px) { .g-body { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-top: 1.8rem; } .g-toc { position: static; padding: 1rem 1.2rem; border-radius: 16px; background: var(--canvas); } .cards, .cards.two { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { th { display: none; } td, td:first-child { display: block; width: auto; border: 0; padding: .2rem 1.1rem; } tr { display: block; padding: .7rem 0; } tr + tr { border-top: 1px solid var(--border); } thead tr { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 700px) { article pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+.b-toc-m { display: none; }
+@media (max-width: 900px) {
+.b-body > .g-toc { display: none; }
+.b-toc-m { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); }
+.b-toc-m summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; padding: 0 1.15rem; font-weight: 600; cursor: pointer; list-style: none; } .b-toc-m summary::-webkit-details-marker { display: none; }
+.b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
+.b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
+}
+.d-body { grid-template-columns: 14.5rem minmax(0, 46rem); }
+.d-nav { position: sticky; top: 5.5rem; max-height: calc(100vh - 7rem); overflow-y: auto; font-size: .95rem; line-height: 1.4; }
+.d-nav > b, .d-menu > b { display: block; margin: 1.4rem 0 .35rem; font-size: .85rem; font-weight: 600; color: var(--fg-2); } .d-nav > b:first-child { margin-top: 0; }
+.d-nav ul, .d-menu ul { list-style: none; margin: 0; padding: 0; } .d-nav ul a, .d-menu a { display: block; padding: .36rem .7rem; border-radius: 9px; color: var(--fg); text-decoration: none; }
+.d-nav ul a:hover { background: var(--subtle); } .d-nav ul > li > a[aria-current="page"], .d-menu a[aria-current="page"] { background: #E9EEF7; color: var(--rampart); font-weight: 600; }
+.d-nav .g-toc { position: static; list-style: none; margin: .35rem 0 .6rem .8rem; padding: 0; border-left: 1px solid var(--border); font-size: .9rem; }
+.d-nav .g-toc a { padding: .28rem 0 .28rem .85rem; border-radius: 0; color: var(--fg-2); background: none; } .d-nav .g-toc a:hover { background: none; color: var(--fg); } .d-nav .g-toc a[aria-current] { color: var(--rampart); background: none; }
+.d-body article > :first-child { margin-top: 0; } .d-body article h2 { display: block; padding-top: .2rem; } .d-body article h3 { margin: 2rem 0 .7rem; font-size: 1.2rem; } .d-body article li > ul { margin: .55rem 0 0; }
+.d-pic { margin: 1.8rem 0; } .d-pic a { display: block; border-radius: 14px; overflow: hidden; box-shadow: var(--ring), 0 24px 44px -34px rgba(15, 23, 42, .45); } .d-pic img { display: block; width: 100%; height: auto; }
+.tw.many { overflow-x: auto; } .tw.many td:first-child { width: auto; }
+.d-next { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.5rem; } .d-next a { padding: 1rem 1.2rem; border-radius: 16px; box-shadow: var(--ring); color: var(--fg); text-decoration: none; } .d-next a:hover { box-shadow: 0 0 0 1px var(--rampart); }
+.d-next a:last-child { text-align: right; } .d-next a:first-child { text-align: left; } .d-next span { display: block; font-size: .88rem; color: var(--fg-2); } .d-next b { font-weight: 600; }
+.d-menu { display: none; }
+@media (max-width: 900px) {
+.d-body { grid-template-columns: minmax(0, 1fr); } .d-nav { display: none; } .d-menu { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); padding: 0 1.15rem; }
+.d-menu summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; font-weight: 600; cursor: pointer; list-style: none; } .d-menu summary::-webkit-details-marker { display: none; } .d-menu summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .d-menu[open] summary::after { content: "–"; }
+.d-menu > b { margin-top: .6rem; } .d-menu a { padding: .6rem .7rem; } .d-menu ul:last-child { padding-bottom: .8rem; }
+}
+@media (max-width: 560px) { .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }
+header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
+header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
+header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
+header.site .brand .mark { display: block; width: 1.6rem !important; height: 1.6rem !important; }
+header.site nav { display: flex; align-items: center; gap: 1.8rem; margin: 0; font: 400 .9rem/1.4 var(--font-sans); letter-spacing: -.011em; }
+header.site nav a { color: var(--fg, #17212D); opacity: .8; text-decoration: none; border: 0; font-weight: 400; }
+header.site nav a:hover { opacity: 1; color: var(--fg, #17212D); text-decoration: none; }
+header.site nav a[aria-current] { opacity: 1; color: var(--rampart, #1F3C6B); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+header.site nav a.nav-cta { opacity: 1 !important; padding: .42rem .95rem; border-radius: 999px; background: var(--rampart, #1F3C6B); color: #fff !important; font-weight: 600; }
+header.site nav a.nav-cta:hover { background: #2A4E88; }
+header.site .theme { display: none !important; }
+header.site a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 860px) { header.site nav a.hide-sm { display: none !important; } }
+header.site .menu { display: none; }
+@media (max-width: 860px) {
+header.site nav { gap: .5rem; }
+header.site .menu { display: block; margin-right: -.6rem; }
+header.site .menu summary { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+header.site .menu summary::-webkit-details-marker { display: none; }
+header.site .menu summary:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: -2px; }
+header.site .menu svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--fg, #17212D); stroke-width: 1.8; stroke-linecap: round; }
+header.site .menu .m-shut, header.site .menu[open] .m-open { display: none; } header.site .menu[open] .m-shut { display: inline; }
+header.site .menu-list { position: absolute; top: 100%; left: 0; right: 0; display: grid; max-height: calc(100vh - 3.6rem); max-height: calc(100dvh - 3.6rem); overflow-y: auto; padding: .4rem 1.5rem 1rem; background: #fff; border-top: 1px solid var(--border, #E2E8F0); box-shadow: 0 30px 40px -30px rgba(15, 23, 42, .4); }
+header.site .menu-list a { padding: .85rem 0; font-size: 1.06rem; font-weight: 500; opacity: 1; border-bottom: 1px solid var(--border, #E2E8F0); }
+header.site .menu-list a:last-child { border-bottom: 0; }
+}
+footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !important; padding: 3.2rem 0 2.4rem !important; border-top: 1px solid var(--border, #E2E8F0) !important; background: #fff; color: var(--fg-2, #64748B); font-size: .95rem !important; text-align: left; }
+.sf-in, .sf .sf-legal { width: min(68rem, 100% - 3rem); margin: 0 auto; }
+.sf-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2.5rem; }
+.sf .sf-brand a { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.15rem; color: var(--fg, #17212D); text-decoration: none; }
+.sf .sf-brand img { width: 1.75rem; height: 1.75rem; } .sf .sf-brand p { margin: .6rem 0 0; font-size: .95rem; color: inherit; }
+.sf nav { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem !important; margin: 0 !important; }
+.sf nav h2 { margin: 0 0 .5rem; font: 600 .95rem/1.4 var(--font-sans); letter-spacing: 0; color: var(--fg, #17212D); }
+.sf nav ul { list-style: none; margin: 0; padding: 0; } .sf nav li { margin: 0; }
+.sf nav a { display: inline-block; padding: .32rem 0; color: inherit; text-decoration: none; border: 0; } .sf nav a:hover { color: var(--rampart, #1F3C6B); text-decoration: underline; }
+.sf .sf-legal { margin-top: 2.4rem; padding-top: 1.3rem; border-top: 1px solid var(--border, #E2E8F0); font-size: .88rem; color: inherit; } .sf .sf-legal a { color: inherit !important; text-decoration: underline !important; text-underline-offset: 3px; border: 0; }
+.sf a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 760px) { .sf-in { grid-template-columns: 1fr; gap: 2rem; } }
+@media (max-width: 460px) { .sf nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="../blog/">Blog</a>
+    <a class="hide-sm" href="./" aria-current="page">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/" aria-current="page">Fixes by hand</a><a href="../blog/">Blog</a><a href="../#faq">Questions</a><a href="./" aria-current="page">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head"><div class="g-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Docs</a></nav>
+  <h1>Settings</h1>
+  <p class="lede">Most people never need this page: everything here can be changed in the dashboard.</p>
+</div></div>
+<div class="g-wrap g-body d-body">
+<details class="d-menu"><summary>All guides</summary><b>Start here</b><ul><li><a href="installation">Install and update</a></li><li><a href="memory-and-servers">Memory and dev servers</a></li><li><a href="configuration" aria-current="page">Settings</a></li></ul><b>Protect</b><ul><li><a href="coding-agents">AI coding agents</a></li><li><a href="security">Security</a></li><li><a href="privacy">Privacy and access</a></li></ul><b>Look closer</b><ul><li><a href="disk-and-network">Disk and network</a></li><li><a href="stacks">Stacks</a></li><li><a href="development">Development</a></li></ul></details>
+<nav class="d-nav" aria-label="Guides"><b>Start here</b><ul><li><a href="installation">Install and update</a></li><li><a href="memory-and-servers">Memory and dev servers</a></li><li><a href="configuration" aria-current="page">Settings</a><ol class="g-toc"><li><a href="#all-settings">All settings</a></li></ol></li></ul><b>Protect</b><ul><li><a href="coding-agents">AI coding agents</a></li><li><a href="security">Security</a></li><li><a href="privacy">Privacy and access</a></li></ul><b>Look closer</b><ul><li><a href="disk-and-network">Disk and network</a></li><li><a href="stacks">Stacks</a></li><li><a href="development">Development</a></li></ul></nav>
+<article>
+<p>Everything is editable in the dashboard under <b>Settings</b>: servers (with their environment variables), profiles, thresholds, guarded commands, app groups, caches, the port and the Postgres login. Invalid values are rejected with a message.</p>
+<p>Settings live in <code>~/.brynfort/config.json</code> (move them with <code>DEVMON_HOME</code>). You can edit the file directly and restart Brynfort; see <a href="https://github.com/v-coder4u/brynfort/blob/main/config.example.json"><code>config.example.json</code></a>.</p>
+<h2 id="all-settings">All settings</h2>
+<div class="tw"><table><thead><tr><th>Key</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>services[]</code></td><td>Servers Brynfort can start: <code>id</code>, <code>name</code>, <code>cwd</code> (absolute or <code>~/…</code>), <code>port</code>, <code>capMb</code>, <code>kind</code> (<code>node</code> / <code>java</code> / <code>other</code>), <code>cmd</code> (<code>{cap}</code> is replaced by <code>capMb</code>), optional <code>env</code></td></tr>
+<tr><td><code>profiles[]</code></td><td>Named sets of service ids</td></tr>
+<tr><td><code>guardClaude</code></td><td>Hold back heavy commands from coding agents when memory is low (default <code>true</code>)</td></tr>
+<tr><td><code>guardSecurity</code></td><td>Check coding agents’ commands and file access for risky actions (default <code>true</code>). To turn it off, use <code>brynfort protection off</code>, which asks for your password. Editing this file also works, but Brynfort reports it</td></tr>
+<tr><td><code>notify</code></td><td>Desktop notifications (default <code>true</code>)</td></tr>
+<tr><td><code>backgroundChecks</code></td><td>Every hour, look again at what starts by itself and at your key files, and notify about anything new (default <code>true</code>)</td></tr>
+<tr><td><code>weeklyReport</code></td><td>One notification on Monday morning summing up the week (default <code>true</code>)</td></tr>
+<tr><td><code>port</code></td><td>Dashboard and API port (default <code>7777</code>). Changing it in Settings restarts Brynfort on the new port and updates the agent hooks; the menu-bar icon follows on its own</td></tr>
+<tr><td><code>checkUpdates</code></td><td>Daily check for a newer release on GitHub, shown as an Update button (default <code>true</code>; nothing installs until you click)</td></tr>
+<tr><td><code>autoCleanup</code></td><td>When memory is critical, stop leftover Playwright browsers and test workers (default <code>false</code>)</td></tr>
+<tr><td><code>autoRestart</code></td><td>Restart a server that is well over its limit and still growing (default <code>false</code>)</td></tr>
+<tr><td><code>postgres</code></td><td>Optional <code>user</code>, <code>db</code>, <code>password</code>, <code>port</code>, <code>psql</code> for the Postgres panel. <code>psql</code> is found automatically. <code>false</code> hides the panel</td></tr>
+<tr><td><code>thresholds</code></td><td><code>warnFreePct</code> 25, <code>criticalFreePct</code> 12, <code>warnMinutes</code> 20, <code>criticalMinutes</code> 5, <code>alertMinutes</code> 10 (see <a href="memory-and-servers#when-memory-counts-as-low">When memory counts as low</a>)</td></tr>
+<tr><td><code>guardCommands[]</code></td><td>Extra commands to hold back, e.g. <code>{ &quot;pattern&quot;: &quot;\\bmake release\\b&quot;, &quot;label&quot;: &quot;a release build&quot;, &quot;gb&quot;: 2 }</code>. <code>pattern</code> is a regular expression</td></tr>
+<tr><td><code>appGroups[]</code></td><td>Your own &quot;By app&quot; groups, checked before the built-in ones: <code>{ &quot;pattern&quot;: &quot;acme-agent|acme-sync&quot;, &quot;name&quot;: &quot;Acme tools&quot; }</code> (regular expression, case-insensitive)</td></tr>
+<tr><td><code>extraCaches[]</code></td><td>Your own caches to offer for clearing: <code>{ &quot;path&quot;: &quot;~/.cache/acme&quot;, &quot;label&quot;: &quot;Acme cache&quot; }</code>. A <code>~/…</code> path is one shared folder; a plain path like <code>.acme-cache</code> is looked for in every project. Paths that could be a home or system folder are refused</td></tr>
+<tr><td><code>root</code></td><td>Optional folder to scan for project caches. Without it, Brynfort scans the folders of your dev servers</td></tr>
+<tr><td><code>secretsRoot</code></td><td>Where &quot;Scan for secrets&quot; looks for git projects, and the agent settings check for projects (default: your home folder)</td></tr>
+<tr><td><code>diskRules[]</code></td><td>Your disk map rules: <code>{ &quot;path&quot;: &quot;~/work/datasets&quot;, &quot;as&quot;: &quot;cache&quot; }</code>, where <code>as</code> is <code>cache</code> (Delete), <code>files</code> (Move to Trash) or <code>keep</code> (never a button)</td></tr>
+<tr><td><code>roles</code>, <code>stacks</code></td><td>What you build and which Stacks cards show. Set them in the dashboard</td></tr>
+<tr><td><code>scanSkip[]</code></td><td>Folders and files the quick, Downloads, Applications and full scans leave out (<code>brynfort security skip add PATH</code>)</td></tr>
+</tbody></table></div>
+<p>Environment variables: <code>PORT</code> (overrides <code>port</code>), <code>DEVMON_HOME</code>, <code>DEVMON_ROOT</code>, <code>CLAUDE_SETTINGS</code> (another Claude settings file, for testing).</p>
+<nav class="d-next" aria-label="More guides"><a href="memory-and-servers"><span>Before this</span><b>Memory and dev servers</b></a><a href="coding-agents"><span>Next</span><b>AI coding agents</b></a></nav>
+</article>
+</div>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="./">Docs</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="../blog/">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>
