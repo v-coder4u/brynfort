@@ -2033,6 +2033,15 @@ function readInside(dir, rel, max) {
   let fd; try { fd = fs.openSync(f, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); } catch { throw new Error("Brynfort isn't allowed to read it"); }
   try { const now = fs.fstatSync(fd); if (!now.isFile() || now.size > max) throw new Error('it changed while it was read'); return fs.readFileSync(fd, 'utf8'); } finally { fs.closeSync(fd); }
 }
+// the .json files of a settings folder inside dir, as paths from dir; throws when the folder can't be listed safely
+function settingsIn(dir, rel) {
+  let d = dir;
+  for (const part of rel.split('/')) {
+    d = path.join(d, part); let st; try { st = fs.lstatSync(d); } catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return []; throw new Error("Brynfort isn't allowed to read it"); }
+    if (st.isSymbolicLink()) throw new Error('it is a link'); if (!st.isDirectory()) return [];
+  }
+  try { return fs.readdirSync(d).filter((n) => n.endsWith('.json')).sort().map((n) => `${rel}/${n}`); } catch { throw new Error("Brynfort isn't allowed to open this folder"); }
+}
 function startsScan() {
   if (STARTS_V.running) return STARTS_V.running;
   STARTS_V.running = (async () => {
@@ -2052,7 +2061,12 @@ function startsScan() {
         if (dirs % 100 === 0) await breathe();
         let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { if (e.code !== 'ENOENT') failed.push({ file: secShort(d), why: "Brynfort isn't allowed to open this folder" }); continue; }
         const isRepo = ents.some((e) => e.name === '.git');
-        if (d !== SEC_HOME && ents.some((e) => names.has(e.name))) for (const rel of Object.keys(STARTS.FILES)) { // in home itself they are your own settings, not a project's
+        const rels = [];
+        if (d !== SEC_HOME && ents.some((e) => names.has(e.name))) { // in home itself they are your own settings, not a project's
+          rels.push(...Object.keys(STARTS.FILES));
+          for (const f of Object.keys(STARTS.FOLDERS)) try { rels.push(...settingsIn(d, f)); } catch (e) { failed.push({ file: secShort(path.join(d, f)), why: e.message }); }
+        }
+        for (const rel of rels) {
           const file = path.join(d, rel);
           try {
             const text = readInside(d, rel, H.bytes); if (text == null) continue;
@@ -2060,7 +2074,7 @@ function startsScan() {
             const script = (p) => { const f = path.resolve(d, String(p)), r = path.relative(d, f); if (!r || r.startsWith('..') || path.isAbsolute(r)) return null; try { return readInside(d, r, 256 * 1024); } catch { return null; } };
             const c = STARTS.check({ rel, text, dir: d, home: SEC_HOME, own, script, ok: before.get(file) || null }); if (!c) continue;
             const id = SEC.itemId(file, c.marks.join());
-            items.push({ id, kind: 'agent-start', agent: STARTS.FILES[rel], file, shortFile: secShort(file), label: `${path.basename(d)}: ${rel}`, ...c, trusted: ids.has(id) });
+            items.push({ id, kind: 'agent-start', agent: STARTS.agentOf(rel), file, shortFile: secShort(file), label: `${path.basename(d)}: ${rel}`, ...c, trusted: ids.has(id) });
           } catch (e) { failed.push({ file: secShort(file), why: e instanceof SyntaxError ? "it isn't valid JSON" : String(e.message).slice(0, 120) }); }
         }
         const deep = isRepo && !git ? 4 : left;
