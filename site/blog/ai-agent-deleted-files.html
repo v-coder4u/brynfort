@@ -356,7 +356,7 @@ git commit -m "Before agent session"</pre>
 <section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
   <img src="../img/brand/mark.svg" alt="" width="52" height="52">
   <h2 id="by-h">A question before the worst deletes</h2>
-  <p>Brynfort checks commands from Claude Code, Codex and Gemini CLI. It <b>asks or refuses before a command it recognises deletes your whole home folder, or a main folder such as Documents</b>. It doesn’t stop deletes inside a project or <code>git reset --hard</code>, a disguised command can get past it, and it can’t bring files back.</p>
+  <p>Brynfort checks commands from Claude Code, Codex and Gemini CLI. Since version 0.12, it <b>asks or refuses before many common commands that lose work</b>, such as <code>git reset --hard</code> or deleting a whole project. It doesn’t ask about a single file or a normal folder inside the project, a disguised command can get past it, and it can’t bring files back.</p>
   <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
