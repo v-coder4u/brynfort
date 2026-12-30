@@ -728,6 +728,10 @@
   .db-note{margin:4px 0 12px;padding:10px 14px;border-radius:var(--r);background:var(--inset);font-size:13px;line-height:1.5;color:var(--soft-tx)}.db-note>b{display:block;color:var(--tx)}.db-note button{margin-left:6px}
   .db-note.warn{box-shadow:inset 3px 0 0 var(--warn)}.db-note.bad{box-shadow:inset 3px 0 0 var(--bad)}
   .db-limit{margin:0 0 12px;font-size:12.5px;color:var(--mut)}.db-limit>div:first-child{display:flex;justify-content:space-between;gap:12px}.db-limit>div:first-child span:last-child{color:var(--tx);font-variant-numeric:tabular-nums}.db-limit small{display:block;margin-top:5px;font-size:12px}
+  .db-tile.warn b{color:var(--warn)}.db-note .sub{margin-top:4px}.db-limit .legend{margin-top:7px}
+  .heapbar .k-work,.legend b.k-work{background:var(--m-app)}.heapbar .k-open,.legend b.k-open{background:var(--warn)}.heapbar .k-idle,.legend b.k-idle{background:color-mix(in srgb,var(--m-app) 42%,transparent)}.heapbar .k-rest,.legend b.k-rest{background:var(--mut)}
+  .heapbar i[class^=k-]{border-radius:0;box-shadow:inset -1px 0 0 var(--inset)}.db-list{margin-bottom:10px}
+  .db-size{height:3px;margin-top:5px;max-width:220px;border-radius:2px;background:var(--inset);overflow:hidden}.db-size i{display:block;height:100%;border-radius:2px;background:var(--m-app)}
   @media (max-width:820px){.db-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
   #stackOthers{margin:12px 6px 0}
   @media (max-width:820px){.stk-row{grid-template-columns:10px minmax(0,1fr) auto 14px}.stk-say{grid-column:2/4;grid-row:2}.stk-body{padding:0 4px 12px 24px}.stk-it{grid-template-columns:minmax(0,1fr) auto}.stk-it .row{grid-column:1/-1;justify-content:flex-start}.stk-it .row:empty{display:none}}
@@ -3845,42 +3849,50 @@ async function pkgDuplicates() {
     : '<span>No package version is stored in more than one project.</span>';
 }
 async function loadSessions() { window._sess = await (await fetch('/api/sessions')).json(); drawSessions(); }
-// the Postgres row, opened. What wasn't read is said, never shown as 0
+// what both database rows share: a box with one number, and the help for a row whose numbers couldn't be read
+const dbTile = (k, v, s, lv = '', title = '') => `<div class="db-tile ${lv}"${title ? ` title="${esc(title)}"` : ''}><span>${k}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`;
+const dbWhen = (t) => new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const dbHelp = (d, brew, words, settings) => (d.help || d.detail ? `<div class="db-note">${esc(d.help || '')}${brew && IS_MAC() ? ` <button onclick="copy('${brew}')" title="${brew}">Copy the command</button>` : ''}${settings ? ' <button onclick="openSettings(\'databases\')">Open Settings</button>' : ''}${d.detail ? `<div class="sub">${words}: ${esc(d.detail)}</div>` : ''}</div>` : '');
+// the Postgres row, opened: four numbers, the connections as a bar, then each database. What wasn't read is said, never shown as 0
 function pgBody(pg) {
-  const m = pg.more, n = (v) => (v == null ? '<span class="sub">unknown</span>' : esc(String(v)));
-  const now = m && [[m.active, 'working'], [m.idle, 'idle'], [m.open, 'with a transaction left open'], [m.other, 'other'], [m.hidden, 'hidden (no permission)']].filter(([c]) => c).map(([c, t]) => `${c} ${t}`).join(' · ');
-  const facts = [['Connections', `${esc(pg.used)} in use <span class="sub">(${pg.conns > pg.room ? `the last ${pg.reserved} are` : `${pg.reserved} more`} kept for the administrator)</span>`],
-    ...(m ? [['Right now', esc(now || 'No app is connected')],
-      ['Longest running query', m.longest ? `${esc(m.longest.who)}${m.longest.db ? ` in ${esc(m.longest.db)}` : ''}, ${esc(m.longest.lasts)}${m.longest.lock ? ', waiting for a lock' : ''}` : m.hidden ? 'None that this user may see' : 'None right now'],
-      ['Running since', esc(new Date(m.up * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))]] : []),
-    ['Version', esc(pg.version)], ['Shared buffers', `${esc(pg.shared_buffers)} <span class="sub">memory for its cache</span>`], ['work_mem', `${esc(pg.work_mem)} <span class="sub">for each sort or similar step in a query</span>`]];
-  const dbs = m ? m.dbs.slice(0, 8) : [], left = m ? m.count - dbs.length : 0;
-  return `${m?.look.length ? `<div class="stk-note"><b>Needs a look</b>${m.look.map((l) => `<br>${esc(l)}`).join('')}</div>` : ''}
-    <div class="kv">${facts.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
-    ${!m ? '<div class="sub">The other details couldn\'t be read this time.</div>' : dbs.length ? `<div class="scroll"><table><thead><tr><th>Database</th><th class="n">Size</th><th class="n">Connections</th><th class="n" title="Two jobs blocked each other, and Postgres cancelled one">Deadlocks</th><th class="n" title="Queries that needed more than work_mem and used the disk">Temp files</th></tr></thead><tbody>${dbs.map((d) => `<tr><td>${esc(d.name)}</td><td class="n">${d.bytes == null ? n(null) : fmt(d.bytes)}</td><td class="n">${n(d.conns)}</td><td class="n">${n(d.deadlocks)}</td><td class="n">${n(d.temp_files)}${d.temp_files && d.temp_bytes != null ? ` (${fmt(d.temp_bytes)})` : ''}</td></tr>`).join('')}</tbody></table></div>
-    <div class="sub">${left > 0 ? `And ${left} more. ` : ''}Deadlocks and temp files are totals since Postgres last reset its counters. Sizes are measured every 10 minutes. Apps choose their own names here. Brynfort doesn't read your SQL or your tables.</div>` : ''}`;
+  if (pg.state !== 'ok') return dbHelp(pg, pg.state === 'no-psql' ? 'brew install libpq' : '', 'Postgres said', ['other-port', 'other-account', 'not-postgres', 'bad-name', 'needs-password', 'wrong-password', 'no-user', 'no-database'].includes(pg.state));
+  const m = pg.more, n = (v) => (v == null ? '<span class="sub">unknown</span>' : v ? esc(v.toLocaleString('en-US')) : '<span class="sub">0</span>');
+  const dbs = m ? m.dbs.slice(0, 8) : [], left = m ? m.count - dbs.length : 0, sizes = m ? m.dbs.map((d) => d.bytes).filter((b) => b != null) : [];
+  const total = sizes.reduce((x, y) => x + y, 0), some = m && sizes.length < m.count, big = Math.max(1, ...sizes), q = m?.longest, scale = Math.max(pg.room, pg.conns);
+  const parts = m ? [[m.active, 'working', 'k-work'], [m.open, 'with a transaction left open', 'k-open'], [m.idle, 'idle', 'k-idle'], [m.other, 'other', 'k-rest'], [m.hidden, 'hidden (no permission)', 'k-rest']].filter(([c]) => c) : pg.conns ? [[pg.conns, 'in use', 'k-idle']] : [];
+  let at = 0; const bar = parts.map(([c, , k]) => { const l = at; at += c / scale * 100; return `<i class="${k}" style="left:${l.toFixed(2)}%;width:${(c / scale * 100).toFixed(2)}%"></i>`; }).join('');
+  return `${m?.look.length ? `<div class="db-note warn"><b>Needs a look</b>${m.look.map((l) => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
+    <div class="db-tiles">
+      ${dbTile('Connections', String(pg.conns), `of ${pg.conns > pg.room ? pg.max_connections : pg.room}`, pg.near ? 'warn' : '')}
+      ${dbTile('Working now', m ? String(m.active) : 'unknown', !m ? '' : m.waiting ? `${m.waiting} waiting for a lock` : m.hidden ? `${m.hidden} can't be seen` : 'none waiting for a lock')}
+      ${dbTile('Longest query', q ? q.lasts : m ? (m.hidden ? 'None seen' : 'None') : 'unknown', q ? `${q.who}${q.db ? ` in ${q.db}` : ''}${q.lock ? ', waiting for a lock' : ''}` : m ? 'running right now' : '')}
+      ${dbTile('Data on disk', sizes.length ? dbMem(total) : 'unknown', !m ? '' : sizes.length && some ? `in the ${sizes.length} of ${m.count} databases it could measure` : `in ${m.count} database${m.count === 1 ? '' : 's'}`, '', 'Measured every 10 minutes')}
+    </div>
+    <div class="db-limit"><div><span>Connections in use</span><span>${esc(pg.used)}</span></div><div class="heapbar" role="img" aria-label="${esc(pg.used)} connections are in use">${bar}</div>
+      <div class="legend">${parts.map(([c, t, k]) => `<span><b class="${k}"></b>${c} ${t}</span>`).join('') || '<span>No app is connected</span>'}<span>${pg.conns > pg.room ? `the last ${pg.reserved} are` : `${pg.reserved} more`} kept for the administrator</span></div></div>
+    ${!m ? '<div class="sub">The other details couldn\'t be read this time.</div>' : dbs.length ? `<div class="scroll"><table class="db-list"><thead><tr><th>Database</th><th class="n">Size</th><th class="n">Connections</th><th class="n" title="Two jobs blocked each other, and Postgres cancelled one">Deadlocks</th><th class="n" title="Queries that needed more than work_mem and used the disk">Temp files</th></tr></thead><tbody>${dbs.map((d) => `<tr><td>${esc(d.name)}${d.bytes == null ? '' : `<div class="db-size" aria-hidden="true"><i style="width:${(d.bytes / big * 100).toFixed(1)}%"></i></div>`}</td><td class="n">${d.bytes == null ? n(null) : dbMem(d.bytes)}</td><td class="n">${n(d.conns)}</td><td class="n">${n(d.deadlocks)}</td><td class="n">${n(d.temp_files)}${d.temp_files && d.temp_bytes != null ? ` (${dbMem(d.temp_bytes)})` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="stk-facts"><span><b>${esc(`Postgres ${pg.version}`)}</b></span>${m ? `<span>running since <b>${esc(dbWhen(m.up))}</b></span>` : ''}<span title="shared_buffers">cache <b>${esc(pg.shared_buffers)}</b></span><span title="work_mem">memory for each sort in a query <b>${esc(pg.work_mem)}</b></span></div>
+    <div class="sub">${left > 0 ? `And ${left} more database${left === 1 ? '' : 's'}. ` : ''}${dbs.length ? 'Deadlocks and temp files are totals since Postgres last reset its counters. Apps choose their own names. ' : ''}Brynfort doesn't read your SQL or your tables.</div>`;
 }
 // a small Redis uses 1 to 5 MB, where whole MB say too little
 const dbMem = (b) => (b >= 10 * MB ? fmt(b) : b >= MB ? `${trim0((b / MB).toFixed(1))} MB` : `${Math.round(b / 1024)} KB`);
 // the Redis row, opened: four numbers, the memory limit, and the rest in one line. Only a failed save is coloured:
 // no limit, few keys and an old snapshot can all be normal
 function redisBody(r) {
-  if (r.state !== 'ok') return r.help ? `<div class="db-note">${esc(r.help)}${r.state === 'no-cli' && IS_MAC() ? ' <button onclick="copy(\'brew install redis\')" title="brew install redis">Copy the command</button>' : ''}</div>` : '';
+  if (r.state !== 'ok') return dbHelp(r, r.state === 'no-cli' ? 'brew install redis' : '');
   const num = (v) => v.toLocaleString('en-US'), many = (v, one) => `${num(v)} ${one}${v === 1 ? '' : 's'}`, now = r.now * 1000;
-  const when = (t) => new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const ago = (t) => { const m = Math.max(0, Math.round((now - t * 1000) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const good = typeof r.saved === 'number', since = r.log ? 'also logs every change' : r.unsaved == null ? '' : r.unsaved ? `${many(r.unsaved, 'change')} since then` : 'nothing new since then';
-  const tile = (k, v, s, lv = '', title = '') => `<div class="db-tile ${lv}"${title ? ` title="${esc(title)}"` : ''}><span>${k}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`;
   const pct = r.limit ? Math.min(100, r.used / r.limit * 100) : 0;
   return `${r.look ? `<div class="db-note ${r.lv}"><b>Needs a look</b>${esc(r.look)}</div>` : ''}
     <div class="db-tiles">
-      ${tile('Memory', dbMem(r.used), r.peak == null ? '' : `most so far ${dbMem(r.peak)}`)}
-      ${tile('Connections', num(r.conns), r.ops == null ? 'open right now' : `${many(r.ops, 'command')} a second`)}
-      ${tile('Keys', r.keys == null ? 'unknown' : num(r.keys), r.expires == null || !r.keys ? '' : r.expires ? `${num(r.expires)} with an end date` : 'none with an end date')}
-      ${tile('Last save', r.saveFailed ? 'Failed' : good ? ago(r.saved) : r.saved ? 'unknown' : 'None yet', r.saveFailed ? (good ? `last good one ${ago(r.saved)}` : 'no good one since it started') : good ? since : r.saved ? '' : 'since it started', r.saveFailed ? 'bad' : '', good ? when(r.saved) : '')}
+      ${dbTile('Memory', dbMem(r.used), r.peak == null ? '' : `most so far ${dbMem(r.peak)}`)}
+      ${dbTile('Connections', num(r.conns), r.ops == null ? 'open right now' : `${many(r.ops, 'command')} a second`)}
+      ${dbTile('Keys', r.keys == null ? 'unknown' : num(r.keys), r.expires == null || !r.keys ? '' : r.expires ? `${num(r.expires)} with an end date` : 'none with an end date')}
+      ${dbTile('Last save', r.saveFailed ? 'Failed' : good ? ago(r.saved) : r.saved ? 'unknown' : 'None yet', r.saveFailed ? (good ? `last good one ${ago(r.saved)}` : 'no good one since it started') : good ? since : r.saved ? '' : 'since it started', r.saveFailed ? 'bad' : '', good ? dbWhen(r.saved) : '')}
     </div>
     ${r.limit ? `<div class="db-limit"><div><span>Memory limit</span><span>${dbMem(r.used)} of ${dbMem(r.limit)}</span></div><div class="heapbar" role="img" aria-label="${pct.toFixed(0)}% of the memory limit is used"><i class="use" style="width:${pct.toFixed(1)}%"></i></div>${r.whenFull ? `<small>${esc(r.whenFull[0].toUpperCase() + r.whenFull.slice(1))}.</small>` : ''}</div>` : ''}
-    <div class="stk-facts"><span><b>${esc(`${r.name} ${r.version}`)}</b></span><span>port <b>${esc(String(r.port))}</b>${r.container ? ', in a container' : ''}</span>${r.since == null ? '' : `<span>running since <b>${esc(when(r.since))}</b></span>`}<span>${r.limit === 0 ? '<b>no memory limit</b>, the usual setting' : r.limit == null ? 'memory limit unknown' : ''}</span></div>
+    <div class="stk-facts"><span><b>${esc(`${r.name} ${r.version}`)}</b></span><span>port <b>${esc(String(r.port))}</b>${r.container ? ', in a container' : ''}</span>${r.since == null ? '' : `<span>running since <b>${esc(dbWhen(r.since))}</b></span>`}<span>${r.limit === 0 ? '<b>no memory limit</b>, the usual setting' : r.limit == null ? 'memory limit unknown' : ''}</span></div>
     <div class="sub">Brynfort reads only counters: no keys and no values.</div>`;
 }
 async function loadDbs() {
@@ -3890,8 +3902,7 @@ async function loadDbs() {
   const rows = [
     // every sentence comes from lib/databases/postgres.js: what couldn't be read is said, never shown as 0 or as fine
     pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say || 'Brynfort couldn\'t check.',
-      ...(pg?.state === 'ok' ? { mem: [pg.shared_buffers, 'shared buffers'], body: pgBody(pg) }
-        : pg?.detail ? { body: `<div class="sub">Postgres said: ${esc(pg.detail)}</div>` } : {}) },
+      ...(pg?.state === 'ok' ? { mem: [pg.shared_buffers, 'cache'] } : {}), ...(pg ? { body: pgBody(pg) } : {}) },
     // every sentence comes from lib/databases/redis.js, as for Postgres
     { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say || 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: redisBody(rd) } : {}) },
     // only when the Docker card above is hidden

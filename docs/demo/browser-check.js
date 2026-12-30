@@ -204,7 +204,7 @@ async function main() {
     if (!await ev("document.querySelector('#stackCards details').open")) problem("the first stack that needs a look isn't open");
     await ev("[...document.querySelectorAll('.stk')].forEach((d) => { if ('open' in d) d.open = true; })"); await sleep(300);
     for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
-    if (await ev("document.querySelectorAll('#dbs .db-tile').length") !== 4) problem("the Redis row doesn't show its four numbers");
+    if (await ev("document.querySelectorAll('#dbs .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
     await shot('stacks-all-open');
 
     // choosing a range has to last: the page refreshes itself every few seconds

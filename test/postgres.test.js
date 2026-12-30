@@ -307,3 +307,27 @@ test('names from a server are cleaned and short, and no SQL text is asked for', 
   assert.doesNotMatch(J(r), /\\u001b|\u202e|\\n/); assert.ok(r.more.look[0].length < 400); assert.ok(r.more.dbs[0].name.length <= 63); assert.equal(r.more.dbs[0].deadlocks, null);
   for (const q of [PG.MORE, PG.SIZES, PG.SQL]) { assert.doesNotMatch(q, /\bquery\s*(,|\)| from)|pg_stat_statements|pg_terminate|pg_cancel/); assert.match(q, /^(select|with) /); assert.doesNotMatch(q, /materialized/, 'Postgres 10 and 11 don\'t know that word'); }
 });
+
+test('the opened row: four numbers, the connections as a bar, and unknown stays unknown', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), MB = 2 ** 20;
+  const line = (n) => page.match(new RegExp(`^const ${n} = .*$`, 'm'))[0], a = page.indexOf('function pgBody('), b = page.indexOf('// a small Redis uses');
+  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'dbTile', 'dbWhen', 'dbHelp'].map(line).join('\n')}\n${page.slice(a, b)}\nreturn pgBody;`)(MB, 2 ** 30, () => true);
+  const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const d = { conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' };
+  const m = { up: 1798700000, active: 2, idle: 11, open: 1, hidden: 0, other: 0, waiting: 0, count: 2, longest: null, tx: null, waits: [], dbs: [{ name: 'shop', conns: 14, deadlocks: 0, temp_files: 3, temp_bytes: 48 * MB, since: null }, { name: '<img src=x>', conns: 0, deadlocks: null, temp_files: 0, temp_bytes: 0, since: null }] };
+  const show = (o = {}, more = {}, sizes = { shop: 412 * MB, '<img src=x>': 8 * MB }) => body(PG.judge({ ...d, ...o }, more && { ...m, ...more }, sizes));
+  const fine = show();
+  for (const t of ['Connections 14 of 97', 'Working now 2 none waiting', 'Longest query None', 'Data on disk 420 MB in 2 databases', '1 with a transaction left open', '3 more kept for the administrator', 'Postgres 16.14']) assert.ok(text(fine).includes(t), t);
+  assert.doesNotMatch(fine, /db-tile (warn|bad)|db-note|<img/);
+  const widths = [...fine.matchAll(/class="k-\w+" style="left:[\d.]+%;width:([\d.]+)%/g)].map((x) => +x[1]);
+  assert.equal(widths.length, 3); assert.ok(Math.abs(widths.reduce((x, y) => x + y) - 14 / 97 * 100) < 0.1);
+  assert.match(text(show({}, null)), /Working now unknown .*Longest query unknown .*Data on disk unknown/);
+  assert.match(text(show({}, {}, null)), /Data on disk unknown/);
+  assert.match(text(show({}, {}, { shop: 412 * MB, '<img src=x>': null })), /412 MB in the 1 of 2 databases it could measure/);
+  assert.match(text(show({}, { hidden: 4 })), /4 can&#39;t be seen Longest query None seen/);
+  assert.match(show({}, { idle: 80 }), /db-tile warn/);
+  const over = show({}, { active: 2, idle: 97, open: 0 }); assert.match(text(over), /Connections 99 of 100/); assert.match(text(over), /the last 3 are kept/);
+  assert.match(body(PG.state('no-psql')), /brew install libpq/); assert.doesNotMatch(body(PG.state('no-psql')), /openSettings/);
+  assert.match(body(PG.state('wrong-password', { detail: '<b>no</b>' })), /openSettings\('\w+'\).*Postgres said: &lt;b&gt;/);
+  assert.equal(body(PG.state('not-running')), '');
+});
