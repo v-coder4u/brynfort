@@ -220,6 +220,29 @@ async function main() {
     }
     if (await ev("getComputedStyle(document.querySelector('.use')).display") !== 'grid') problem('the data card has lost its styles');
 
+    for (const [device, w, h] of [['desktop', 1440, 1000], ['phone', 390, 844]]) {
+      await size(w, h); where = `${device}, Why is it slow?`;
+      await ev("go('overview')"); await sleep(400);
+      if (!await ev("(() => { const b = document.getElementById('whySlow').getBoundingClientRect(); return b.width > 60 && b.left >= 0 && b.right <= innerWidth; })()")) problem("the button isn't in sight");
+      await ev("document.getElementById('whySlow').click()"); await sleep(500);
+      const why = await ev("(() => { const a = document.getElementById('ask'), r = [...a.querySelectorAll('*')].map((x) => x.getBoundingClientRect()).filter((b) => b.width && b.height); return { text: a.innerText, shown: !a.hidden, over: r.some((b) => b.right > innerWidth + 1 || b.left < -1) }; })()");
+      if (!why.shown || !/Measured:/.test(why.text) || !/(Likely|Possible) cause:|Nothing I can measure/.test(why.text) || why.over || /undefined|NaN|\[object/.test(why.text)) problem(`shows ${JSON.stringify(why).slice(0, 400)}`);
+      await shot(`${device}-why-is-it-slow`); await ev('closeAsk()');
+      where = `${device}, What happened`;
+      await ev("go('history')"); await until('what happened', () => ev("!document.getElementById('evBar').hidden && !document.getElementById('obsClear').hidden"));
+      for (const k of ['app', 'server', 'update', 'gap', '']) {
+        await ev(`document.querySelector('#evKinds [data-k="${k}"]').click()`); await sleep(200);
+        const rows = await ev("[...document.querySelectorAll('#timelineList .tl-item')].map((x) => x.dataset.kind)");
+        if (!rows.length || (k && rows.some((x) => x !== k))) problem(`the "${k || 'All'}" filter shows ${rows.join(', ') || 'nothing'}`);
+        for (const x of await ev(LAYOUT)) problem(`${k || 'all'}: ${x}`);
+        await shot(`${device}-happened-${k || 'all'}`);
+      }
+      await ev("document.querySelector('#ranges2 [data-r=\"all\"]').click()"); await sleep(700); await shot(`${device}-happened-14-days`);
+      for (const x of await ev(LAYOUT)) problem(`14 days: ${x}`);
+      await ev("document.querySelector('#ranges2 [data-r=\"24h\"]').click()");
+    }
+    await size(1440, 1000);
+
     where = 'theme';
     const bg = () => ev('getComputedStyle(document.body).backgroundColor');
     if (await bg() !== 'rgb(255, 255, 255)') problem(`the default isn't white: ${await bg()}`);
