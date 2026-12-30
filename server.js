@@ -109,9 +109,15 @@ function run(cmd, args, timeout = 8000, env) {
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 // ---------- memory / cpu / disk ----------
+function parseSysctl(text) {
+  const n = (k) => { const m = text.match(new RegExp(k + ' = ([\\d.]+)M')); return m ? +m[1] * MB : 0; }, l = text.match(/^kern\.memorystatus_level: (\d+)$/m);
+  return { swapTotal: n('total'), swapUsed: n('used'), freePct: l && +l[1] <= 100 ? +l[1] : null };
+}
 async function memory() {
   if (IS_LINUX) return LINUX.memory();
-  const [vm, sw, mp] = await Promise.all([run('vm_stat', []), run('sysctl', ['vm.swapusage']), run('memory_pressure', ['-Q'])]);
+  const [vm, sw] = await Promise.all([run('vm_stat', []), run('sysctl', ['vm.swapusage', 'kern.memorystatus_level'])]), sys = parseSysctl(sw.out);
+  // the number memory_pressure prints is that same system value (compared on a real Mac); ask it only when sysctl gives none
+  if (sys.freePct == null) sys.freePct = +(((await run('memory_pressure', ['-Q'])).out.match(/free percentage:\s*(\d+)%/) || [0, -1])[1]);
   const ps = +(vm.out.match(/page size of (\d+)/) || [0, 16384])[1];
   const p = {};
   for (const l of vm.out.split('\n')) { const m = l.match(/^"?(.+?)"?:\s+(\d+)\./); if (m) p[m[1]] = +m[2] * ps; }
@@ -120,12 +126,11 @@ async function memory() {
   const wired = p['Pages wired down'] || 0;
   const compressed = p['Pages occupied by compressor'] || 0;
   const cached = (p['File-backed pages'] || 0) + (p['Pages purgeable'] || 0);
-  const n = (k) => { const m = sw.out.match(new RegExp(k + ' = ([\\d.]+)M')); return m ? +m[1] * MB : 0; };
   return {
     total, used: app + wired + compressed, app, wired, compressed, cached,
     compressedStored: p['Pages stored in compressor'] || 0,
-    swapTotal: n('total'), swapUsed: n('used'), swapMoved: 'Swapins' in p ? p.Swapins + (p.Swapouts || 0) : null,
-    freePct: process.env.DEVMON_SIMULATE_FREE ? +process.env.DEVMON_SIMULATE_FREE : +((mp.out.match(/free percentage:\s*(\d+)%/) || [0, -1])[1]), // simulate only for testing
+    swapTotal: sys.swapTotal, swapUsed: sys.swapUsed, swapMoved: 'Swapins' in p ? p.Swapins + (p.Swapouts || 0) : null,
+    freePct: process.env.DEVMON_SIMULATE_FREE ? +process.env.DEVMON_SIMULATE_FREE : sys.freePct, // simulate only for testing
   };
 }
 // How much is moving between memory and the disk now, from a counter that only goes up: [[t, bytes]], oldest first.
@@ -718,9 +723,16 @@ function footprintPids(list, pm) {
   const dev = Object.entries(pm || {}).filter(([, l]) => l.some((x) => +x >= 1024)).map(([pid]) => byPid.get(+pid)).filter((p) => mine(p) && !NOT_DEV.has(p.group));
   return [...new Set([...list.filter((p) => isVmProcess(p.command)), ...treeOf(dev.map((p) => p.pid), list)].filter(mine).map((p) => p.pid))].slice(0, 80);
 }
+// Which of them to ask about now: all together once one is 30 s old, so it is one command every half minute. A small one
+// waits until it has run for 15 s: a dev server's helpers come and go all the time, and each would cost a command.
+function footprintDue(list, seen, now) {
+  const age = (p) => { const f = seen.get(p.pid); return f ? now - f.t : Infinity; }, settled = (p) => seen.has(p.pid) || !p.born || p.rss > 300 * MB || now - p.born[0] >= 15000;
+  const ready = list.filter(settled);
+  return ready.some((p) => !(age(p) <= 30000)) ? ready.filter((p) => !(age(p) <= 10000)).map((p) => p.pid) : [];
+}
 async function realMemory(list, pm, now = Date.now()) {
   if (IS_LINUX) return;
-  const pids = footprintPids(list, pm), ask = pids.filter((pid) => !(now - VM_FOOT.get(pid)?.t <= 30000));
+  const pids = footprintPids(list, pm), of = new Set(pids), ask = footprintDue(list.filter((p) => of.has(p.pid)), VM_FOOT, now);
   if (ask.length) { const got = parseFootprints((await run('/usr/bin/footprint', ask.flatMap((pid) => ['-p', String(pid)]), 5000)).out); for (const pid of ask) VM_FOOT.set(pid, { t: now, bytes: got.get(pid) || null }); }
   const want = new Set(pids);
   for (const p of list) { const f = want.has(p.pid) && VM_FOOT.get(p.pid); if (f && f.bytes > p.rss) p.rss = f.bytes; }
@@ -4596,7 +4608,7 @@ module.exports = {
   serviceStatus, stopService, noteActivity, idleSince: (pid) => LAST_ACTIVE.get(pid), _cwdMap: cwdMap, keepSpawned, loadSpawned, SPAWNED_FILE, repoGit, FIRST, signalAll, forceLater, stopIfSame, ourSpawn, _stopHooks, _spawned: (id, pid, t) => { spawned[id] = pid; spawnedAt[id] = t; }, helped, helpedStop, loadHelped, resetHelped, _helpedHooks, _setLastPs: (l) => { LAST_PS = l; },
   leftovers,
   notify, noticeAction, NOTICES, guard,
-  parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
+  footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
   jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
