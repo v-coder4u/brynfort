@@ -244,7 +244,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <p>Everyday work (<code>rm -rf node_modules</code>, <code>curl localhost</code>, <code>ssh</code>, <code>git push</code>) isn’t affected. It’s a tripwire for the obvious moves, not a sandbox. You can <a href="#turning-protection-off">turn it off</a> with your computer password.</p>
 <figure class="d-pic"><a href="../img/docs/claude-guard.webp"><img src="../img/docs/claude-guard.webp" alt="The Coding agents page: sessions with their memory, and the guard with what it checks" width="1600" height="1000" loading="lazy"></a></figure>
 <h2 id="work-you-could-lose">Work you could lose</h2>
-<p><em>New in 0.12.0.</em> An agent can also do damage by an honest mistake. Before a command deletes work or data that is hard or impossible to get back, Claude Code asks you first. It says what you would lose, and often gives a safer way. Codex and Gemini CLI can’t ask, so the command is blocked and the agent is told to ask you.</p>
+<p><em>New in 0.15.0.</em> An agent can also do damage by an honest mistake. Before a command deletes work or data that is hard or impossible to get back, Claude Code asks you first. It says what you would lose, and often gives a safer way. Codex and Gemini CLI can’t ask, so the command is blocked and the agent is told to ask you.</p>
 <div class="tw"><table><thead><tr><th>Kind</th><th>Examples</th></tr></thead><tbody>
 <tr><td>Changes you haven’t committed</td><td><code>git reset --hard</code>, <code>git checkout .</code>, <code>git restore</code>, <code>git clean -f</code>, <code>git stash drop</code></td></tr>
 <tr><td>Git history</td><td><code>git push --force</code>, deleting a branch on the server, <code>git branch -D</code></td></tr>
@@ -254,7 +254,19 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <tr><td>Servers and cloud accounts</td><td><code>terraform destroy</code>, <code>aws s3 rm --recursive</code>, <code>gh repo delete</code></td></tr>
 </tbody></table></div>
 <p>Everyday commands don’t ask: <code>git push --force-with-lease</code>, <code>rm -rf node_modules</code>, <code>docker compose down</code>, or a commit message that only mentions one of these. (<code>--force-with-lease</code> is safer than <code>--force</code>, but it can still overwrite commits.)</p>
-<p>It reads the command the agent types. It doesn’t look for these inside scripts, npm scripts or <code>.sql</code> files, and it doesn’t ask when <code>rm</code> deletes a single file or a normal folder inside the project. Commit often, and keep a backup.</p>
+<p><b>It looks before it asks.</b> <em>New in 0.15.0.</em> For the git commands in the first row, and for <code>git branch -D</code>, Brynfort first looks at the project with git:</p>
+<ul>
+<li>Nothing would be lost: it doesn’t ask. <code>git reset --hard</code> in a project without changes just runs.</li>
+<li>Something would be lost: it says what. For example: <em>this command throws away your changes in 2 files (src/cart.js, src/pay.js)</em>.</li>
+<li><code>rm -rf</code> on a folder inside the project: it asks only if the folder holds changes you haven’t committed, or files that git has no copy of and that are more than two hours old. Newer files are probably the agent’s own.</li>
+</ul>
+<p>This only reads, and nothing leaves your computer. Git never gets to see the project’s own settings here, because those can start programs: it works from a small private folder that Brynfort makes and then removes.</p>
+<p>If Brynfort can’t be sure, it goes by the words of the command, as before, and asks. That happens when the line runs something else first (also <code>git fetch</code>), when git takes too long, or when the project is set up in a special way: git filters, submodules that follow along, a partial or sparse copy. For <code>rm -rf</code> on a folder inside the project, which didn’t ask before, it then doesn’t ask.</p>
+<p><b>It looks inside scripts.</b> <em>New in 0.15.0.</em> These rules now also apply to what a command starts: shell scripts, npm scripts, Makefiles, and the <code>.sql</code> files given to <code>psql</code>, <code>mysql</code> or <code>sqlite3</code>. The question names the file and the line, for example: <em>this command runs reset.sh, which deletes a database table and its data (line 12)</em>.</p>
+<p>It follows the part that runs. <code>./dev.sh start</code> doesn’t ask because the same file also has a <code>reset</code> part, but <code>./dev.sh reset</code> does. When it isn’t certain which part runs, for example because the script uses <code>eval</code>, reads in another file or starts itself again, all of it counts. So it sometimes asks about a part that wouldn’t have run. It also asks when a script is too long to check in time.</p>
+<p>The question never repeats the line itself, because a line can hold a password.</p>
+<p>Inside a script, some things don’t ask because they’re usually routine: databases and Docker volumes in a script named for tests or CI, a force push to <code>gh-pages</code> only, deleting a folder outside the project, and throwing away changes in a temporary folder the script made itself.</p>
+<p>It doesn’t look for these rules in programs written in Python, JavaScript or other languages, in tools that connect to a database themselves, or in scripts on another computer or in a container. It can’t know a command or file name that a script gets from somewhere else, such as <code>git $OPTIONS</code>. It reads the first 128 KB of a script, none over 512 KB, and scripts that start each other up to five deep. It doesn’t ask when <code>rm</code> deletes a single file. Files that git ignores, such as a local database, aren’t named when a folder is deleted, except <code>.env</code> files. Commit often, and keep a backup.</p>
 <p>You can turn it off on the Coding agents page or in Settings.</p>
 <h2 id="what-the-guard-cant-do">What the guard can’t do</h2>
 <ul>
