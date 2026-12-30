@@ -212,9 +212,11 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <tr><td><code>profiles[]</code></td><td>Named sets of service ids</td></tr>
 <tr><td><code>guardClaude</code></td><td>Hold back heavy commands from coding agents when memory is low (default <code>true</code>)</td></tr>
 <tr><td><code>guardSecurity</code></td><td>Check coding agents’ commands and file access for risky actions (default <code>true</code>). To turn it off, use <code>brynfort protection off</code>, which asks for your password. Editing this file also works, but Brynfort reports it</td></tr>
+<tr><td><code>guardWork</code></td><td>Also ask before a coding agent’s command deletes work or data: <code>git reset --hard</code>, force pushes, dropped databases, deleted volumes (default <code>true</code>; needs <code>guardSecurity</code>)</td></tr>
 <tr><td><code>notify</code></td><td>Desktop notifications (default <code>true</code>)</td></tr>
 <tr><td><code>backgroundChecks</code></td><td>Every hour, look again at what starts by itself and at your key files, and notify about anything new (default <code>true</code>)</td></tr>
 <tr><td><code>weeklyReport</code></td><td>One notification on Monday morning summing up the week (default <code>true</code>)</td></tr>
+<tr><td><code>historyDays</code></td><td>Days of &quot;What happened&quot; to keep on the History page: when apps, servers and agents started or ended, sleep, and updates (1 to 30, default <code>14</code>). <code>0</code> keeps none and deletes what is there. It uses about 3 MB at most</td></tr>
 <tr><td><code>port</code></td><td>Dashboard and API port (default <code>7777</code>). Changing it in Settings restarts Brynfort on the new port and updates the agent hooks; the menu-bar icon follows on its own</td></tr>
 <tr><td><code>checkUpdates</code></td><td>Daily check for a newer release on GitHub, shown as an Update button (default <code>true</code>; nothing installs until you click)</td></tr>
 <tr><td><code>autoCleanup</code></td><td>When memory is critical, stop leftover Playwright browsers and test workers (default <code>false</code>)</td></tr>

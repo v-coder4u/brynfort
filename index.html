@@ -1269,7 +1269,8 @@ async function post(url, body) {
   const j = await r.json(); toast(j.msg, j.ok); setTimeout(tick, 1200); return j;
 }
 // seen: when the list on screen was read, noted before the question: the number may go to another program while it waits
-const kill = (pid, name, force, seen = last?.psAt || last?.t) => confirm(`${force ? 'Force-stop' : 'Stop'} ${name} (PID ${pid})?`) && post('/api/kill', { pid, force, seen });
+const stores = (pid) => (last?.top || []).some((p) => p.pid === pid && p.store);
+const kill = (pid, name, force, seen = last?.psAt || last?.t) => confirm(`${force ? 'Force-stop' : 'Stop'} ${name} (PID ${pid})?${stores(pid) ? '\n\nIt saves its data first, if saving is turned on. If saving is off, everything in it is lost. Apps that use it lose their connection. If Homebrew started it, it may start again by itself.' : ''}`) && post('/api/kill', { pid, force, seen });
 const killGroup = (group) => confirm(`Stop all your "${group}" processes?`) && post('/api/kill-group', { group });
 const freeMem = () => post('/api/free-memory');
 // one-click update: the server starts lib/updater.js, this follows it through the restart and loads the new page
@@ -1489,7 +1490,7 @@ function renderProcs(d) {
     <td class="sub" style="white-space:nowrap">${esc(p.group)}</td>
     <td class="n">${fmt(p.rss)}</td><td class="n">${p.cpu.toFixed(0)}%</td>
     <td class="n sub">${(p.ports || []).join(', ')}</td><td class="n sub" title="${esc(p.etime)}">${esc(upFor(p.etime))}</td>
-    <td class="n">${p.part ? '<span class="sub" title="One connection or helper of Postgres. Stop Postgres itself, or close the app that uses it">part of Postgres</span>' : p.mine ? `<div class="row"><button class="danger" title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></div>` : '<span class="sub" title="Belongs to the system or another user; Brynfort leaves it alone">system</span>'}</td></tr>`).join('');
+    <td class="n">${p.part ? `<span class="sub" title="${p.part === 'Redis' ? 'Redis is saving its data to disk. Let it finish' : 'One connection or helper of Postgres. Stop Postgres itself, or close the app that uses it'}">part of ${esc(p.part)}</span>` : p.mine ? `<div class="row"><button class="danger" title="Ask it to quit, so it can close cleanly" onclick="event.stopPropagation();kill(${p.pid},'${nq(p.name)}',false)">Stop</button></div>` : '<span class="sub" title="Belongs to the system or another user; Brynfort leaves it alone">system</span>'}</td></tr>`).join('');
 }
 
 // Apps, biggest first; each opens to the processes in it (the server sends the 60 biggest). The system comes last: it isn't something to quit.
@@ -1573,7 +1574,7 @@ function drawChart(c, rows, colors, order, maxV = 100, labels, times, from, to, 
 
 function procFoot(pid) {
   const p = [...(last?.top || []), ...(last?.claude || []), ...(last?.agents || [])].find((x) => x.pid === pid); if (!p) return '';
-  return `<p class="sub" style="margin:14px 0 6px">Started with</p><code class="up-cmd" style="margin:0 0 14px">${esc(p.command)}</code>${p.mine && !p.part ? `<div class="cd-foot"><span class="sub">Stop asks it to quit and save. Force stop ends it at once: anything unsaved is lost.</span><button data-k="f" onclick="kill(${pid},'${nq(p.name)}',true)">Force stop</button><button class="danger" data-k="s" onclick="kill(${pid},'${nq(p.name)}',false)">Stop</button></div>` : ''}`;
+  return `<p class="sub" style="margin:14px 0 6px">Started with</p><code class="up-cmd" style="margin:0 0 14px">${esc(p.command)}</code>${p.mine && !p.part ? `<div class="cd-foot"><span class="sub">${p.store ? 'Stop lets it save first, if saving is turned on. Force stop isn\'t offered, because data could be lost.' : 'Stop asks it to quit and save. Force stop ends it at once: anything unsaved is lost.'}</span>${p.store ? '' : `<button data-k="f" onclick="kill(${pid},'${nq(p.name)}',true)">Force stop</button>`}<button class="danger" data-k="s" onclick="kill(${pid},'${nq(p.name)}',false)">Stop</button></div>` : ''}`;
 }
 async function showHist(pid, refresh) {
   const d = await (await fetch('/api/history?pid=' + pid)).json();
@@ -2251,7 +2252,7 @@ async function loadStacks(force) {
 const STK_OPEN = {};
 function stackRow(x, open) {
   const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}</span>`;
-  const state = { warn: 'needs a look', bad: 'has a problem', off: 'not in use' }[x.lv] || 'fine';
+  const state = x.unread ? 'not read' : { warn: 'needs a look', bad: 'has a problem', off: 'not in use' }[x.lv] || 'fine';
   return x.body ? `<details class="stk ${x.lv}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
     : `<div class="stk ${x.lv}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
 }
@@ -3851,6 +3852,16 @@ function pgBody(pg) {
     <div class="kv">${facts.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
     ${!m ? '<div class="sub">The other details couldn\'t be read this time.</div>' : dbs.length ? `<div class="scroll"><table><thead><tr><th>Database</th><th class="n">Size</th><th class="n">Connections</th><th class="n" title="Two jobs blocked each other, and Postgres cancelled one">Deadlocks</th><th class="n" title="Queries that needed more than work_mem and used the disk">Temp files</th></tr></thead><tbody>${dbs.map((d) => `<tr><td>${esc(d.name)}</td><td class="n">${d.bytes == null ? n(null) : fmt(d.bytes)}</td><td class="n">${n(d.conns)}</td><td class="n">${n(d.deadlocks)}</td><td class="n">${n(d.temp_files)}${d.temp_files && d.temp_bytes != null ? ` (${fmt(d.temp_bytes)})` : ''}</td></tr>`).join('')}</tbody></table></div>
     <div class="sub">${left > 0 ? `And ${left} more. ` : ''}Deadlocks and temp files are totals since Postgres last reset its counters. Sizes are measured every 10 minutes. Apps choose their own names here. Brynfort doesn't read your SQL or your tables.</div>` : ''}`;
+// the Redis row, opened: facts only. No limit and few keys saved are normal, so nothing here is coloured
+function redisBody(r) {
+  const when = (t) => esc(new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), sub = (t) => ` <span class="sub">${esc(t)}</span>`;
+  const facts = [['Where', `Port ${esc(String(r.port))}${r.container ? ', in a container' : ''}`],
+    ['Most memory used', r.peak == null ? 'unknown' : fmt(r.peak) + sub('since it started')],
+    ['Memory limit', r.limit == null ? 'unknown' : r.limit ? fmt(r.limit) + (r.whenFull ? sub(r.whenFull) : '') : 'none' + sub('(the usual setting)')],
+    ['Last snapshot on disk', (r.saved === 'unknown' ? 'unknown' : r.saved ? when(r.saved) : 'none since it started') + (r.log ? sub('it also keeps a log of every change') : r.unsaved ? sub(`${r.unsaved} change${r.unsaved === 1 ? '' : 's'} since then`) : '')],
+    ['Running since', r.since == null ? 'unknown' : when(r.since)], ['Version', esc(`${r.name} ${r.version}`)]];
+  return `${r.look ? `<div class="stk-note"><b>Needs a look</b><br>${esc(r.look)}</div>` : ''}<div class="kv">${facts.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
+    <div class="sub">Brynfort reads only counters: no keys and no values.</div>`;
 }
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
@@ -3861,9 +3872,8 @@ async function loadDbs() {
     pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say || 'Brynfort couldn\'t check.',
       ...(pg?.state === 'ok' ? { mem: [pg.shared_buffers, 'shared buffers'], body: pgBody(pg) }
         : pg?.detail ? { body: `<div class="sub">Postgres said: ${esc(pg.detail)}</div>` } : {}) },
-    !rd ? { id: 'db-redis', name: 'Redis', lv: 'off', say: 'Not running' }
-      : { id: 'db-redis', name: 'Redis', lv: rd.maxmemory === '0B' ? 'warn' : 'ok', say: rd.maxmemory === '0B' ? 'Running with no memory limit. Set one, e.g. 256mb.' : 'Running, with a memory limit.', mem: [rd.used, 'used'],
-        body: `<div class="kv"><span>Most used</span><span>${esc(rd.peak)}</span><span>maxmemory</span><span>${rd.maxmemory === '0B' ? 'no limit' : esc(rd.maxmemory)}</span><span>When full</span><span>${esc(rd.policy)}</span></div>` },
+    // every sentence comes from lib/databases/redis.js, as for Postgres
+    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say || 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [fmt(rd.used), 'used'], body: redisBody(rd) } : {}) },
     // only when the Docker card above is hidden
     (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : 'Docker isn\'t installed' }
       : { id: 'db-docker', name: 'Containers', lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,

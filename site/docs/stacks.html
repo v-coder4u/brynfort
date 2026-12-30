@@ -217,7 +217,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 </ul>
 <h2 id="java-apps">Java apps</h2>
 <p>For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads.</p>
-<p>It says when an app is running out of heap, when what survives GC keeps growing (a leak) or the thread count keeps climbing, why the process uses more than its <code>-Xmx</code> (metaspace, thread stacks and compiled code live outside the heap), and when <code>-Xmx</code> is far bigger than the app ever needs.</p>
+<p>It says when an app is running out of heap, when what survives several clean-ups keeps growing (likely a leak) or the thread count keeps climbing, why the process uses more than its <code>-Xmx</code> (metaspace, thread stacks and compiled code live outside the heap), and when <code>-Xmx</code> is far bigger than the app ever needs.</p>
 <p>It reads the counters every JVM already publishes (what <code>jstat</code> reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK’s <code>jcmd</code>), summarised in plain words: threads grouped by name, the classes filling the heap.</p>
 <figure class="d-pic"><a href="../img/docs/java.webp"><img src="../img/docs/java.webp" alt="A Gradle daemon: heap in use against its limit, garbage collection, threads and memory outside the heap" width="1600" height="451" loading="lazy"></a></figure>
 <h2 id="roles">Roles</h2>
