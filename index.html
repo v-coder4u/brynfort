@@ -815,7 +815,7 @@
   <div class="blk" data-blk="vitals">
   <section class="card c12 vit">
   <div class="vit-p">
-    <h2>Your memory <span class="sub" id="memTotal"></span><button class="why" title="What does this mean?" aria-label="What does this mean?" onclick="event.stopPropagation();openAsk('What do the memory parts mean?')">?</button></h2>
+    <h2>Your memory <span class="sub" id="memTotal"></span><button class="why" title="What does this mean?" aria-label="What does this mean?" onclick="event.stopPropagation();openAsk('What do the memory parts mean?')">?</button><button class="linkish" id="whySlow" style="margin-left:auto;flex:none" onclick="openAsk('Why is it slow?')">Why is it slow?</button></h2>
     <div class="bar" id="memBar"></div>
     <div class="parts compact" id="memParts"></div>
   </div>
@@ -1126,6 +1126,7 @@
 <div id="toast"></div>
 
 <script src="/treemap.js"></script>
+<script src="/diagnose.js"></script>
 <script src="/ask.js"></script>
 <script src="/roles.js"></script>
 <script src="/brands.js"></script>
@@ -3653,6 +3654,18 @@ function openAsk(q) {
   askRender();
 }
 function askSel() { const b = [...$('askOut').querySelectorAll('[data-q]')]; b.forEach((x, i) => x.classList.toggle('on', i === ASKSEL)); b[ASKSEL]?.scrollIntoView({ block: 'nearest' }); }
+// Did it help? After a button from "Why is it slow?", the readings from before it are compared with those a minute later
+// (lib/diagnose.js check). It only reports: nothing more is stopped or tried.
+let ASKCHECK = null; // { t, say, tone }: shown with that answer for five minutes
+async function askCheck(a, before, done) {
+  const j = await done; if (!j?.ok || typeof Diagnose === 'undefined' || !before) return; // cancelled, or nothing was done
+  const at = Date.now(), mine = ASKCHECK = { t: at, say: 'Done. Checking whether it helped: that takes about a minute.', tone: '' };
+  await new Promise((ok) => setTimeout(ok, 60000)); if (ASKCHECK !== mine) return; // another button since then: only the last one is reported
+  let after = null; try { const v = await (await fetch('/api/stats')).json(); if (v.mem) after = v; } catch {}
+  const r = Diagnose.check({ before, after, at, act: a });
+  ASKCHECK = { t: Date.now(), say: r.say, tone: { helped: 'ok', no: 'warn' }[r.word] || '' };
+  if (!$('ask').hidden && ASKLAST?.why) askRender(); else toast(r.say, r.word !== 'no');
+}
 function closeAsk() { $('ask').hidden = true; ASKLAST = null; }
 function askRender() {
   const seen = last?.psAt || last?.t;
@@ -3682,6 +3695,7 @@ function askRender() {
   const rel = Ask.related(q, askCtx()).filter((x) => x.toLowerCase().replace(/\?$/, '') !== q.toLowerCase().replace(/\?$/, ''));
   out.innerHTML = `<div class="ask-say" id="askSay"></div>
     ${r.help ? `<div class="ask-menu">${rel.length ? `<div class="ask-cat"><h4>Closest questions</h4>${chips(rel)}</div>` : ''}<h4 class="ask-h">${rel.length ? 'Or any of these' : 'Questions Brynfort can answer'}</h4>${menu()}</div>` : ''}
+    ${r.why && ASKCHECK && Date.now() - ASKCHECK.t < 300000 ? `<p class="verdict" role="status"><b>${esc(ASKCHECK.say)}</b></p>` : ''}
     ${r.lines.length ? `<ul class="ask-lines">${r.lines.map((l) => `<li>${esc(l.text)}${l.sub ? `<small>${esc(l.sub)}</small>` : ''}</li>`).join('')}</ul>` : ''}
     ${r.acts.length ? `<div class="ask-acts">${r.acts.map((a, i) => `<button class="${a.danger ? 'danger' : i === 0 ? 'primary' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}
     ${!r.help && rel.length ? `<div class="ask-cat ask-rel"><h4>Related questions</h4>${chips(rel.slice(0, 4))}</div>` : ''}`;
@@ -3693,6 +3707,7 @@ function askRender() {
 function askRun(a, seen) { // seen: when the list behind this answer was read
   const x = a.act, later = () => setTimeout(() => { if (!$('ask').hidden) askRender(); }, 1600); // the answer catches up with what changed
   const away = (f) => { closeAsk(); f(); };
+  const watch = (p) => { if (a.about) askCheck(a, last, p); return p; }; // a fix from "Why is it slow?": see if it helped
   switch (x.do) {
     case 'go': return away(() => go(x.page));
     case 'ask': return void openAsk(x.q); // a follow-up question, answered in place
@@ -3702,9 +3717,9 @@ function askRun(a, seen) { // seen: when the list behind this answer was read
     case 'scan': return away(() => { go('security'); secScan(); });
     case 'open': return void window.open(x.url, '_blank', 'noopener');
     case 'copy': return void copy(x.text);
-    case 'restart': case 'stop': case 'start': return void (Promise.resolve(svc(x.do, x.id, x.name)).then(later));
+    case 'restart': case 'stop': case 'start': return void (Promise.resolve(watch(svc(x.do, x.id, x.name))).then(later));
     case 'profile': return void (Promise.resolve(applyProfile(x.id, x.name)).then(later));
-    case 'kill': return void (Promise.resolve(kill(x.pid, x.name, false, seen)).then(later));
+    case 'kill': return void (Promise.resolve(watch(kill(x.pid, x.name, false, seen))).then(later));
     case 'free': return away(askFree); // shows what it would stop first
     case 'clear': return away(() => { go('caches'); clearCache((window._caches || [])[x.i]); });
   }

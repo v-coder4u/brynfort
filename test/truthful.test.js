@@ -49,9 +49,9 @@ const slow = (mem) => answer('why is my Mac slow?', { mac: true, caches: [], sec
 const text = (r) => r.lines.map((l) => `${l.text} ${l.sub || ''}`).join(' | ');
 test('swap is named as a cause only while it is being used', () => {
   const idle = text(slow({ swapIO: { perSec: 0, secs: 60 } }));
-  assert.doesNotMatch(idle, /often why|can make/); assert.match(idle, /isn't being used now/); assert.match(idle, /Memory isn't the problem/);
+  assert.doesNotMatch(idle, /often why|can make/); assert.match(idle, /isn't being used now/); assert.match(idle, /Not the cause: memory/);
   const busy = text(slow({ swapIO: { perSec: 12 * MB, secs: 60 } }));
-  assert.match(busy, /12 MB a second/); assert.match(busy, /can make/); assert.doesNotMatch(busy, /Memory isn't the problem/);
+  assert.match(busy, /12 MB a second/); assert.match(busy, /can make/); assert.doesNotMatch(busy, /Not the cause: memory/);
   // small swap, but busy: size doesn't decide
   assert.match(text(slow({ swapUsed: 0.5 * GB, swapIO: { perSec: 12 * MB, secs: 60 } })), /12 MB a second/);
   const unknown = text(slow({})); assert.match(unknown, /can't tell yet/); assert.doesNotMatch(unknown, /often why/);

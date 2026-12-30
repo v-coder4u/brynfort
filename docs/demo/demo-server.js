@@ -187,7 +187,7 @@ function stats() {
   const hist = Array.from({ length: 120 }, (_, i) => {
     const climb = Math.max(0, i - 70) * 0.32; // memory starts climbing in the last few minutes
     const mem = Math.min(97, wave(i, 71, 3) + climb);
-    return { t: now - (119 - i) * 5000, mem: Math.round(mem), cpu: Math.round(wave(i, 34, 14) + climb / 2), press: Math.round(Math.min(95, mem - 12)), avail: total * (1 - mem / 100) };
+    return { t: now - (119 - i) * 5000, mem: Math.round(mem), cpu: Math.round(wave(i, 34, 14) + climb / 2), press: Math.round(Math.min(95, mem - 12)), avail: total * (1 - mem / 100), io: 0 };
   });
   const wob = (a) => Math.sin(a * 7.3) * 8;
   const T = {
@@ -425,6 +425,7 @@ http.createServer((req, res) => {
   if (url.pathname === '/api/stats') return send(200, stats());
   if (url.pathname === '/treemap.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/ask.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
+  if (url.pathname === '/diagnose.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'diagnose.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/roles.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/brands.js') return send(200, fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'brands.js'), 'utf8'), 'text/javascript; charset=utf-8');
   if (url.pathname === '/api/disk-map/places') return send(200, PLACES);
