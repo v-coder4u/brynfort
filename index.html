@@ -739,6 +739,7 @@
   .db-loglines .ln{display:grid;grid-template-columns:66px 62px minmax(0,1fr);gap:10px;padding:6px 10px;border-bottom:1px solid var(--sep)}.db-loglines [hidden]{display:none!important}
   .db-loglines time{font:12px/1.6 var(--mono);color:var(--mut)}.db-loglines i{font-style:normal;font-size:12px;font-weight:600;line-height:1.6}.db-loglines span{overflow-wrap:anywhere}.db-loglines small{display:block;font-size:12.5px;color:var(--mut)}
   .db-loglines .warn{box-shadow:inset 3px 0 0 var(--warn)}.db-loglines .bad{box-shadow:inset 3px 0 0 var(--bad)}.db-loglines .warn i{color:var(--warn)}.db-loglines .bad i{color:var(--bad-tx)}
+  .db-loglines .cause{color:var(--tx)}
   .db-loglines .fold span{color:var(--mut)}.db-loglines .times{padding:1px 7px;border-radius:999px;background:var(--inset);font-size:12px;white-space:nowrap}.db-loglines p{margin:8px 10px;color:var(--mut)}
   @media (max-width:820px){.db-loglines .ln{grid-template-columns:66px minmax(0,1fr)}.db-loglines .ln span{grid-column:1/-1}.db-loghead input{flex:1 1 140px}}
   .db-size{height:3px;margin-top:5px;max-width:220px;border-radius:2px;background:var(--inset);overflow:hidden}.db-size i{display:block;height:100%;border-radius:2px;background:var(--m-app)}
@@ -3279,6 +3280,9 @@ function drawSettings() {
       <p class="sub" style="margin:6px 0 0">A password saved here is plain text in Brynfort's settings file, which only your account can read. Brynfort can also use the one in ~/.pgpass.</p>
       ${S.postgres.hasPassword ? '<label class="sw" style="margin-top:6px"><input type="checkbox" data-k="postgres.clearPassword"> Remove the saved password</label>' : ''}`}
 
+    <h3>Watch them for you</h3>
+    ${opt('watchDatabases', 'Look at Postgres and Redis every 5 minutes', 'Learns how many connections are usual here, and notifies you when a save fails, connections run out or there are far more than usual. It keeps only the number of connections.')}
+
     ${pane('stacks')}
     <h3>What do you build with?</h3>
     <p class="sub" style="margin:-4px 0 10px">Brynfort shows a card on the Stacks page for each one it finds here. Show one it hasn't found, or hide one you don't care about.</p>
@@ -3908,13 +3912,13 @@ function redisBody(r) {
 }
 // which programs here are connected right now: a fact about this moment, not about whose data it is
 function dbUsers(d, redis) {
-  const u = d.users; if (!u) return '';
+  const u = d.users; if (!u) return d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : '';
   const n = (c) => `${c} connection${c === 1 ? '' : 's'}`;
-  return `<div class="db-users"><span>Connected now</span>${u.list.map((x) => `<span class="db-user${x.project ? ' on' : ''}" title="${esc(`${x.project ? 'Project' : 'Program'}: ${x.name}, ${n(x.conns)}`)}"><b>${esc(x.name)}</b> ${x.conns}${x.programs.length ? ` <small>${esc(x.programs.join(', '))}</small>` : ''}</span>`).join('')}${u.more ? `<span>and ${u.more} more</span>` : ''}${!u.list.length && !u.others ? '<span>No program on this computer. An app that is stopped may still need its data.</span>' : ''}${u.others ? `<span title="Through a socket file, from a container, or from another account">${n(u.others)} Brynfort can't tie to a program</span>` : ''}</div>
+  return `${d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : ''}<div class="db-users"><span>Connected now</span>${u.list.map((x) => `<span class="db-user${x.project ? ' on' : ''}" title="${esc(`${x.project ? 'Project' : 'Program'}: ${x.name}, ${n(x.conns)}`)}"><b>${esc(x.name)}</b> ${x.conns}${x.programs.length ? ` <small>${esc(x.programs.join(', '))}</small>` : ''}</span>`).join('')}${u.more ? `<span>and ${u.more} more</span>` : ''}${!u.list.length && !u.others ? '<span>No program on this computer. An app that is stopped may still need its data.</span>' : ''}${u.others ? `<span title="Through a socket file, from a container, or from another account">${n(u.others)} Brynfort can't tie to a program</span>` : ''}</div>
     ${redis && u.both ? `<div class="db-note">${esc(u.both)} use the same Redis. Emptying it (FLUSHALL) empties it for all of them.</div>` : ''}`;
 }
 // the end of a database's own log, read when asked for. Kept only while it is open
-const withUse = (d) => `${d.say}${d.lv !== 'warn' && d.lv !== 'bad' && d.users?.say ? ` ${d.users.say}` : ''}`; // a warning stays short
+const withUse = (d) => `${d.say}${d.lv !== 'warn' && d.lv !== 'bad' && (d.odd || d.users?.say) ? ` ${d.odd ? 'More connections than usual.' : d.users.say}` : ''}`; // a warning stays short
 const DBLOG = {};
 const LOG_FOR = (d) => !['hidden', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'other-account', 'bad-name'].includes(d?.state);
 function dbLog(of) {
@@ -3926,7 +3930,7 @@ function dbLog(of) {
   let day = null; const rows = !ok ? [] : (only ? v.faults : v.lines).map((x) => {
     const [d, time] = at(x.t), head = d && d !== day ? `<h4>${esc(d)}</h4>` : ''; day = d || day;
     if (x.fold) return `${head}<div class="ln fold"><time>${esc(time)}</time><i></i><span>${x.fold === 1 ? esc(x.say) : `${x.fold} routine lines since ${esc(at(x.from)[0] === d ? at(x.from)[1] : x.from)}`}</span></div>`;
-    return `${head}<div class="ln ${x.lv}"><time>${esc(time)}</time><i>${x.lv === 'bad' ? 'Serious' : x.lv ? 'Problem' : ''}</i><span>${esc(x.say)}${x.times > 1 ? ` <b class="times" title="First seen ${esc(x.first)}">${x.times} times</b>` : ''}${x.means ? `<small>${esc(x.means)}</small>` : ''}</span></div>`;
+    return `${head}<div class="ln ${x.lv}"><time>${esc(time)}</time><i>${x.lv === 'bad' ? 'Serious' : x.lv ? 'Problem' : ''}</i><span>${esc(x.say)}${x.times > 1 ? ` <b class="times" title="First seen ${esc(x.first)}">${x.times} times</b>` : ''}${x.cause ? `<small class="cause">${esc(x.cause)}</small>` : ''}${x.means ? `<small>${esc(x.means)}</small>` : ''}</span></div>`;
   });
   return `<div class="db-loghead"><span class="db-logtitle"><b>Log</b>${ok ? `<small>${v.faults.length ? `${v.faults.length} kind${v.faults.length === 1 ? '' : 's'} of problem` : 'No problems'} in the last ${v.read.toLocaleString('en-US')} lines</small>` : ''}</span>${ok ? `<span class="seg">${tab(only, true, `Problems (${v.faults.length})`)}${tab(!only, false, 'All lines')}</span><input type="search" placeholder="Find in this log" aria-label="Find in this log" value="${esc(l.find || '')}" oninput="dbLogFind('${of}', this.value)">` : ''}
       <button onclick="dbLogOpen('${of}')"${l.busy ? ' disabled' : ''}>${l.busy ? 'Reading…' : 'Read again'}</button><button onclick="delete DBLOG['${of}']; dbLogDraw('${of}')">Close</button></div>

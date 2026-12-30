@@ -21,6 +21,9 @@ test('which database: here, another computer, or not known', () => {
   assert.equal(judge('redis-cli -p 6380 FLUSHALL').db.port, 6380);
   for (const c of ['redis-cli -h cache.example.com FLUSHALL', 'redis-cli -u redis://me:pw-9f3kd02@cache.example.com:6379 FLUSHALL']) { const r = judge(c); assert.equal(r.db.where, 'elsewhere', c); assert.match(why(r), /It goes to cache\.example\.com, another computer/); assert.doesNotMatch(why(r), /9f3kd02/); }
   for (const c of ['docker exec cache redis-cli FLUSHALL', 'redis-cli -u $REDIS_URL FLUSHALL', "PGHOST=db.example.com psql -d shop -c 'DROP TABLE t'", 'psql "$DATABASE_URL" -c "DROP TABLE t"', "ssh me@db.example.com 'redis-cli FLUSHALL'"]) { const r = judge(c); assert.equal(r.db.where, 'unknown', c); assert.match(why(r), /can't tell which (Redis|Postgres)/); }
+  // a name that is only inside a script isn't quoted: the answer goes to the agent
+  const dir = fs.mkdtempSync(path.join(STATE, 'p-')); fs.writeFileSync(path.join(dir, 'reset.sh'), 'redis-cli -h inner.example.com FLUSHALL\n');
+  const s = HOOK.judgeTool({ tool_name: 'Bash', tool_input: { command: 'sh reset.sh' }, cwd: dir }, 'claude', { home: STATE, port: 7777, stateDir: path.join(STATE, 'x'), work: true }); assert.match(why(s), /another computer/); assert.doesNotMatch(why(s), /inner\.example/);
   assert.equal(judge("psql -d shop -c 'DROP TABLE t'").db.name, 'shop'); assert.equal(judge("psql postgres://me@localhost:5433/shop -c 'DROP TABLE t'").db.port, 5433);
   assert.ok(judge("psql -h db.example.com -d shop_test -c 'DROP TABLE t'"), 'a test name on another computer proves nothing'); assert.equal(judge('dropdb shop_test'), null); assert.ok(judge('dropdb latest'));
 });

@@ -14,6 +14,7 @@ const PG = require('./lib/databases/postgres.js');
 const RD = require('./lib/databases/redis.js');
 const LOGS = require('./lib/databases/logs.js');
 const USERS = require('./lib/databases/users.js');
+const DBW = require('./lib/databases/watch.js');
 const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command); // never ended by force: what it hasn't saved is lost
 const { cacheInfo } = require('./lib/cache-info.js');
 const ADVICE = require('./lib/cache-advice.js');
@@ -51,6 +52,7 @@ const DEFAULT_CONFIG = {
   guardWork: true,             // coding agents: also ask or refuse before work or data is lost: git reset --hard, force pushes, dropped databases…
   guardClaude: true,           // Claude Code hook: refuse heavy commands (builds/tests) when memory is low
   notify: true,
+  watchDatabases: false,       // every 5 minutes: look at Postgres and Redis, learn what is usual, and notify about a real problem
   backgroundChecks: true,      // every hour: tell you about new startup items and key files others can read (needs notify)
   weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
@@ -3131,9 +3133,9 @@ async function findPsql() {
 // It gets an environment of its own and a hard stop. Never the error's own text: that holds the command line.
 const runPsql = (file, args, env, timeout = 5000) => new Promise((res) => execFile(file, args, { timeout, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
   (e, out, err) => res({ ok: !e, late: !!e && (e.killed || e.signal === 'SIGKILL' || /timeout expired/.test(err)), out: String(out || ''), err: String(err || '') })));
-const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, conns: () => openConns(), logPlaces: (kind) => LOGS.places(kind, os.homedir()),
+const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, redis: () => redisView(), conns: () => openConns(), logPlaces: (kind) => LOGS.places(kind, os.homedir()),
   sockets: (port) => ['/tmp', '/var/run/postgresql'].some((d) => fs.existsSync(`${d}/.s.PGSQL.${port}`)) };
-async function postgresView() {
+async function postgresView(light = false) {
   const pg = config.postgres; if (!pg) return { state: 'hidden' };
   const port = +pg.port || 5432, user = pg.user || process.env.PGUSER || ME, db = pg.db || 'postgres';
   for (const [field, v] of [['user', user], ['database', db]]) { const why = PG.nameProblem(v); if (why) return PG.state('bad-name', { field, why }); }
@@ -3150,7 +3152,7 @@ async function postgresView() {
   if (kind === 'other') return PG.state('not-postgres', { port, name: plain(p.name) });
   const psql = await _dbHooks.psql(); if (!psql) return PG.state('no-psql');
   if (pg.password && !PG.login(kind, psql.major).password) return PG.state('old-psql');
-  const sizes = Date.now() - DBS.sizesAt >= PG.SIZES_EVERY;
+  const sizes = !light && Date.now() - DBS.sizesAt >= PG.SIZES_EVERY;
   const ask = (options) => runPsql(psql.file, PG.args({ port, user, db, sizes }), PG.env({ host: held?.host || '127.0.0.1', kind, major: psql.major, password: pg.password, options }));
   let r = await ask(true), f = r.ok ? null : PG.failure(r.err);
   if (f?.state === 'no-options') { r = await ask(false); f = r.ok ? null : PG.failure(r.err); } // a pooler takes no start-up options
@@ -3202,8 +3204,27 @@ async function withUsers(view) {
   const want = [['postgres', +config.postgres?.port || 5432], ['redis', _dbHooks.redisPort]].filter(([k]) => view[k] && !NO_USERS.has(view[k].state)); if (!want.length) return view;
   const conns = await _dbHooks.conns(); if (!conns) return view;
   const out = { ...view }, who = await whoOf(conns, want.map(([, p]) => p));
-  for (const [k, port] of want) out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) };
+  const seen = loadDbSeen(), now = Date.now();
+  for (const [k, port] of want) { out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) }; const u = DBW.unusual(out[k], seen[k], now); if (u.usual != null) out[k].usual = u.usual; if (u.say) out[k].odd = u.say; }
   return out;
+}
+// how many connections each had, look by look: numbers only, kept as long as the other history and at most 14 days
+const DB_SEEN = path.join(STATE_DIR, 'data', 'db-seen.json');
+function loadDbSeen() { try { const d = JSON.parse(fs.readFileSync(DB_SEEN, 'utf8')); return d && typeof d === 'object' ? d : {}; } catch { return {}; } }
+const DB_TOLD = new Map(); let dbWatching = false;
+// the look in the background, only when it is switched on (config.watchDatabases): no sizes, no containers
+async function watchDatabases() {
+  if (dbWatching || !config.watchDatabases) return null; dbWatching = true;
+  try {
+    const [postgres, redis] = await Promise.all([Date.now() < DBS.pgUntil ? DBS.pg : postgresView(true).catch(() => null), _dbHooks.redis().catch(() => null)]);
+    if (Date.now() >= DBS.pgUntil && postgres) { DBS.pg = postgres; DBS.pgUntil = Date.now() + (PG.WAIT[postgres.state] || 0); } // a failed login isn't tried again at once
+    const v = await withUsers({ postgres, redis }), now = Date.now(), seen = loadDbSeen(), days = OBSERVE.daysOf(config.historyDays);
+    for (const k of ['postgres', 'redis']) seen[k] = DBW.add(seen[k], now, v[k]?.state === 'ok' ? v[k].conns : null, days);
+    try { replaceFile(DB_SEEN, JSON.stringify(seen)); } catch (e) { console.error('databases:', e.message); }
+    const told = DBW.news(DB_TOLD, new Set(['postgres', 'redis']), ['postgres', 'redis'].flatMap((k) => DBW.events(k, v[k])), now);
+    if (config.notify && now >= quietUntil) for (const say of told) notify(`${say} Open Stacks, Databases to see more.`);
+    return { view: v, told };
+  } finally { dbWatching = false; }
 }
 // pid → { name, project, program } for the programs connected to these ports
 async function whoOf(conns, ports) {
@@ -3226,7 +3247,7 @@ async function databaseLog(of) {
   const redis = of === 'redis', kind = redis ? 'redis' : 'postgres', port = redis ? _dbHooks.redisPort : +config.postgres?.port || 5432, no = (why) => ({ ok: false, say: LOGS.WHY[why] });
   const list = await _dbHooks.list(); await _dbHooks.ports();
   const held = PG.holderOf(_dbHooks.holders(port)), p = held && list.find((x) => x.pid === held.pid), what = p ? (redis ? PG.holderKind(p, RD.isServer, 'redis') : PG.holderKind(p)) : null;
-  const show = (text, where, more = {}) => { const v = LOGS.read(kind, text); return v.lines.length || !text.trim() ? { ok: true, where, ...more, ...v } : no('form'); };
+  const show = (text, where, more = {}) => { const v = LOGS.read(kind, text), utc = !more.file; v.faults = DBW.joinSaves(v.faults, utc).map((f) => { const c = DBW.cause(f, (t) => OBSERVED.around(t), utc); return c ? { ...f, cause: c } : f; }); return v.lines.length || !text.trim() ? { ok: true, where, ...more, ...v } : no('form'); };
   if (what === 'container') {
     const ps = await run('docker', ['ps', '--filter', `publish=${port}`, '--format', '{{.ID}}|{{.Names}}'], 5000), all = ps.out.trim().split('\n').filter(Boolean).map((l) => l.split('|'));
     if (!ps.ok || !all.length || !/^[0-9a-f]{6,64}$/.test(all[0][0])) return no('docker'); if (all.length > 1) return no('many');
@@ -4225,7 +4246,7 @@ function settingsView(names = false) {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, historyDays: OBSERVE.daysOf(config.historyDays), stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, watchDatabases: config.watchDatabases === true, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, historyDays: OBSERVE.daysOf(config.historyDays), stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
     services: config.services.map((s) => ({ ...s, env: names ? Object.fromEntries(Object.keys(s.env || {}).map((k) => [k, '•••'])) : s.env || {} })), profiles: config.profiles,
@@ -4237,7 +4258,7 @@ function saveSettings(b) {
   const int = (v, lo, hi) => Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null;
   const next = structuredClone(config);
   if (b.guardSecurity === false && config.guardSecurity !== false) return err(OFF_IN_TERMINAL);
-  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'guardWork', 'checkUpdates', 'weeklyReport', 'backgroundChecks']) if (typeof b[k] === 'boolean') next[k] = b[k];
+  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'guardWork', 'checkUpdates', 'weeklyReport', 'backgroundChecks', 'watchDatabases']) if (typeof b[k] === 'boolean') next[k] = b[k];
   // roles (lib/roles.js): a list of known ids; [] = everything. Until saved once, the page asks on first open.
   if (b.roles !== undefined) { const r = ROLES.clean(b.roles); if (!r) return err('Roles must be a list'); next.roles = r; }
   // "What do you build with?": { [stack]: 'show' | 'hide' }; a stack left out goes by what Brynfort finds
@@ -4700,7 +4721,7 @@ const server = http.createServer(async (req, res) => {
         '/api/browser/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/chrome/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/events/clear': async () => { EVENTS = []; return saveEvents() ? { ok: true, msg: 'Cleared' } : { ok: false, msg: "Couldn't clear them: the file couldn't be saved. Is the disk full?" }; },
-        '/api/observe/clear': async () => (OBSERVED.clear() ? { ok: true, msg: 'History cleared' } : { ok: false, msg: "Couldn't delete all of it. Look in the data/observe folder of Brynfort's own folder." }),
+        '/api/observe/clear': async () => ((fs.rmSync(DB_SEEN, { force: true }), OBSERVED.clear()) ? { ok: true, msg: 'History cleared' } : { ok: false, msg: "Couldn't delete all of it. Look in the data/observe folder of Brynfort's own folder." }),
         '/api/settings': async () => applyQuickSettings(b),
         '/api/update': async () => startUpdate(),
       };
@@ -4719,6 +4740,7 @@ function start() {
   let sampling = false;
   setInterval(async () => { if (sampling) return; sampling = true; try { await sample(); } catch (e) { console.error(e); } sampling = false; }, 5000);
   setTimeout(() => watchCheck(), _watchHooks.first).unref(); setInterval(() => watchCheck(), _watchHooks.every).unref();
+  setInterval(() => watchDatabases().catch((e) => console.error('databases:', e.message)), DBW.EVERY).unref();
   setTimeout(checkForUpdate, 15000).unref(); setInterval(checkForUpdate, 24 * 3600 * 1000).unref();
   let tries = 0;
   server.on('error', (e) => {
@@ -4751,7 +4773,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, preToolAnswer, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },

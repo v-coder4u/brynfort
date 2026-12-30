@@ -18,6 +18,7 @@ Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You c
 | `guardSecurity` | Check coding agents' commands and file access for risky actions (default `true`). To turn it off, use `brynfort protection off`, which asks for your password. Editing this file also works, but Brynfort reports it |
 | `guardWork` | Also ask before a coding agent's command deletes work or data: `git reset --hard`, force pushes, dropped databases, deleted volumes (default `true`; needs `guardSecurity`) |
 | `notify` | Desktop notifications (default `true`) |
+| `watchDatabases` | Every 5 minutes, look at Postgres and Redis, learn how many connections are usual, and notify about a failed save, connections running out, or far more than usual (default `false`) |
 | `backgroundChecks` | Every hour, look again at what starts by itself and at your key files, and notify about anything new (default `true`) |
 | `weeklyReport` | One notification on Monday morning summing up the week (default `true`) |
 | `historyDays` | Days of "What happened" to keep on the History page: when apps, servers and agents started or ended, sleep, and updates (1 to 30, default `14`). `0` keeps none and deletes what is there. It uses about 3 MB at most |

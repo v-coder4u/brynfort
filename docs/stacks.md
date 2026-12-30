@@ -58,3 +58,9 @@ The Postgres and Redis rows show which of your projects and programs are connect
 **Show log** in the Postgres or Redis row reads the end of that database's own log, newest line first. Problems come first: one that repeats is shown once with how often it happened, and common ones say what they mean. Routine lines, like regular saves, are folded into one. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.
 
 Brynfort reads it only when you click, and stores nothing. It leaves out SQL and the values from your tables, and hides what looks like a key or password. An app's own error text can still hold data, so look before you share it.
+
+Where it can, the log also names the cause: from the line itself ("the disk was full"), or as a likely one, from the free disk space and memory Brynfort noted around that time.
+
+## Watching your databases
+
+In **Settings → Databases** you can let Brynfort look at Postgres and Redis every 5 minutes. It then learns how many connections are usual for you, and notifies you once when a save fails, connections run out, or there are far more than usual. It needs about three days before it calls anything unusual. This is off until you switch it on, and it keeps only the number of connections.
