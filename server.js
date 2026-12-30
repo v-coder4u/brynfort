@@ -11,6 +11,8 @@ const IS_LINUX = process.platform === 'linux';
 // Linux counterparts of the macOS readings below
 const LINUX = require('./lib/linux.js');
 const PG = require('./lib/databases/postgres.js');
+const RD = require('./lib/databases/redis.js');
+const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command); // never ended by force: what it hasn't saved is lost
 const { cacheInfo } = require('./lib/cache-info.js');
 const ADVICE = require('./lib/cache-advice.js');
 const TREND = require('./lib/trend.js');
@@ -649,8 +651,9 @@ function signalAll(pids) {
 function forceLater(rows, groups = [], tries = 2) {
   setTimeout(async () => {
     const list = await _stopHooks.list(); if (!list.length) return void (tries > 1 && forceLater(rows, groups, tries - 1));
-    const left = list.filter((p) => p.mine && !PROTECTED.has(p.pid) && rows.some((r) => sameProc(r, p)));
-    for (const g of groups) if (left.some((p) => p.pgid === g)) { try { process.kill(-g, 'SIGKILL'); } catch {} }
+    const left = list.filter((p) => p.mine && !PROTECTED.has(p.pid) && !keepsData(p) && rows.some((r) => sameProc(r, p)));
+    // a Redis that is still saving gets the time it needs: then the group's other processes are ended one by one
+    for (const g of groups) if (left.some((p) => p.pgid === g) && !list.some((p) => p.pgid === g && keepsData(p))) { try { process.kill(-g, 'SIGKILL'); } catch {} }
     for (const p of left) { try { process.kill(p.pid, 'SIGKILL'); } catch {} }
   }, _stopHooks.wait);
 }
@@ -795,7 +798,7 @@ async function sample() {
     const xmx = p.command.match(/-Xmx(\S+)/), heap = p.command.match(/max-old-space-size=(\d+)/);
     return {
       pid: p.pid, ppid: p.ppid, name: p.name, group: p.group, rss: p.rss, cpu: p.cpu, etime: p.etime, mine: p.mine,
-      command: shownCommand(h, p.command), ...(PG.isPart(p.command) ? { part: true } : {}), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
+      command: shownCommand(h, p.command), ...(PG.isPart(p.command) ? { part: 'Postgres' } : RD.isHelper(p.command) ? { part: 'Redis' } : RD.isServer(p.command) ? { store: true } : {}), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
       trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: isJava(p) }) : null,
@@ -979,6 +982,8 @@ async function kill(pid, force, seen) {
   if (!startedBy(p, seen)) return { ok: false, msg: `Nothing was stopped: the process you picked has ended, and its number (${pid}) now belongs to ${p.name}.` };
   // a forced end of one makes Postgres close every connection and repair itself
   if (PG.isPart(p.command)) return { ok: false, msg: 'Nothing was stopped: this is one connection or helper of Postgres. Close the app that uses it, or stop Postgres itself.' };
+  if (RD.isHelper(p.command)) return { ok: false, msg: 'Nothing was stopped: this is Redis saving its data to disk. If it is ended, Redis may refuse new data. Let it finish.' };
+  if (force && RD.isServer(p.command)) return { ok: false, msg: 'Nothing was stopped: a forced end would lose what Redis hasn\'t saved. Use Stop, which lets it save first. If it keeps running, its last save probably failed: its log says why.' };
   recentKills.set(pid, Date.now());
   helpedStop(`Stopped ${NET.appName(p, p.name)}`, [pid]);
   try { process.kill(pid, force ? 'SIGKILL' : 'SIGTERM'); return { ok: true, msg: `Sent ${force ? 'SIGKILL' : 'SIGTERM'} to ${pid}` }; }
@@ -3122,9 +3127,9 @@ async function findPsql() {
   return null;
 }
 // It gets an environment of its own and a hard stop. Never the error's own text: that holds the command line.
-const runPsql = (file, args, env) => new Promise((res) => execFile(file, args, { timeout: 5000, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
+const runPsql = (file, args, env, timeout = 5000) => new Promise((res) => execFile(file, args, { timeout, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
   (e, out, err) => res({ ok: !e, late: !!e && (e.killed || e.signal === 'SIGKILL' || /timeout expired/.test(err)), out: String(out || ''), err: String(err || '') })));
-const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, others: otherDatabases,
+const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases,
   sockets: (port) => ['/tmp', '/var/run/postgresql'].some((d) => fs.existsSync(`${d}/.s.PGSQL.${port}`)) };
 async function postgresView() {
   const pg = config.postgres; if (!pg) return { state: 'hidden' };
@@ -3163,14 +3168,30 @@ function databases() {
     } finally { DBS.running = null; }
   })());
 }
+// Redis or Valkey on its usual port. The rules are in lib/databases/redis.js; the program on the port is looked at before it is asked.
+const RDS = { until: 0, view: null, before: null };
+function findRedisCli() { return RD.places(process.env.PATH).find((f) => !PG.fileProblem(f, undefined, RD.CLI)) || null; }
+async function redisView() {
+  if (Date.now() < RDS.until) return RDS.view;
+  const port = _dbHooks.redisPort, list = await _dbHooks.list(), map = await _dbHooks.ports(), held = PG.holderOf(_dbHooks.holders(port));
+  const p = held && list.find((x) => x.pid === held.pid), kind = p ? PG.holderKind(p, RD.isServer, 'redis') : null, servers = list.filter((x) => RD.isServer(x.command));
+  if (p && kind === 'tunnel') return RD.state('tunnel', { port, name: plain(p.name) });
+  if (p && !['redis', 'container'].includes(kind)) return RD.state('not-redis', { port, name: plain(p.name) });
+  if (!p) {
+    // another account's program can't be tied to its port. A Redis that runs somewhere here may be the one: it is asked, and nothing secret goes with it
+    const other = servers.find((x) => map[x.pid]?.length); if (!held && other) return RD.state('other-port', { port, other: map[other.pid][0] });
+    if (!servers.length || (held && servers.every((x) => x.mine))) return held ? RD.state('other-account', { port }) : RD.state('not-running');
+  }
+  const cli = _dbHooks.redisCli(); if (!cli) return RD.state('no-cli');
+  const d = RD.read(await runPsql(cli, RD.args({ host: held?.host || '127.0.0.1', port }), RD.env(), 3000));
+  if (d.state === 'not-running' && servers.length) return RD.state('elsewhere', { port });
+  if (d.state) { RDS.view = d; RDS.until = Date.now() + (RD.WAIT[d.state] || 0); return d; }
+  const { view, keep } = RD.judge(d, RDS.before, { port, container: kind === 'container' }); RDS.before = keep; return view;
+}
 async function otherDatabases() {
   const res = { redis: null, docker: null };
-  const rc = await run('redis-cli', ['info', 'memory'], 3000);
-  if (rc.ok) {
-    const g = (k) => (rc.out.match(new RegExp(k + ':(\\S+)')) || [])[1];
-    res.redis = { used: g('used_memory_human'), peak: g('used_memory_peak_human'), maxmemory: g('maxmemory_human'), policy: g('maxmemory_policy') };
-  }
-  const dk = await run('docker', ['stats', '--no-stream', '--format', '{{.Name}}|{{.MemUsage}}|{{.CPUPerc}}'], 8000);
+  const [rd, dk] = await Promise.all([redisView().catch(() => null), run('docker', ['stats', '--no-stream', '--format', '{{.Name}}|{{.MemUsage}}|{{.CPUPerc}}'], 8000)]);
+  res.redis = rd;
   res.docker = dk.ok ? dk.out.trim().split('\n').filter(Boolean).map((l) => { const [name, mem, cpu] = l.split('|'); return { name, mem, cpu }; }) : null;
   return res;
 }
@@ -4667,7 +4688,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; }, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },

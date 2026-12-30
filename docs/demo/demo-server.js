@@ -15,6 +15,7 @@ const H = '/Users/dev';
 // ---- a made-up home folder for the disk map, run through the real rules in lib/disk-map.js ----
 const DM = require('../../lib/disk-map.js');
 const TREND = require('../../lib/trend.js');
+const RD = require('../../lib/databases/redis.js');
 // 30 min of made-up readings (every 30 s) ending now, judged by the real rules: f(minute ago) → MB
 const demoTrend = (now, nowMb, f, capMb) => TREND.trend(Array.from({ length: 61 }, (_, i) => { const ago = 30 - i / 2; return [now - ago * 60000, (ago ? f(ago) : nowMb) * 2 ** 20]; }), { now, capBytes: capMb ? capMb * 2 ** 20 : 0 });
 const DISK_LEAVES = [ // [path under /Users/dev, GB]
@@ -389,7 +390,7 @@ const fixed = {
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
     postgres: { state: 'ok', lv: 'ok', say: 'Running, 14 connections open.', conns: 14, shared_buffers: '128MB', work_mem: '4MB', max_connections: 100, version: '16.14' },
-    redis: { used: '3.21M', peak: '5.02M', maxmemory: '256.00M', policy: 'allkeys-lru' },
+    redis: RD.judge({ name: 'Redis', version: '8.4.0', run: 'demo', up: 3 * 86400, now: Math.floor(Date.now() / 1000), clients: 7, used: 3.21 * MB, peak: 5.02 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: Math.floor(Date.now() / 1000) - 1800, unsaved: 12, aof: false, refusedWrites: 0 }).view,
     docker: [{ name: 'shop-redis', mem: '12.4MiB / 7.6GiB', cpu: '0.21%' }, { name: 'shop-mailpit', mem: '18.9MiB / 7.6GiB', cpu: '0.05%' }],
   }),
   '/api/browser/tabs': () => ({ running: true, browser: 'Google Chrome', name: 'Chrome', rss: 2150 * MB,
