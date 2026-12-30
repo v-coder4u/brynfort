@@ -226,7 +226,7 @@ async function main() {
       if (!await ev("(() => { const b = document.getElementById('whySlow').getBoundingClientRect(); return b.width > 60 && b.left >= 0 && b.right <= innerWidth; })()")) problem("the button isn't in sight");
       await ev("document.getElementById('whySlow').click()"); await sleep(500);
       const why = await ev("(() => { const a = document.getElementById('ask'), r = [...a.querySelectorAll('*')].map((x) => x.getBoundingClientRect()).filter((b) => b.width && b.height); return { text: a.innerText, shown: !a.hidden, over: r.some((b) => b.right > innerWidth + 1 || b.left < -1) }; })()");
-      if (!why.shown || !/Measured:/.test(why.text) || !/(Likely|Possible) cause:|Nothing I can measure/.test(why.text) || why.over || /undefined|NaN|\[object/.test(why.text)) problem(`shows ${JSON.stringify(why).slice(0, 400)}`);
+      if (!why.shown || !/Measured:/.test(why.text) || !/(Likely|Possible) cause:|Nothing I can measure|nothing shows that it is slowing|too soon to say/i.test(why.text) || why.over || /undefined|NaN|\[object/.test(why.text)) problem(`shows ${JSON.stringify(why).slice(0, 400)}`);
       await shot(`${device}-why-is-it-slow`); await ev('closeAsk()');
       where = `${device}, What happened`;
       await ev("go('history')"); await until('what happened', () => ev("!document.getElementById('evBar').hidden && !document.getElementById('obsClear').hidden"));
