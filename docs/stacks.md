@@ -40,3 +40,11 @@ The first time you open the dashboard it asks what you use the computer for: hom
 - **Agent sessions listed:** Claude Code, Codex, Gemini CLI, Aider, opencode and other terminal agents.
 - **Project caches:** Next.js, Vite, Turborepo, Parcel, Angular, Nuxt, SvelteKit, Rust `target`, Gradle, Elixir `_build`, Swift `.build`, Flutter/Dart, Laravel, Rails, mypy, Ruff. A cache is never cleared while its project's server is running.
 - **Shared caches:** npm, npx, Playwright browsers, Yarn, pnpm, Bun, Deno, pip, uv, Hugging Face, Go, Gradle, Maven, Cargo, NuGet, Composer, CocoaPods, pub, Xcode DerivedData, Homebrew and browser caches, plus any folders you add.
+
+## Redis and Valkey
+
+The Databases card shows the Redis or Valkey on port 6379: connections, memory, its memory limit, the last snapshot on disk, and whether that failed. When a failed save makes Redis refuse new data, the card says so.
+
+It uses your own `redis-cli` or `valkey-cli` to ask one question (`INFO`), which holds counters, no keys and no values. It never sends a password. If your Redis wants one, the card says that it can't read the numbers. A port that leads to another computer isn't asked.
+
+Brynfort doesn't force-stop Redis, because what it hasn't saved would be lost.
