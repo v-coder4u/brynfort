@@ -3143,15 +3143,18 @@ async function postgresView() {
   if (kind === 'other') return PG.state('not-postgres', { port, name: plain(p.name) });
   const psql = await _dbHooks.psql(); if (!psql) return PG.state('no-psql');
   if (pg.password && !PG.login(kind, psql.major).password) return PG.state('old-psql');
-  const ask = (options) => runPsql(psql.file, PG.args({ port, user, db }), PG.env({ host: held?.host || '127.0.0.1', kind, major: psql.major, password: pg.password, options }));
+  const sizes = Date.now() - DBS.sizesAt >= PG.SIZES_EVERY;
+  const ask = (options) => runPsql(psql.file, PG.args({ port, user, db, sizes }), PG.env({ host: held?.host || '127.0.0.1', kind, major: psql.major, password: pg.password, options }));
   let r = await ask(true), f = r.ok ? null : PG.failure(r.err);
   if (f?.state === 'no-options') { r = await ask(false); f = r.ok ? null : PG.failure(r.err); } // a pooler takes no start-up options
   if (r.late) return PG.state('timeout');
   if (f) return PG.state(f.state === 'no-options' ? 'refused' : f.state, { user: plain(user), db: plain(db), detail: f.detail });
-  const d = PG.parse(r.out); return d ? PG.judge(d) : PG.state('bad-reply');
+  const d = PG.split(r.out); if (!d.basic) return PG.state('bad-reply');
+  if (sizes && config.postgres === pg) { DBS.sizes = d.sizes; DBS.sizesAt = Date.now(); } // also when they couldn't be read: not again at once
+  return PG.judge(d.basic, d.more, config.postgres === pg ? DBS.sizes : d.sizes);
 }
-const DBS = { t: 0, view: null, running: null, pgUntil: 0, pg: null };
-const dbReset = () => { Object.assign(DBS, { t: 0, view: null, pgUntil: 0, pg: null }); };
+const DBS = { t: 0, view: null, running: null, pgUntil: 0, pg: null, sizes: null, sizesAt: 0 };
+const dbReset = () => { Object.assign(DBS, { t: 0, view: null, pgUntil: 0, pg: null, sizes: null, sizesAt: 0 }); };
 function databases() {
   if (DBS.view && Date.now() - DBS.t < 15e3) return Promise.resolve(DBS.view);
   return (DBS.running ||= (async () => {

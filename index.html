@@ -3837,6 +3837,21 @@ async function pkgDuplicates() {
     : '<span>No package version is stored in more than one project.</span>';
 }
 async function loadSessions() { window._sess = await (await fetch('/api/sessions')).json(); drawSessions(); }
+// the Postgres row, opened. What wasn't read is said, never shown as 0
+function pgBody(pg) {
+  const m = pg.more, n = (v) => (v == null ? '<span class="sub">unknown</span>' : esc(String(v)));
+  const now = m && [[m.active, 'working'], [m.idle, 'idle'], [m.open, 'with a transaction left open'], [m.other, 'other'], [m.hidden, 'hidden (no permission)']].filter(([c]) => c).map(([c, t]) => `${c} ${t}`).join(' · ');
+  const facts = [['Connections', `${esc(pg.used)} in use <span class="sub">(${pg.conns > pg.room ? `the last ${pg.reserved} are` : `${pg.reserved} more`} kept for the administrator)</span>`],
+    ...(m ? [['Right now', esc(now || 'No app is connected')],
+      ['Longest running query', m.longest ? `${esc(m.longest.who)}${m.longest.db ? ` in ${esc(m.longest.db)}` : ''}, ${esc(m.longest.lasts)}${m.longest.lock ? ', waiting for a lock' : ''}` : m.hidden ? 'None that this user may see' : 'None right now'],
+      ['Running since', esc(new Date(m.up * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))]] : []),
+    ['Version', esc(pg.version)], ['Shared buffers', `${esc(pg.shared_buffers)} <span class="sub">memory for its cache</span>`], ['work_mem', `${esc(pg.work_mem)} <span class="sub">for each sort or similar step in a query</span>`]];
+  const dbs = m ? m.dbs.slice(0, 8) : [], left = m ? m.count - dbs.length : 0;
+  return `${m?.look.length ? `<div class="stk-note"><b>Needs a look</b>${m.look.map((l) => `<br>${esc(l)}`).join('')}</div>` : ''}
+    <div class="kv">${facts.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
+    ${!m ? '<div class="sub">The other details couldn\'t be read this time.</div>' : dbs.length ? `<div class="scroll"><table><thead><tr><th>Database</th><th class="n">Size</th><th class="n">Connections</th><th class="n" title="Two jobs blocked each other, and Postgres cancelled one">Deadlocks</th><th class="n" title="Queries that needed more than work_mem and used the disk">Temp files</th></tr></thead><tbody>${dbs.map((d) => `<tr><td>${esc(d.name)}</td><td class="n">${d.bytes == null ? n(null) : fmt(d.bytes)}</td><td class="n">${n(d.conns)}</td><td class="n">${n(d.deadlocks)}</td><td class="n">${n(d.temp_files)}${d.temp_files && d.temp_bytes != null ? ` (${fmt(d.temp_bytes)})` : ''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="sub">${left > 0 ? `And ${left} more. ` : ''}Deadlocks and temp files are totals since Postgres last reset its counters. Sizes are measured every 10 minutes. Apps choose their own names here. Brynfort doesn't read your SQL or your tables.</div>` : ''}`;
+}
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
   const pg = d.postgres, rd = d.redis;
@@ -3844,7 +3859,7 @@ async function loadDbs() {
   const rows = [
     // every sentence comes from lib/databases/postgres.js: what couldn't be read is said, never shown as 0 or as fine
     pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say || 'Brynfort couldn\'t check.',
-      ...(pg?.state === 'ok' ? { mem: [pg.shared_buffers, 'shared buffers'], body: `<div class="kv"><span>Connections</span><span>${esc(String(pg.conns))} of ${esc(String(pg.max_connections))}</span><span>shared_buffers</span><span>${esc(pg.shared_buffers)}</span><span>work_mem</span><span>${esc(pg.work_mem)}</span><span>Version</span><span>${esc(pg.version)}</span></div>` }
+      ...(pg?.state === 'ok' ? { mem: [pg.shared_buffers, 'shared buffers'], body: pgBody(pg) }
         : pg?.detail ? { body: `<div class="sub">Postgres said: ${esc(pg.detail)}</div>` } : {}) },
     !rd ? { id: 'db-redis', name: 'Redis', lv: 'off', say: 'Not running' }
       : { id: 'db-redis', name: 'Redis', lv: rd.maxmemory === '0B' ? 'warn' : 'ok', say: rd.maxmemory === '0B' ? 'Running with no memory limit. Set one, e.g. 256mb.' : 'Running, with a memory limit.', mem: [rd.used, 'used'],

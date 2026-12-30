@@ -24,8 +24,12 @@ const int32 = (n) => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b; }
 const cstr = (s) => Buffer.from(s + '\0');
 const problem = (code, text) => msg('E', Buffer.concat([cstr('SFATAL'), cstr('VFATAL'), cstr('C' + code), cstr('M' + text), Buffer.from('\0')]));
 const GOOD = JSON.stringify({ conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' });
+const J = (o) => JSON.stringify(o), CONN = { app: null, user: null, db: null };
+const M = { part: 'more', up: 1798600000, active: 2, idle: 11, open: 1, hidden: 0, other: 0, waiting: 0, count: 1, longest: null, tx: null, waits: [], dbs: [{ name: 'shop', conns: 14, deadlocks: 2, temp_files: 3, temp_bytes: 48e6, since: null }] };
+const WAITS = { app: 'wait-a', user: 'shop', db: 'shop', for: 125, ran: 130, by_app: 'idle-app', by_user: 'me', by_type: 'client backend', by_state: 'idle in transaction', by_for: 740 };
+const SIZED = J({ part: 'sizes', of: [{ name: 'shop', bytes: 10779671 }] });
 // mode: trust | clear | md5 | hang | error. seen: what the client sent
-async function fake(mode, { row = GOOD, code = '53300', text = 'sorry, too many clients already', refuseOptions = false } = {}) {
+async function fake(mode, { row = GOOD, more = J(M), sizes = SIZED, code = '53300', text = 'sorry, too many clients already', refuseOptions = false } = {}) {
   const seen = { startups: [], passwords: [], queries: [] }, sockets = new Set();
   const srv = net.createServer((c) => {
     sockets.add(c); c.on('error', () => {}); c.on('close', () => sockets.delete(c));
@@ -52,8 +56,9 @@ async function fake(mode, { row = GOOD, code = '53300', text = 'sorry, too many 
         if (type === 'Q') {
           seen.queries.push(body);
           const col = Buffer.concat([Buffer.from([0, 1]), cstr('j'), int32(0), Buffer.from([0, 0]), int32(25), Buffer.from([255, 255]), int32(-1), Buffer.from([0, 0])]);
-          const v = Buffer.from(row);
-          c.write(Buffer.concat([msg('T', col), ...(row ? [msg('D', Buffer.concat([Buffer.from([0, 1]), int32(v.length), v]))] : []), msg('C', cstr('SELECT 1')), msg('Z', Buffer.from('I'))]));
+          const line = /'part', 'more'/.test(body) ? more : /'part', 'sizes'/.test(body) ? sizes : row, v = Buffer.from(line);
+          if (line === 'fail') { c.write(Buffer.concat([msg('E', Buffer.concat([cstr('SERROR'), cstr('VERROR'), cstr('C57014'), cstr('Mcanceling statement due to statement timeout'), Buffer.from('\0')])), msg('Z', Buffer.from('I'))])); continue; }
+          c.write(Buffer.concat([msg('T', col), ...(line ? [msg('D', Buffer.concat([Buffer.from([0, 1]), int32(v.length), v]))] : []), msg('C', cstr('SELECT 1')), msg('Z', Buffer.from('I'))]));
         }
       }
     });
@@ -76,7 +81,7 @@ test('a normal Postgres: the numbers, as numbers', needs, async () => {
     const r = await ask(f, {});
     assert.equal(r.state, 'ok', JSON.stringify(r)); assert.equal(r.conns, 14); assert.equal(r.max_connections, 100); assert.equal(r.shared_buffers, '128MB');
     assert.match(f.seen.startups[0].options, /default_transaction_read_only=on/); assert.match(f.seen.startups[0].options, /statement_timeout/);
-    assert.equal(f.seen.startups[0].application_name, 'brynfort'); assert.equal(f.seen.queries.length, 1, 'nothing else is run');
+    assert.equal(f.seen.startups[0].application_name, 'brynfort'); assert.deepEqual(f.seen.queries, [PG.SIZES, PG.MORE, PG.SQL], 'nothing else is run, and the numbers come last');
   } finally { await f.close(); }
 });
 
@@ -246,4 +251,59 @@ test('D14: an agent that reads the settings sees names, not values, of a server\
   assert.match(JSON.stringify(S.settingsView()), new RegExp(SECRET), 'the page needs them to edit them');
   const v = S.settingsView(true); assert.doesNotMatch(JSON.stringify(v), new RegExp(SECRET)); assert.deepEqual(Object.keys(v.services[0].env), ['DATABASE_URL', 'EMPTY']);
   S.getConfig().services = [];
+});
+
+// ---------- the details ----------
+test('details: states, the longest query, sizes and counters', needs, async () => {
+  const f = await fake('trust', { more: J({ ...M, longest: { app: 'shop-api', user: 'shop', db: 'shop', for: 244, lock: false } }) });
+  try {
+    const r = await ask(f, {}); assert.equal(r.lv, 'ok'); assert.equal(r.say, 'Running, 14 connections open.'); assert.equal(r.used, '14 of 97');
+    assert.deepEqual([r.more.active, r.more.idle, r.more.open, r.more.hidden], [2, 11, 1, 0]); assert.deepEqual(r.more.look, []);
+    assert.deepEqual(r.more.longest, { who: '"shop-api"', db: 'shop', lasts: '4 min', lock: false });
+    assert.equal(r.more.dbs[0].bytes, 10779671); assert.equal(r.more.dbs[0].deadlocks, 2);
+  } finally { await f.close(); }
+});
+test('details that fail cost only themselves, and are never 0', needs, async () => {
+  for (const more of ['fail', '', '{"part":"more"', J({ ...M, idle: -1 }), J({ ...M, idle: null }), J({ ...M, dbs: null })]) {
+    const f = await fake('trust', { more, sizes: 'fail' });
+    try { const r = await ask(f, {}); assert.equal(r.state, 'ok', more + J(r)); assert.equal(r.conns, 14); assert.equal(r.more, null, more); } finally { await f.close(); }
+  }
+  const f = await fake('trust', { sizes: 'fail' });
+  try { const r = await ask(f, {}); assert.equal(r.more.dbs[0].bytes, null); assert.equal(r.more.dbs[0].conns, 14); } finally { await f.close(); }
+});
+test('sizes are measured now and then, not at every look, and not again at once after a failure', needs, async () => {
+  for (const sizes of [SIZED, 'fail']) {
+    const f = await fake('trust', { sizes });
+    try {
+      const a = await ask(f, {}); S._dbStale(); const b = (await S.databases()).postgres;
+      assert.equal(f.seen.startups.length, 2); assert.equal(f.seen.queries.filter((q) => q === PG.SIZES).length, 1); assert.equal(b.more.dbs[0].bytes, a.more.dbs[0].bytes);
+    } finally { await f.close(); }
+  }
+});
+test('who waits for whom, in plain words', () => {
+  const say = (w, m = {}) => PG.judge({ conns: 14, max: 100, reserved: 3 }, PG.split(`${J({ ...M, waiting: 1, waits: [{ ...WAITS, ...w }], ...m })}\n${GOOD}`).more);
+  const r = say({}); assert.equal(r.lv, 'warn'); assert.equal(r.say, 'Running, 14 connections open. 1 is waiting for another.');
+  assert.deepEqual(r.more.look, ['"wait-a" has waited 2 min for "idle-app", which left a transaction open that began 12 min ago. Finish or close it in that app.']);
+  assert.equal(say({ for: 2 }).lv, 'ok', 'a short wait is everyday work');
+  assert.match(say({ for: null }).more.look[0], /is waiting for/, 'an older Postgres doesn\'t say since when, so nothing is claimed');
+  assert.match(say({ by_app: 'wait-a', by_state: 'active' }).more.look[0], /for another "wait-a" connection, which is still working\.$/);
+  assert.match(say({ by_app: null, by_user: null, by_type: null, by_state: null }).more.look[0], /for a connection this user may not see\.$/);
+  assert.match(say({ by_app: '', by_user: null, by_type: 'autovacuum worker', by_state: 'active' }).more.look[0], /Postgres's own autovacuum worker/);
+  assert.match(say({ app: '', user: 'shop' }).more.look[0], /^A connection of user "shop" has waited/);
+  const many = say({}, { waiting: 3 }); assert.match(many.say, /3 are waiting for others/); assert.match(many.more.look[0], /Waiting in all: 3\.$/);
+});
+test('a transaction left open is said after 5 minutes, and once', () => {
+  const at = (tx, waits = []) => PG.look(PG.split(J({ ...M, tx: { ...CONN, app: 'idle-app', user: 'me', ...tx }, waits, waiting: waits.length })).more).lines;
+  assert.equal(at({ for: 299, quiet: 299 }).length, 0); assert.equal(at({ for: 900, quiet: 5 }).length, 0, 'it is still being used');
+  assert.match(at({ for: 740, quiet: 700 })[0], /^"idle-app" left a transaction open that began 12 min ago/);
+  assert.equal(at({ for: 740, quiet: 700 }, [WAITS]).length, 1, 'the waiting line named it already');
+});
+test('hidden connections are counted as hidden, and the row and its details agree', () => {
+  const r = PG.judge({ conns: 9, max: 13, reserved: 3 }, PG.split(J({ ...M, active: 1, idle: 0, open: 0, hidden: 3 })).more); assert.equal(r.conns, 4); assert.equal(r.more.hidden, 3);
+  assert.match(PG.judge({ conns: 12, max: 13, reserved: 3 }).say, /^12 of 13 /, 'never "12 of 10"');
+});
+test('names from a server are cleaned and short, and no SQL text is asked for', () => {
+  const bad = `\u001b[31mx\u202e\n${'y'.repeat(300)}`, r = PG.judge({ conns: 1, max: 100, reserved: 3 }, PG.split(J({ ...M, waiting: 1, waits: [{ ...WAITS, app: bad, by_app: bad }], dbs: [{ name: bad, conns: 1 }] })).more);
+  assert.doesNotMatch(J(r), /\\u001b|\u202e|\\n/); assert.ok(r.more.look[0].length < 400); assert.ok(r.more.dbs[0].name.length <= 63); assert.equal(r.more.dbs[0].deadlocks, null);
+  for (const q of [PG.MORE, PG.SIZES, PG.SQL]) { assert.doesNotMatch(q, /\bquery\s*(,|\)| from)|pg_stat_statements|pg_terminate|pg_cancel/); assert.match(q, /^(select|with) /); assert.doesNotMatch(q, /materialized/, 'Postgres 10 and 11 don\'t know that word'); }
 });

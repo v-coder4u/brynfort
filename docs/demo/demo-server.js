@@ -15,6 +15,11 @@ const H = '/Users/dev';
 // ---- a made-up home folder for the disk map, run through the real rules in lib/disk-map.js ----
 const DM = require('../../lib/disk-map.js');
 const TREND = require('../../lib/trend.js');
+const PG = require('../../lib/databases/postgres.js');
+const PG_MORE = () => ({ up: Math.floor(Date.now() / 1000) - 3 * 86400, active: 2, idle: 11, open: 1, hidden: 0, other: 0, waiting: 1, count: 3,
+  longest: { app: 'shop-api', user: 'shop', db: 'shop', for: 130, lock: true }, tx: { app: 'psql', user: 'me', db: 'shop', for: 740, quiet: 700 },
+  waits: [{ app: 'shop-api', user: 'shop', db: 'shop', for: 128, query: 130, by: { app: 'psql', user: 'me', type: 'client backend', state: 'idle in transaction', for: 740 } }],
+  dbs: [['postgres', 0, 0, 0, 0], ['shop', 13, 2, 3, 48e6], ['shop_test', 1, 0, 0, 0]].map(([name, conns, deadlocks, temp_files, temp_bytes]) => ({ name, conns, deadlocks, temp_files, temp_bytes, since: null })) });
 // 30 min of made-up readings (every 30 s) ending now, judged by the real rules: f(minute ago) → MB
 const demoTrend = (now, nowMb, f, capMb) => TREND.trend(Array.from({ length: 61 }, (_, i) => { const ago = 30 - i / 2; return [now - ago * 60000, (ago ? f(ago) : nowMb) * 2 ** 20]; }), { now, capBytes: capMb ? capMb * 2 ** 20 : 0 });
 const DISK_LEAVES = [ // [path under /Users/dev, GB]
@@ -388,7 +393,7 @@ const fixed = {
     servers: [{ id: 'web', name: 'shop-web (Next.js)', ports: [3000], visitors: 2, rss: 1310 * MB }, { id: 'api', name: 'shop-api (Spring Boot)', ports: [8080], visitors: 4, rss: 1480 * MB },
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
-    postgres: { state: 'ok', lv: 'ok', say: 'Running, 14 connections open.', conns: 14, shared_buffers: '128MB', work_mem: '4MB', max_connections: 100, version: '16.14' },
+    postgres: PG.judge({ conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' }, PG_MORE(), { shop: 412 * MB, shop_test: 38 * MB, postgres: 7.4 * MB }),
     redis: { used: '3.21M', peak: '5.02M', maxmemory: '256.00M', policy: 'allkeys-lru' },
     docker: [{ name: 'shop-redis', mem: '12.4MiB / 7.6GiB', cpu: '0.21%' }, { name: 'shop-mailpit', mem: '18.9MiB / 7.6GiB', cpu: '0.05%' }],
   }),
