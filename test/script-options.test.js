@@ -1,6 +1,7 @@
 // Ways a script's text could go unread. Everything here is judged as text; nothing is run.
 const test = require('node:test');
 const assert = require('node:assert');
+const { cpuMs } = require('./helpers.js');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { judgeTool } = require('../lib/security/hook.js');
 const { runs } = require('../lib/security/scripts.js');
@@ -33,8 +34,8 @@ test('a makefile that another one includes is read, whatever the case of its nam
 });
 
 test('a script of nothing but cd is judged well within the hook’s 5 seconds', () => {
-  const t = Date.now(); judge({ 'x.sh': 'cd a\n'.repeat(25000) + LOSE }, 'sh x.sh');
-  assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`);
+  const ms = cpuMs(() => judge({ 'x.sh': 'cd a\n'.repeat(25000) + LOSE }, 'sh x.sh'));
+  assert.ok(ms < 3000, `${ms} ms`);
 });
 
 test('two more ways to lose work or data', () => {

@@ -2,6 +2,7 @@
 // (GitHub push protection included) mistakes this file for a real leak.
 const test = require('node:test');
 const assert = require('node:assert');
+const { cpuMs } = require('./helpers.js');
 const S = require('../lib/security/secrets.js');
 
 const j = (...p) => p.join('');
@@ -56,7 +57,7 @@ test('who else can read a file', () => {
 
 test('a long line of look-alike text is judged quickly', () => {
   for (const t of ['AKIA'.repeat(50000), 'sk-'.repeat(60000), 'ghp_'.repeat(50000), 'x'.repeat(300000)]) {
-    const s = Date.now(); S.findSecrets(t); assert.ok(Date.now() - s < 200, `${t.slice(0, 8)} took ${Date.now() - s} ms`);
+    const ms = cpuMs(() => S.findSecrets(t)); assert.ok(ms < 200, `${t.slice(0, 8)} took ${ms} ms`);
   }
 });
 
@@ -79,7 +80,7 @@ test('a private key counts only with its body, not the header on its own', () =>
 test('review: many private-key headers on long lines are judged quickly', () => {
   const H = j('-----BEGIN ', 'PRIVATE KEY-----');
   for (const t of [H.repeat(36000), Array.from({ length: 5 }, () => H.repeat(7000)).join('\n')]) {
-    const s = Date.now(); S.findSecrets(t); assert.ok(Date.now() - s < 300, `took ${Date.now() - s} ms`);
+    const ms = cpuMs(() => S.findSecrets(t)); assert.ok(ms < 300, `took ${ms} ms`);
   }
 });
 

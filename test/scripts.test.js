@@ -1,6 +1,7 @@
 // The guard looks inside the scripts a command runs. Every file here is text in memory: nothing is written or run.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { cpuMs } = require('./helpers.js');
 const { checkAction } = require('../lib/security/agent.js');
 const S = require('../lib/security/scripts.js');
 
@@ -68,7 +69,7 @@ test('odd files never crash or hang it', () => {
   assert.equal(guard('bash a.sh', { 'a.sh': 'cat <<EOF\nnever closed' }), null);
   assert.equal(guard('npm run x', { 'package.json': '{ not json' }), null); assert.equal(guard('npm run constructor', { 'package.json': '{"scripts":{}}' }), null);
   assert.equal(guard('bash x.sh', { 'x.sh': 'rm -rf ~' }, { read: undefined }), null, 'without a reader only the command is judged');
-  const t = Date.now(); guard('bash big.sh', { 'big.sh': 'x="$(echo $((1+1)))" && test -n "$x" # note\n'.repeat(9000) }); assert.ok(Date.now() - t < 1500, `took ${Date.now() - t} ms`);
+  const ms = cpuMs(() => guard('bash big.sh', { 'big.sh': 'x="$(echo $((1+1)))" && test -n "$x" # note\n'.repeat(9000) })); assert.ok(ms < 1500, `took ${ms} ms`);
   assert.deepEqual(S.shellLines('a \\\n b\n# c\nd'), [{ n: 1, s: 'a   b' }, { n: 4, s: 'd' }]);
 });
 

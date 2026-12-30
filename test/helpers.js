@@ -41,4 +41,9 @@ function fakeSnapshot({ freePct = 50, minutesLeft = null, total = 16 * 2 ** 30 }
   };
 }
 
-module.exports = { tempDir, removeLater, loadServer, fakeSnapshot, ROOT: path.resolve(__dirname, '..') };
+// how much processor time some work takes, in ms. Not the clock: that also counts the other tests running at the same time
+function cpuMs(work) {
+  const t = process.cpuUsage(); work(); const u = process.cpuUsage(t); return Math.round((u.user + u.system) / 1000);
+}
+
+module.exports = { cpuMs, tempDir, removeLater, loadServer, fakeSnapshot, ROOT: path.resolve(__dirname, '..') };

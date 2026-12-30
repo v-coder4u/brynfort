@@ -1,6 +1,7 @@
 // Work you could lose, inside the scripts and .sql files a command runs. Every file is text in memory: nothing is written or run.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { cpuMs } = require('./helpers.js');
 const { checkAction } = require('../lib/security/agent.js');
 const { judgeTool } = require('../lib/security/hook.js');
 const P = require('../lib/security/parts.js');
@@ -70,6 +71,6 @@ test('through the hook, with real files', () => {
 test('odd and long files: no crash, and quick', () => {
   for (const s of ['case "$1" in', 'case "$1" in\nx', 'case "$1" in\n)', 'x() {', 'function', 'if [ "$1" = "a" ]; then', 'esac', '}', 'case "$1" in\n[) git reset --hard;;\nesac', 'case $1 in\n(((((()\nesac']) assert.doesNotThrow(() => guard('./x.sh a', { 'x.sh': s }), s);
   const big = { fns: Array.from({ length: 6000 }, (_, i) => `f${i}() {\n  echo\n}`).join('\n'), cases: 'case "$1" in\n a) echo ;;\nesac\n'.repeat(5000), ifs: 'if [ "$1" = "z" ]; then\n echo\nfi\n'.repeat(5000), nest: 'case "$1" in\n b)\n'.repeat(8000), vars: 'x=$1\ncase "$x" in\n a) ;;\nesac\n'.repeat(4000), open: 'x() {\n'.repeat(15000), spaces: ' '.repeat(120000) };
-  for (const [name, s] of Object.entries(big)) { const t = process.hrtime.bigint(); P.reached(s.slice(0, 128 * 1024), ['a']); const ms = Number(process.hrtime.bigint() - t) / 1e6; assert.ok(ms < 700, `${name}: ${Math.round(ms)} ms`); }
-  for (const [name, s] of Object.entries({ sql: 'DROP INDEX x;\n'.repeat(9000), loads: '\\i x.sql\n'.repeat(12000), comments: '/* '.repeat(40000) })) { const t = process.hrtime.bigint(); guard('psql -f a.sql', { 'a.sql': s }); const ms = Number(process.hrtime.bigint() - t) / 1e6; assert.ok(ms < 700, `${name}: ${Math.round(ms)} ms`); }
+  for (const [name, s] of Object.entries(big)) { const ms = cpuMs(() => P.reached(s.slice(0, 128 * 1024), ['a'])); assert.ok(ms < 700, `${name}: ${Math.round(ms)} ms`); }
+  for (const [name, s] of Object.entries({ sql: 'DROP INDEX x;\n'.repeat(9000), loads: '\\i x.sql\n'.repeat(12000), comments: '/* '.repeat(40000) })) { const ms = cpuMs(() => guard('psql -f a.sql', { 'a.sql': s })); assert.ok(ms < 700, `${name}: ${Math.round(ms)} ms`); }
 });
