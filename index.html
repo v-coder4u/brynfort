@@ -1267,7 +1267,8 @@ async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DevMon': '1' }, body: JSON.stringify(body || {}) });
   const j = await r.json(); toast(j.msg, j.ok); setTimeout(tick, 1200); return j;
 }
-const kill = (pid, name, force) => confirm(`${force ? 'Force-stop' : 'Stop'} ${name} (PID ${pid})?`) && post('/api/kill', { pid, force });
+// seen: when the list on screen was read, noted before the question: the number may go to another program while it waits
+const kill = (pid, name, force, seen = last?.psAt || last?.t) => confirm(`${force ? 'Force-stop' : 'Stop'} ${name} (PID ${pid})?`) && post('/api/kill', { pid, force, seen });
 const killGroup = (group) => confirm(`Stop all your "${group}" processes?`) && post('/api/kill-group', { group });
 const freeMem = () => post('/api/free-memory');
 // one-click update: the server starts lib/updater.js, this follows it through the restart and loads the new page
@@ -1494,7 +1495,9 @@ function renderProcs(d) {
 function serverSay(s) {
   if (s.exists === false) return ['Its folder is missing.', 'warn'];
   if (s.starting) return ['Starting…', ''];
+  if (s.taken) return [`Not running. Its port is used by ${s.taken.by}.`, 'off'];
   if (!s.running) return ['Not running.', 'off'];
+  if (s.unsure) return ["Its port is in use, but Brynfort can't tell by which program. If it runs in a container, use Docker to stop it.", 'ok'];
   const t = s.trend, over = s.capMb && s.rss > s.capMb * MB * 1.1, rate = t ? `+${Math.round(t.slope)} MB a minute` : '';
   const cap = !over && t?.toCapMin > 0 ? ` At its limit in about ${t.toCapMin} min.` : '', past = over ? ' It is over its limit.' : '';
   if (t?.kind === 'leak') return [`Growing for ${t.span} min (${rate}), most likely a memory leak.${cap}${past}`, 'bad'];
@@ -1506,6 +1509,7 @@ function serverSay(s) {
 function serverShort(s) {
   const t = s.trend, over = s.capMb && s.rss > s.capMb * MB * 1.1;
   if (s.exists === false || s.starting || !s.running) return serverSay(s)[0].replace(/\.$/, '');
+  if (s.unsure) return 'Its port is in use';
   if (t?.kind === 'leak') return `Likely a leak${over ? ', over its limit' : t.toCapMin > 0 ? `, at its limit in ${t.toCapMin} min` : ''}`;
   if (t?.kind === 'rising') return over ? 'Growing, over its limit' : 'Growing, may level off';
   if (over) return 'Over its limit, not growing';
@@ -2044,7 +2048,7 @@ function doList(d, lv) {
     add({ key: `pid:${c.pid}`, mb: c.rss, rss: c.rss, icon: agent(c), do: `Close the ${esc(agent(c))} ${at(c)}`, why: `Nothing has happened in it for ${c.idleMin} min.${c.agent ? '' : ' You can go back to it later from Coding agents.'}`, btn: 'Stop', danger: true, run: () => kill(c.pid, `${agent(c)} session in ${home(c.cwd)}`, false) });
   const big = d.claude.filter((c) => c.idleMin < 20).sort((x, y) => y.rss - x.rss)[0];
   if (big && big.rss > (tight ? 700 : 1500) * MB) session(big, 'It is your biggest one.', big.rss / 2);
-  if (tight) for (const sv of svcs.filter((s) => s.running && !out.some((o) => o.key === `svc:${s.id}`)).sort((x, y) => y.rss - x.rss).slice(0, 2)) stop(sv, '', sv.rss * .8);
+  if (tight) for (const sv of svcs.filter((s) => s.running && !s.unsure && !out.some((o) => o.key === `svc:${s.id}`)).sort((x, y) => y.rss - x.rss).slice(0, 2)) stop(sv, '', sv.rss * .8);
   const browser = d.groups.filter((g) => /^(Chrome|Brave|Edge|Arc|Chromium|Safari|Firefox)$/.test(g.name)).sort((x, y) => y.rss - x.rss)[0];
   if (browser && browser.rss > (tight ? 1.2 : 2.5) * GB) add({ key: 'browser', mb: browser.rss * .5, rss: browser.rss, icon: browser.name, do: `Close tabs you don't need in ${b(browser.name)}`, why: 'Every open tab takes its own memory.',
     btn: d.platform !== 'linux' && browser.name !== 'Safari' && browser.name !== 'Firefox' ? 'Show tabs' : null, run: () => { go('processes'); unfold('tabsCard'); $('tabsCard').scrollIntoView({ behavior: 'smooth' }); loadTabs(); } });
@@ -2693,7 +2697,7 @@ function freePlan(d) {
   const g = d.groups.find((x) => x.name === 'Build daemons'), busy = g && g.cpu >= 5;
   if (g && g.rss > 100 * MB) out.push({ key: 'daemons', on: !busy, name: 'Gradle and Kotlin build helpers', icon: 'Gradle', rss: g.rss, why: busy ? 'Busy right now, so a build is probably running. Stopping them would break it.' : 'Waiting for the next build, which starts them again, a little slower.', url: '/api/kill-group', body: { group: g.name } });
   const mine = [...d.services.map((s) => [s, true]), ...(d.detected || []).map((s) => [s, false])].filter(([s]) => s.running).map(([s, saved]) => ({ key: `svc:${s.id}`, on: false, server: true, name: s.name, kind: s.kind, fw: s.fw, rss: s.rss, why: (s.port ? `Port ${s.port}. ` : '') + (saved ? 'Dev server. You can start it again from Servers & ports.' : 'Dev server you started yourself, so you would start it again yourself.'), url: '/api/service/stop', body: { id: s.id } }));
-  for (const c of [...d.claude, ...(d.agents || [])]) if (c.idleMin >= 20) mine.push({ key: `pid:${c.pid}`, on: false, pid: c.pid, name: `${c.agent || 'Claude'} session in ${home(c.cwd)}`, icon: c.agent || 'Claude', rss: c.rss, why: `Nothing has happened in it for ${c.idleMin} min.${c.agent ? '' : ' You can go back to it later from Coding agents.'}`, url: '/api/kill', body: { pid: c.pid } });
+  for (const c of [...d.claude, ...(d.agents || [])]) if (c.idleMin >= 20) mine.push({ key: `pid:${c.pid}`, on: false, pid: c.pid, name: `${c.agent || 'Claude'} session in ${home(c.cwd)}`, icon: c.agent || 'Claude', rss: c.rss, why: `Nothing has happened in it for ${c.idleMin} min.${c.agent ? '' : ' You can go back to it later from Coding agents.'}`, url: '/api/kill', body: { pid: c.pid, seen: d.psAt || d.t } });
   return [...out.sort((a, b) => b.on - a.on), ...mine.sort((a, b) => b.rss - a.rss)];
 }
 const availBytes = (d) => (d.mem.freePct >= 0 ? d.mem.total * d.mem.freePct / 100 : d.mem.total - d.mem.used);
@@ -3648,6 +3652,7 @@ function openAsk(q) {
 function askSel() { const b = [...$('askOut').querySelectorAll('[data-q]')]; b.forEach((x, i) => x.classList.toggle('on', i === ASKSEL)); b[ASKSEL]?.scrollIntoView({ block: 'nearest' }); }
 function closeAsk() { $('ask').hidden = true; ASKLAST = null; }
 function askRender() {
+  const seen = last?.psAt || last?.t;
   const q = $('askQ').value.trim(), out = $('askOut');
   // a page newer than the server running it: /ask.js isn't there until Brynfort restarts
   if (typeof Ask === 'undefined') {
@@ -3680,9 +3685,9 @@ function askRender() {
   wire(); ASKSEL = -1;
   const say = $('askSay'); // the same sentence again (a refresh) appears at once; a new one types itself
   if (head && head.dataset.full === r.say) { say.dataset.full = r.say; say.textContent = r.say; } else sayTitle(say, r.say, true);
-  out.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => askRun(r.acts[+b.dataset.a])));
+  out.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => askRun(r.acts[+b.dataset.a], seen)));
 }
-function askRun(a) {
+function askRun(a, seen) { // seen: when the list behind this answer was read
   const x = a.act, later = () => setTimeout(() => { if (!$('ask').hidden) askRender(); }, 1600); // the answer catches up with what changed
   const away = (f) => { closeAsk(); f(); };
   switch (x.do) {
@@ -3696,7 +3701,7 @@ function askRun(a) {
     case 'copy': return void copy(x.text);
     case 'restart': case 'stop': case 'start': return void (Promise.resolve(svc(x.do, x.id, x.name)).then(later));
     case 'profile': return void (Promise.resolve(applyProfile(x.id, x.name)).then(later));
-    case 'kill': return void (Promise.resolve(kill(x.pid, x.name, false)).then(later));
+    case 'kill': return void (Promise.resolve(kill(x.pid, x.name, false, seen)).then(later));
     case 'free': return away(askFree); // shows what it would stop first
     case 'clear': return away(() => { go('caches'); clearCache((window._caches || [])[x.i]); });
   }

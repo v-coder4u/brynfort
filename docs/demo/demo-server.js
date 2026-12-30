@@ -225,7 +225,7 @@ function stats() {
     .map(([name, rss, cpu, count]) => ({ name, rss: rss * MB, cpu, count })).sort((a, b) => b.rss - a.rss);
   const used = total * 0.86;
   return {
-    t: now, host: 'demo-mac', platform: 'darwin', osName: 'macOS', demo: true, version: DEMO_VERSION, update: process.env.DEMO_UPDATE && DEMO_VERSION !== process.env.DEMO_UPDATE ? { version: process.env.DEMO_UPDATE, url: 'https://github.com/v-coder4u/brynfort/releases' } : null, port: 7777,
+    t: now, psAt: now, host: 'demo-mac', platform: 'darwin', osName: 'macOS', demo: true, version: DEMO_VERSION, update: process.env.DEMO_UPDATE && DEMO_VERSION !== process.env.DEMO_UPDATE ? { version: process.env.DEMO_UPDATE, url: 'https://github.com/v-coder4u/brynfort/releases' } : null, port: 7777,
     mem: { total, used, app: 8.9 * GB, wired: 2.4 * GB, compressed: 2.5 * GB, cached: 1.6 * GB, compressedStored: 6.8 * GB, swapTotal: 3 * GB, swapUsed: 1.9 * GB, freePct: 21 },
     cpu: { cores: [62, 48, 71, 35, 29, 22, 18, 12, 40, 33], avg: 37, load: [4.12, 3.6, 3.01] },
     disk: DISK,
