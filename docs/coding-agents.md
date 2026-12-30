@@ -68,7 +68,15 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 
 Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules`, `docker compose down`, or a commit message that only mentions one of these. (`--force-with-lease` is safer than `--force`, but it can still overwrite commits.)
 
-It reads the command the agent types. It doesn't look for these inside scripts, npm scripts or `.sql` files, and it doesn't ask when `rm` deletes a single file or a normal folder inside the project. Commit often, and keep a backup.
+**It looks before it asks.** *New in 0.13.0.* For the git commands in the first row, and for `git branch -D`, Brynfort first looks at the project with git:
+
+- Nothing would be lost: it doesn't ask. `git reset --hard` in a project without changes just runs.
+- Something would be lost: it says what. For example: *this command throws away your changes in 2 files (src/cart.js, src/pay.js)*.
+- `rm -rf` on a folder inside the project: it asks only if the folder holds changes you haven't committed, or files that git has no copy of and that are more than two hours old. Newer files are probably the agent's own.
+
+This only reads, and nothing leaves your computer. If Brynfort can't be sure, it asks as before: when the line runs something else first, when git takes too long, or when the project's own git settings could start a program.
+
+It reads the command the agent types. It doesn't look for these inside scripts, npm scripts or `.sql` files, and it doesn't ask when `rm` deletes a single file. Files that git ignores, such as a local database, aren't named when a folder is deleted, except `.env` files. Commit often, and keep a backup.
 
 You can turn it off on the Coding agents page or in Settings.
 
