@@ -752,7 +752,7 @@ async function sample() {
   const now = Date.now();
   if (mem.swapMoved != null) { SWAP_HIST.push([now, mem.swapMoved]); while (SWAP_HIST.length > 15) SWAP_HIST.shift(); mem.swapIO = swapActivity(SWAP_HIST); }
   const avail = mem.total - mem.used;
-  SYS_HIST.push({ t: now, mem: Math.round(100 * mem.used / mem.total), cpu: c.avg, press: mem.freePct >= 0 ? 100 - mem.freePct : null, avail });
+  SYS_HIST.push({ t: now, mem: Math.round(100 * mem.used / mem.total), cpu: c.avg, press: mem.freePct >= 0 ? 100 - mem.freePct : null, avail, io: mem.swapIO?.perSec ?? null });
   while (SYS_HIST.length > 720) SYS_HIST.shift();
 
   // per-process history (top 80 + all of mine over 100 MB)
@@ -3164,7 +3164,7 @@ function persistHistory(s) {
 function rangeHistory(r) {
   const ms = { '10m': 10 * 60000, '1h': 3600000, '6h': 6 * 3600000, '24h': DAY }[r] || 600000;
   const now = Date.now();
-  let pts = r === '10m' ? SYS_HIST.map(({ avail, ...x }) => x) : HIST24.filter((x) => now - x.t <= ms).map(({ avail, top, srv, ...x }) => x);
+  let pts = r === '10m' ? SYS_HIST.map(({ avail, io, ...x }) => x) : HIST24.filter((x) => now - x.t <= ms).map(({ avail, top, srv, ...x }) => x);
   if (pts.length > 400) { const k = Math.ceil(pts.length / 400); pts = pts.filter((_, i) => i % k === 0); }
   return { from: now - ms, to: now, points: pts, events: EVENTS.filter((e) => now - e.t <= ms).map((e) => ({ t: e.t, title: e.title, likely: e.likely })) };
 }
@@ -4243,7 +4243,7 @@ function startUpdate() {
 // hook routes only) the hook key, the raw token, or a browser session. Signed requests get a proof in the answer.
 // Browsers get a session of their own (kept in the page's localStorage, which belongs to this port alone), never a
 // cookie: cookies are sent to every localhost port, where another account's server could pick them up.
-const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /roles.js', 'GET /brands.js', 'GET /favicon.ico', 'POST /api/session']);
+const OPEN_ROUTES = new Set(['GET /', 'GET /treemap.js', 'GET /ask.js', 'GET /diagnose.js', 'GET /roles.js', 'GET /brands.js', 'GET /favicon.ico', 'POST /api/session']);
 const HOOK_ROUTES = new Set(['GET /api/claude/statusline', 'POST /api/claude/pretool', 'POST /api/claude/prompt']);
 const AUTHS = { nonces: new Map(), codes: new Map(), fails: [], since: 0 }; // since: set when listening (AUTH.sinceFor)
 // sessions.json keeps only a hash of each session, so the file can't be used to sign in; at most 20, least used dropped
@@ -4401,6 +4401,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/') return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
       if (url.pathname === '/treemap.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/treemap.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/ask.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/ask.js'), 'utf8'), 'text/javascript; charset=utf-8');
+      if (url.pathname === '/diagnose.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/diagnose.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/brands.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/brands.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/roles.js') return send(res, 200, fs.readFileSync(path.join(__dirname, 'lib/roles.js'), 'utf8'), 'text/javascript; charset=utf-8');
       if (url.pathname === '/favicon.ico') return send(res, 204, '');
