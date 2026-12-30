@@ -3158,6 +3158,8 @@ async function postgresView() {
   if (f) return PG.state(f.state === 'no-options' ? 'refused' : f.state, { user: plain(user), db: plain(db), detail: f.detail });
   const d = PG.split(r.out); if (!d.basic) return PG.state('bad-reply');
   if (sizes && config.postgres === pg) { DBS.sizes = d.sizes; DBS.sizesAt = Date.now(); } // also when they couldn't be read: not again at once
+  const m = d.more, named = m && [m.longest, m.tx, ...m.waits, ...m.waits.map((w) => w.by)].some((x) => x?.cport);
+  if (named) { const conns = await _dbHooks.conns(), who = conns && await whoOf(conns, [port]), at = new Map((conns || []).filter((c) => c.remote[1] === port && NET.scopeOf(c.remote[0]) === 'local').map((c) => [c.local[1], c.pid])); if (who) d.more = PG.tagged(m, (p) => { const w = at.has(p) && who(at.get(p)); return w?.project ? w.name : ''; }); }
   return PG.judge(d.basic, d.more, config.postgres === pg ? DBS.sizes : d.sizes);
 }
 const DBS = { t: 0, view: null, running: null, pgUntil: 0, pg: null, sizes: null, sizesAt: 0 };
@@ -3199,16 +3201,20 @@ const NO_USERS = new Set(['hidden', 'not-running', 'tunnel', 'not-redis', 'not-p
 async function withUsers(view) {
   const want = [['postgres', +config.postgres?.port || 5432], ['redis', _dbHooks.redisPort]].filter(([k]) => view[k] && !NO_USERS.has(view[k].state)); if (!want.length) return view;
   const conns = await _dbHooks.conns(); if (!conns) return view;
-  const list = await _dbHooks.list(), byPid = new Map(list.map((p) => [p.pid, p])), known = new Map(), out = { ...view }, ports = want.map(([, p]) => p);
+  const out = { ...view }, who = await whoOf(conns, want.map(([, p]) => p));
+  for (const [k, port] of want) out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) };
+  return out;
+}
+// pid → { name, project, program } for the programs connected to these ports
+async function whoOf(conns, ports) {
+  const list = await _dbHooks.list(), byPid = new Map(list.map((p) => [p.pid, p])), known = new Map();
   for (const x of [...(snap?.services || []), ...(snap?.detected || [])]) for (const pid of x.pids || []) known.set(pid, x);
   await cwds([...new Set(conns.filter((c) => ports.includes(c.remote[1]) && byPid.get(c.pid)?.mine).map((c) => c.pid))]);
-  const who = (pid) => {
+  return (pid) => {
     const p = byPid.get(pid); if (!p || pid === process.pid || p.ppid === process.pid) return null; // Brynfort's own questions
     const x = known.get(pid), root = projectRoot(x?.cwd || cwdMap[pid] || ''), program = NET.appName(p);
     return root ? { name: projectName(root), project: root, program: x ? plain(x.name || x.label) : program } : { name: program, project: null, program };
   };
-  for (const [k, port] of want) out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) };
-  return out;
 }
 // The end of its log, when someone asks for it. Read once, shown once, never stored. The rules are in lib/databases/logs.js.
 const linkOf = (p) => { try { return fs.readlinkSync(p); } catch { return ''; } };
