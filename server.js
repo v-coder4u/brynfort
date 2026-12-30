@@ -260,9 +260,9 @@ const svcDir = (s) => path.resolve(ROOT || HOME, String(s.cwd || '').replace(/^~
 const realDir = (p) => { try { return fs.realpathSync.native(p); } catch { return p; } }; // native: with the letters as they are on disk
 function fromFolder(cwd, dir) {
   if (!cwd || cwd === '/') return null;
-  const a = realDir(cwd), b = realDir(dir);
-  if (a === b || (b !== HOME && b !== '/' && a.startsWith(b + '/'))) return true;
-  return b === HOME || a === '/' || b.startsWith(a + '/') ? (projectRoot(a) === a && b !== HOME ? true : null) : false; // from the top folder of its project: yes; from some folder above: can't tell
+  const a = realDir(cwd), b = realDir(dir), home = realDir(HOME); // the home folder can be a link itself
+  if (a === b || (b !== home && b !== '/' && a.startsWith(b + '/'))) return true;
+  return b === home || a === '/' || b.startsWith(a + '/') ? (projectRoot(a) === a && b !== home ? true : null) : false; // from the top folder of its project: yes; from some folder above: can't tell
 }
 const VM_NAME = /docker|qemu|colima|lima|orbstack|podman|virtualization|^ssh$/i; // by the program's own name: a folder may be called docker too
 const onPort = (pm, port) => Object.entries(pm).filter(([, ports]) => ports.includes(String(port))).map(([pid]) => +pid);
