@@ -234,6 +234,7 @@ async function main() {
         await ev(`document.querySelector('#evKinds [data-k="${k}"]').click()`); await sleep(200);
         const rows = await ev("[...document.querySelectorAll('#timelineList .tl-item')].map((x) => x.dataset.kind)");
         if (!rows.length || (k && rows.some((x) => x !== k))) problem(`the "${k || 'All'}" filter shows ${rows.join(', ') || 'nothing'}`);
+        const tall = await ev("Math.max(...[...document.querySelectorAll('#timelineList .tl-item')].map((x) => x.offsetHeight))"); if (tall > 260) problem(`a row is ${tall} px high: a blank gap`);
         for (const x of await ev(LAYOUT)) problem(`${k || 'all'}: ${x}`);
         await shot(`${device}-happened-${k || 'all'}`);
       }

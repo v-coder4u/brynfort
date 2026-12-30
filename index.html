@@ -686,7 +686,7 @@
   #helpedLog dl{margin:14px 0 0;display:grid;gap:6px;font-size:12.5px;color:var(--mut)}#helpedLog dl div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px}#helpedLog dt{color:var(--soft-tx);font-weight:600}#helpedLog dd{margin:0}@media (max-width:640px){#helpedLog dl div{grid-template-columns:1fr;gap:1px}}
   #pattern2:not(:empty){margin-top:8px}.tl-bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}#evKinds{flex-wrap:wrap}.tl-bar[hidden]{display:none}#timelineList{margin-top:10px}.brief>div:empty,#briefRo:empty{display:none}
   .t-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--mut)}.legend b.k-tight{background:color-mix(in srgb,var(--warn) 35%,transparent)}
-  #evKinds button[data-n]:not([data-n=""])::after{content:attr(data-n);margin-left:6px;opacity:.65;font-weight:500}.tl-item>div>b{font-weight:600}.tl-n{margin-left:8px;font-size:12px;color:var(--mut)}.tl-item.crash.bad{background:color-mix(in srgb,var(--bad) 6%,transparent);border-radius:8px}
+  #evKinds button[data-n]:not([data-n=""])::after{content:attr(data-n);margin-left:6px;opacity:.65;font-weight:500}.tl-item>div>b{font-weight:600}.tl-n{margin-left:8px;font-size:12px;color:var(--mut)}.tl-item.k-crash.bad{background:color-mix(in srgb,var(--bad) 6%,transparent);border-radius:8px}
   #evKinds button:not(:has(~ button:not([hidden]))){border-radius:0 8px 8px 0}#weekHours{height:96px}
   .wk{margin:0 0 12px;display:grid;gap:6px}.wk-row{display:grid;grid-template-columns:86px minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:13px}.wk-row b{font-size:12.5px;text-align:right}.wk-bar{position:relative;height:10px;border-radius:5px;background:var(--grid);overflow:hidden}.wk-bar i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--warn) 70%,transparent)}.wk-bar i.bad{background:var(--bad)}.wk-row.prev{color:var(--mut)}.wk-row.prev i{background:var(--off-dot)}
   @media (min-width:1000px){[data-page=history] .card.folded{grid-column:span 4}}
@@ -2441,7 +2441,7 @@ function renderTimeline(d) {
     // apps opened and closed one after another are one line under All, so they don't push the rest out of sight
     if (!TL_KIND && x.k === 'app' && p?.k === 'app') { (p.all ||= [p.name]).push(x.name); p.tag = ['', 'Apps']; p.first = x.t; const n = [...new Set(p.all)]; p.text = `${p.all.length} times an app or agent opened or closed`; p.sub = n.slice(0, 6).join(', ') + (n.length > 6 ? ` and ${n.length - 6} more` : ''); continue; }
     if (p && p.k === x.k && p.tag[1] === x.tag[1] && p.text === x.text) { p.n++; p.first = x.t; } else rows.push({ ...x, n: 1 }); }
-  let html = rows.length ? agCut('tl', rows, 5).map((x) => `<div class="tl-item ${x.k} ${x.tag[0]}" data-t="${x.t}" data-first="${x.first || x.t}" data-kind="${x.k}"><span class="tl-t mono">${esc(when(x.t))}</span><span class="tl-k"><span class="tag ${x.tag[0]}">${esc(x.tag[1])}</span></span><div><b>${esc(x.text || '')}</b>${x.n > 1 ? `<span class="tl-n">${x.n} times since ${esc(when(x.first))}</span>` : ''}${x.sub ? (x.code ? `<code class="tl-cmd">${esc(x.sub)}</code>` : `<div class="sub">${esc(x.sub)}</div>`) : ''}${x.next ? `<div class="tl-next"><b>Next time:</b> ${esc(x.next)}</div>` : ''}</div></div>`).join('') + agMoreBtn('tl', rows, 5)
+  let html = rows.length ? agCut('tl', rows, 5).map((x) => `<div class="tl-item k-${x.k} ${x.tag[0]}" data-t="${x.t}" data-first="${x.first || x.t}" data-kind="${x.k}"><span class="tl-t mono">${esc(when(x.t))}</span><span class="tl-k"><span class="tag ${x.tag[0]}">${esc(x.tag[1])}</span></span><div><b>${esc(x.text || '')}</b>${x.n > 1 ? `<span class="tl-n">${x.n} times since ${esc(when(x.first))}</span>` : ''}${x.sub ? (x.code ? `<code class="tl-cmd">${esc(x.sub)}</code>` : `<div class="sub">${esc(x.sub)}</div>`) : ''}${x.next ? `<div class="tl-next"><b>Next time:</b> ${esc(x.next)}</div>` : ''}</div></div>`).join('') + agMoreBtn('tl', rows, 5)
     : `<p class="sub">${TL_KIND ? 'Nothing of this kind' : 'Nothing happened'} in the ${$('range2Title').textContent.toLowerCase()}.</p>`;
   if (OBS.more || OBS.full) html += `<p class="sub">${OBS.more ? 'Only the newest 500 notes are shown. ' : ''}${OBS.full ? 'So much happened today that the rest of today is not noted.' : ''}</p>`;
   putHtml($('timelineList'), html);
@@ -3718,7 +3718,7 @@ function askRender() {
   ASKLAST = r; window._askActs = r.acts;
   out.className = 'ask-out ' + (r.tone || '');
   const head = out.querySelector('.ask-say') || null;
-  const rel = Ask.related(q, askCtx()).filter((x) => x.toLowerCase().replace(/\?$/, '') !== q.toLowerCase().replace(/\?$/, ''));
+  const slow = /^why is (it|my \w+) (so )?slow/i, rel = Ask.related(q, askCtx()).filter((x) => !(slow.test(q) && slow.test(x)) && x.toLowerCase().replace(/\?$/, '') !== q.toLowerCase().replace(/\?$/, ''));
   out.innerHTML = `<div class="ask-say" id="askSay"></div>
     ${r.help ? `<div class="ask-menu">${rel.length ? `<div class="ask-cat"><h4>Closest questions</h4>${chips(rel)}</div>` : ''}<h4 class="ask-h">${rel.length ? 'Or any of these' : 'Questions Brynfort can answer'}</h4>${menu()}</div>` : ''}
     ${r.why && ASKCHECK && Date.now() - ASKCHECK.t < 300000 ? `<p class="verdict" role="status"><b>${esc(ASKCHECK.say)}</b></p>` : ''}

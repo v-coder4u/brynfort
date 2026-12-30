@@ -196,6 +196,7 @@ test('page: the new notes sit in the one timeline, crashes stay as they were, an
   assert.doesNotMatch(all, /<img/); assert.match(all, /web crashed/); assert.match(all, /Computer asleep/); assert.match(all, /Updated to Brynfort 0\.15\.0/); assert.match(all, /web ended/);
   assert.match(all, /2 times an app or agent opened or closed/); assert.doesNotMatch(all, /Memory critical/, 'today that is told with its causes');
   const crash = p.draw(d, { items }, 'crash'); assert.match(crash, /web crashed/); assert.equal(crash.match(/class="tl-item/g).length, 1);
-  const apps = p.draw(d, { items }, 'app'); assert.equal(apps.match(/class="tl-item/g).length, 2); assert.match(apps, /&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39; opened/); assert.doesNotMatch(apps, /<img/);
+  const apps = p.draw(d, { items }, 'app'); // a row's kind must not share a class with the page's own layout (.app is a full screen high)
+  assert.doesNotMatch(apps, /class="tl-item app[ "]/); assert.equal(apps.match(/class="tl-item/g).length, 2); assert.match(apps, /&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39; opened/); assert.doesNotMatch(apps, /<img/);
   assert.match(p.draw(d, { items }, 'gap'), /Nothing measured from/); assert.match(p.draw(d, { items: [], days: 0 }), /web crashed/);
 });

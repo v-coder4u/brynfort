@@ -248,3 +248,11 @@ test('a server or an agent that history knows under a slightly different name is
   const r = diagnose({ snap, hist, events: [start('det:shop#ab12cd', 'shop', 1400), start('agent:claude-code:shop#ab12cd', 'Claude Code in shop', 1200)] });
   assert.equal(r.rule, 'memory'); assert.equal((r.cause.text.match(/shop/g) || []).length, 1, r.cause.text); assert.doesNotMatch(r.cause.text, /Claude Code in/);
 });
+
+test('memory that got tight only just now is said, without calling it the cause', () => {
+  const now = (a) => (a < 1 ? { free: 21 } : { free: 45 }), r = diagnose(input(now, { services: [api()] }));
+  assert.equal(r.rule, 'new'); assert.equal(r.tone, 'warn'); assert.match(r.say, /only just/); assert.equal(r.cause.word, 'unknown'); assert.doesNotMatch(text(r), /Nothing I can measure/);
+  assert.ok(r.acts.length > 1); assert.doesNotMatch(r.notCause.join(), /memory/);
+  assert.equal(diagnose(input(() => ({ free: 45 }))).rule, 'none');
+  assert.equal(diagnose(input(() => ({ free: 21 }))).rule, 'low');
+});
