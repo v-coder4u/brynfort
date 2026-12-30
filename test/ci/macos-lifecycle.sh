@@ -24,7 +24,7 @@ wait_icons() { for _ in $(seq 40); do [ "$(icons "$1")" = "$2" ] && return 0; sl
 person() { python3 "$ROOT/test/ci/as-person.py" "$@"; }
 prints() { (cd "$HOME" && find .ssh .aws .gitconfig .zshrc .zprofile .bash_profile -type f 2>/dev/null | sort | xargs shasum -a 256 2>/dev/null || true); }
 
-for v in 0.9.0 0.9.1 0.9.2 0.10.2 0.11.0; do (cd "$W" && npm pack "brynfort@$v" --silent >/dev/null && mkdir "$v" && tar xzf "brynfort-$v.tgz" -C "$v" && mv "$v/package" "$v/brynfort"); done
+for v in 0.9.0 0.9.1 0.9.2 0.10.2 0.11.0 0.11.1; do (cd "$W" && npm pack "brynfort@$v" --silent >/dev/null && mkdir "$v" && tar xzf "brynfort-$v.tgz" -C "$v" && mv "$v/package" "$v/brynfort"); done
 (cd "$ROOT" && npm pack --silent --pack-destination "$W" >/dev/null); mkdir "$W/new"; tar xzf "$W/brynfort-$NEW.tgz" -C "$W/new"; mv "$W/new/package" "$W/new/brynfort"; echo "package under test: $(shasum -a 256 "$W/brynfort-$NEW.tgz")"
 run() { local v=$1; shift; node "$W/$v/brynfort/bin/devmon.js" "$@"; }
 # GitHub doesn't tell us this account's password, so the real prompt is tried in an account made here (part 1), and where
@@ -74,7 +74,7 @@ run yes uninstall < /dev/null > "$W/u6.log" 2>&1 || fail "uninstall"; free
 
 # from here on: installs from before 0.11 live in ~/.devmon and must stay there
 mv "$HOME/.brynfort" "$W/first"; STATE="$HOME/.devmon"
-for OLD in 0.9.0 0.9.1 0.9.2 0.10.2 0.11.0; do
+for OLD in 0.9.0 0.9.1 0.9.2 0.10.2 0.11.0 0.11.1; do
   echo "== update from $OLD"; now "$OLD"
   run "$OLD" install < /dev/null > "$W/o-$OLD.log" 2>&1 || fail "$OLD install"; wait_version "$OLD"
   run "$OLD" hooks claude >/dev/null; mkdir -p "$STATE/quarantine"; echo kept > "$STATE/quarantine/x"; KEY=$(cat "$STATE/token")
