@@ -14,7 +14,7 @@
     if (focus) tabs[i].focus();
     $('ar-p').setAttribute('aria-labelledby', tabs[i].id); $('ar-p').className = `ar-detail ${d.v}`;
     $('arAgent').textContent = d.agent; $('arCmd').textContent = d.cmd; $('arSay').textContent = d.say;
-    const why = d.reason && `Brynfort: this command ${esc(d.reason)}.${d.tip ? ` ${esc(d.tip)}.` : ''}${d.line ? ` It says: “${esc(d.line)}”.` : ''}`;
+    const why = d.reason && `Brynfort: this command ${esc(d.reason)}.${d.tip ? ` ${esc(d.tip)}.` : ''}`;
     $('arVerdict').innerHTML = d.v === 'pass'
       ? '<p class="ar-badge">Passes</p><p>Nothing in it is risky, so the hook says nothing and the agent carries on. You don’t see a thing.</p>'
       : d.v === 'ask'
