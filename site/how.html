@@ -585,8 +585,8 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
       <div><dt>Memory</dt><dd>How much is available, and which apps are using it</dd></div>
       <div><dt>Servers</dt><dd>Every dev server that’s running, its port and its project</dd></div>
       <div><dt>AI agents</dt><dd>Each Claude Code, Codex and Gemini CLI session, and how much memory it holds</dd></div>
-      <div><dt>Disk</dt><dd>Free space, and the caches you could clear</dd></div>
-      <div><dt>Security</dt><dd>When you ask: what starts by itself, whether your protections are on, and what a bad link left behind</dd></div>
+      <div><dt>Disk</dt><dd>Free space, and which caches are safe to clear or better to keep</dd></div>
+      <div><dt>Security</dt><dd>When you ask: what starts by itself, whether your protections are on, what a bad link left behind, and the commands a project’s settings start with your agent. New startup items and exposed key files are also checked every hour</dd></div>
     </dl>
     <a class="step-go" href="./?demo=overview#heroVisual">See the Overview in the demo ›</a>
     </div>
@@ -725,7 +725,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
     <h2 id="remember-h">Remember. <span>A record you can check.</span></h2>
     <p>Every risky command the guard stops goes into a log on your computer. Each line is locked to the one before it, so if anyone changes a line, Brynfort says which one. A program running as you could still rewrite the whole log. Try changing one line.</p>
     <p>It shows tampering; it can’t prevent it. A program running as you could still rewrite the whole file.</p>
-    <p>Brynfort also remembers how much memory each command really needed here, so next time it judges by that, not by a guess.</p>
+    <p>Brynfort also remembers how much memory each command really needed here, so next time it judges by that, not by a guess. And “What Brynfort did for you” adds up the disk space cleared, the memory given back and the commands caught.</p>
     <a class="step-go" href="./?demo=history#heroVisual">See History in the demo ›</a>
     </div>
   <figure class="panel" id="p-remember" style="margin:0" aria-label="The incident log and its hash chain">
@@ -755,10 +755,10 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <tr><td>Your computer slows down, then an app quits.</td><td>Warns you before memory runs out, names what’s using it, and puts the fix in the alert.</td><td>Alert; Overview</td></tr>
 <tr><td>An AI agent starts a build that won’t fit.</td><td>Holds it back and tells the agent what to free first.</td><td>The agent’s reply; Coding agents</td></tr>
 <tr><td>A hidden instruction talks your agent into running a download or reading your keys.</td><td>If it recognises the command, it stops it before it runs. Claude Code asks you; Codex and Gemini CLI are told to leave it to you.</td><td>The agent’s prompt; Security</td></tr>
-<tr><td>macOS or Linux kills your agent halfway through a task.</td><td>Records what was killed and why, and gives you the command to resume the conversation.</td><td>Coding agents</td></tr>
+<tr><td>macOS or Linux kills your Claude Code session halfway through a task.</td><td>Records what was killed and why, and gives you the command to resume the conversation.</td><td>Coding agents</td></tr>
 <tr><td>Forgotten servers hold ports and memory for days.</td><td>Lists every port with its project, says when nobody is connected, and stops one with a click.</td><td>Servers &amp; ports; Network</td></tr>
 <tr><td>Something you never installed starts at every login.</td><td>Finds it, says in plain words why it looks wrong, and moves it aside. You can put it back.</td><td>Security</td></tr>
-<tr><td>Your disk fills up.</td><td>Shows what’s taking the space and what each cache would free. A project’s cache is never cleared while its server is running.</td><td>Disk &amp; caches</td></tr>
+<tr><td>Your disk fills up.</td><td>Shows what’s taking the space and what each cache would free, with advice on which are safe to clear. A project’s cache is never cleared while its server is running.</td><td>Disk &amp; caches</td></tr>
 </tbody></table>
     <p class="byhand">Fixing one by hand right now? <a href="fix/mac-out-of-application-memory">Mac out of memory</a><a href="fix/coding-agent-killed-out-of-memory">“zsh: killed claude”</a><a href="fix/prompt-injection-coding-agents">Prompt injection</a><a href="fix/unknown-launch-agent-mac">Unknown startup items</a></p>
   </div>

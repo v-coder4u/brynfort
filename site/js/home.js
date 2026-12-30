@@ -34,12 +34,11 @@
   // Screenshots open full size in a dialog; Esc, the × or a click outside closes it.
   const zoom = document.getElementById('zoom');
   if (zoom.showModal) {
-    document.querySelectorAll('.zoomable').forEach((a) => a.addEventListener('click', (e) => {
+    document.querySelectorAll('.enlarge').forEach((a) => a.addEventListener('click', (e) => {
       e.preventDefault();
-      const img = a.querySelector('img');
       document.getElementById('zoomImg').src = a.href;
-      document.getElementById('zoomImg').alt = img.alt;
-      document.getElementById('zoomCap').textContent = a.closest('figure').querySelector('figcaption').textContent;
+      document.getElementById('zoomImg').alt = a.dataset.alt;
+      document.getElementById('zoomCap').textContent = a.dataset.cap;
       zoom.showModal();
     }));
     document.getElementById('zoomClose').addEventListener('click', () => zoom.close());

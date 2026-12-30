@@ -47,3 +47,13 @@
 /* the picture never spills out of the panel */
 .netsec-panel > * { min-width: 0; } .dw.netsec-shot { overflow: hidden; }
 @media (max-width: 560px) { .netsec-week span { display: none; } .netsec-week { gap: 3px !important; } .netsec-panel { padding: 1.1rem; border-radius: 18px; } .dw.netsec-shot { padding: 8px !important; } }
+
+/* Memory, Simple and Finds use the same form, one after another on one background */
+.panels { background: var(--canvas); border-block: 1px solid var(--border); padding: clamp(1.5rem, 4vw, 3rem) 0; }
+.panels .netsec { background: none; border: 0; padding: clamp(2.5rem, 5vw, 4rem) 0; }
+.panel-go { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: 1.6rem 0 0; } .netsec .panel-go .who-go { margin: 0 !important; }
+.dw.netsec-shot { container-type: inline-size; }
+.netsec-shot .dw-who em.no { background: var(--d-warn-bg); color: var(--d-warn); } .netsec-shot .dw-who em.mid { background: #E4EBF7; color: var(--d-acc); } .netsec-shot .dw-who em { white-space: nowrap; }
+.netsec-shot .dw-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--d-soft); } .netsec-shot .dw-line b { color: var(--d-tx); } .netsec-shot .dw-line .dw-b { margin-left: auto; }
+.dw-roles { display: flex; flex-wrap: wrap; gap: 6px; } .dw-roles li { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--d-line); } .dw-roles li.on { border-color: var(--d-acc); background: #E4EBF7; color: var(--d-acc); font-weight: 600; }
+.netsec-shot .dw-find li { padding-inline: 6px; margin-inline: -6px; } .netsec-shot .dw-find li.hl { background: #E9EEF7; border-radius: 8px; box-shadow: inset 3px 0 0 var(--rampart); }

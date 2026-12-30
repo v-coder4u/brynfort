@@ -8,8 +8,8 @@
   }
   // pointing at a point lights up its card in the picture beside it
   for (const li of document.querySelectorAll('.who-list li[data-ref]')) {
-    const card = () => li.closest('.who-p, .netsec-panel').querySelector(`[data-k="${li.dataset.ref}"]`);
-    li.addEventListener('mouseenter', () => card()?.classList.add('hl'));
-    li.addEventListener('mouseleave', () => card()?.classList.remove('hl'));
+    const cards = () => li.closest('.who-p, .netsec-panel').querySelectorAll(`[data-k="${li.dataset.ref}"]`);
+    li.addEventListener('mouseenter', () => cards().forEach((c) => c.classList.add('hl')));
+    li.addEventListener('mouseleave', () => cards().forEach((c) => c.classList.remove('hl')));
   }
 })();
