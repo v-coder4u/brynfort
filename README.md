@@ -72,6 +72,8 @@ The guard is off until you connect an agent. It looks for things like these:
 - adding something that starts by itself
 - turning off your computer's protection, or Brynfort's
 
+**It also asks before your work is lost by mistake:** `git reset --hard`, `git push --force`, deleting the whole project, `DROP TABLE`, `docker compose down -v`, `terraform destroy`. It says what you would lose, and often gives a safer way. [What it covers](docs/coding-agents.md#work-you-could-lose)
+
 **An example.** Your agent reads a setup page and wants to run this:
 
 ```sh
