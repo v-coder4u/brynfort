@@ -235,3 +235,14 @@ test('audit: names from the disk never put terminal codes or new lines into the 
   const d = pre({ tool_name: 'Bash', tool_input: { command: 'npm run build' } }, 'claude', s);
   assert.ok(!/[\x00-\x09\x0b-\x1f]/.test(d.hookSpecificOutput.permissionDecisionReason), JSON.stringify(d.hookSpecificOutput.permissionDecisionReason));
 });
+
+test('work you could lose: asked by default, its own switch, and off with the security check', () => {
+  const body = { tool_name: 'Bash', cwd: `${secHome}/code/app`, tool_input: { command: 'git reset --hard' } };
+  const d = pre(body, 'claude'); assert.equal(decision(d), 'ask'); assert.match(d.hookSpecificOutput.permissionDecisionReason, /git stash first/);
+  assert.equal(decision(pre(body, 'codex')), 'deny');
+  assert.equal(m.settingsView().guardWork, true);
+  assert.equal(m.saveSettings({ guardWork: false }).ok, true); assert.equal(m.settingsView().guardWork, false);
+  assert.equal(pre(body, 'claude'), null);
+  assert.equal(decision(pre({ tool_name: 'Bash', tool_input: { command: 'rm -rf ~' } }, 'claude')), 'ask', 'the security rules stay on');
+  m.saveSettings({ guardWork: true });
+});

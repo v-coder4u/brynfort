@@ -25,7 +25,7 @@ test('DEVMON_HOME wins, then a clone with its own config.json', () => {
   fs.writeFileSync(path.join(app, 'config.json'), '{}'); assert.equal(stateDir(app, {}, home), app); assert.equal(stateDir(app, { DEVMON_HOME: '/x' }, home), '/x');
 });
 test('an agent may touch neither folder, whichever one is in use', () => {
-  const judge = (command, state) => checkAction({ tool: 'Bash', command, paths: [], home: '/Users/me', port: 7777, stateDir: `/Users/me/${state}`, cwd: '/Users/me/p' })?.group;
+  const judge = (command, state) => checkAction({ tool: 'Bash', command, paths: [], home: '/Users/me', port: 7777, stateDir: `/Users/me/${state}`, cwd: '/Users/me/p', work: false })?.group; // only the rules against tampering
   for (const state of ['.brynfort', '.devmon']) {
     for (const d of ['~/.brynfort', '~/.devmon']) for (const c of [`echo '{}' > ${d}/config.json`, `echo x > ${d}/token`, `cp /tmp/x ${d}/config.json`, `rm -rf ${d}`, `mv ${d} /tmp/x`]) assert.equal(judge(c, state), 'tamper', `${state}: ${c}`);
     for (const c of ['node ~/.brynfort/app/bin/brynfort.js uninstall', 'node bin/brynfort.js uninstall', 'node bin/devmon.js uninstall']) assert.equal(judge(c, state), 'tamper', c);

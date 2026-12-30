@@ -16,6 +16,7 @@ Settings live in `~/.brynfort/config.json` (move them with `DEVMON_HOME`). You c
 | `profiles[]` | Named sets of service ids |
 | `guardClaude` | Hold back heavy commands from coding agents when memory is low (default `true`) |
 | `guardSecurity` | Check coding agents' commands and file access for risky actions (default `true`). To turn it off, use `brynfort protection off`, which asks for your password. Editing this file also works, but Brynfort reports it |
+| `guardWork` | Also ask before a coding agent's command loses work: `git reset --hard`, force pushes, dropped databases, deleted volumes (default `true`; needs `guardSecurity`) |
 | `notify` | Desktop notifications (default `true`) |
 | `backgroundChecks` | Every hour, look again at what starts by itself and at your key files, and notify about anything new (default `true`) |
 | `weeklyReport` | One notification on Monday morning summing up the week (default `true`) |

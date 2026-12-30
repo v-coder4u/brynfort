@@ -3047,6 +3047,7 @@ function drawGuard(d) {
   putHtml($('claudeInt'), `<div class="ag-two"><div>
       <h3>What it checks</h3>
       ${row('Risky actions', `Running downloaded code, reading keys, sending files away, wiping folders.${d.guardSecurity ? '' : ' <b>Nothing is checked while this is off.</b>'}`, d.guardSecurity ? on : set('guardSecurity', false, 'Check risky actions'), 'shield')}
+      ${d.guardSecurity ? row('Work you could lose', 'Throwing away git changes, force pushes, deleted projects, databases, volumes and cloud resources.', set('guardWork', d.guardWork !== false, 'Check commands that could lose work'), 'folder') : ''}
       ${row('Commands that need too much memory', 'Builds, test suites and dev servers wait until there is room.', set('guardClaude', d.guardClaude, 'Hold back commands that need too much memory'), 'chart')}
       </div><div><h3>Your agents</h3>
       ${claude}${others}</div></div>
@@ -3139,6 +3140,7 @@ function drawSettings() {
       <div class="opt-h">Coding agents</div>
       ${opt('guardClaude', 'Hold back heavy commands when memory is low', 'Builds, test runs and dev servers wait until they fit. Tell the agent "run it anyway" to override.')}
       ${opt('guardSecurity', 'Ask before risky actions', 'Running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections. Turning this off asks for your password: run npx brynfort protection off in your own terminal.')}
+      ${opt('guardWork', 'Ask before work is lost', 'Throwing away git changes, force pushes, deleting the project, emptying a database, deleting volumes or cloud resources. Works while "Ask before risky actions" is on.')}
       <div class="opt-h">Fixes Brynfort makes on its own</div>
       ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers Brynfort started, when they are well over their limit and still growing.')}
       ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}

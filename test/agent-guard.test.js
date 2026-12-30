@@ -249,7 +249,7 @@ test('audit: a login key or a login item is a way back in', () => {
 
 test('audit: find deleting everything under home is a wipe; a filtered clean-up is not', () => {
   for (const c of ['find ~ -delete', 'find ~ -type f -delete', 'find / -exec rm -rf {} +', 'find $HOME/Documents -mindepth 1 -delete']) assert.equal(group(sh(c)), 'wipe', c);
-  for (const c of ["find ~ -name '*.pyc' -delete", 'find . -type f -delete', 'find ~/code/app/dist -delete']) assert.equal(sh(c), null, c);
+  for (const c of ["find ~ -name '*.pyc' -delete", 'find . -type f -delete', 'find ~/code/app/dist -delete']) assert.equal(checkAction({ ...ctx, tool: 'Bash', command: c, work: false }), null, c); // work.js has its own rule for `find . -delete`
 });
 
 test('audit: Codex patches that move a file, or are run from the shell', () => {

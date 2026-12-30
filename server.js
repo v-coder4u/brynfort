@@ -43,6 +43,7 @@ const DEFAULT_CONFIG = {
   autoCleanup: false,          // when memory is critical: stop orphaned Playwright browsers + test workers
   autoRestart: false,          // restart a dev server that is well over its limit AND still growing
   guardSecurity: true,         // coding agents: ask (Claude) or refuse (others) before risky actions: downloaded code, keys, uploads, wipes…
+  guardWork: true,             // coding agents: also ask or refuse before work or data is lost: git reset --hard, force pushes, dropped databases…
   guardClaude: true,           // Claude Code hook: refuse heavy commands (builds/tests) when memory is low
   notify: true,
   backgroundChecks: true,      // every hour: tell you about new startup items and key files others can read (needs notify)
@@ -709,7 +710,7 @@ async function sample() {
     services, detected,
     ports: listening(list, pm, services, detected), // every port something of yours listens on (on the Servers page)
     net: netSample(net, now), // bytes per second now, and the last 10 minutes (the Network page)
-    autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false,
+    autoCleanup: config.autoCleanup, notifyOn: config.notify, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false,
     roles: config.roles ?? null, // lib/roles.js: what kind of developer; null = not asked yet
     notices: NOTICES, quietUntil: quietUntil > Date.now() ? quietUntil : 0, notifyVia: notifyVia(), // recent notifications (the menu-bar app shows them) and how they are sent
     profiles: config.profiles, profileJob, thresholds: config.thresholds, version: VERSION, update: updateView(), port: PORT,
@@ -3756,7 +3757,7 @@ function customHeavy() {
 // for a file that doesn't exist yet, where its folder leads
 function securityDecision(body, agent) {
   if (config.guardSecurity === false) return null;
-  const r = HOOK.judgeTool(body, agent, { home: SEC_HOME, port: PORT, stateDir: STATE_DIR, selfPid: process.pid });
+  const r = HOOK.judgeTool(body, agent, { home: SEC_HOME, port: PORT, stateDir: STATE_DIR, selfPid: process.pid, work: config.guardWork !== false });
   if (!r) return null;
   recordCatch(r, agent, Date.now());
   return r.answer;
@@ -3792,7 +3793,7 @@ const blockedList = () => BLOCKED.slice(-10).reverse();
 const OFF_IN_TERMINAL = 'Turning the security check off needs your password, so it is done in your own terminal: npx brynfort protection off';
 function applyQuickSettings(b) {
   if (b.guardSecurity === false && config.guardSecurity !== false) return { ok: false, msg: OFF_IN_TERMINAL };
-  for (const k of ['autoCleanup', 'notify', 'autoRestart', 'guardClaude', 'guardSecurity']) if (typeof b[k] === 'boolean') config[k] = b[k];
+  for (const k of ['autoCleanup', 'notify', 'autoRestart', 'guardClaude', 'guardSecurity', 'guardWork']) if (typeof b[k] === 'boolean') config[k] = b[k];
   saveConfig(); return { ok: true, msg: 'Saved' };
 }
 function preToolDecision(body, pid, agent = 'claude') {
@@ -3895,7 +3896,7 @@ function settingsView() {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
     services: config.services.map((s) => ({ ...s, env: s.env || {} })), profiles: config.profiles,
@@ -3907,7 +3908,7 @@ function saveSettings(b) {
   const int = (v, lo, hi) => Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null;
   const next = structuredClone(config);
   if (b.guardSecurity === false && config.guardSecurity !== false) return err(OFF_IN_TERMINAL);
-  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'checkUpdates', 'weeklyReport', 'backgroundChecks']) if (typeof b[k] === 'boolean') next[k] = b[k];
+  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'guardWork', 'checkUpdates', 'weeklyReport', 'backgroundChecks']) if (typeof b[k] === 'boolean') next[k] = b[k];
   // roles (lib/roles.js): a list of known ids; [] = everything. Until saved once, the page asks on first open.
   if (b.roles !== undefined) { const r = ROLES.clean(b.roles); if (!r) return err('Roles must be a list'); next.roles = r; }
   // "What do you build with?": { [stack]: 'show' | 'hide' }; a stack left out goes by what Brynfort finds
