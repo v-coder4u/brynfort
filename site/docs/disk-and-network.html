@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Disk and network · Brynfort docs</title>
-<meta name="description" content="Get space back, and see what uses your connection.">
+<meta name="description" content="See which caches are safe to clear and which to keep, what fills your disk, and how much data each app used on your Mac or Linux computer.">
 <link rel="canonical" href="https://brynfort.com/docs/disk-and-network">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="../img/mark.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brynfort">
 <meta property="og:title" content="Disk and network">
-<meta property="og:description" content="Get space back, and see what uses your connection.">
+<meta property="og:description" content="See which caches are safe to clear and which to keep, what fills your disk, and how much data each app used on your Mac or Linux computer.">
 <meta property="og:url" content="https://brynfort.com/docs/disk-and-network">
 <meta property="og:image" content="https://brynfort.com/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -21,6 +21,7 @@
 <meta property="og:image:alt" content="Brynfort: designed to diagnose, built to protect.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Brynfort","item":"https://brynfort.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://brynfort.com/docs/"},{"@type":"ListItem","position":3,"name":"Disk and network","item":"https://brynfort.com/docs/disk-and-network"}]}</script>
 <style data-from="site article docs header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
@@ -111,6 +112,7 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .d-nav .g-toc a { padding: .28rem 0 .28rem .85rem; border-radius: 0; color: var(--fg-2); background: none; } .d-nav .g-toc a:hover { background: none; color: var(--fg); } .d-nav .g-toc a[aria-current] { color: var(--rampart); background: none; }
 .d-body article > :first-child { margin-top: 0; } .d-body article h2 { display: block; padding-top: .2rem; } .d-body article h3 { margin: 2rem 0 .7rem; font-size: 1.2rem; } .d-body article li > ul { margin: .55rem 0 0; }
 .d-pic { margin: 1.8rem 0; } .d-pic a { display: block; border-radius: 14px; overflow: hidden; box-shadow: var(--ring), 0 24px 44px -34px rgba(15, 23, 42, .45); } .d-pic img { display: block; width: 100%; height: auto; }
+@media (min-width: 561px) { .tw.many code { overflow-wrap: normal; } }
 .tw.many { overflow-x: auto; } .tw.many td:first-child { width: auto; }
 .d-next { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.5rem; } .d-next a { padding: 1rem 1.2rem; border-radius: 16px; box-shadow: var(--ring); color: var(--fg); text-decoration: none; } .d-next a:hover { box-shadow: 0 0 0 1px var(--rampart); }
 .d-next a:last-child { text-align: right; } .d-next a:first-child { text-align: left; } .d-next span { display: block; font-size: .88rem; color: var(--fg-2); } .d-next b { font-weight: 600; }
@@ -120,7 +122,7 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .d-menu summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; font-weight: 600; cursor: pointer; list-style: none; } .d-menu summary::-webkit-details-marker { display: none; } .d-menu summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .d-menu[open] summary::after { content: "–"; }
 .d-menu > b { margin-top: .6rem; } .d-menu a { padding: .6rem .7rem; } .d-menu ul:last-child { padding-bottom: .8rem; }
 }
-@media (max-width: 560px) { .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }
+@media (max-width: 560px) { .tw.many td:empty { display: none; } .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }
 header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
 header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
 header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
@@ -171,10 +173,10 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
     <a class="hide-sm" href="../#how">AI agent security</a>
     <a class="hide-sm" href="../how">How it works</a>
     <a class="hide-sm" href="../blog/">Blog</a>
-    <a class="hide-sm" href="./" aria-current="page">Docs</a>
+    <a class="hide-sm" href="./" aria-current="true">Docs</a>
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
     <a class="nav-cta" href="../#install">Install</a>
-    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/" aria-current="page">Fixes by hand</a><a href="../blog/">Blog</a><a href="../#faq">Questions</a><a href="./" aria-current="page">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/" aria-current="true">Fixes by hand</a><a href="../blog/">Blog</a><a href="../#faq">Questions</a><a href="./" aria-current="true">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
     
   </nav>
 </div></header>
@@ -189,7 +191,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <nav class="d-nav" aria-label="Guides"><b>Start here</b><ul><li><a href="installation">Install and update</a></li><li><a href="memory-and-servers">Memory and dev servers</a></li><li><a href="configuration">Settings</a></li></ul><b>Protect</b><ul><li><a href="coding-agents">AI coding agents</a></li><li><a href="security">Security</a></li><li><a href="privacy">Privacy and access</a></li></ul><b>Look closer</b><ul><li><a href="disk-and-network" aria-current="page">Disk and network</a><ol class="g-toc"><li><a href="#which-caches-to-clear">Which caches to clear</a></li><li><a href="#map-of-your-disk">Map of your disk</a></li><li><a href="#memory-and-disk-by-app">Memory and disk by app</a></li><li><a href="#ports-and-network">Ports and network</a></li></ol></li><li><a href="stacks">Stacks</a></li><li><a href="development">Development</a></li></ul></nav>
 <article>
 <h2 id="which-caches-to-clear">Which caches to clear</h2>
-<p>Each cache on the Disk page gets advice with its reason: safe to clear, can be cleared at a small cost, close something first (and what), or better to keep. It goes by the kind of cache, its size, your free disk space and which programs are running. For example, Maven’s folder is a &quot;keep&quot;, because libraries you built yourself can’t be downloaded again. &quot;Clear these&quot; shows the list first, checks each cache again just before clearing it, and tells you how much free space you had before and after. When Brynfort can’t be sure, it doesn’t recommend clearing. This frees disk space, not memory.</p>
+<p>Each cache on the Disk page gets advice with its reason: safe to clear, can be cleared at a small cost, close something first (and what), or better to keep. It goes by the kind of cache, its size, your free disk space and which programs are running. For example, Maven’s folder is a &quot;keep&quot;, because libraries you built yourself can’t be downloaded again. The Clear button shows the list first, checks each cache again just before clearing it, and tells you how much free space you had before and after. When Brynfort can’t be sure, it doesn’t recommend clearing. This frees disk space, not memory.</p>
 <figure class="d-pic"><a href="../img/docs/caches.webp"><img src="../img/docs/caches.webp" alt="The caches: safe to clear, costs a little, close something first, better to keep" width="1600" height="1000" loading="lazy"></a></figure>
 <h2 id="map-of-your-disk">Map of your disk</h2>
 <p>The Disk page shows your home folder as coloured blocks, sized by the space each folder takes and coloured by what it is: caches, installed packages, developer tools (Xcode, Android emulators and SDKs, simulators), iPhone backups and virtual machines, games, your own files, the Trash. Click a block to see what it is in plain words; open it to go inside.</p>
@@ -205,7 +207,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <h2 id="ports-and-network">Ports and network</h2>
 <p>The Servers page also lists every port something of yours listens on, with the server or app behind it and how long it has run (macOS’s own, like AirPlay on 5000 and 7000, are marked and never offered a Stop).</p>
 <p>The Network page shows download and upload now and for the last 10 minutes, which apps are using the connection, and who is connected to each dev server: one nobody is using may be one you forgot.</p>
-<p><b>Data used by app</b> adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can’t tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.</p>
+<p><b>Apps</b>, on the same page, adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can’t tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.</p>
 <figure class="d-pic"><a href="../img/docs/network.webp"><img src="../img/docs/network.webp" alt="The Network page: download and upload, and data used by each app" width="1600" height="1000" loading="lazy"></a></figure>
 <nav class="d-next" aria-label="More guides"><a href="privacy"><span>Before this</span><b>Privacy and access</b></a><a href="stacks"><span>Next</span><b>Stacks</b></a></nav>
 </article>

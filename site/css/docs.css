@@ -8,6 +8,7 @@
 .d-nav .g-toc a { padding: .28rem 0 .28rem .85rem; border-radius: 0; color: var(--fg-2); background: none; } .d-nav .g-toc a:hover { background: none; color: var(--fg); } .d-nav .g-toc a[aria-current] { color: var(--rampart); background: none; }
 .d-body article > :first-child { margin-top: 0; } .d-body article h2 { display: block; padding-top: .2rem; } .d-body article h3 { margin: 2rem 0 .7rem; font-size: 1.2rem; } .d-body article li > ul { margin: .55rem 0 0; }
 .d-pic { margin: 1.8rem 0; } .d-pic a { display: block; border-radius: 14px; overflow: hidden; box-shadow: var(--ring), 0 24px 44px -34px rgba(15, 23, 42, .45); } .d-pic img { display: block; width: 100%; height: auto; }
+@media (min-width: 561px) { .tw.many code { overflow-wrap: normal; } }
 .tw.many { overflow-x: auto; } .tw.many td:first-child { width: auto; }
 .d-next { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.5rem; } .d-next a { padding: 1rem 1.2rem; border-radius: 16px; box-shadow: var(--ring); color: var(--fg); text-decoration: none; } .d-next a:hover { box-shadow: 0 0 0 1px var(--rampart); }
 .d-next a:last-child { text-align: right; } .d-next a:first-child { text-align: left; } .d-next span { display: block; font-size: .88rem; color: var(--fg-2); } .d-next b { font-weight: 600; }
@@ -17,4 +18,4 @@
   .d-menu summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; font-weight: 600; cursor: pointer; list-style: none; } .d-menu summary::-webkit-details-marker { display: none; } .d-menu summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .d-menu[open] summary::after { content: "–"; }
   .d-menu > b { margin-top: .6rem; } .d-menu a { padding: .6rem .7rem; } .d-menu ul:last-child { padding-bottom: .8rem; }
 }
-@media (max-width: 560px) { .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }
+@media (max-width: 560px) { .tw.many td:empty { display: none; } .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }

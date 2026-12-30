@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Settings · Brynfort docs</title>
-<meta name="description" content="What you can change, and where.">
+<meta name="description" content="Every Brynfort setting, and what it changes: alerts, memory limits, dev servers, scans and where the files are kept.">
 <link rel="canonical" href="https://brynfort.com/docs/configuration">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="../img/mark.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brynfort">
 <meta property="og:title" content="Settings">
-<meta property="og:description" content="What you can change, and where.">
+<meta property="og:description" content="Every Brynfort setting, and what it changes: alerts, memory limits, dev servers, scans and where the files are kept.">
 <meta property="og:url" content="https://brynfort.com/docs/configuration">
 <meta property="og:image" content="https://brynfort.com/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -21,6 +21,7 @@
 <meta property="og:image:alt" content="Brynfort: designed to diagnose, built to protect.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Brynfort","item":"https://brynfort.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://brynfort.com/docs/"},{"@type":"ListItem","position":3,"name":"Settings","item":"https://brynfort.com/docs/configuration"}]}</script>
 <style data-from="site article docs header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
@@ -111,6 +112,7 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .d-nav .g-toc a { padding: .28rem 0 .28rem .85rem; border-radius: 0; color: var(--fg-2); background: none; } .d-nav .g-toc a:hover { background: none; color: var(--fg); } .d-nav .g-toc a[aria-current] { color: var(--rampart); background: none; }
 .d-body article > :first-child { margin-top: 0; } .d-body article h2 { display: block; padding-top: .2rem; } .d-body article h3 { margin: 2rem 0 .7rem; font-size: 1.2rem; } .d-body article li > ul { margin: .55rem 0 0; }
 .d-pic { margin: 1.8rem 0; } .d-pic a { display: block; border-radius: 14px; overflow: hidden; box-shadow: var(--ring), 0 24px 44px -34px rgba(15, 23, 42, .45); } .d-pic img { display: block; width: 100%; height: auto; }
+@media (min-width: 561px) { .tw.many code { overflow-wrap: normal; } }
 .tw.many { overflow-x: auto; } .tw.many td:first-child { width: auto; }
 .d-next { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.5rem; } .d-next a { padding: 1rem 1.2rem; border-radius: 16px; box-shadow: var(--ring); color: var(--fg); text-decoration: none; } .d-next a:hover { box-shadow: 0 0 0 1px var(--rampart); }
 .d-next a:last-child { text-align: right; } .d-next a:first-child { text-align: left; } .d-next span { display: block; font-size: .88rem; color: var(--fg-2); } .d-next b { font-weight: 600; }
@@ -120,7 +122,7 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .d-menu summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; font-weight: 600; cursor: pointer; list-style: none; } .d-menu summary::-webkit-details-marker { display: none; } .d-menu summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .d-menu[open] summary::after { content: "–"; }
 .d-menu > b { margin-top: .6rem; } .d-menu a { padding: .6rem .7rem; } .d-menu ul:last-child { padding-bottom: .8rem; }
 }
-@media (max-width: 560px) { .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }
+@media (max-width: 560px) { .tw.many td:empty { display: none; } .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }
 header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
 header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
 header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
@@ -171,10 +173,10 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
     <a class="hide-sm" href="../#how">AI agent security</a>
     <a class="hide-sm" href="../how">How it works</a>
     <a class="hide-sm" href="../blog/">Blog</a>
-    <a class="hide-sm" href="./" aria-current="page">Docs</a>
+    <a class="hide-sm" href="./" aria-current="true">Docs</a>
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
     <a class="nav-cta" href="../#install">Install</a>
-    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/" aria-current="page">Fixes by hand</a><a href="../blog/">Blog</a><a href="../#faq">Questions</a><a href="./" aria-current="page">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/" aria-current="true">Fixes by hand</a><a href="../blog/">Blog</a><a href="../#faq">Questions</a><a href="./" aria-current="true">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
     
   </nav>
 </div></header>
@@ -209,7 +211,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <tr><td><code>appGroups[]</code></td><td>Your own &quot;By app&quot; groups, checked before the built-in ones: <code>{ &quot;pattern&quot;: &quot;acme-agent|acme-sync&quot;, &quot;name&quot;: &quot;Acme tools&quot; }</code> (regular expression, case-insensitive)</td></tr>
 <tr><td><code>extraCaches[]</code></td><td>Your own caches to offer for clearing: <code>{ &quot;path&quot;: &quot;~/.cache/acme&quot;, &quot;label&quot;: &quot;Acme cache&quot; }</code>. A <code>~/…</code> path is one shared folder; a plain path like <code>.acme-cache</code> is looked for in every project. Paths that could be a home or system folder are refused</td></tr>
 <tr><td><code>root</code></td><td>Optional folder to scan for project caches. Without it, Brynfort scans the folders of your dev servers</td></tr>
-<tr><td><code>secretsRoot</code></td><td>Where &quot;Scan for secrets&quot; looks for git projects, and the agent settings check for projects (default: your home folder)</td></tr>
+<tr><td><code>secretsRoot</code></td><td>Where the &quot;Keys and passwords in files&quot; scan looks for git projects, and the agent settings check for projects (default: your home folder)</td></tr>
 <tr><td><code>diskRules[]</code></td><td>Your disk map rules: <code>{ &quot;path&quot;: &quot;~/work/datasets&quot;, &quot;as&quot;: &quot;cache&quot; }</code>, where <code>as</code> is <code>cache</code> (Delete), <code>files</code> (Move to Trash) or <code>keep</code> (never a button)</td></tr>
 <tr><td><code>roles</code>, <code>stacks</code></td><td>What you build and which Stacks cards show. Set them in the dashboard</td></tr>
 <tr><td><code>scanSkip[]</code></td><td>Folders and files the quick, Downloads, Applications and full scans leave out (<code>brynfort security skip add PATH</code>)</td></tr>

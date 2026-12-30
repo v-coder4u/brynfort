@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Memory and dev servers · Brynfort docs</title>
-<meta name="description" content="Why your computer slows down, and what to stop.">
+<meta name="description" content="See why your computer slows down, what each app and dev server uses, how Brynfort tells a memory leak from a slow start, and what you can stop safely.">
 <link rel="canonical" href="https://brynfort.com/docs/memory-and-servers">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="../img/mark.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brynfort">
 <meta property="og:title" content="Memory and dev servers">
-<meta property="og:description" content="Why your computer slows down, and what to stop.">
+<meta property="og:description" content="See why your computer slows down, what each app and dev server uses, how Brynfort tells a memory leak from a slow start, and what you can stop safely.">
 <meta property="og:url" content="https://brynfort.com/docs/memory-and-servers">
 <meta property="og:image" content="https://brynfort.com/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -21,6 +21,7 @@
 <meta property="og:image:alt" content="Brynfort: designed to diagnose, built to protect.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Brynfort","item":"https://brynfort.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://brynfort.com/docs/"},{"@type":"ListItem","position":3,"name":"Memory and dev servers","item":"https://brynfort.com/docs/memory-and-servers"}]}</script>
 <style data-from="site article docs header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
@@ -111,6 +112,7 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .d-nav .g-toc a { padding: .28rem 0 .28rem .85rem; border-radius: 0; color: var(--fg-2); background: none; } .d-nav .g-toc a:hover { background: none; color: var(--fg); } .d-nav .g-toc a[aria-current] { color: var(--rampart); background: none; }
 .d-body article > :first-child { margin-top: 0; } .d-body article h2 { display: block; padding-top: .2rem; } .d-body article h3 { margin: 2rem 0 .7rem; font-size: 1.2rem; } .d-body article li > ul { margin: .55rem 0 0; }
 .d-pic { margin: 1.8rem 0; } .d-pic a { display: block; border-radius: 14px; overflow: hidden; box-shadow: var(--ring), 0 24px 44px -34px rgba(15, 23, 42, .45); } .d-pic img { display: block; width: 100%; height: auto; }
+@media (min-width: 561px) { .tw.many code { overflow-wrap: normal; } }
 .tw.many { overflow-x: auto; } .tw.many td:first-child { width: auto; }
 .d-next { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.5rem; } .d-next a { padding: 1rem 1.2rem; border-radius: 16px; box-shadow: var(--ring); color: var(--fg); text-decoration: none; } .d-next a:hover { box-shadow: 0 0 0 1px var(--rampart); }
 .d-next a:last-child { text-align: right; } .d-next a:first-child { text-align: left; } .d-next span { display: block; font-size: .88rem; color: var(--fg-2); } .d-next b { font-weight: 600; }
@@ -120,7 +122,7 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .d-menu summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; font-weight: 600; cursor: pointer; list-style: none; } .d-menu summary::-webkit-details-marker { display: none; } .d-menu summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .d-menu[open] summary::after { content: "–"; }
 .d-menu > b { margin-top: .6rem; } .d-menu a { padding: .6rem .7rem; } .d-menu ul:last-child { padding-bottom: .8rem; }
 }
-@media (max-width: 560px) { .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }
+@media (max-width: 560px) { .tw.many td:empty { display: none; } .tw.many td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--fg-2); } .d-next { grid-template-columns: 1fr; } .d-next i { display: none; } .d-next a:last-child { text-align: left; } }
 header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
 header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
 header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
@@ -171,10 +173,10 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
     <a class="hide-sm" href="../#how">AI agent security</a>
     <a class="hide-sm" href="../how">How it works</a>
     <a class="hide-sm" href="../blog/">Blog</a>
-    <a class="hide-sm" href="./" aria-current="page">Docs</a>
+    <a class="hide-sm" href="./" aria-current="true">Docs</a>
     <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
     <a class="nav-cta" href="../#install">Install</a>
-    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/" aria-current="page">Fixes by hand</a><a href="../blog/">Blog</a><a href="../#faq">Questions</a><a href="./" aria-current="page">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/" aria-current="true">Fixes by hand</a><a href="../blog/">Blog</a><a href="../#faq">Questions</a><a href="./" aria-current="true">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
     
   </nav>
 </div></header>
@@ -196,16 +198,16 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <h2 id="when-memory-counts-as-low">When memory counts as low</h2>
 <p>Brynfort uses the share of memory that is free or can be freed quickly (cached files included), the same measure macOS uses for memory pressure.</p>
 <div class="tw many"><table><thead><tr><th></th><th>Free memory</th><th>or runs out in</th><th>What happens</th></tr></thead><tbody>
-<tr><td>Fine</td><td data-l="Free memory">over 25%</td><td data-l="or runs out in"></td><td data-l="What happens">Nothing. The trend is shown but never alarms.</td></tr>
+<tr><td>Fine</td><td data-l="Free memory">over 25%</td><td></td><td data-l="What happens">Nothing. The trend is shown but never alarms.</td></tr>
 <tr><td>Tight</td><td data-l="Free memory">under 25%</td><td data-l="or runs out in">under 20 min</td><td data-l="What happens">The gauge turns amber and &quot;Do this now&quot; appears.</td></tr>
 <tr><td>Critical</td><td data-l="Free memory">under 12%</td><td data-l="or runs out in">under 5 min</td><td data-l="What happens">The gauge turns red.</td></tr>
 </tbody></table></div>
 <p>You get a notification (at most one every 5 minutes), and coding agents are held back from heavy commands, once free memory is under 12% or runs out in under 10 minutes. A command is also held back when it needs more memory than is available (a 2.5 GB build with 2 GB free) and free memory is under 30%.</p>
 <p>A trend only counts once free memory is already getting low, so a short spike while plenty is free doesn’t raise an alarm. Every number here can be changed in Settings.</p>
 <h2 id="dev-servers-with-a-memory-limit">Dev servers with a memory limit</h2>
-<p>Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a cap (<code>--max-old-space-size</code> for Node, <code>-Xmx</code> for Java), restarts it if it keeps growing past the cap, and switches between sets of servers with profiles.</p>
+<p>Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a memory limit (automatic for Node; for Java, write <code>-Xmx{cap}m</code> in its command), can restart it if it keeps growing well past the limit (off until you turn it on in Settings), and switches between sets of servers with profiles.</p>
 <h2 id="a-leak-or-just-a-warm-up">A leak, or just a warm-up?</h2>
-<p>A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn’t. Brynfort watches 30 minutes of each server’s memory and says which it is (&quot;leaking 29 MB/min for 30 min; reaches its limit in about 25 min&quot;), so builds and start-ups don’t raise false alarms. A coding agent’s session growing with its conversation is never called a leak.</p>
+<p>A server that grows while it starts and then levels off is normal; one that climbs in a steady line for half an hour isn’t. Brynfort watches 30 minutes of each server’s memory and says which it is (&quot;leaking 29 MB/min for 30 min; reaches its limit in about 25 min&quot;), so most builds and start-ups don’t raise false alarms. It can still be wrong, for example about a Java app that fills its heap slowly. A coding agent’s session growing with its conversation is never called a leak.</p>
 <h2 id="whats-normal-for-you">What’s normal for you</h2>
 <p>Brynfort keeps 14 days of what each dev server usually uses, when you run it, and which ones you run together (on your Mac, nothing leaves it). From that it flags a server that’s unusually big for <em>it</em>, suggests memory limits and work profiles (you apply them), and before you start a server or a profile it estimates what it will use: if memory would end up tight, it offers to stop something first, start anyway, or cancel. Claude Code gets the same check before a heavy build.</p>
 <h2 id="why-it-got-slow">Why it got slow</h2>
