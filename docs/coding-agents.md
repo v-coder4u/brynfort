@@ -68,7 +68,25 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 
 Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules`, `docker compose down`, or a commit message that only mentions one of these. (`--force-with-lease` is safer than `--force`, but it can still overwrite commits.)
 
-It reads the command the agent types. It doesn't look for these inside scripts, npm scripts or `.sql` files, and it doesn't ask when `rm` deletes a single file or a normal folder inside the project. Commit often, and keep a backup.
+**It looks before it asks.** *New in 0.15.0.* For the git commands in the first row, and for `git branch -D`, Brynfort first looks at the project with git:
+
+- Nothing would be lost: it doesn't ask. `git reset --hard` in a project without changes just runs.
+- Something would be lost: it says what. For example: *this command throws away your changes in 2 files (src/cart.js, src/pay.js)*.
+- `rm -rf` on a folder inside the project: it asks only if the folder holds changes you haven't committed, or files that git has no copy of and that are more than two hours old. Newer files are probably the agent's own.
+
+This only reads, and nothing leaves your computer. Git never gets to see the project's own settings here, because those can start programs: it works from a small private folder that Brynfort makes and then removes.
+
+If Brynfort can't be sure, it goes by the words of the command, as before, and asks. That happens when the line runs something else first (also `git fetch`), when git takes too long, or when the project is set up in a special way: git filters, submodules that follow along, a partial or sparse copy. For `rm -rf` on a folder inside the project, which didn't ask before, it then doesn't ask.
+
+**It looks inside scripts.** *New in 0.15.0.* These rules now also apply to what a command starts: shell scripts, npm scripts, Makefiles, and the `.sql` files given to `psql`, `mysql` or `sqlite3`. The question names the file and the line, for example: *this command runs reset.sh, which deletes a database table and its data (line 12)*.
+
+It follows the part that runs. `./dev.sh start` doesn't ask because the same file also has a `reset` part, but `./dev.sh reset` does. When it isn't certain which part runs, for example because the script uses `eval`, reads in another file or starts itself again, all of it counts. So it sometimes asks about a part that wouldn't have run. It also asks when a script is too long to check in time.
+
+The question never repeats the line itself, because a line can hold a password.
+
+Inside a script, some things don't ask because they're usually routine: databases and Docker volumes in a script named for tests or CI, a force push to `gh-pages` only, deleting a folder outside the project, and throwing away changes in a temporary folder the script made itself.
+
+It doesn't look for these rules in programs written in Python, JavaScript or other languages, in tools that connect to a database themselves, or in scripts on another computer or in a container. It can't know a command or file name that a script gets from somewhere else, such as `git $OPTIONS`. It reads the first 128 KB of a script, none over 512 KB, and scripts that start each other up to five deep. It doesn't ask when `rm` deletes a single file. Files that git ignores, such as a local database, aren't named when a folder is deleted, except `.env` files. Commit often, and keep a backup.
 
 You can turn it off on the Coding agents page or in Settings.
 
