@@ -76,7 +76,13 @@ Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules
 
 This only reads, and nothing leaves your computer. If Brynfort can't be sure, it asks as before: when the line runs something else first, when git takes too long, or when the project's own git settings could start a program.
 
-It reads the command the agent types. It doesn't look for these inside scripts, npm scripts or `.sql` files, and it doesn't ask when `rm` deletes a single file. Files that git ignores, such as a local database, aren't named when a folder is deleted, except `.env` files. Commit often, and keep a backup.
+**It looks inside scripts.** *New in 0.13.0.* These rules now also apply to what a command starts: shell scripts, npm scripts, Makefiles, and the `.sql` files given to `psql`, `mysql` or `sqlite3`. The question names the file and the line, for example: *this command runs reset.sh, which deletes a database table and its data (line 12)*.
+
+It follows the part that runs. `./dev.sh start` doesn't ask because the same file also has a `reset` part, but `./dev.sh reset` does. When that isn't clear, it asks.
+
+Inside a script, some things don't ask because they're usually routine: databases and Docker volumes in a script named for tests or CI, a force push to `gh-pages`, deleting a folder outside the project, and throwing away changes in a folder the guard can't identify.
+
+It doesn't look for these rules in programs written in Python, JavaScript or other languages, in tools that connect to a database themselves, or in scripts on another computer or in a container. It doesn't ask when `rm` deletes a single file. Files that git ignores, such as a local database, aren't named when a folder is deleted, except `.env` files. Commit often, and keep a backup.
 
 You can turn it off on the Coding agents page or in Settings.
 
