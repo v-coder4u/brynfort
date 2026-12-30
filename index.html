@@ -1731,7 +1731,7 @@ function drawStarts(K) {
   $('aScan').textContent = K.idle ? 'Scan' : 'Scan again';
   $('aSum').textContent = K.idle ? '' : [look.length ? `${look.length} to look at` : '', bad ? `couldn't check ${bad}` : ''].filter(Boolean).join(', ') || 'nothing risky or changed';
   const el = $('starts'); el._h = null;
-  putHtml(el, K.idle ? '<p class="sr-lead">Some projects start commands by themselves when you open them with Claude Code, Codex, Gemini CLI or VS Code. Most are normal. This lists them, and shows what changed since you marked a file as OK. It only reads files.</p>'
+  putHtml(el, K.idle ? '<p class="sr-lead">Some projects start commands by themselves when you open them with Claude Code, Codex, Gemini CLI, Cursor or VS Code. Most are normal. This lists them, and shows what changed since you marked a file as OK. It only reads files.</p>'
     : `${look.map(row).join('')}${look.length ? '' : `<p class="sc-none">No risky or changed commands found${bad || K.stopped ? ' in the files that could be checked' : ''}. That isn't proof that a project is safe.</p>`}
       <div class="sc-folds">${bad ? secFold('sfailed', `Couldn't check (${bad})`, failed.map((f) => `<div class="sc-ok"><b>${esc(f.file)}</b><span>${esc(f.why)}</span></div>`).join('')) : ''}
       ${plain.length ? secFold('splain', `These start something with your agent (${plain.length})`, `<p>Nothing here matches a risky pattern. Read each once, then mark it as OK. The next scan then shows what changed.</p>${plain.map(row).join('')}`) : ''}
