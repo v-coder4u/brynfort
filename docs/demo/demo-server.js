@@ -314,8 +314,22 @@ function stats() {
   };
 }
 
+// what happened (lib/observe.js), made up: the same notes the real one writes
+function observed(r) {
+  const now = Date.now(), H1 = 60 * MIN, ms = { '10m': 10 * MIN, '1h': H1, '6h': 6 * H1, all: 336 * H1 }[r] || 24 * H1;
+  const N = (ago, k, id, name, extra) => ({ t: now - ago, k, id, name, ...extra }), shop = 'det:shop-api#a1b2c3';
+  const items = [
+    N(300 * H1, 'update', 'brynfort', 'Brynfort 0.14.0'), N(220 * H1, 'level', 'memory:bad', 'Memory critical'), N(219.5 * H1, 'level', 'memory:ok', 'Memory fine again'),
+    N(100 * H1, 'gap', 'gap:restart', 'Computer restarted', { from: now - 100.1 * H1 }), N(52 * H1, 'gap', 'gap:off', "Brynfort wasn't running", { from: now - 54 * H1 }),
+    N(26 * H1, 'start', 'app:Notes', 'Notes', { mb: 90 }), N(20 * H1, 'update', 'brynfort', 'Brynfort 0.15.0'), N(7 * H1, 'gap', 'gap:sleep', 'Computer asleep', { from: now - 14.6 * H1 }),
+    N(5.5 * H1, 'start', 'app:Google Chrome', 'Google Chrome', { mb: 310 }), N(5.4 * H1, 'start', 'app:Visual Studio Code', 'Visual Studio Code', { mb: 620 }), N(5.2 * H1, 'start', 'agent:claude-code:shop#0f9e8d', 'Claude Code in shop', { mb: 280 }),
+    N(4 * H1, 'start', 'svc:web', 'web', { mb: 540 }), N(4 * H1 - MIN, 'port', 'port:3000', 'web'), N(2.5 * H1, 'exit', 'app:Notes', 'Notes', { mb: 120 }),
+    N(48 * MIN, 'exit', shop, 'shop-api', { mb: 1400 }), N(46 * MIN, 'start', shop, 'shop-api', { mb: 700 }), N(9 * MIN, 'start', 'app:Figma', 'Figma', { mb: 410 }),
+  ].filter((e) => now - e.t <= ms);
+  return { days: 14, items, more: 0, full: false };
+}
 function range(r) {
-  const ms = { '10m': 10 * MIN, '1h': 60 * MIN, '6h': 360 * MIN, '24h': 1440 * MIN }[r] || 10 * MIN;
+  const ms = { '10m': 10 * MIN, '1h': 60 * MIN, '6h': 360 * MIN, '24h': 1440 * MIN, all: 14 * 1440 * MIN }[r] || 10 * MIN;
   const now = Date.now(), n = 240;
   const points = Array.from({ length: n }, (_, i) => {
     const mem = Math.round(Math.min(98, wave(i, 70, 9) + (i > n * 0.8 ? (i - n * 0.8) * 0.5 : 0)));
@@ -385,7 +399,7 @@ const fixed = {
     { id: 4, title: 'Next.js Docs: Caching', url: 'https://nextjs.org/docs/app/building-your-application/caching', w: 1, local: false, dup: false },
   ] }),
   '/api/events': () => stats().events,
-  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.brynfort/config.json', version: '0.9.1', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, guardWork: true, checkUpdates: true, backgroundChecks: true, backgroundLast: { t: Date.now() - 41 * 60e3, found: 3, fresh: 0 }, weeklyReport: true, roles: [], stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
+  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.brynfort/config.json', version: '0.9.1', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, guardWork: true, checkUpdates: true, backgroundChecks: true, backgroundLast: { t: Date.now() - 41 * 60e3, found: 3, fresh: 0 }, weeklyReport: true, historyDays: 14, roles: [], stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
     thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5, alertMinutes: 10 }, appGroups: [{ pattern: 'acme-agent', name: 'Acme tools' }], securityTrust: [], secretsRoot: '', diskRules: [{ path: '~/work/datasets', as: 'cache', label: 'Training data' }, { path: '~/Documents/taxes', as: 'keep', label: '' }], extraCaches: [{ path: '~/.cache/acme', label: 'Acme build cache' }], guardCommands: [{ pattern: '\\bmake release\\b', label: 'a release build', gb: 2 }], root: '',
     services: stats().services.map(({ id, name, port, capMb, cwd }) => ({ id, name, port, capMb, cwd, kind: id === 'api' ? 'java' : 'node', cmd: id === 'api' ? './mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx{cap}m"' : 'npm run dev', env: id === 'api' ? { SPRING_PROFILES_ACTIVE: 'local' } : {} })),
     profiles: stats().profiles, postgres: { user: '', db: 'shop', port: '', psql: '', hasPassword: false } }),
@@ -459,6 +473,7 @@ http.createServer((req, res) => {
     return send(200, sub ? { tree: findNode(map.tree, sub) || { name: path.basename(sub), path: sub, size: 0, children: [] } } : map);
   }
   if (url.pathname === '/api/disk-map/access') return send(200, { needed: NO_FDA, granted: !NO_FDA, launchd: true, app: null, addTo: 'node', brew: false, node: '/usr/local/bin/node', settingsUrl: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles' });
+  if (url.pathname === '/api/observe') return send(200, observed(url.searchParams.get('r')));
   if (url.pathname === '/api/range') return send(200, range(url.searchParams.get('r')));
   if (url.pathname === '/api/history') {
     const now = Date.now();
