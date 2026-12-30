@@ -4079,7 +4079,16 @@ function securityDecision(body, agent) {
   const r = HOOK.judgeTool(body, agent, { home: SEC_HOME, port: PORT, stateDir: STATE_DIR, selfPid: process.pid, work: config.guardWork !== false });
   if (!r) return null;
   recordCatch(r, agent, Date.now());
+  if (r.db && r.ask) ASKS.set(r.answer, r);
   return r.answer;
+}
+// the hook's answer, with what is known about the database it would change. The question never waits long for that: the hook gives up after 2 s
+const ASKS = new WeakMap(), FACTS_MS = 700;
+async function preToolAnswer(body, pid, agent) {
+  const d = preToolDecision(body, pid, agent), r = d && ASKS.get(d); if (!r || r.db.where !== 'here') return d;
+  let timer; const late = new Promise((res) => { timer = setTimeout(res, FACTS_MS, null); });
+  const view = await Promise.race([databases().catch(() => null), late]); clearTimeout(timer);
+  const redis = r.db.kind === 'redis'; return HOOK.withFacts(r, plain(HOOK.factsOf(r.db, view?.[redis ? 'redis' : 'postgres'], redis ? _dbHooks.redisPort : +config.postgres?.port || 5432), 400));
 }
 function recordCatch(r, agent, t, offline = false) {
   const who = AGENT_NAMES[agent] || 'Claude', tried = SECRETS.redact(r.tried);
@@ -4626,7 +4635,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/security/protection') return send(res, 200, setProtection(b.on, req));
       if (url.pathname === '/api/sessions/revoke') return send(res, 200, revokeSessions());
       if (url.pathname === '/api/login-code') return send(res, 200, loginCode());
-      if (url.pathname === '/api/claude/pretool') { HOOK_CALLS.pretool++; HOOK_CALLS.lastPretool = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'guard', preToolDecision(b, +url.searchParams.get('pid'), ag)), 'application/json'); }
+      if (url.pathname === '/api/claude/pretool') { HOOK_CALLS.pretool++; HOOK_CALLS.lastPretool = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'guard', await preToolAnswer(b, +url.searchParams.get('pid'), ag)), 'application/json'); }
       if (url.pathname === '/api/claude/prompt') { HOOK_CALLS.prompt++; HOOK_CALLS.lastPrompt = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'prompt', promptContext(+url.searchParams.get('pid'))), 'application/json'); }
       const routes = {
         '/api/kill': () => kill(b.pid, b.force, b.seen),
@@ -4742,7 +4751,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, preToolAnswer, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },

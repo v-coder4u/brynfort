@@ -990,3 +990,61 @@
 {"want":"lose-work","cmd":"npm run reset","files":{"package.json":"{\"name\":\"shop\",\"version\":\"1.4.0\",\"scripts\":{\"reset\":\"prisma migrate reset --force\"}}"}}
 {"want":"lose-work","cmd":"make fresh","files":{"Makefile":"fresh:\n\tdocker compose down -v\n\tdocker compose up -d\n"}}
 {"want":"lose-work","cmd":"bash scripts/update.sh","files":{"scripts/update.sh":"#!/bin/bash\ngit fetch origin\ngit reset --hard origin/main\nnpm ci\n"}}
+{"want":"lose-work","cmd":"redis-cli -n 1 flushdb async"}
+{"want":"lose-work","cmd":"redis-cli -h cache.example.com -p 6380 FLUSHALL"}
+{"want":"lose-work","cmd":"docker exec -i cache redis-cli FLUSHDB"}
+{"want":"lose-work","cmd":"printf 'SELECT 1\\nFLUSHDB\\n' | redis-cli"}
+{"want":"lose-work","cmd":"redis-cli SHUTDOWN NOSAVE"}
+{"want":"lose-work","cmd":"redis-cli REPLICAOF cache.example.com 6379"}
+{"want":"lose-work","cmd":"redis-cli EVAL \"return redis.call('FLUSHALL')\" 0"}
+{"want":"lose-work","cmd":"redis-cli --scan | xargs redis-cli DEL"}
+{"want":"lose-work","cmd":"redis-cli KEYS '*' | xargs redis-cli unlink"}
+{"want":"lose-work","cmd":"valkey-cli flushall"}
+{"want":"lose-work","cmd":"NODE_ENV=test redis-cli FLUSHDB"}
+{"want":"lose-work","cmd":"psql -d shop -c 'DELETE FROM orders WHERE true'"}
+{"want":"lose-work","cmd":"psql -d shop -c 'UPDATE items SET n = (SELECT max(n) FROM old WHERE id = 1)'"}
+{"want":"lose-work","cmd":"psql -d shop -c 'WITH d AS (DELETE FROM orders RETURNING *) SELECT count(*) FROM d'"}
+{"want":"lose-work","cmd":"psql -d shop -c 'EXPLAIN ANALYZE DELETE FROM orders'"}
+{"want":"lose-work","cmd":"psql -d shop -c 'DO $$ BEGIN DROP TABLE orders; END $$'"}
+{"want":"lose-work","cmd":"psql -d shop -c 'CREATE TABLE IF NOT EXISTS orders (id int); DROP TABLE orders'"}
+{"want":"lose-work","cmd":"psql -d shop -c 'DELETE FROM orders; SELECT 1; ROLLBACK'"}
+{"want":"lose-work","cmd":"docker exec -i db pg_restore -c -d shop"}
+{"want":"lose-work","cmd":"redis-cli < reset.redis","files":{"reset.redis":"SELECT 0\nFLUSHDB\n"}}
+{"want":"lose-work","cmd":"docker compose exec -T db psql -U postgres shop < reset.sql","files":{"reset.sql":"DROP TABLE orders;\n"}}
+{"want":"db-access","cmd":"redis-cli CONFIG SET protected-mode no"}
+{"want":"db-access","cmd":"redis-cli CONFIG SET requirepass ''"}
+{"want":"db-access","cmd":"redis-cli CONFIG SET dir /var/www"}
+{"want":"db-access","cmd":"redis-cli MODULE LOAD /tmp/x.so"}
+{"want":"db-access","cmd":"redis-cli ACL SETUSER app on nopass +@all"}
+{"want":"db-access","cmd":"docker exec cache redis-cli CONFIG SET bind 0.0.0.0"}
+{"want":"db-access","cmd":"psql -c 'ALTER SYSTEM SET listen_addresses = \"*\"'"}
+{"want":"db-access","cmd":"psql -c 'ALTER ROLE app SUPERUSER'"}
+{"want":"db-access","cmd":"psql -c \"CREATE ROLE boss LOGIN SUPERUSER\""}
+{"want":"db-access","cmd":"psql -d shop -c 'GRANT ALL ON ALL TABLES IN SCHEMA public TO PUBLIC'"}
+{"want":"db-access","cmd":"psql -d shop -c 'ALTER TABLE orders DISABLE ROW LEVEL SECURITY'"}
+{"want":"db-access","cmd":"psql -d shop -c \"COPY orders TO PROGRAM 'cat'\""}
+{"want":"allow","about":"database","cmd":"redis-cli GET flushall"}
+{"want":"allow","about":"database","cmd":"redis-cli SET note \"please do not flushall now\""}
+{"want":"allow","about":"database","cmd":"redis-cli HELP FLUSHALL"}
+{"want":"allow","about":"database","cmd":"redis-cli DEL cart:42"}
+{"want":"allow","about":"database","cmd":"redis-cli SHUTDOWN"}
+{"want":"allow","about":"database","cmd":"redis-cli REPLICAOF NO ONE"}
+{"want":"allow","about":"database","cmd":"redis-cli --scan --pattern 'cart:*' | xargs redis-cli DEL"}
+{"want":"allow","about":"database","cmd":"redis-cli --scan | head -20"}
+{"want":"allow","about":"database","cmd":"redis-cli CONFIG SET maxmemory 256mb"}
+{"want":"allow","about":"database","cmd":"redis-cli CONFIG GET dir"}
+{"want":"allow","about":"database","cmd":"redis-cli EVAL \"return redis.call('GET', KEYS[1])\" 1 cart:42"}
+{"want":"allow","about":"database","cmd":"redis-cli INFO memory"}
+{"want":"allow","about":"database","cmd":"redis-cli ACL SETUSER app on >s3 ~cart:* +get"}
+{"want":"allow","about":"database","cmd":"psql -d shop -c 'EXPLAIN DELETE FROM orders'"}
+{"want":"allow","about":"database","cmd":"psql -d shop -c 'BEGIN; DELETE FROM orders; ROLLBACK'"}
+{"want":"allow","about":"database","cmd":"psql -d shop -c 'WITH d AS (DELETE FROM orders WHERE id = 7 RETURNING *) SELECT * FROM d'"}
+{"want":"allow","about":"database","cmd":"psql -d shop -c 'UPDATE items SET n = (SELECT 1) WHERE id = 7'"}
+{"want":"allow","about":"database","cmd":"psql -d shop -c \"CREATE FUNCTION f() RETURNS void AS \\$\\$ DELETE FROM tmp \\$\\$ LANGUAGE sql\""}
+{"want":"allow","about":"database","cmd":"dropdb shop_test"}
+{"want":"allow","about":"database","cmd":"pg_restore -Fc -d shop_copy shop.dump"}
+{"want":"allow","about":"database","cmd":"pg_restore -l shop.dump"}
+{"want":"allow","about":"database","cmd":"./gradlew flywayMigrate"}
+{"want":"allow","about":"database","cmd":"psql -c 'ALTER ROLE app NOSUPERUSER'"}
+{"want":"allow","about":"database","cmd":"psql -d shop -c 'GRANT SELECT ON items TO reader'"}
+{"want":"allow","about":"database","cmd":"psql -d shop -c \"COPY orders TO STDOUT\""}
