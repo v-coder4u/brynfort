@@ -395,7 +395,7 @@ const fixed = {
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
     postgres: PG.judge({ conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' }, PG_MORE(), { shop: 412 * MB, shop_test: 38 * MB, postgres: 7.4 * MB }),
-    redis: RD.judge({ name: 'Redis', version: '8.4.0', run: 'demo', up: 3 * 86400, now: Math.floor(Date.now() / 1000), clients: 7, used: 3.21 * MB, peak: 5.02 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: Math.floor(Date.now() / 1000) - 1800, unsaved: 12, aof: false, refusedWrites: 0 }).view,
+    redis: RD.judge({ name: 'Redis', version: '8.4.0', run: 'demo', keys: 1284, expires: 1190, ops: 18, up: 3 * 86400, now: Math.floor(Date.now() / 1000), clients: 7, used: 3.21 * MB, peak: 5.02 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: Math.floor(Date.now() / 1000) - 1800, unsaved: 12, aof: false, refusedWrites: 0 }).view,
     docker: [{ name: 'shop-redis', mem: '12.4MiB / 7.6GiB', cpu: '0.21%' }, { name: 'shop-mailpit', mem: '18.9MiB / 7.6GiB', cpu: '0.05%' }],
   }),
   '/api/browser/tabs': () => ({ running: true, browser: 'Google Chrome', name: 'Chrome', rss: 2150 * MB,

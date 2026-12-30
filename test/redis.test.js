@@ -124,3 +124,26 @@ test('with a real, temporary Redis: fine, a failed save, refused data, stopped, 
     await start('--requirepass', 'demo-1'); hooks(proc(), { redisPort: port, redisCli: realCli }); assert.equal((await look()).state, 'needs-password');
   } finally { fs.chmodSync(dir, 0o700); await end(); }
 });
+
+test('the opened row: keys and speed from INFO, unknown stays unknown, and only a failed save is coloured', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), MB = 2 ** 20, GB = 2 ** 30;
+  const line = (n) => page.match(new RegExp(`^const ${n} = .*$`, 'm'))[0], a = page.indexOf('function redisBody('), b = page.indexOf('async function loadDbs()');
+  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem'].map(line).join('\n')}\n${page.slice(a, b)}\nreturn redisBody;`)(MB, GB, () => true);
+  const info = (keyspace) => `redis_version:8.4.0\r\nrun_id:a\r\ninstantaneous_ops_per_sec:18\r\n${keyspace}`;
+  const k = (t) => { const p = RD.parse(info(t)); return [p.keys, p.expires, p.ops]; };
+  assert.deepEqual(k('# Keyspace\r\ndb0:keys=12,expires=3,avg_ttl=0,subexpiry=0\r\ndb2:keys=5,expires=0\r\n'), [17, 3, 18]);
+  assert.deepEqual(k('# Keyspace\r\n'), [0, 0, 18]);
+  assert.deepEqual(k(''), [null, null, 18], 'no heading: not known, not 0');
+  assert.deepEqual(k('# Keyspace\r\ndb0:something else\r\n').slice(0, 2), [null, null]);
+  const now = 1798700000, d = { name: 'Redis', version: '8.4.0', run: 'a', keys: 1284, expires: 1190, ops: 18, up: 86400, now, clients: 7, used: 3.21 * MB, peak: 5 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: now - 1800, unsaved: 12, aof: false, refusedWrites: 0 };
+  const show = (o) => body(RD.judge({ ...d, ...o }).view), text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const fine = show({});
+  for (const t of ['3.2 MB', '1,284', '1,190 with an end date', '18 commands a second', '30 min ago', '12 changes since then', 'no memory limit']) assert.ok(text(fine).includes(t), t);
+  assert.doesNotMatch(fine, /db-tile bad|db-note|db-limit/);
+  assert.match(text(show({ keys: null, expires: null })), /Keys unknown/);
+  const bad = show({ saveFailed: true, max: 256 * MB });
+  assert.match(bad, /db-tile bad/); assert.match(text(bad), /Last save Failed last good one 30 min ago/); assert.match(text(bad), /3\.2 MB of 256 MB/);
+  assert.match(body({ state: 'no-cli', help: 'x' }), /brew install redis/);
+  assert.equal(body({ state: 'other-account' }), '');
+  assert.doesNotMatch(show({ version: '<img src=x>' }), /<img/);
+});
