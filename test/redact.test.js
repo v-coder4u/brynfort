@@ -85,6 +85,6 @@ test('while Brynfort is off, the hook also asks before work is lost, unless that
   const fs = require('fs'), path = require('path'), H = require('./helpers.js'), { spawnSync } = require('child_process');
   const dir = H.tempDir('work-off'); fs.mkdirSync(path.join(dir, 'data'));
   const say = () => spawnSync(process.execPath, [path.join(H.ROOT, 'claude/local-check.js'), 'claude', dir, '1'], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git reset --hard' } }), encoding: 'utf8' }).stdout; // judged as text, never run
-  assert.match(say(), /"permissionDecision":"ask".*git stash first/);
+  assert.match(say(), /"permissionDecision":"ask".*git stash -u first/);
   fs.writeFileSync(path.join(dir, 'config.json'), '{"guardWork":false}'); assert.doesNotMatch(say(), /permissionDecision/);
 });

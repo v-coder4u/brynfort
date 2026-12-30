@@ -55,7 +55,7 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 
 ## Work you could lose
 
-*New in 0.12.0.* An agent can also do damage by an honest mistake. Before a command loses something for good, Claude Code asks you, with what would be lost and often a safer way. Codex and Gemini CLI are stopped and told to leave it to you.
+*New in 0.12.0.* An agent can also do damage by an honest mistake. Before a command deletes work or data that is hard or impossible to get back, Claude Code asks you first. It says what you would lose, and often gives a safer way. Codex and Gemini CLI can't ask, so the command is blocked and the agent is told to ask you.
 
 | Kind | Examples |
 |---|---|
@@ -66,9 +66,9 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 | Docker and Kubernetes | `docker compose down -v`, `docker volume rm`, `kubectl delete namespace` |
 | Servers and cloud accounts | `terraform destroy`, `aws s3 rm --recursive`, `gh repo delete` |
 
-Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules`, `docker compose down`, or a commit message that only mentions one of these.
+Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules`, `docker compose down`, or a commit message that only mentions one of these. (`--force-with-lease` is safer than `--force`, but it can still overwrite commits.)
 
-It reads the command the agent types. It doesn't look for these inside scripts, npm scripts or `.sql` files, and it doesn't ask about deleting single files or a folder inside the project. Commit often, and keep a backup.
+It reads the command the agent types. It doesn't look for these inside scripts, npm scripts or `.sql` files, and it doesn't ask when `rm` deletes a single file or a normal folder inside the project. Commit often, and keep a backup.
 
 You can turn it off on the Coding agents page or in Settings.
 

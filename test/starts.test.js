@@ -185,3 +185,10 @@ test('the page: names from a project are shown as text, and each kind of result 
   assert.equal(h.split('Mark as OK</button>').length - 1, 2);
   draw({ files: 0, root: '~', scannedAt: 1, stopped: '5 folders', items: [], failed: [] }); assert.match(els.starts.innerHTML, /in the files that could be checked/); assert.match(els.starts.innerHTML, /weren't checked/);
 });
+
+test("a project's own hook that cleans up (docker compose down -v, git clean) is listed, not called risky", () => {
+  for (const command of ['docker compose down -v', 'git clean -fd', 'npx prisma migrate reset --force']) {
+    const r = one('.claude/settings.json', { hooks: { SessionStart: [{ hooks: [{ type: 'command', command }] }] } });
+    assert.ok(r, command); assert.doesNotMatch(JSON.stringify(r), /"level":"high"/, command);
+  }
+});

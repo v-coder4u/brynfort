@@ -238,11 +238,12 @@ test('audit: names from the disk never put terminal codes or new lines into the 
 
 test('work you could lose: asked by default, its own switch, and off with the security check', () => {
   const body = { tool_name: 'Bash', cwd: `${secHome}/code/app`, tool_input: { command: 'git reset --hard' } };
-  const d = pre(body, 'claude'); assert.equal(decision(d), 'ask'); assert.match(d.hookSpecificOutput.permissionDecisionReason, /git stash first/);
+  const d = pre(body, 'claude'); assert.equal(decision(d), 'ask'); assert.match(d.hookSpecificOutput.permissionDecisionReason, /git stash -u first/);
   assert.equal(decision(pre(body, 'codex')), 'deny');
   assert.equal(m.settingsView().guardWork, true);
   assert.equal(m.saveSettings({ guardWork: false }).ok, true); assert.equal(m.settingsView().guardWork, false);
   assert.equal(pre(body, 'claude'), null);
   assert.equal(decision(pre({ tool_name: 'Bash', tool_input: { command: 'rm -rf ~' } }, 'claude')), 'ask', 'the security rules stay on');
-  m.saveSettings({ guardWork: true });
+  m.saveSettings({ guardWork: true }); assert.equal(decision(pre(body, 'claude')), 'ask');
+  m._setGuardRules(false); assert.equal(pre(body, 'claude'), null, 'the security check is off: these too'); m._setGuardRules(true);
 });

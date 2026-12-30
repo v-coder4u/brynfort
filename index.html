@@ -3047,7 +3047,7 @@ function drawGuard(d) {
   putHtml($('claudeInt'), `<div class="ag-two"><div>
       <h3>What it checks</h3>
       ${row('Risky actions', `Running downloaded code, reading keys, sending files away, wiping folders.${d.guardSecurity ? '' : ' <b>Nothing is checked while this is off.</b>'}`, d.guardSecurity ? on : set('guardSecurity', false, 'Check risky actions'), 'shield')}
-      ${d.guardSecurity ? row('Work you could lose', 'Throwing away git changes, force pushes, deleted projects, databases, volumes and cloud resources.', set('guardWork', d.guardWork !== false, 'Check commands that could lose work'), 'folder') : ''}
+      ${d.guardSecurity ? row('Work you could lose', 'Undoing git changes you haven\'t committed, force pushes, deleting projects, databases or cloud resources.', set('guardWork', d.guardWork !== false, 'Check commands that could lose work'), 'folder') : ''}
       ${row('Commands that need too much memory', 'Builds, test suites and dev servers wait until there is room.', set('guardClaude', d.guardClaude, 'Hold back commands that need too much memory'), 'chart')}
       </div><div><h3>Your agents</h3>
       ${claude}${others}</div></div>
