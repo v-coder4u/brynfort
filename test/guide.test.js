@@ -1,11 +1,11 @@
-// Good settings for this computer (lib/guide/): the size, the wiring, and that it only advises.
+// Smart settings for this computer (lib/guide/): the size, the wiring, and that it only advises.
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), G = require('../lib/guide/index.js'), Ask = require('../lib/ask.js');
 const { loadServer } = require('./helpers.js'), S = loadServer('guide'), GB = 2 ** 30, MB = 2 ** 20, C = (total, x = {}) => ({ total: total * GB, cpus: 8, linux: false, ...x });
 test('the size class: what is sold as 16 GB counts as 16, unknown memory gives nothing', () => {
   for (const [g, t] of [[4, 8], [8, 8], [15.5, 16], [16, 16], [18, 32], [24, 32], [36, 64], [64, 64], [128, 64]]) assert.equal(G.tier(g * GB), t, String(g));
   for (const x of [0, null, undefined, NaN]) assert.equal(G.guide('docker', { total: x }), null); assert.equal(G.guide('toString', C(8)), null); assert.equal(G.guide('python', C(8)), null);
-  assert.equal(G.guide('java', C(8)).title, 'Good settings for an 8 GB computer'); assert.equal(G.guide('java', C(16)).title, 'Good settings for a 16 GB computer'); assert.equal(G.guide('java', C(18)).title, 'Good settings for an 18 GB computer');
+  assert.equal(G.guide('java', C(8)).title, 'Smart settings for an 8 GB computer'); assert.equal(G.guide('java', C(16)).title, 'Smart settings for a 16 GB computer'); assert.equal(G.guide('java', C(18)).title, 'Smart settings for an 18 GB computer');
 });
 test('all four, on every size: tips with their page, and nothing made up when nothing is known', () => {
   for (const id of ['postgres', 'redis', 'docker', 'java']) for (const g of [8, 16, 32, 64]) for (const linux of [false, true]) {
@@ -23,6 +23,6 @@ test('the server adds what it read, and only that', () => {
 });
 test('asking for advice gives it; asking how something is doing doesn\'t', () => {
   const ctx = { d: { mem: { total: 8 * GB, freePct: 40, used: 4 * GB }, services: [], detected: [] }, stacks: { cards: [{ id: 'docker', name: 'Docker', found: true, say: 'Fine.', items: [], guide: G.guide('docker', C(8)) }] }, dbs: { postgres: { guide: G.guide('postgres', C(8, { shared: '128MB' })) } } };
-  for (const q of ['How much memory should Docker get?', 'best practices for docker on 8gb']) { const r = Ask.answer(q, ctx); assert.match(r.say, /Good settings for an 8 GB computer: Docker/, q); assert.ok(r.lines.length > 2); }
-  assert.match(Ask.answer('What are good settings for Postgres?', ctx).say, /Postgres/); for (const q of ['How is Docker doing?', 'why is docker using 8 GB']) assert.equal(Ask.answer(q, ctx).say, 'Fine.', q); assert.match(Ask.answer('best settings for redis', ctx).say, /in its row on Stacks/);
+  for (const q of ['How much memory should Docker get?', 'best practices for docker on 8gb', 'good settings for docker', 'smart settings for docker']) { const r = Ask.answer(q, ctx); assert.match(r.say, /Smart settings for an 8 GB computer: Docker/, q); assert.ok(r.lines.length > 2); }
+  assert.match(Ask.answer('What are smart settings for Postgres?', ctx).say, /Postgres/); for (const q of ['How is Docker doing?', 'why is docker using 8 GB']) assert.equal(Ask.answer(q, ctx).say, 'Fine.', q); assert.match(Ask.answer('best settings for redis', ctx).say, /in its row on Stacks/);
 });

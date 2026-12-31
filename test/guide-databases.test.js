@@ -1,4 +1,4 @@
-// Good settings for Postgres and Redis: every tip keeps the contract, sizes fit the computer, and nothing to copy can do harm.
+// Smart settings for Postgres and Redis: every tip keeps the contract, sizes fit the computer, and nothing to copy can do harm.
 // Pure functions only. No database is contacted here.
 const test = require('node:test');
 const assert = require('node:assert/strict');

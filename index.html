@@ -2355,7 +2355,7 @@ function renderStacks(v) {
       + top.map(line).join('')
       + (c.groups || []).map((g) => `<details class="stk-g"${STK_OPEN[`${c.id}/${g.name}`] ?? (g.open || (c.groups.length === 1 && !c.tiles)) ? ' open' : ''} ontoggle="STK_OPEN['${nq(`${c.id}/${g.name}`)}'] = this.open"><summary><b>${esc(g.name)}</b><span>${esc(g.say)}</span></summary>${items.filter((i) => i.g === g.id).map(line).join('')}</details>`).join('');
     const more = calm.map(line).join('') + (c.foot ? `<div class="sub stk-foot">${esc(c.foot)}</div>` : '');
-    const body = stackTabs(c.id, [['main', 'Overview', main + (main && c.on && stackLv(c.lv) === 2 ? nextStep(c.id, c.guide) : '')], ['more', 'Details', more], ['tips', 'Good settings', guideBox(c.id, c.guide), c.guide?.tips.filter((t) => t.ok === false).length]]);
+    const body = stackTabs(c.id, [['main', 'Overview', main + (main && c.on && stackLv(c.lv) === 2 ? nextStep(c.id, c.guide) : '')], ['more', 'Details', more], ['tips', 'Smart settings', guideBox(c.id, c.guide), c.guide?.tips.filter((t) => t.ok === false).length]]);
     return { id: c.id, name: c.name, on: c.on, use: c.use, real: !!mem, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body };
   });
   drawRows();
@@ -3972,7 +3972,7 @@ function dbUsers(d) {
 // the end of a database's own log, read when asked for. Kept only while it is open
 const withUse = (d) => `${d.say}${d.lv !== 'warn' && d.lv !== 'bad' && (d.odd || d.users?.say) ? ` ${d.odd ? 'More connections than usual.' : d.users.say}` : ''}`; // a warning stays short
 const DBLOG = {};
-// good settings for this computer (lib/guide/): what is worth changing first, then the others. What is set here now is only shown when it was read
+// smart settings for this computer (lib/guide/): what is worth changing first, then the others. What is set here now is only shown when it was read
 function guideBox(id, g) {
   if (!g?.tips?.length) return ''; const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
   const fold = (cls, key, sum, body, open) => `<details class="${cls}"${STK_OPEN[key] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(key)}'] = this.open"><summary>${sum}</summary>${body}</details>`;
@@ -4026,7 +4026,7 @@ async function dbLogOpen(of) {
 const dbLogBox = (of, d) => (LOG_FOR(d) ? `<div class="db-log" id="dblog-${of}">${dbLog(of)}</div>` : '');
 function dbTabs(id, of, d, body) {
   const up = d.state === 'ok', [main, more] = body(d, up ? dbBox(of) + dbUsers(d) : ''), g = d.guide;
-  return stackTabs(id, [['main', 'Overview', (up && d.brief ? `<p class="stk-brief">${esc(d.brief)}</p>` : '') + dbNotes(d, of === 'redis') + main + (up ? '' : dbBox(of)) + (up && d.lv === 'ok' ? nextStep(id, g) : '')], ['more', 'Details', more], ['log', 'Log', dbLogBox(of, d)], ['tips', 'Good settings', guideBox(id, g), g?.tips.filter((t) => t.ok === false).length]]);
+  return stackTabs(id, [['main', 'Overview', (up && d.brief ? `<p class="stk-brief">${esc(d.brief)}</p>` : '') + dbNotes(d, of === 'redis') + main + (up ? '' : dbBox(of)) + (up && d.lv === 'ok' ? nextStep(id, g) : '')], ['more', 'Details', more], ['log', 'Log', dbLogBox(of, d)], ['tips', 'Smart settings', guideBox(id, g), g?.tips.filter((t) => t.ok === false).length]]);
 }
 // these answers only come from a server that runs
 const DB_UP = new Set(['ok', 'starting', 'busy', 'full', 'needs-password', 'wrong-password', 'weak-login', 'not-allowed', 'no-user', 'no-database']);
