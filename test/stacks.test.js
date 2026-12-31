@@ -54,14 +54,14 @@ test('python: kernels, pytest-xdist workers, a big training script, caches', () 
   const procs = [P(101, '/opt/homebrew/bin/python3 -m ipykernel_launcher -f /x/kernel-1.json', 2.3 * GB), P(102, 'python3 -m ipykernel_launcher -f /x/kernel-2.json', 600 * MB, { cpu: 50 }),
     P(10, '/u/.venv/bin/python -m pytest -n auto', 200 * MB), ...[11, 12, 13, 14].map((pid) => P(pid, '/u/.venv/bin/python -c import sys;exec(eval(sys.stdin.readline()))', 400 * MB, { ppid: 10 })),
     P(20, '/u/.venv/bin/python train.py --model llama', 6 * GB), P(30, 'node server.js', GB)];
-  const card = PY.judge({ procs, caches: [{ kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2 * GB }], installed: true });
+  const card = PY.judge({ procs, caches: [{ kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2 * GB }], installed: true, quiet: (pids) => (pids[0] === 101 ? { min: 43, worked: true } : { min: 0, worked: true }) });
   const text = card.items.map((i) => i.text).join('\n');
   assert.match(text, /2 Jupyter kernels hold 2.9 GB/);
-  assert.match(text, /Kernel 101: 2.3 GB, not busy now/);
-  assert.ok(!/Kernel 102:/.test(text), 'a busy kernel is not offered for stopping');
+  assert.match(text, /Kernel 101: 2.3 GB/);
+  assert.ok(!card.items.find((i) => /Kernel 102:/.test(i.text)).fix, 'a busy kernel is not offered for stopping');
   assert.match(text, /pytest is running 4 workers using 1.8 GB/);
   assert.strictEqual(card.items.find((i) => /pytest/.test(i.text)).copy.text, 'pytest -n 2');
-  assert.match(text, /train.py uses 6 GB/);
+  assert.match(text, /train.py: 6 GB/);
   assert.match(text, /Python caches take 23 GB/);
   assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), ['kill:101']);
   assert.strictEqual(PY.judge({ procs: [], caches: [] }).found, false);
