@@ -128,7 +128,7 @@ test('with a real, temporary Redis: fine, a failed save, refused data, stopped, 
 test('the opened row: keys and speed from INFO, unknown stays unknown, and only a failed save is coloured', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), MB = 2 ** 20, GB = 2 ** 30;
   const line = (n) => page.match(new RegExp(`^const ${n} = .*$`, 'm'))[0], a = page.indexOf('function redisBody('), b = page.indexOf('async function loadDbs()');
-  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'dbTile', 'dbWhen', 'dbHelp'].map(line).join('\n')}\n${page.slice(a, b)}\nreturn redisBody;`)(MB, GB, () => true);
+  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'dbTile', 'dbWhen', 'dbHelp'].map(line).join('\n')}\n${page.slice(a, b)}\nconst plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's'); return (...x) => redisBody(...x).join('');`)(MB, GB, () => true);
   const info = (keyspace) => `redis_version:8.4.0\r\nrun_id:a\r\ninstantaneous_ops_per_sec:18\r\n${keyspace}`;
   const k = (t) => { const p = RD.parse(info(t)); return [p.keys, p.expires, p.ops]; };
   assert.deepEqual(k('# Keyspace\r\ndb0:keys=12,expires=3,avg_ttl=0,subexpiry=0\r\ndb2:keys=5,expires=0\r\n'), [17, 3, 18]);
@@ -146,4 +146,10 @@ test('the opened row: keys and speed from INFO, unknown stays unknown, and only 
   assert.match(body({ state: 'no-cli', help: 'x' }), /brew install redis/);
   assert.equal(body({ state: 'other-account' }), '');
   assert.doesNotMatch(show({ version: '<img src=x>' }), /<img/);
+});
+
+test('the plain sentence says what the numbers mean, and nothing when a save failed or keys are unknown', () => {
+  const R = require('../lib/databases/redis.js'), b = (o) => R.judge({ name: 'Redis', clients: 1, used: 2 ** 20, max: 0, policy: 'noeviction', keys: 0, ...o }).view.brief;
+  assert.match(b({}), /^No app uses it right now, and it holds no keys\. You can leave it on/); assert.equal(b({ keys: 1284 }), 'No app uses it right now, and it holds 1,284 keys.'); assert.equal(b({ keys: null }), 'No app uses it right now.');
+  assert.doesNotMatch(b({ used: 2 ** 30 }), /little/); assert.equal(b({ clients: 2, keys: 1 }), 'Working normally. 1 connection is open, and it holds 1 key.'); assert.equal(b({ saveFailed: true }), '');
 });

@@ -708,24 +708,31 @@
   .jvm ul{margin:4px 0 0;padding-left:18px;color:var(--soft-tx)}
   @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   /* Stacks: one list. Every row has the same columns (state, name, what's going on, how much), and opens for details */
-  .stk{border-top:1px solid var(--sep)}.stk:first-child{border-top:0}
+  .stk-h{margin:18px 0 2px 6px;font-size:12px;font-weight:500;color:var(--mut)}.stk-h:first-child{margin-top:4px}.stk-h span{margin-left:6px;font-weight:400;font-size:12px;color:var(--mut)}.stk-off{margin-top:14px;border-top:1px solid var(--sep)}.stk-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.stk-off>summary::after{content:"";flex:none;align-self:center;width:7px;height:7px;margin-left:auto;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px)}.stk-off[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}.stk-off[open]>summary span{visibility:hidden}.stk-off>summary::-webkit-details-marker{display:none}.stk-off>summary{display:flex;gap:2px 14px;align-items:baseline;list-style:none;padding:12px 13px 12px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-off>summary:hover{background:var(--hover)}.stk-off>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-off>summary b{flex:none;font-size:12px;font-weight:500;color:var(--mut)}.stk-off>summary span{min-width:0;color:var(--mut)}.stk-off .stk-row{padding:7px 6px}.stk-bar{display:block;height:4px;margin-top:5px;border-radius:3px;background:var(--inset);overflow:hidden}.stk-bar i{display:block;height:100%;border-radius:3px;background:var(--m-app)}
+  .stk{border-top:1px solid var(--sep);scroll-margin-top:70px}.stk:first-child{border-top:0}
   .stk-row{display:grid;grid-template-columns:10px 180px minmax(0,1fr) 190px 14px;gap:4px 14px;align-items:center;padding:12px 6px;list-style:none;border-radius:var(--r)}
   .stk-row::-webkit-details-marker{display:none}summary.stk-row{cursor:pointer}summary.stk-row:hover{background:var(--hover)}summary.stk-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
   .stk-dot{width:9px;height:9px;border-radius:50%;background:var(--off-dot)}.stk.ok .stk-dot{background:var(--ok)}.stk.warn .stk-dot{background:var(--warn)}.stk.bad .stk-dot{background:var(--bad)}
   .stk-name{font-weight:600}.stk-say{color:var(--soft-tx);font-size:13.5px;line-height:1.4}.stk.off .stk-name,.stk.off .stk-say{color:var(--mut);font-weight:400}
-  .stk-mem{text-align:right;font-size:12px;color:var(--mut);white-space:nowrap}.stk-mem b{font:600 13.5px var(--mono);color:var(--tx);font-variant-numeric:tabular-nums}
+  .stk-mem{text-align:right;font-size:12px;color:var(--mut);white-space:nowrap}.stk-mem b{font-size:13.5px;font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}
   .stk-row::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
   .stk[open]>.stk-row::after{transform:rotate(-135deg) translate(-2px,-2px)}div.stk>.stk-row::after{visibility:hidden}
-  .stk-body{padding:2px 34px 14px 30px}.stk-body>.kv{padding:4px 0 6px}
+  /* an opened row is one card: its name and its tabs are the head, what they show is inside the same frame */
+  .stk[open]{margin:10px 0 14px;border-top-color:transparent;border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--line);overflow:hidden}.stk[open]:has(.stk-brief) .stk-say,.stk[open]:has(.stk-brief) .stk-mem{visibility:hidden}.stk[open]>.stk-row .stk-bar{background:var(--line)}.stk[open]+.stk{border-top-color:transparent}
+  .stk[open]>.stk-row{padding-top:14px;padding-bottom:10px;border-radius:var(--r-lg) var(--r-lg) 0 0;background:var(--inset)}.stk[open]>.stk-row .stk-name{font-size:15px;font-weight:600;color:var(--tx)}
+  .stk-body{padding:14px 34px 16px 30px}.stk-body>.kv{padding:4px 0 6px}
   .stk-facts{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin:0 0 6px;font-size:12.5px;color:var(--mut)}.stk-facts b{color:var(--tx);font-weight:600}
   .stk-it{display:grid;grid-template-columns:minmax(0,1fr) 76px 230px;gap:3px 16px;align-items:center;padding:9px 0;border-top:1px solid var(--sep);font-size:13px}
   .stk-it .sub{margin-top:2px;line-height:1.45;max-width:85ch;overflow-wrap:anywhere}.stk-it.warn>div>b,.stk-it.bad>div>b{font-weight:600}.stk-it.warn>div>b{color:var(--warn)}.stk-it.bad>div>b{color:var(--bad-tx)}.stk-it>div>b{font-weight:500}
-  .stk-it .row{flex-wrap:wrap}.stk-size{text-align:right;font:600 12.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stk-it .row{flex-wrap:wrap}.stk-size{text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
   .stk-note{margin:2px 0 8px;font-size:13px;line-height:1.5;color:var(--soft-tx);max-width:85ch}.stk-note+.stk-it{border-top:1px solid var(--sep)}
   .stk-g{border-top:1px solid var(--sep)}.stk-g>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:10px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-g>summary:hover{background:var(--hover)}.stk-g>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-g>summary span{color:var(--mut);overflow-wrap:anywhere}.stk-g>.stk-it{margin-left:18px}.stk-foot{margin-top:12px}
-  .db-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 12px}
-  .db-tile{background:var(--inset);border-radius:var(--r);padding:10px 14px 11px;min-width:0}.db-tile span,.db-tile small{display:block;font-size:12px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
-  .db-tile b{display:block;margin:2px 0 1px;font:600 18px/1.3 var(--mono);font-variant-numeric:tabular-nums;color:var(--tx);overflow-wrap:anywhere}.db-tile.bad b{color:var(--bad-tx)}
+  .stk-brief{margin:0 0 14px;max-width:80ch;font-size:15px;line-height:1.5;color:var(--tx)}
+  .nx{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--sep);font-size:13px}.nx b{font-weight:600}.nx span{margin-left:10px;color:var(--mut)}
+  .stk-tabs{display:flex;flex-wrap:wrap;gap:0 22px;margin:-14px -34px 16px -30px;padding:0 34px 0 30px;border-bottom:1px solid var(--line);background:var(--inset)}.stk-tabs button{margin:0 0 -1px;padding:8px 1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;font-size:13px;font-weight:500;color:var(--mut)}.stk-tabs button:hover{color:var(--tx)}.stk-tabs button[aria-pressed=true]{color:var(--tx);border-bottom-color:var(--acc)}.stk-tabs b{margin-left:4px;padding:0 6px;border-radius:999px;background:var(--card);font-size:11.5px;font-weight:600;color:var(--warn)}.stk-pane[hidden]{display:none}.stk-pane>:first-child{margin-top:0;border-top:0}.gd-say{margin:0 0 6px;font-size:13px;color:var(--mut)}.gd-say+.gd-t{border-top:0}.gd-t{border-top:1px solid var(--sep);font-size:13px}.gd-t>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between;padding:8px 26px 8px 6px;cursor:pointer;border-radius:var(--r);position:relative}.gd-t>summary::after{content:"";position:absolute;right:9px;top:14px;width:6px;height:6px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}.gd-t[open]>summary::after{transform:rotate(225deg)}.gd-t>summary:hover{background:var(--hover)}.gd-t>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.gd-t>summary b{font-weight:500}.gd-t>summary span{color:var(--mut);font-size:12px;overflow-wrap:anywhere}.gd-t.look>summary b{font-weight:600}.gd-t.look>summary span{color:var(--warn)}.gd-why{padding:0 6px 12px}.gd-why p{margin:0 0 8px;max-width:75ch;line-height:1.5;color:var(--soft-tx)}.gd-why .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-start}
+  .db-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 24px;margin:4px 0 14px}
+  .db-tile{min-width:0}.db-tile span,.db-tile small{display:block;font-size:12px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
+  .db-tile b{display:block;margin:2px 0 1px;font-size:19px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--tx);overflow-wrap:anywhere}.db-tile.bad b{color:var(--bad-tx)}
   .db-note{margin:4px 0 12px;padding:10px 14px;border-radius:var(--r);background:var(--inset);font-size:13px;line-height:1.5;color:var(--soft-tx)}.db-note>b{display:block;color:var(--tx)}.db-note button{margin-left:6px}
   .db-note.warn{box-shadow:inset 3px 0 0 var(--warn)}.db-note.bad{box-shadow:inset 3px 0 0 var(--bad)}
   .db-limit{margin:0 0 12px;font-size:12.5px;color:var(--mut)}.db-limit>div:first-child{display:flex;justify-content:space-between;gap:12px}.db-limit>div:first-child span:last-child{color:var(--tx);font-variant-numeric:tabular-nums}.db-limit small{display:block;margin-top:5px;font-size:12px}
@@ -733,7 +740,7 @@
   .heapbar .k-work,.legend b.k-work{background:var(--m-app)}.heapbar .k-open,.legend b.k-open{background:var(--warn)}.heapbar .k-idle,.legend b.k-idle{background:color-mix(in srgb,var(--m-app) 42%,transparent)}.heapbar .k-rest,.legend b.k-rest{background:var(--mut)}
   .heapbar i[class^=k-]{border-radius:0;box-shadow:inset -1px 0 0 var(--inset)}.db-list{margin-bottom:10px}
   .db-users{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 10px;font-size:12.5px;color:var(--mut)}.db-user{padding:3px 10px;border-radius:999px;background:var(--inset);max-width:100%;overflow-wrap:anywhere}.db-user b{color:var(--tx)}.db-user.on{box-shadow:inset 0 0 0 1px var(--sep)}
-  .db-log{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--sep);border-radius:var(--r)}.db-loghead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.db-loghead .seg{margin-left:0}
+  .db-loghead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.db-loghead .seg{margin-left:0}
   .db-logtitle{flex:1 1 200px;min-width:0}.db-logtitle b{display:block;font-size:14px}.db-logtitle small{font-size:12px;color:var(--mut)}.db-loghead input{width:170px;max-width:100%}
   .db-loglines{max-height:min(480px,60vh);overflow:auto;margin:12px 0 8px;font-size:13px;line-height:1.5;color:var(--tx)}
   .db-loglines h4{position:sticky;top:0;z-index:1;margin:0;padding:5px 10px;background:var(--inset);border-radius:6px;font-size:12px;font-weight:600;color:var(--mut)}
@@ -746,7 +753,7 @@
   .db-size{height:3px;margin-top:5px;max-width:220px;border-radius:2px;background:var(--inset);overflow:hidden}.db-size i{display:block;height:100%;border-radius:2px;background:var(--m-app)}
   @media (max-width:820px){.db-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
   #stackOthers{margin:12px 6px 0}
-  @media (max-width:820px){.stk-row{grid-template-columns:10px minmax(0,1fr) auto 14px}.stk-say{grid-column:2/4;grid-row:2}.stk-body{padding:0 4px 12px 24px}.stk-it{grid-template-columns:minmax(0,1fr) auto}.stk-it .row{grid-column:1/-1;justify-content:flex-start}.stk-it .row:empty{display:none}}
+  @media (max-width:820px){.stk-row{grid-template-columns:10px minmax(0,1fr) auto 14px}.stk-say{grid-column:2/4;grid-row:2}.stk[open]:has(.stk-brief) .stk-say{display:none}.stk-body{padding:14px 14px 14px 14px}.stk-tabs{gap:0 18px;margin:-14px -14px 14px;padding:0 14px}.stk-it{grid-template-columns:minmax(0,1fr) auto}.stk-it .row{grid-column:1/-1;justify-content:flex-start}.stk-it .row:empty{display:none}}
   @media (prefers-reduced-motion:reduce){.stk-row::after{transition:none}}
   .hours-x{position:absolute;left:0;right:0;bottom:-18px;display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
   @media (max-width:640px){.tl-item{grid-template-columns:auto 1fr;gap:4px 10px}.tl-item>div{grid-column:1/-1}.tl-cmd{display:block;margin:2px 0 0}}
@@ -987,17 +994,13 @@
 <div class="page" data-page="stacks" hidden>
   <div class="blk" data-blk="stacks">
   <section class="card c12" id="sec-stacks">
-    <h2>Your stacks <span class="sp"></span><span class="sub" id="stackSub"></span></h2>
+    <h2 class="stk-title">Your stacks</h2>
     <div id="stackCards"><p class="sub">Looking at your tools…</p></div>
+    <p class="plain" id="vmNote" style="margin:10px 0 0" hidden></p>
     <p class="sub" id="stackOthers"></p>
   </section>
   </div>
   <div class="blk" data-blk="dbs">
-  <section class="card c12" id="sec-dbs">
-    <h2>Databases</h2>
-    <p class="plain" id="vmNote" style="margin:0 0 10px" hidden></p>
-    <div id="dbs"><p class="sub">Loading…</p></div>
-  </section>
   </div>
 </div>
 <div class="page" data-page="history" hidden>
@@ -1987,9 +1990,10 @@ function memParts(m, os) {
 let TYPED = false;
 function sayTitle(el, text, again) { // again: type every new sentence, not only the first one on the page
   if (el.dataset.full === text) return;
+  const same = (el.dataset.full || '').replace(/[\d.,]+/g, '#') === text.replace(/[\d.,]+/g, '#'); // only a number changed: not typed again
   el.dataset.full = text; el.setAttribute('aria-label', text);
   clearInterval(el._t);
-  if ((TYPED && !again) || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+  if (same || (TYPED && !again) || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
   if (!again) TYPED = true; let n = 0;
   el._t = setInterval(() => { n += 1; el.innerHTML = esc(text.slice(0, n)) + (n < text.length ? '<span class="caret"></span>' : ''); if (n >= text.length) clearInterval(el._t); }, 28);
 }
@@ -2274,18 +2278,67 @@ async function loadStacks(force) {
 // opens; what the person opened or closed stays that way while the page refreshes.
 const STK_OPEN = {};
 function stackRow(x, open) {
-  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}</span>`;
+  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}${x.bar ? `<i class="stk-bar" aria-hidden="true"><i style="width:${x.bar.toFixed(1)}%"></i></i>` : ''}</span>`;
   const state = x.unread ? 'not read' : { warn: 'needs a look', bad: 'has a problem', off: 'not in use' }[x.lv] || 'fine';
-  return x.body ? `<details class="stk ${x.lv}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
-    : `<div class="stk ${x.lv}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
+  return x.body ? `<details class="stk ${x.lv}" data-row="${esc(x.id)}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
+    : `<div class="stk ${x.lv}" data-row="${esc(x.id)}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
+}
+// the whole page is one list: what runs, the biggest first, then what doesn't. ROWS holds both sources, so either can come first
+const ROWS = { stacks: null, dbs: null }; let STK_ORDER = [], STK_SIG = '';
+const PARTS = [['on', 'Running now', ''], ['dark', 'Couldn\'t be checked', ''], ['off', 'Not running', '']];
+const partOf = (x) => (x.on === true ? 'on' : x.on === false ? 'off' : 'dark');
+function orderRows(rows, last, keep) { // keep: someone is reading, so rows don't move under the pointer
+  const at = new Map(last.map((id, i) => [id, i])), still = keep && rows.every((x) => at.has(x.id));
+  return PARTS.map(([p]) => rows.filter((x) => partOf(x) === p).sort((a, b) => (still ? at.get(a.id) - at.get(b.id) : (b.use || 0) - (a.use || 0) || stackLv(a.lv) - stackLv(b.lv))));
+}
+function toRow(id) { const e = [...document.querySelectorAll('#stackCards .stk')].find((x) => x.dataset.row === id); if (!e) return; const off = e.closest('.stk-off'); if (off) off.open = true; if ('open' in e) e.open = true; e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); e.querySelector('summary')?.focus({ preventScroll: true }); }
+// the line at the top: what matters most right now, and where to go for it. links: text, or a row to open
+function stackLead(rows, mem, tight) {
+  const need = rows.filter((x) => stackLv(x.lv) < 2).sort((a, b) => stackLv(a.lv) - stackLv(b.lv) || (b.use || 0) - (a.use || 0)), on = rows.filter((x) => x.on === true), dark = rows.filter((x) => x.on == null && stackLv(x.lv) === 2);
+  const list = (l) => l.flatMap((x, i) => [...(i ? [i === l.length - 1 ? ' and ' : ', '] : []), x]), big = on.filter((x) => x.real).sort((a, b) => b.use - a.use)[0], share = big && mem?.total ? Math.round(big.use / mem.total * 100) : 0;
+  const more = dark.length ? [' ', ...list(dark), ' couldn\'t be checked.'] : [];
+  if (need.length) return { lv: need[0].lv, say: `${need.length > 1 ? 'Start with ' : ''}${need[0].name}: ${need[0].say}`, links: need.length > 1 ? ['Open ', need[0], '. After that: ', ...list(need.slice(1)), '.', ...more] : ['Open ', need[0], ' to see what helps.', ...more] };
+  if (mem?.freePct >= 0 && mem.freePct < tight && share >= 10) return { lv: 'warn', say: `Memory is tight, and ${big.name} holds the most here: ${big.mem[0]}.`, links: ['Close what you don\'t need in ', big, ' first.', ...more] };
+  if (!on.length) return { lv: '', say: dark.length ? 'Nothing was seen running.' : 'None of your stacks is running.', links: more.length ? more.slice(1) : ['Nothing here takes memory now.'] };
+  const names = on.length > 3 ? `${on.length} of your stacks are` : `${list(on.map((x) => x.name)).join('')} ${on.length > 1 ? 'are' : 'is'}`;
+  return { lv: '', say: `${names} running, and nothing needs a look.`, links: [...(share >= 10 ? [big, ` holds the most: ${big.mem[0]}, ${share}% of this computer's memory.`] : on.every((x) => x.real) ? [on.length > 1 ? 'None of them takes much memory.' : 'It takes very little memory.'] : ['What runs is on top.']), ...more] };
+}
+// the rows this person wants to see. Containers has its own row only without the Docker one
+const shownRows = (l = layout()) => { const st = l.hidden.includes('stacks') ? [] : ROWS.stacks || [], docker = (ROWS.stacks || []).some((x) => x.id === 'docker');
+  return [...st, ...(l.hidden.includes('dbs') ? [] : ROWS.dbs || []).filter((x) => x.id !== 'db-docker' || !docker)].map((x) => (x.on === false && stackLv(x.lv) === 2 ? { ...x, lv: 'off' } : x)); };
+function drawRows(l = layout()) {
+  if (!ROWS.stacks) return; const el = $('stackCards'); if (document.activeElement?.matches?.('#stackCards input')) return; // someone is typing in a log's field: next time
+  const rows = shownRows(l), total = last?.mem?.total, sig = rows.map((x) => x.id + partOf(x)).sort().join();
+  const parts = orderRows(rows, STK_ORDER, sig === STK_SIG && !!(el.querySelector('.stk[open]') || el.matches(':hover'))); STK_SIG = sig; STK_ORDER = parts.flat().map((x) => x.id);
+  const list = (l) => l.map((x) => stackRow({ ...x, bar: x.real && total && x.use >= total / 100 ? Math.min(100, x.use / total * 100) : 0 }, false)).join('');
+  const html = parts.map((l, i) => (!l.length ? '' : PARTS[i][0] === 'off' ? `<details class="stk-off"${STK_OPEN['not-running'] ? ' open' : ''} ontoggle="STK_OPEN['not-running'] = this.open"><summary><b>${PARTS[i][1]}</b><span>${esc(l.map((x) => x.name).join(', '))}</span></summary>${list(l)}</details>`
+    : `<h3 class="stk-h">${PARTS[i][1]}${PARTS[i][2] && l.length > 1 ? ` <span>${PARTS[i][2]}</span>` : ''}</h3><div class="stk-part ${PARTS[i][0]}">${list(l)}</div>`)).join('')
+    || '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
+  if (STK_HTML !== html) { // unchanged: keep the focus where it is
+    STK_HTML = html; const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]), on = document.activeElement?.closest?.('#stackCards .stk')?.dataset.row, tab = document.activeElement?.dataset?.tab; // reading a log goes on where it was
+    el.innerHTML = html; if (on && !document.activeElement?.closest?.('#stackCards')) [...el.querySelectorAll('.stk')].find((x) => x.dataset.row === on)?.querySelector(tab ? `[data-tab="${tab}"]` : 'summary')?.focus({ preventScroll: true });
+    for (const [k, y] of at) { if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find); const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
+  }
+  if (last && PAGE === 'stacks') renderBrief?.(last); // the line at the top names what needs a look
+}
+// an opened row shows one thing at a time. parts: [key, name, html, number to look at]; without html a part isn't there
+const STK_TAB = {}, LOG_OF = { 'db-pg': 'postgres', 'db-redis': 'redis' };
+function stackTabs(id, parts) {
+  const l = parts.filter((p) => p[2]); if (l.length < 2) return l.map((p) => p[2]).join('');
+  const at = l.some((p) => p[0] === STK_TAB[id]) ? STK_TAB[id] : l[0][0];
+  return `<div class="stk-tabs" role="group" aria-label="What to show">${l.map(([k, name, , n]) => `<button type="button" data-tab="${k}" aria-pressed="${k === at}" onclick="stackTab('${nq(id)}', '${k}')">${name}${n ? ` <b title="${n} worth a look">${n}</b>` : ''}</button>`).join('')}</div>${l.map(([k, , html]) => `<div class="stk-pane" data-pane="${k}"${k === at ? '' : ' hidden'}>${html}</div>`).join('')}`;
+}
+function stackTab(id, k) {
+  const e = [...document.querySelectorAll('#stackCards .stk')].find((x) => x.dataset.row === id), of = LOG_OF[id]; STK_TAB[id] = k; if (!e) return;
+  for (const x of e.querySelectorAll('.stk-tabs button')) x.setAttribute('aria-pressed', String(x.dataset.tab === k)); for (const x of e.querySelectorAll('.stk-pane')) x.hidden = x.dataset.pane !== k;
+  if (of && k === 'log') { if (!DBLOG[of]) dbLogOpen(of); } else if (of) delete DBLOG[of]; // a log is kept only while it is shown
 }
 const stackLv = (l) => (l === 'bad' ? 0 : l === 'warn' ? 1 : 2);
 function renderStacks(v) {
-  const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;'), need = v.cards.filter((c) => stackLv(c.lv) < 2).length;
-  const list = [...v.cards].sort((a, b) => stackLv(a.lv) - stackLv(b.lv)); // what needs a look first, else the usual order
-  const html = list.length ? list.map((c, n) => {
+  const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;'), list = v.cards;
+  ROWS.stacks = list.map((c) => {
     // the size goes in the row; the other numbers are the first line inside
-    const mem = c.ro.find(([x]) => /[\d.]+ [KMGT]B$/.test(String(x))), rest = c.ro.filter((x) => x !== mem);
+    const first = c.ro.find(([x]) => /[\d.]+ [KMGT]B$/.test(String(x))), mem = c.on && c.use ? [fmt(c.use), 'in use'] : null, rest = c.ro.filter((x) => x !== first);
     const text = (t) => esc(String(t).replace(/\b(?:\d+-)?\d\d:\d\d:\d\d\b/g, (e) => upFor(e))); // 02:14:09 → 2 h 14 min
     const acts = (i) => `${i.link ? `<button class="linkish" onclick="go('${i.link}')">Open ${esc(PAGES[i.link] || i.link[0].toUpperCase() + i.link.slice(1))}</button>` : ''}${i.copy ? `<button onclick="copy(${q(i.copy.text)})" title="${esc(i.copy.text)}">${esc(i.copy.label)}</button>` : ''}${i.fix ? `<button class="${/^(Stop|Close|Remove|Clear)/.test(i.fix.label) ? 'danger' : ''}" onclick="stackFix(${q(c.id)}, ${q(i.fix.id)}, ${q(i.fix.confirm || '')})">${esc(i.fix.label)}</button>` : ''}`;
     // the row already says the first thing: inside, only its advice; with a button it stays a line of its own
@@ -2295,19 +2348,20 @@ function renderStacks(v) {
       const again = i.text === c.say && i.sub; // the row above says it already: only what to do, with its button
       return `<div class="stk-it ${again ? '' : i.lv || ''}"><div>${again ? text(i.sub) : `<b>${text(plain ? m[1] : i.text)}</b>${i.sub ? `<div class="sub">${text(i.sub)}</div>` : ''}`}</div><span class="stk-size">${plain ? esc(m[2]) : ''}</span><div class="row">${acts(i)}</div></div>`; };
     const one = (x, k) => (Number(x) === 1 ? k.replace('processes', 'process').replace(/\b(simulator|emulator|kernel|server|daemon|pod|JVM|restart|container)s\b/g, '$1') : k); // 1 pods → 1 pod
-    const body = (said?.sub ? `<p class="stk-note">${text(said.sub)}</p>` : '')
+    const loose = items.filter((i) => !i.g), calm = c.tiles || loose.some((i) => stackLv(i.lv) < 2) ? loose.filter((i) => stackLv(i.lv) === 2 && !i.fix) : [], top = loose.filter((i) => !calm.includes(i));
+    const main = (said?.sub ? `<p class="stk-note">${text(said.sub)}</p>` : '')
       + (c.tiles ? `<div class="db-tiles">${c.tiles.map(([k, x, s]) => dbTile(esc(k), x, s)).join('')}</div>` : '')
       + ((rest.length && !c.tiles) || c.link ? `<div class="stk-facts">${(c.tiles ? [] : rest).map(([x, k]) => `<span><b>${esc(String(x))}</b> ${esc(one(x, k))}</span>`).join('')}${c.link ? `<button class="linkish" onclick="go('${c.link.page}')">${esc(c.link.label)} ›</button>` : ''}</div>` : '')
-      + items.filter((i) => !i.g).map(line).join('')
-      + (c.groups || []).map((g) => `<details class="stk-g"${STK_OPEN[`${c.id}/${g.name}`] ?? (g.open || c.groups.length === 1) ? ' open' : ''} ontoggle="STK_OPEN['${nq(`${c.id}/${g.name}`)}'] = this.open"><summary><b>${esc(g.name)}</b><span>${esc(g.say)}</span></summary>${items.filter((i) => i.g === g.id).map(line).join('')}</details>`).join('')
-      + (c.foot ? `<div class="sub stk-foot">${esc(c.foot)}</div>` : '');
-    return stackRow({ id: c.id, name: c.name, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body }, n === 0 && need > 0);
-  }).join('') : '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
-  if (STK_HTML !== html) { STK_HTML = html; $('stackCards').innerHTML = html; } // unchanged: keep the focus where it is
+      + top.map(line).join('')
+      + (c.groups || []).map((g) => `<details class="stk-g"${STK_OPEN[`${c.id}/${g.name}`] ?? (g.open || (c.groups.length === 1 && !c.tiles)) ? ' open' : ''} ontoggle="STK_OPEN['${nq(`${c.id}/${g.name}`)}'] = this.open"><summary><b>${esc(g.name)}</b><span>${esc(g.say)}</span></summary>${items.filter((i) => i.g === g.id).map(line).join('')}</details>`).join('');
+    const more = calm.map(line).join('') + (c.foot ? `<div class="sub stk-foot">${esc(c.foot)}</div>` : '');
+    const body = stackTabs(c.id, [['main', 'Overview', main + (main && c.on && stackLv(c.lv) === 2 ? nextStep(c.id, c.guide) : '')], ['more', 'Details', more], ['tips', 'Smart settings', guideBox(c.id, c.guide), c.guide?.tips.filter((t) => t.ok === false).length]]);
+    return { id: c.id, name: c.name, on: c.on, use: c.use, real: !!mem, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body };
+  });
+  drawRows();
   if (list.some((c) => c.id === 'docker')) $('vmNote').hidden = true; // its row says it
-  $('stackSub').textContent = need ? 'most urgent first' : list.length && !v.cards.some((c) => c.unread) ? 'all fine' : ''; // how many need a look is in the line at the top
   const off = v.others || [];
-  $('stackOthers').innerHTML = off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. <button class="linkish" onclick="openSettings('stacks')">Choose in Settings</button>` : '';
+  $('stackOthers').innerHTML = `${off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. ` : ''}<button class="linkish" onclick="openSettings('stacks')">Choose which ones show</button>`;
 }
 let STK_HTML = '';
 async function stackFix(stack, fix, ask) {
@@ -2594,7 +2648,7 @@ const PAGES = { overview: 'Overview', servers: 'Servers & ports', network: 'Netw
 const svg = (k) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 let PAGE = 'overview';
 // pages that became part of another one in 0.10, and the card to show there: old links, and Ask Brynfort, still use the names
-const MOVED = { learned: ['history', 'sec-costs'], helped: ['history', 'sec-helped'], data: ['stacks', 'sec-dbs'], ports: ['servers', 'sec-ports'], caches: ['disk', 'sec-caches'] };
+const MOVED = { learned: ['history', 'sec-costs'], helped: ['history', 'sec-helped'], data: ['stacks', 'sec-stacks'], ports: ['servers', 'sec-ports'], caches: ['disk', 'sec-caches'] };
 const toCard = (id) => { if ($(id)?.dataset.fold) unfold(id); $(id)?.scrollIntoView({ block: 'start' }); }; // a folded card opens when a link leads to it
 const pageFromHash = () => {
   const m = location.hash.match(/^#\/([a-z]+)/); if (m && Object.hasOwn(PAGES, m[1])) return m[1];
@@ -2615,7 +2669,7 @@ function showPage(p) {
   if (p === 'disk') { if (first) dmStart(); else { if (DMV) drawDiskMap(); if (!DMV || DMV.cached) loadDiskMap(); } }
   if (p === 'security' && first) { loadSecurity().catch(() => {}); loadFileScan().catch(() => {}); }
   if (p === 'history') { loadRange2(); loadTimeline().catch(() => {}); loadSuggestions().catch(() => {}); }
-  if (p === 'stacks') loadDbs().catch(() => {});
+  if (p === 'stacks') loadDbs().catch(() => { ROWS.dbs ||= []; drawRows(); });
 }
 // show the page in the address; an old #sec-… link also scrolls to its card
 function route() { showPage(pageFromHash()); const m = location.hash.match(/^#\/([a-z]+)/); if (m && Object.hasOwn(MOVED, m[1])) toCard(MOVED[m[1]][1]); const id = location.hash.slice(1); if (/^[\w-]+$/.test(id) && $(id)?.closest('.page')) $(id).scrollIntoView({ block: 'start' }); }
@@ -2626,11 +2680,9 @@ addEventListener('popstate', route);
 // ---------- page briefing: what's going on here, in one sentence, a few readouts, and what the page is for ----------
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const BRIEF = {
-  stacks() {
-    const v = window._stacks, cards = v?.cards || [], need = cards.filter((c) => c.lv === 'warn' || c.lv === 'bad');
-    return { lv: need.some((c) => c.lv === 'bad') ? 'bad' : need.length ? 'warn' : '', say: !v ? 'Looking at your tools.' : need.length === 1 ? `${need[0].name} needs a look.` : need.length ? `${need.length} of your stacks need a look.` : 'Nothing in your stacks needs a look.',
-      ro: [],
-      what: 'What each kind of development uses here, and what to do about it. <button type="button" class="linkish" onclick="openSettings(\'stacks\')">Choose which ones show</button>' };
+  stacks(d) {
+    const b = window._stacks && (ROWS.dbs || layout().hidden.includes('dbs')) ? stackLead(shownRows(), d?.mem, TH.warnFreePct) : { lv: '', say: 'Looking at your tools.', links: [] };
+    return { lv: b.lv, say: b.say, ro: [], what: `${b.links.map((x) => (typeof x === 'string' ? esc(x) : `<button type="button" class="linkish" onclick="toRow('${nq(x.id)}')">${esc(x.name)}</button>`)).join('')}` };
   },
   network(d) {
     const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;
@@ -2798,7 +2850,7 @@ function pageNeeds(d) {
     agents: [d.claude.length + (d.agents || []).length || (crashes ? '!' : ''), crashes ? 'bad' : '', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : ''],
     disk: [d.disk.avail < 25 * GB ? fmt(d.disk.avail) : '', d.disk.avail < 10 * GB ? 'bad' : d.disk.avail < 25 * GB ? 'warn' : ''],
     security: [SEC_TOTAL || '', SEC_TOTAL ? 'warn' : ''],
-    stacks: (() => { const c = (window._stacks?.cards || []).filter((x) => x.lv === 'warn' || x.lv === 'bad'); return [c.length || '', c.some((x) => x.lv === 'bad') ? 'bad' : c.length ? 'warn' : '', c.length ? c.map((x) => x.name).join(', ') + ' need a look' : '']; })(),
+    stacks: (() => { const c = shownRows().filter((x) => stackLv(x.lv) < 2); return [c.length || '', c.some((x) => x.lv === 'bad') ? 'bad' : c.length ? 'warn' : '', c.length ? c.map((x) => x.name).join(', ') + ' need a look' : '']; })(),
     history: [crashes ? '!' : '', crashes ? 'bad' : '', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : ''],
   };
 }
@@ -2842,7 +2894,7 @@ function renderTiles(d) {
     security: () => tile('security', SEC_TOTAL == null ? 'not scanned' : SEC_TOTAL ? `${SEC_TOTAL} to look at` : 'nothing found', SEC_TOTAL == null ? 'open to scan' : SEC_TOTAL ? 'see what and why' : 'in what was checked', SEC_TOTAL ? 'warn' : ''),
     processes: () => tile('processes', top ? (top.name.length > 18 ? top.name.slice(0, 17) + '…' : top.name) : '—', top ? `${fmt(top.rss)}, the most` : '', ''),
     // tiles a role can ask for (lib/roles.js)
-    stacks: () => { const v = window._stacks, n = v ? v.cards.filter((c) => c.lv === 'warn' || c.lv === 'bad') : []; return tile('stacks', v ? (n.length ? `${n.length} need a look` : `${v.cards.length} stacks fine`) : 'open to check', v ? (few((n.length ? n : v.cards).map((c) => c.name))) : 'Docker, Python and more', n.length ? 'warn' : ''); },
+    stacks: () => { const v = window._stacks, all = v ? shownRows() : [], n = all.filter((c) => stackLv(c.lv) < 2); return tile('stacks', v ? (n.length ? `${n.length} need a look` : 'nothing needs a look') : 'open to check', v ? (few((n.length ? n : all).map((c) => c.name))) : 'Docker, Python and more', n.length ? 'warn' : ''); },
     network: () => { const n = d.net?.today, all = n ? n.down + n.up : 0, most = n?.top?.bytes >= 1e6 ? n.top : null; return tile('network', all ? `${useBytes(all)} today` : 'nothing yet', most ? `${most.name}: ${useBytes(most.bytes)}` : 'measured while Brynfort runs'); },
     history: () => { const c = d.events.filter((e) => d.t - e.t < 24 * 3600e3 && e.likely).length; return tile('history', d.week?.days ? (d.week.tightMin ? `${d.week.tightMin >= 90 ? (d.week.tightMin / 60).toFixed(1) + ' h' : d.week.tightMin + ' min'} tight` : 'calm week') : `${TL_EP.length} tight spells`, c && !roleView().tiles.includes('agents') ? `${c} crash${c > 1 ? 'es' : ''} today` : d.week?.days ? 'this week' : 'last 24 hours', c ? 'bad' : ''); },
   };
@@ -2877,7 +2929,7 @@ const BLOCKS = { // [name, what it holds, page]
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
   netuse: ['Apps', 'What each app downloaded and uploaded, how fast now, and what it is connected to', 'network'],
   netapps: ['Dev server visitors', 'Which dev servers have someone connected, and which may be forgotten', 'network'],
-  dbs: ['Databases', 'Postgres and Redis (and containers, when the Docker stack is hidden)', 'stacks'],
+  dbs: ['Databases', 'Postgres and Redis, in the same list as your stacks (and containers, when the Docker stack is hidden)', 'stacks'],
   helped: ['What Brynfort did for you', 'Disk space cleared, memory given back, heavy commands caught: only what really happened', 'history'],
   events: ['What happened', 'Memory and processor up to 24 hours, with the slowdowns, crashes, guard stops and notifications under it', 'history'],
   week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
@@ -2915,6 +2967,7 @@ function applyLayout(l = layout()) {
       const [a, c] = ['0', '1'].map((o) => el.querySelector(`:scope > [data-ord="${o}"]`));
       l.swapped.includes(b) ? el.append(c, a) : el.append(a, c); }
   }
+  blk('stacks').hidden = ['stacks', 'dbs'].every((b) => l.hidden.includes(b)); drawRows(l); // both are in one list
   if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   for (const pg of document.querySelectorAll('.page')) { // every card here hidden: say so instead of a blank page
     const blks = [...pg.querySelectorAll(':scope>.blk')], empty = blks.length && blks.every((b) => b.hidden);
@@ -2964,7 +3017,7 @@ function layMove(b, how) {
 }
 
 // ---------- folding sections (Databases, Browser tabs): remembered per browser ----------
-const FOLD_DEFAULT = { dbs: true, tabs: true, costs: true, usual: true, hours: true };
+const FOLD_DEFAULT = { tabs: true, costs: true, usual: true, hours: true };
 const foldState = () => { try { return { ...FOLD_DEFAULT, ...JSON.parse(localStorage['devmon-folded'] || '{}') }; } catch { return { ...FOLD_DEFAULT }; } };
 function setFold(card, folded) {
   card.classList.toggle('folded', folded);
@@ -3701,7 +3754,7 @@ function drawCaches() {
 }
 // ---------- Ask Brynfort (⌘K): questions answered from Brynfort's own readings by lib/ask.js; nothing leaves the page ----------
 let ASKSEL = -1, ASKLAST = null;
-const askCtx = () => ({ d: last, caches: window._caches || null, secTotal: SEC_TOTAL, mac: IS_MAC(), stacks: window._stacks || null });
+const askCtx = () => ({ d: last, caches: window._caches || null, secTotal: SEC_TOTAL, mac: IS_MAC(), stacks: window._stacks || null, dbs: window._dbs || null });
 function openAsk(q) {
   $('ask').hidden = false; const i = $('askQ'); i.value = q || ''; i.focus();
   if (!window._caches) loadCaches().catch(() => {});
@@ -3870,62 +3923,78 @@ const dbWhen = (t) => new Date(t * 1000).toLocaleString([], { day: 'numeric', mo
 const dbHelp = (d, brew, words, settings) => (d.help || d.detail ? `<div class="db-note">${esc(d.help || '')}${brew && IS_MAC() ? ` <button onclick="copy('${brew}')" title="${brew}">Copy the command</button>` : ''}${settings ? ' <button onclick="openSettings(\'databases\')">Open Settings</button>' : ''}${d.detail ? `<div class="sub">${words}: ${esc(d.detail)}</div>` : ''}</div>` : '');
 const pgUnit = (v) => String(v).replace(/^(\d+)([kMGT]?B)$/, '$1 $2').replace(' kB', ' KB'); // Postgres writes 128MB
 // the Postgres row, opened: four numbers, the connections as a bar, then each database. What wasn't read is said, never shown as 0
-function pgBody(pg) {
-  if (pg.state !== 'ok') return dbHelp(pg, pg.state === 'no-psql' ? 'brew install libpq' : '', 'Postgres said', ['other-port', 'other-account', 'not-postgres', 'bad-name', 'needs-password', 'wrong-password', 'no-user', 'no-database'].includes(pg.state));
+function pgBody(pg, users = '') {
+  if (pg.state !== 'ok') return [dbHelp(pg, pg.state === 'no-psql' ? 'brew install libpq' : '', 'Postgres said', ['other-port', 'other-account', 'not-postgres', 'bad-name', 'needs-password', 'wrong-password', 'no-user', 'no-database'].includes(pg.state)), ''];
   const m = pg.more, n = (v) => (v == null ? '<span class="sub">unknown</span>' : v ? esc(v.toLocaleString('en-US')) : '<span class="sub">0</span>');
   const dbs = m ? m.dbs.slice(0, 8) : [], left = m ? m.count - dbs.length : 0, sizes = m ? m.dbs.map((d) => d.bytes).filter((b) => b != null) : [];
   const total = sizes.reduce((x, y) => x + y, 0), some = m && sizes.length < m.count, big = Math.max(1, ...sizes), q = m?.longest, scale = Math.max(pg.room, pg.conns);
   const parts = m ? [[m.active, 'working', 'k-work'], [m.open, 'with a transaction left open', 'k-open'], [m.idle, 'idle', 'k-idle'], [m.other, 'other', 'k-rest'], [m.hidden, 'hidden (no permission)', 'k-rest']].filter(([c]) => c) : pg.conns ? [[pg.conns, 'in use', 'k-idle']] : [];
   let at = 0; const bar = parts.map(([c, , k]) => { const l = at; at += c / scale * 100; return `<i class="${k}" style="left:${l.toFixed(2)}%;width:${(c / scale * 100).toFixed(2)}%"></i>`; }).join('');
-  return `${m?.look.length ? `<div class="db-note warn"><b>Needs a look</b>${m.look.map((l) => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
+  return [`${m?.look.length ? `<div class="db-note warn"><b>Needs a look</b>${m.look.map((l) => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
     <div class="db-tiles">
       ${dbTile('Connections', String(pg.conns), `of ${pg.conns > pg.room ? pg.max_connections : pg.room}`, pg.near ? 'warn' : '')}
       ${dbTile('Working now', m ? String(m.active) : 'unknown', !m ? '' : m.waiting ? `${m.waiting} waiting for a lock` : m.hidden ? `${m.hidden} can't be seen` : 'none waiting for a lock')}
       ${dbTile('Longest query', q ? q.lasts : m ? (m.hidden ? 'None seen' : 'None') : 'unknown', q ? `${q.who}${q.db ? ` in ${q.db}` : ''}${q.lock ? ', waiting for a lock' : ''}` : m ? 'running right now' : '')}
       ${dbTile('Data on disk', sizes.length ? dbMem(total) : 'unknown', !m ? '' : sizes.length && some ? `in the ${sizes.length} of ${m.count} databases it could measure` : `in ${m.count} database${m.count === 1 ? '' : 's'}`, '', 'Measured every 10 minutes')}
-    </div>
-    <div class="db-limit"><div><span>Connections in use</span><span>${esc(pg.used)}</span></div><div class="heapbar" role="img" aria-label="${esc(pg.used)} connections are in use">${bar}</div>
+    </div>`, `${users}<div class="db-limit"><div><span>Connections in use</span><span>${esc(pg.used)}</span></div><div class="heapbar" role="img" aria-label="${esc(pg.used)} connections are in use">${bar}</div>
       <div class="legend">${parts.map(([c, t, k]) => `<span><b class="${k}"></b>${c} ${t}</span>`).join('') || '<span>No app is connected</span>'}<span>${pg.conns > pg.room ? `the last ${pg.reserved} are` : `${pg.reserved} more`} kept for the administrator</span></div></div>
     ${!m ? '<div class="sub">The other details couldn\'t be read this time.</div>' : dbs.length ? `<div class="scroll"><table class="db-list"><thead><tr><th>Database</th><th class="n">Size</th><th class="n">Connections</th><th class="n" title="Two jobs blocked each other, and Postgres cancelled one">Deadlocks</th><th class="n" title="Queries that needed more than work_mem and used the disk">Temp files</th></tr></thead><tbody>${dbs.map((d) => `<tr><td>${esc(d.name)}${d.bytes == null ? '' : `<div class="db-size" aria-hidden="true"><i style="width:${(d.bytes / big * 100).toFixed(1)}%"></i></div>`}</td><td class="n">${d.bytes == null ? n(null) : dbMem(d.bytes)}</td><td class="n">${n(d.conns)}</td><td class="n">${n(d.deadlocks)}</td><td class="n">${n(d.temp_files)}${d.temp_files && d.temp_bytes != null ? ` (${dbMem(d.temp_bytes)})` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="stk-facts"><span><b>${esc(`Postgres ${pg.version}`)}</b></span>${m ? `<span>running since <b>${esc(dbWhen(m.up))}</b></span>` : ''}<span title="shared_buffers">cache <b>${esc(pgUnit(pg.shared_buffers))}</b></span><span title="work_mem">memory for each sort in a query <b>${esc(pgUnit(pg.work_mem))}</b></span></div>
-    <div class="sub">${left > 0 ? `And ${left} more database${left === 1 ? '' : 's'}. ` : ''}${dbs.length ? 'Deadlocks and temp files are totals since Postgres last reset its counters. Apps choose their own names. ' : ''}Brynfort doesn't read your SQL or your tables.</div>`;
+    <div class="sub">${left > 0 ? `And ${left} more database${left === 1 ? '' : 's'}. ` : ''}${dbs.length ? 'Deadlocks and temp files are totals since Postgres last reset its counters. Apps choose their own names. ' : ''}Brynfort doesn't read your SQL or your tables.</div>`];
 }
 // a small Redis uses 1 to 5 MB, where whole MB say too little
 const dbMem = (b) => (b >= 10 * MB ? fmt(b) : b >= MB ? `${trim0((b / MB).toFixed(1))} MB` : `${Math.round(b / 1024)} KB`);
 // the Redis row, opened: four numbers, the memory limit, and the rest in one line. Only a failed save is coloured:
 // no limit, few keys and an old snapshot can all be normal
-function redisBody(r) {
-  if (r.state !== 'ok') return dbHelp(r, r.state === 'no-cli' ? 'brew install redis' : '');
+function redisBody(r, users = '') {
+  if (r.state !== 'ok') return [dbHelp(r, r.state === 'no-cli' ? 'brew install redis' : ''), ''];
   const num = (v) => v.toLocaleString('en-US'), many = (v, one) => `${num(v)} ${one}${v === 1 ? '' : 's'}`, now = r.now * 1000;
-  const ago = (t) => { const m = Math.max(0, Math.round((now - t * 1000) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const ago = (t) => { const m = Math.max(0, Math.round((now - t * 1000) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${plural(Math.round(m / 60), 'hour')} ago` : `${plural(Math.round(m / 1440), 'day')} ago`; };
   const good = typeof r.saved === 'number', since = r.log ? 'also logs every change' : r.unsaved == null ? '' : r.unsaved ? `${many(r.unsaved, 'change')} since then` : 'nothing new since then';
   const pct = r.limit ? Math.min(100, r.used / r.limit * 100) : 0;
-  return `${r.look ? `<div class="db-note ${r.lv}"><b>Needs a look</b>${esc(r.look)} <button onclick="dbLogOpen('redis')">Show log</button></div>` : ''}
+  return [`${r.look ? `<div class="db-note ${r.lv}"><b>Needs a look</b>${esc(r.look)} <button onclick="stackTab('db-redis', 'log')">Show log</button></div>` : ''}
     <div class="db-tiles">
-      ${dbTile('Memory', dbMem(r.used), r.peak == null ? '' : `most so far ${dbMem(r.peak)}`)}
-      ${dbTile('Connections', num(r.conns), r.ops == null ? 'open right now' : `${many(r.ops, 'command')} a second`)}
+      ${dbTile('Memory', dbMem(r.used), r.limit ? `of ${dbMem(r.limit)}` : r.peak == null || r.peak <= r.used * 1.05 ? '' : `most so far ${dbMem(r.peak)}`)}
+      ${dbTile('Connections', num(r.conns), r.ops == null ? 'open right now' : !r.ops ? 'quiet right now' : `${many(r.ops, 'command')} a second`)}
       ${dbTile('Keys', r.keys == null ? 'unknown' : num(r.keys), r.expires == null || !r.keys ? '' : r.expires ? `${num(r.expires)} with an end date` : 'none with an end date')}
       ${dbTile('Last save', r.saveFailed ? 'Failed' : good ? ago(r.saved) : r.saved ? 'unknown' : 'None yet', r.saveFailed ? (good ? `last good one ${ago(r.saved)}` : 'no good one since it started') : good ? since : r.saved ? '' : 'since it started', r.saveFailed ? 'bad' : '', good ? dbWhen(r.saved) : '')}
-    </div>
-    ${r.limit ? `<div class="db-limit"><div><span>Memory limit</span><span>${dbMem(r.used)} of ${dbMem(r.limit)}</span></div><div class="heapbar" role="img" aria-label="${pct.toFixed(0)}% of the memory limit is used"><i class="use" style="width:${pct.toFixed(1)}%"></i></div>${r.whenFull ? `<small>${esc(r.whenFull[0].toUpperCase() + r.whenFull.slice(1))}.</small>` : ''}</div>` : ''}
+    </div>`, `${users}${r.limit ? `<div class="db-limit"><div><span>Memory limit</span><span>${dbMem(r.used)} of ${dbMem(r.limit)}</span></div><div class="heapbar" role="img" aria-label="${pct.toFixed(0)}% of the memory limit is used"><i class="use" style="width:${pct.toFixed(1)}%"></i></div>${r.whenFull ? `<small>${esc(r.whenFull[0].toUpperCase() + r.whenFull.slice(1))}.</small>` : ''}</div>` : ''}
     <div class="stk-facts"><span><b>${esc(`${r.name} ${r.version}`)}</b></span><span>port <b>${esc(String(r.port))}</b>${r.container ? ', in a container' : ''}</span>${r.since == null ? '' : `<span>running since <b>${esc(dbWhen(r.since))}</b></span>`}<span>${r.limit === 0 ? '<b>no memory limit</b>, the usual setting' : r.limit == null ? 'memory limit unknown' : ''}</span></div>
-    <div class="sub">Brynfort reads only counters: no keys and no values.</div>`;
+    <div class="sub">Brynfort reads only counters: no keys and no values.</div>`];
 }
 // which programs here are connected right now: a fact about this moment, not about whose data it is
-function dbUsers(d, redis) {
-  const u = d.users; if (!u) return d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : '';
+const dbNotes = (d, redis) => `${d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : ''}${redis && d.users?.both ? `<div class="db-note">${esc(d.users.both)} use the same Redis. Emptying it (FLUSHALL) empties it for all of them.</div>` : ''}`;
+function dbUsers(d) {
+  const u = d.users; if (!u) return '';
   const n = (c) => `${c} connection${c === 1 ? '' : 's'}`;
-  return `${d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : ''}<div class="db-users"><span>Connected now</span>${u.list.map((x) => `<span class="db-user${x.project ? ' on' : ''}" title="${esc(`${x.project ? 'Project' : 'Program'}: ${x.name}, ${n(x.conns)}`)}"><b>${esc(x.name)}</b> ${x.conns}${x.programs.length ? ` <small>${esc(x.programs.join(', '))}</small>` : ''}</span>`).join('')}${u.more ? `<span>and ${u.more} more</span>` : ''}${!u.list.length && !u.others ? '<span>No program on this computer. An app that is stopped may still need its data.</span>' : ''}${u.others ? `<span title="Through a socket file, from a container, or from another account">${n(u.others)} Brynfort can't tie to a program</span>` : ''}</div>
-    ${redis && u.both ? `<div class="db-note">${esc(u.both)} use the same Redis. Emptying it (FLUSHALL) empties it for all of them.</div>` : ''}`;
+  return `<div class="db-users"><span>Connected now</span>${u.list.map((x) => `<span class="db-user${x.project ? ' on' : ''}" title="${esc(`${x.project ? 'Project' : 'Program'}: ${x.name}, ${n(x.conns)}`)}"><b>${esc(x.name)}</b> ${x.conns}${x.programs.length ? ` <small>${esc(x.programs.join(', '))}</small>` : ''}</span>`).join('')}${u.more ? `<span>and ${u.more} more</span>` : ''}${!u.list.length && !u.others ? '<span>No program on this computer. An app that is stopped may still need its data.</span>' : ''}${u.others ? `<span title="Through a socket file, from a container, or from another account">${n(u.others)} Brynfort can't tie to a program</span>` : ''}</div>`;
 }
 // the end of a database's own log, read when asked for. Kept only while it is open
 const withUse = (d) => `${d.say}${d.lv !== 'warn' && d.lv !== 'bad' && (d.odd || d.users?.say) ? ` ${d.odd ? 'More connections than usual.' : d.users.say}` : ''}`; // a warning stays short
 const DBLOG = {};
+// smart settings for this computer (lib/guide/): what is worth changing first, then the others. What is set here now is only shown when it was read
+function guideBox(id, g) {
+  if (!g?.tips?.length) return ''; const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
+  const fold = (cls, key, sum, body, open) => `<details class="${cls}"${STK_OPEN[key] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(key)}'] = this.open"><summary>${sum}</summary>${body}</details>`;
+  const why = (t) => `<div class="gd-why"><p>${esc(t.sub)}</p><div class="row">${t.copy ? `<button onclick="copy(${q(t.copy.text)})" title="${esc(t.copy.text)}">${esc(t.copy.label)}</button>` : ''}<a href="${esc(t.from)}" target="_blank" rel="noopener noreferrer" aria-label="Official page: ${esc(t.text)}">Official page</a></div></div>`;
+  const tip = (t) => fold(`gd-t${t.ok === false ? ' look' : ''}`, `${id}/tip/${t.text}`, `<b>${esc(t.text)}</b>${t.now ? `<span>${t.ok ? '✓ ' : ''}Now: ${esc(t.now)}</span>` : ''}`, why(t));
+  const by = (v) => g.tips.filter((t) => (t.ok ?? null) === v).map(tip).join('');
+  return `<div class="gd"><p class="gd-say">${esc(g.title)}. Brynfort never changes these for you.</p>${by(false)}${by(null)}${by(true)}</div>`;
+}
+// the one tip most worth doing, in one line. Its button opens the whole tip: what to watch out for stands beside the copy button there
+function nextStep(id, g) {
+  const t = g?.tips?.find((x) => x.ok === false); if (!t) return '';
+  return `<div class="nx"><div><b>Next: ${esc(t.text[0].toLowerCase() + t.text.slice(1))}</b>${t.now ? `<span>Now: ${esc(t.now)}</span>` : ''}</div><button onclick="seeHow('${nq(id)}')">See how</button></div>`;
+}
+function seeHow(id) {
+  stackTab(id, 'tips'); const e = [...document.querySelectorAll('#stackCards .stk')].find((x) => x.dataset.row === id)?.querySelector('.gd-t'); // the first tip is the one meant
+  if (e) { e.open = true; e.querySelector('summary').focus({ preventScroll: true }); }
+}
 const dbBox = (k) => { const b = window._dbs?.boxes?.[k]; return b ? `<div class="db-note"><b>In Docker</b>${esc(b.say)}</div>` : ''; };
 const LOG_FOR = (d) => !['hidden', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'other-account', 'bad-name'].includes(d?.state);
 function dbLog(of) {
-  const l = DBLOG[of], v = l?.view, name = of === 'redis' ? 'Redis' : 'Postgres';
-  if (!l) return `<div class="db-loghead"><span class="db-logtitle"><b>Log</b><small>What ${name} wrote down: errors, restarts and saves</small></span><button class="primary" onclick="dbLogOpen('${of}')">Show log</button></div>`;
+  const l = DBLOG[of], v = l?.view;
+  if (!l || (!v && l.busy)) return '<p class="sub">Reading the log…</p>';
   const ok = v?.ok, only = ok && (l.only ?? v.faults.length > 0), tab = (on, set, text) => `<button class="${on ? 'on' : ''}" aria-pressed="${!!on}" onclick="DBLOG['${of}'].only = ${set}; dbLogDraw('${of}')">${text}</button>`;
   // "2026-12-31 09:20:11 IST" / "31 Dec 2026 09:20:11" → its day and its time, as the server wrote them
   const at = (t) => { const m = String(t).match(/^(.*?) ?(\d\d:\d\d:\d\d)(.*)$/); return m ? [m[1] + m[3], m[2]] : ['', t]; };
@@ -3934,8 +4003,8 @@ function dbLog(of) {
     if (x.fold) return `${head}<div class="ln fold"><time>${esc(time)}</time><i></i><span>${x.fold === 1 ? esc(x.say) : `${x.fold} routine lines since ${esc(at(x.from)[0] === d ? at(x.from)[1] : x.from)}`}</span></div>`;
     return `${head}<div class="ln ${x.lv}"><time>${esc(time)}</time><i>${x.lv === 'bad' ? 'Serious' : x.lv ? 'Problem' : ''}</i><span>${esc(x.say)}${x.times > 1 ? ` <b class="times" title="First seen ${esc(x.first)}">${x.times} times</b>` : ''}${x.cause ? `<small class="cause">${esc(x.cause)}</small>` : ''}${x.means ? `<small>${esc(x.means)}</small>` : ''}</span></div>`;
   });
-  return `<div class="db-loghead"><span class="db-logtitle"><b>Log</b>${ok ? `<small>${v.faults.length ? `${v.faults.length} kind${v.faults.length === 1 ? '' : 's'} of problem` : 'No problems'} in the last ${v.read.toLocaleString('en-US')} lines</small>` : ''}</span>${ok ? `<span class="seg">${tab(only, true, `Problems (${v.faults.length})`)}${tab(!only, false, 'All lines')}</span><input type="search" placeholder="Find in this log" aria-label="Find in this log" value="${esc(l.find || '')}" oninput="dbLogFind('${of}', this.value)">` : ''}
-      <button onclick="dbLogOpen('${of}')"${l.busy ? ' disabled' : ''}>${l.busy ? 'Reading…' : 'Read again'}</button><button onclick="delete DBLOG['${of}']; dbLogDraw('${of}')">Close</button></div>
+  return `<div class="db-loghead"><span class="db-logtitle">${ok ? `<small>${v.faults.length ? `${v.faults.length} kind${v.faults.length === 1 ? '' : 's'} of problem` : 'No problems'} in the last ${v.read.toLocaleString('en-US')} lines</small>` : ''}</span>${ok ? `<span class="seg">${tab(only, true, `Problems (${v.faults.length})`)}${tab(!only, false, 'All lines')}</span><input type="search" placeholder="Find in this log" aria-label="Find in this log" value="${esc(l.find || '')}" oninput="dbLogFind('${of}', this.value)">` : ''}
+      <button onclick="dbLogOpen('${of}')"${l.busy ? ' disabled' : ''}>${l.busy ? 'Reading…' : 'Read again'}</button></div>
     ${!v ? '' : !ok ? `<div class="db-note">${esc(v.say)}</div>` : `<div class="db-loglines" tabindex="0" aria-label="Log lines, newest first">${rows.join('') || `<p>${only ? 'No problems in the part Brynfort read.' : 'It is empty.'}</p>`}<p class="none" hidden>Nothing here has that text.</p></div>
     <div class="sub">${v.last ? 'It isn\'t running: this is the newest log in the usual places. ' : ''}Newest first, from ${v.file ? `<button class="linkish" onclick="copy(this.textContent)" title="Copy the path">${esc(v.where)}</button>` : esc(v.where)}. ${v.hidden ? `${v.hidden} line${v.hidden === 1 ? '' : 's'} left out: SQL, values from your data, or text of an unknown form. ` : ''}An app's own error text can still hold data, so look before you share it. Brynfort doesn't store any of this.</div>`}`;
 }
@@ -3955,27 +4024,30 @@ async function dbLogOpen(of) {
   l.busy = false; l.view = v || { ok: false, say: 'Brynfort couldn\'t read it.' }; dbLogDraw(of);
 }
 const dbLogBox = (of, d) => (LOG_FOR(d) ? `<div class="db-log" id="dblog-${of}">${dbLog(of)}</div>` : '');
+function dbTabs(id, of, d, body) {
+  const up = d.state === 'ok', [main, more] = body(d, up ? dbBox(of) + dbUsers(d) : ''), g = d.guide;
+  return stackTabs(id, [['main', 'Overview', (up && d.brief ? `<p class="stk-brief">${esc(d.brief)}</p>` : '') + dbNotes(d, of === 'redis') + main + (up ? '' : dbBox(of)) + (up && d.lv === 'ok' ? nextStep(id, g) : '')], ['more', 'Details', more], ['log', 'Log', dbLogBox(of, d)], ['tips', 'Smart settings', guideBox(id, g), g?.tips.filter((t) => t.ok === false).length]]);
+}
+// these answers only come from a server that runs
+const DB_UP = new Set(['ok', 'starting', 'busy', 'full', 'needs-password', 'wrong-password', 'weak-login', 'not-allowed', 'no-user', 'no-database']);
+const pgBytes = (v) => { const m = /^(\d+)(kB|MB|GB)$/.exec(v || ''); return m ? m[1] * { kB: 1024, MB, GB }[m[2]] : null; };
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
   const pg = d.postgres, rd = d.redis;
   const dk = d.docker;
+  const on = (x) => (!x ? null : DB_UP.has(x.state) ? true : x.state === 'not-running' ? false : null);
   const rows = [
     // every sentence comes from lib/databases/postgres.js: what couldn't be read is said, never shown as 0 or as fine
-    pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say ? withUse(pg) : 'Brynfort couldn\'t check.',
-      ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: pgBody(pg) + dbBox('postgres') + dbUsers(pg) + dbLogBox('postgres', pg) } : {}) },
+    pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', on: on(pg), use: pg?.state === 'ok' ? pgBytes(pg.shared_buffers) : null, /* a setting, not a measurement: no bar */ lv: pg?.lv || 'off', say: pg?.say ? withUse(pg) : 'Brynfort couldn\'t check.',
+      ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: dbTabs('db-pg', 'postgres', pg, pgBody) } : {}) },
     // every sentence comes from lib/databases/redis.js, as for Postgres
-    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: redisBody(rd) + dbBox('redis') + dbUsers(rd, true) + dbLogBox('redis', rd) } : {}) },
+    { id: 'db-redis', name: rd?.name || 'Redis', on: on(rd), use: rd?.state === 'ok' ? rd.used : null, real: rd?.state === 'ok', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'in use'] } : {}), ...(rd ? { body: dbTabs('db-redis', 'redis', rd, redisBody) } : {}) },
     // only when the Docker card above is hidden
-    (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
-      : { id: 'db-docker', name: 'Containers', lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,
+    (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', on: dk ? false : null, lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
+      : { id: 'db-docker', name: 'Containers', on: true, lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,
         body: `<table><thead><tr><th>Container</th><th class="n">Memory</th><th class="n">CPU</th></tr></thead><tbody>${dk.map((c) => `<tr><td>${esc(c.name)}</td><td class="n">${esc(c.mem)}</td><td class="n">${esc(c.cpu)}</td></tr>`).join('')}</tbody></table>` },
   ];
-  const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]); // reading a log goes on where it was
-  if (document.activeElement?.matches?.('#dbs input')) return; // someone is typing in a log's field: next time
-  $('dbs').innerHTML = rows.filter(Boolean).map((x) => stackRow(x, false)).join('');
-  for (const k of ['postgres', 'redis']) if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find);
-  for (const [k, y] of at) { const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
-  if (window._stacks) renderStacks(window._stacks);
+  ROWS.dbs = rows.filter(Boolean); if (window._stacks) renderStacks(window._stacks);
 }
 
 // the memory status, in the sidebar and in the top bar (which shows it when the sidebar is too narrow for it)

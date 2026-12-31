@@ -311,14 +311,14 @@ test('names from a server are cleaned and short, and no SQL text is asked for', 
 test('the opened row: four numbers, the connections as a bar, and unknown stays unknown', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), MB = 2 ** 20;
   const line = (n) => page.match(new RegExp(`^const ${n} = .*$`, 'm'))[0], a = page.indexOf('function pgBody('), b = page.indexOf('// a small Redis uses');
-  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'dbTile', 'dbWhen', 'dbHelp', 'pgUnit'].map(line).join('\n')}\n${page.slice(a, b)}\nreturn pgBody;`)(MB, 2 ** 30, () => true);
+  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'dbTile', 'dbWhen', 'dbHelp', 'pgUnit'].map(line).join('\n')}\n${page.slice(a, b)}\nreturn (...x) => pgBody(...x).join('');`)(MB, 2 ** 30, () => true);
   const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const d = { conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' };
   const m = { up: 1798700000, active: 2, idle: 11, open: 1, hidden: 0, other: 0, waiting: 0, count: 2, longest: null, tx: null, waits: [], dbs: [{ name: 'shop', conns: 14, deadlocks: 0, temp_files: 3, temp_bytes: 48 * MB, since: null }, { name: '<img src=x>', conns: 0, deadlocks: null, temp_files: 0, temp_bytes: 0, since: null }] };
   const show = (o = {}, more = {}, sizes = { shop: 412 * MB, '<img src=x>': 8 * MB }) => body(PG.judge({ ...d, ...o }, more && { ...m, ...more }, sizes));
   const fine = show();
   for (const t of ['Connections 14 of 97', 'Working now 2 none waiting', 'Longest query None', 'Data on disk 420 MB in 2 databases', '1 with a transaction left open', '3 more kept for the administrator', 'Postgres 16.14']) assert.ok(text(fine).includes(t), t);
-  assert.doesNotMatch(fine, /db-tile (warn|bad)|db-note|<img/);
+  assert.doesNotMatch(fine, /db-tile (warn|bad)|db-note|<img/); assert.ok(fine.indexOf('db-tiles') < fine.indexOf('db-list'));
   const widths = [...fine.matchAll(/class="k-\w+" style="left:[\d.]+%;width:([\d.]+)%/g)].map((x) => +x[1]);
   assert.equal(widths.length, 3); assert.ok(Math.abs(widths.reduce((x, y) => x + y) - 14 / 97 * 100) < 0.1);
   assert.match(text(show({}, null)), /Working now unknown .*Longest query unknown .*Data on disk unknown/);
@@ -339,4 +339,9 @@ test('a connection from this computer is tied to its project; others keep their 
   assert.match(PG.look(PG.tagged(m, (p) => ({ 50001: 'shop', 50002: 'blog' }[p] || ''))).lines[0], /^Project "shop" has waited 2 min for "psql" from project "blog", which left a transaction open/);
   assert.match(PG.look(PG.tagged(m, () => '')).lines[0], /^A connection of user "shop" has waited 2 min for "psql", which/);
   assert.equal(PG.split(`{"part": "more", ${JSON.stringify({ ...now, tx: { ...now.tx, cport: -1 } }).slice(1)}\n`).more.tx.cport, undefined, 'a socket file has no port');
+});
+
+test('the plain sentence is only there when nothing needs a look', () => {
+  const PG = require('../lib/databases/postgres.js'), b = (conns, m = null) => PG.judge({ conns, max: 100, reserved: 3 }, m).brief;
+  assert.match(b(0), /^No app uses it right now/); assert.equal(b(14), 'Working normally. 14 of 97 connections are in use, so there is room for more.'); assert.equal(b(97), '');
 });

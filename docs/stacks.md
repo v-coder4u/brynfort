@@ -8,7 +8,9 @@ What Brynfort knows about each kind of development. Nothing is set up by hand: i
 
 ## Each stack
 
-The Stacks page has a card for each kind of development on your computer. Choose which ones show in Settings.
+The Stacks page is one list of what is on your computer, databases included. What runs now comes first, with the most memory on top, and what doesn't run is one line below: click it to see those. The line at the top says what matters most: the problem to start with, what holds the most when memory is tight, or that nothing needs you. When database watching is on in Settings, an open Postgres or Redis row also says if no app was connected for days. Choose which ones show in Settings.
+
+Memory can be counted in two rows: a database in a container is also part of what Docker holds. For Postgres the row shows its cache setting, not a measurement.
 
 - **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers that ran out of memory, keep starting again, fail their health check or are close to their own limit; build cache and unnamed images to clear with a button. Stopped containers and volumes can hold data, so Brynfort only shows the command. What it can't read is shown as unknown, never as 0. Containers of one Compose project stand together, with who waits for whom. It says when another program has the port a container wants, when a database in a container takes connections from other devices, and when a container can control Docker. It only talks to Docker on this computer: when Docker is set to another one, Brynfort says so and doesn't contact it. It never starts Docker, and it doesn't read a container's environment, where passwords often are.
 - **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop): pods killed for running out of memory with the `kubectl` command that raises the limit, crash loops with the command for their last log, pods near or without a limit. Read-only, and only local clusters: Brynfort never looks at a remote one.
@@ -17,6 +19,18 @@ The Stacks page has a card for each kind of development on your computer. Choose
 - **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
 - **Java**: which Java programs run and what they use, and the Gradle and Kotlin build helpers that stay after a build. A helper gets a Stop button only after 5 minutes without any sign of work, because ending one in the middle of a build breaks that build. It also lists the Java versions on this computer and which one each project asks for, and says when an app is compiled for a newer Java than it runs on, when its debug port takes connections from other devices, when a heap dump lies in a project and git doesn't ignore it, and whether another app of the same size would likely fit in memory.
 - **Node**: a summary that points to its detail on the Servers page.
+
+## Smart settings for your computer
+
+The rows of Postgres, Redis, Docker and Java each hold a short list, **Smart settings for a 16 GB computer** (or 8, 32, 64: yours). It covers memory, speed, safety and your data: how much of the computer to give each one, what to limit, which ports to keep to yourself, what to back up first.
+
+- **It fits your memory.** On 8 GB the numbers are smaller than on 32 GB. The sizes are Brynfort's starting points for a computer you also work on, not measured benchmarks. What a tool does by itself comes from its maker's documentation, and each tip links to that page.
+- **It picks one.** When nothing is wrong and a setting is worth a look, the Overview tab names that one as your next step. **See how** opens it, with the reason and what to watch out for.
+- **It is short.** What is worth a look comes first. Click a tip for the reason, the line to copy and the maker's page.
+- **It compares.** When Brynfort has read a setting anyway, the tip says what is set here now. When it hasn't, it says nothing about it.
+- **It only advises.** Brynfort never changes these settings. A button copies the line, and you put it where it belongs.
+
+You can also ask: "How much memory should Docker get?" or "What are smart settings for Postgres?".
 
 ## Java apps
 
@@ -56,7 +70,7 @@ The Postgres and Redis rows show which of your projects and programs are connect
 
 ## Database logs
 
-**Show log** in the Postgres or Redis row reads the end of that database's own log, newest line first. Problems come first: one that repeats is shown once with how often it happened, and common ones say what they mean. Routine lines, like regular saves, are folded into one. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.
+The **Log** tab in the Postgres or Redis row reads the end of that database's own log, newest line first. Problems come first: one that repeats is shown once with how often it happened, and common ones say what they mean. Routine lines, like regular saves, are folded into one. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.
 
 Brynfort reads it only when you click, and stores nothing. It leaves out SQL and the values from your tables, and hides what looks like a key or password. An app's own error text can still hold data, so look before you share it.
 

@@ -19,6 +19,7 @@ const ENG = require('./lib/containers/engine.js');
 const JK = require('./lib/java/kinds.js'); // which Java program
 const BUILDS = require('./lib/java/builds.js');
 const JDKS = require('./lib/java/jdks.js');
+const GUIDE = require('./lib/guide/index.js');
 const DOC = require('./lib/containers/doctor.js');
 const PRJ = require('./lib/containers/projects.js');
 const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command) || ENG.isMachine(p.command); // never ended by force: what it (or a container in it) hasn't saved is lost
@@ -3190,7 +3191,7 @@ function databases() {
     const asked = config.postgres;
     try {
       const [pg, others] = await Promise.all([Date.now() < DBS.pgUntil ? DBS.pg : postgresView(), _dbHooks.others()]), view = { postgres: pg, ...others };
-      if (config.postgres === asked) { if (Date.now() >= DBS.pgUntil) { DBS.pg = pg; DBS.pgUntil = Date.now() + (PG.WAIT[pg.state] || 0); } DBS.view = await withUsers(view).catch(() => view); DBS.t = Date.now(); return DBS.view; } // settings saved meanwhile: ask again next time
+      if (config.postgres === asked) { if (Date.now() >= DBS.pgUntil) { DBS.pg = pg; DBS.pgUntil = Date.now() + (PG.WAIT[pg.state] || 0); } DBS.view = withGuides(await withUsers(view).catch(() => view)); DBS.t = Date.now(); return DBS.view; } // settings saved meanwhile: ask again next time
       return view;
     } finally { DBS.running = null; }
   })());
@@ -3223,7 +3224,7 @@ async function withUsers(view) {
   const conns = await _dbHooks.conns(); if (!conns) return view;
   const out = { ...view }, who = await whoOf(conns, want.map(([, p]) => p));
   const seen = loadDbSeen(), now = Date.now();
-  for (const [k, port] of want) { out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) }; const u = DBW.unusual(out[k], seen[k], now); if (u.usual != null) out[k].usual = u.usual; if (u.say) out[k].odd = u.say; }
+  for (const [k, port] of want) { out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) }; const idle = DBW.idleSay(out[k], DBW.unused(seen[k], now)); if (idle && out[k].brief) out[k].brief = idle; const u = DBW.unusual(out[k], seen[k], now); if (u.usual != null) out[k].usual = u.usual; if (u.say) out[k].odd = u.say; }
   return out;
 }
 // how many connections each had, look by look: numbers only, kept as long as the other history and at most 14 days
@@ -3279,6 +3280,11 @@ async function databaseLog(of) {
     const f = LOGS.fileOf(await filesOf([p.pid, ...(logger ? [logger] : [])]), { pid: p.pid, logger, named }); if (f.why) return no(p.mine ? f.why : 'account'); file = f.file;
   } else { if (held) return no('account'); file = LOGS.newest(_dbHooks.logPlaces(kind)); last = true; if (!file) return no('none'); }
   const t = LOGS.tail(file); return t.why ? no(t.why) : show(t.text, file, { file: true, last });
+}
+function withGuides(v) {
+  const p = v.postgres, r = v.redis, box = (k) => !!v.boxes?.[k];
+  return { ...v, ...(p && p.state !== 'hidden' ? { postgres: { ...p, guide: goodSettings('postgres', p.state === 'ok' ? { shared: p.shared_buffers, workMem: p.work_mem, max: p.max_connections, conns: p.conns, container: box('postgres'), open: openHere(+config.postgres?.port || 5432) } : {}) } } : {}),
+    ...(r ? { redis: { ...r, guide: goodSettings('redis', r.state === 'ok' ? { max: r.limit, policy: r.policy, used: r.used, container: box('redis'), open: openHere(_dbHooks.redisPort) } : {}) } } : {}) };
 }
 async function otherDatabases() {
   const res = { redis: null, docker: null };
@@ -3648,11 +3654,19 @@ async function doDocker(what, was, c, made) {
 }
 // who has a port here now: { name } for a program of this computer, null for nobody, Docker's own forwarder, or not known
 const hostHas = (procs) => (port) => { const h = PG.holderOf(_dbHooks.holders(port)), p = h && procs.find((x) => x.pid === h.pid); return p && PG.holderKind(p) !== 'container' && !ENG.isMachine(p.command) && !/docker-proxy|rootlesskit|slirp4netns|pasta/.test(p.command) ? { name: PG.isServer(p.command) ? 'a Postgres' : RD.isServer(p.command) ? 'a Redis' : plain(p.name) } : null; };
+// advice that fits this computer, with what is known of the tool here. Text only: nothing is asked or changed for it
+const goodSettings = (id, known = {}) => { try { return GUIDE.guide(id, { total: os.totalmem(), cpus: os.cpus().length, linux: IS_LINUX, ...known }); } catch (e) { console.error('guide', id, e.message); return null; } };
+function dockerGuide(v, procs) {
+  if (v.state !== 'running') return goodSettings('docker'); const run = v.list.filter((c) => c.state === 'running'), native = IS_LINUX && !/docker desktop/i.test(v.info.os);
+  return goodSettings('docker', { linux: native, vm: native ? null : v.info.mem, app: native ? '' : STK.docker.vmApp(v.info, procs)?.app || '', running: run.length, bare: run.filter((c) => !c.limit).length, noCheck: run.filter((c) => !c.health).length,
+    open: run.filter((c) => c.ports.some((p) => (native ? /^(0\.0\.0\.0|::)$/.test(p.host) : openHere(p.port)))).map((c) => c.name) });
+}
+const javaGuide = (jvms, builds) => goodSettings('java', { heaps: (jvms || []).filter((j) => !j.unread && j.heap?.max > 0 && !/^(gradle|kotlin|maven|mvnd|ide|java-ls)/.test(j.kind || '')).map((j) => ({ name: j.name, max: j.heap.max })), helpers: (builds || []).map((b) => ({ name: b.name, xmx: b.xmx || '' })), debugOpen: (jvms || []).filter((j) => j.debugOpen).map((j) => j.name) });
 const openHere = (port) => _dbHooks.holders(port).some((h) => /^(\*|0\.0\.0\.0|\[?::\]?)$/.test(h.host));
 async function dockerCard(procs) {
   const vmProcs = procs.filter((p) => p.mine && p.group === 'Docker / VMs'), vms = vmProcs.filter((p) => /(^|\/)(com\.apple\.Virtualization\.VirtualMachine|qemu-system-\S+|krunkit|vfkit)(\s|$)/.test(p.command)).length;
   await _dbHooks.ports().catch(() => null);
-  const v = await containers({ stats: true, df: true }), card = STK.docker.judge(v, { vmRss: vmProcs.reduce((a, p) => a + p.rss, 0), vms: Math.max(1, vms), linux: IS_LINUX, procs: vmProcs, home: HOME, held: hostHas(procs), open: openHere }), made = Date.now();
+  const v = await containers({ stats: true, df: true }), card = STK.docker.judge(v, { vmRss: vmProcs.reduce((a, p) => a + p.rss, 0), vms: Math.max(1, vms), linux: IS_LINUX, procs: vmProcs, home: HOME, held: hostHas(procs), open: openHere }), made = Date.now(); card.guide = dockerGuide(v, vmProcs);
   for (const { fix } of card.items) if (fix) { const c = fix.id.startsWith('stop:') ? v.list.find((x) => `stop:${x.id}` === fix.id) : null; NEXT_FIXES.set(`docker:${fix.id}`, () => doDocker(c ? 'stop' : fix.id, v, c, made)); }
   return card;
 }
@@ -3717,7 +3731,7 @@ async function stacksView(force) {
     const jdks = ['/Library/Java/JavaVirtualMachines', path.join(HOME, 'Library/Java/JavaVirtualMachines'), '/usr/lib/jvm'].some((d) => { try { return fs.readdirSync(d).length > 0; } catch { return false; } });
     const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'Brynfort couldn\'t read this one.', ro: [], items: [] }; } };
     const cards = await Promise.all([
-      safe('java', async () => { const more = await javaProjects().catch(() => []), room = roomFor(), builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds), [...more, ...(room ? [room] : [])]); }),
+      safe('java', async () => { const more = await javaProjects().catch(() => []), room = roomFor(), builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return { guide: javaGuide(snap?.jvms, builds), ...STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds), [...more, ...(room ? [room] : [])]) }; }),
       safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
       safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
       safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
@@ -4909,7 +4923,7 @@ module.exports = {
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
-  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, _javaReset: () => { JP.t = 0; },
+  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, _javaReset: () => { JP.t = 0; },
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
