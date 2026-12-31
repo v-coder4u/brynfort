@@ -15,6 +15,16 @@ const H = '/Users/dev';
 // ---- a made-up home folder for the disk map, run through the real rules in lib/disk-map.js ----
 const DM = require('../../lib/disk-map.js');
 const TREND = require('../../lib/trend.js');
+const PG = require('../../lib/databases/postgres.js');
+const PG_MORE = () => ({ up: Math.floor(Date.now() / 1000) - 3 * 86400, active: 2, idle: 11, open: 1, hidden: 0, other: 0, waiting: 1, count: 3,
+  longest: { app: 'shop-api', user: 'shop', db: 'shop', for: 130, lock: true }, tx: { app: 'psql', user: 'me', db: 'shop', for: 740, quiet: 700 },
+  waits: [{ app: 'shop-api', user: 'shop', db: 'shop', for: 128, query: 130, by: { app: 'psql', user: 'me', type: 'client backend', state: 'idle in transaction', for: 740 } }],
+  dbs: [['postgres', 0, 0, 0, 0], ['shop', 13, 2, 3, 48e6], ['shop_test', 1, 0, 0, 0]].map(([name, conns, deadlocks, temp_files, temp_bytes]) => ({ name, conns, deadlocks, temp_files, temp_bytes, since: null })) });
+const RD = require('../../lib/databases/redis.js');
+const LOGS = require('../../lib/databases/logs.js');
+const DB_USERS = (port, who, pids, view) => ({ ...view, users: require('../../lib/databases/users.js').users(pids.map((pid) => ({ pid, local: ['127.0.0.1', 50000], remote: ['127.0.0.1', port] })), { port, total: view.conns, who: (pid) => ({ name: who[pid][0] || who[pid][1], project: who[pid][0], program: who[pid][1] }) }) });
+const PG_LOG = ['31 09:12:04|LOG:  checkpoint complete: wrote 42 buffers', '31 09:14:30|ERROR:  relation "orders_old" does not exist at character 15', '31 09:14:30|STATEMENT:  select * from orders_old', '31 09:20:11|FATAL:  database "shop_dev" does not exist', '31 09:31:52|ERROR:  duplicate key value violates unique constraint "users_email_key"', '31 09:31:52|DETAIL:  Key (email)=(ana@example.com) already exists.', '31 09:40:00|LOG:  duration: 1840.112 ms  statement: select 1'].map((l) => `2026-12-${l.split('|')[0]}.000 IST [812] ${l.split('|')[1]}`).join('\n');
+const RD_LOG = ['08:55:01.120 * Ready to accept connections tcp', ...['06', '11', '16'].flatMap((m) => [`09:${m}:02.004 * 100 changes in 300 seconds. Saving...`, `09:${m}:02.010 * Background saving started by pid 4021`, `09:${m}:02.160 * Background saving terminated with success`]), '09:21:40.100 # Failed opening the temp RDB file temp-4100.rdb for saving: No such file or directory', '09:21:46.100 # Failed opening the temp RDB file temp-4102.rdb for saving: No such file or directory', '09:25:40.511 # WARNING: The TCP backlog setting of 511 cannot be enforced'].map((l) => `1020:M 31 Dec 2026 ${l}`).join('\n');
 // 30 min of made-up readings (every 30 s) ending now, judged by the real rules: f(minute ago) → MB
 const demoTrend = (now, nowMb, f, capMb) => TREND.trend(Array.from({ length: 61 }, (_, i) => { const ago = 30 - i / 2; return [now - ago * 60000, (ago ? f(ago) : nowMb) * 2 ** 20]; }), { now, capBytes: capMb ? capMb * 2 ** 20 : 0 });
 const DISK_LEAVES = [ // [path under /Users/dev, GB]
@@ -273,13 +283,18 @@ function stats() {
       { pid: 4120, name: 'shop-api (Spring Boot)', app: 'JarLauncher', server: 'api', saved: true, port: 8080, rss: 1.45 * GB, version: '21.0.5', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
         heap: { used: 312 * MB, committed: 640 * MB, max: 1024 * MB }, old: { used: 251 * MB, max: 1024 * MB }, meta: { used: 151 * MB, committed: 158 * MB }, threads: { live: 87, daemon: 71, peak: 94, started: 312 }, classes: 24310,
         gc: { young: 412, full: 0, pauseMs: 3810, pct: 1.4, youngPerMin: 9, fullPerMin: 0 }, oldFloor: 238 * MB, heapPeak: 498 * MB,
-        lv: 'ok', say: 'Healthy: heap 312 MB of 1 GB, garbage collection 1% of the time.', usedPct: 30, oldPct: 23, offHeap: 0.83 * GB,
+        lv: 'ok', state: 'ok', kind: 'spring', startedAt: now - 3 * 36e5, noTools: false, say: 'Heap 312 MB of 1 GB. Paused for clean-up 1% of the last minute.', usedPct: 30, oldPct: 23, offHeap: 0.83 * GB,
         notes: ['Only 640 MB of its 1.45 GB is heap. The rest is outside it (metaspace 158 MB for 24,310 classes, stacks for 87 threads, compiled code and buffers), and -Xmx doesn\'t limit it.'], tips: [] },
-      { pid: 5281, name: 'GradleDaemon', app: 'GradleDaemon', server: null, saved: false, port: null, rss: 0.98 * GB, version: '17.0.12', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
+      { pid: 5281, name: 'Gradle build helper', app: 'Gradle build helper', server: null, saved: false, port: null, rss: 0.98 * GB, version: '17.0.12', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
         heap: { used: 286 * MB, committed: 512 * MB, max: 2 * GB }, old: { used: 190 * MB, max: 2 * GB }, meta: { used: 96 * MB, committed: 101 * MB }, threads: { live: 41, daemon: 30, peak: 58, started: 140 }, classes: 15880,
         gc: { young: 96, full: 0, pauseMs: 940, pct: 0.3, youngPerMin: 2, fullPerMin: 0 }, oldFloor: 180 * MB, heapPeak: 402 * MB,
-        lv: 'ok', say: 'Healthy: heap 286 MB of 2 GB, garbage collection under 1% of the time.', usedPct: 14, oldPct: 9, offHeap: 0.48 * GB,
-        notes: [], tips: ['Its heap never went above 402 MB in 10 minutes, but it may grow to 2 GB. -Xmx896m would leave the rest for other apps.'] },
+        lv: 'ok', state: 'ok', kind: 'gradle', startedAt: now - 2 * 36e5, noTools: false, say: 'Heap 286 MB of 2 GB. Paused for clean-up under 1% of the last minute.', usedPct: 14, oldPct: 9, offHeap: 0.48 * GB,
+        notes: [], tips: [] },
+      { pid: 5533, name: 'Java program', app: 'Java program', kind: '', server: null, saved: false, port: null, rss: 0.22 * GB, state: 'no-counters', unread: true, lv: '', say: 'Running and using 225 MB. It doesn\'t share its heap numbers, so the heap is unknown. Nothing is wrong with the app: it was perhaps started with -XX:-UsePerfData.', notes: [], tips: [] },
+    ],
+    builds: [ // Gradle's helpers (lib/java/builds.js): one quiet, one working
+      { pid: 5281, kind: 'gradle', name: 'Gradle 8.10 build helper', rss: 0.98 * GB, state: 'quiet', min: 47, java: '', xmx: '2g', version: '8.10', say: 'No build seen for 47 min. The next build starts it again, a little slower.' },
+      { pid: 5290, kind: 'gradle', name: 'Gradle 8.7 build helper', rss: 1.1 * GB, state: 'busy', min: 0, java: '', xmx: '2g', version: '8.7', say: 'Working now. Stopping it would break the build.' },
     ],
     helped: { since: now - 26 * 864e5, total: { disk: 48.3 * GB, clears: 14, mem: 21.6 * GB, stops: 23, restarts: 2, held: 9, security: 6 }, week: { disk: 6.9 * GB, clears: 3, mem: 4.2 * GB, stops: 5, restarts: 1, held: 2, security: 1 },
       recent: [[22 * MIN, 'held', 'Claude: a production build'], [3 * 60 * MIN, 'restarts', 'Restarted shop-web (Next.js) at 2.9 GB, before it took more'], [5 * 60 * MIN, 'mem', 'Stopped build daemons', 1.3 * GB], [26 * 60 * MIN, 'disk', 'Cleared Xcode DerivedData', 5.1 * GB], [28 * 60 * MIN, 'security', 'Codex: reads a file that holds keys or logins'], [50 * 60 * MIN, 'disk', 'Cleared npm download cache', 1.2 * GB], [52 * 60 * MIN, 'mem', 'Stopped leftover test and browser processes', 0.8 * GB]].map(([a, kind, what, bytes]) => ({ t: now - a, kind, what, ...(bytes ? { bytes } : {}) })) },
@@ -388,8 +403,8 @@ const fixed = {
     servers: [{ id: 'web', name: 'shop-web (Next.js)', ports: [3000], visitors: 2, rss: 1310 * MB }, { id: 'api', name: 'shop-api (Spring Boot)', ports: [8080], visitors: 4, rss: 1480 * MB },
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
-    postgres: { state: 'ok', lv: 'ok', say: 'Running, 14 connections open.', conns: 14, shared_buffers: '128MB', work_mem: '4MB', max_connections: 100, version: '16.14' },
-    redis: { used: '3.21M', peak: '5.02M', maxmemory: '256.00M', policy: 'allkeys-lru' },
+    postgres: DB_USERS(5432, { 1: ['shop', 'node'], 2: ['shop', 'node'], 3: ['shop', 'python3'], 4: [null, 'TablePlus'] }, [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4], PG.judge({ conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' }, PG_MORE(), { shop: 412 * MB, shop_test: 38 * MB, postgres: 7.4 * MB })),
+    redis: DB_USERS(6379, { 1: ['shop', 'node'], 2: ['blog', 'ruby'] }, [1, 1, 1, 2, 2], RD.judge({ name: 'Redis', version: '8.4.0', run: 'demo', keys: 1284, expires: 1190, ops: 18, up: 3 * 86400, now: Math.floor(Date.now() / 1000), clients: 7, used: 3.21 * MB, peak: 5.02 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: Math.floor(Date.now() / 1000) - 1800, unsaved: 12, aof: false, refusedWrites: 0 }).view),
     docker: [{ name: 'shop-redis', mem: '12.4MiB / 7.6GiB', cpu: '0.21%' }, { name: 'shop-mailpit', mem: '18.9MiB / 7.6GiB', cpu: '0.05%' }],
   }),
   '/api/browser/tabs': () => ({ running: true, browser: 'Google Chrome', name: 'Chrome', rss: 2150 * MB,
@@ -400,7 +415,7 @@ const fixed = {
     { id: 4, title: 'Next.js Docs: Caching', url: 'https://nextjs.org/docs/app/building-your-application/caching', w: 1, local: false, dup: false },
   ] }),
   '/api/events': () => stats().events,
-  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.brynfort/config.json', version: '0.9.1', notify: true, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, guardWork: true, checkUpdates: true, backgroundChecks: true, backgroundLast: { t: Date.now() - 41 * 60e3, found: 3, fresh: 0 }, weeklyReport: true, historyDays: 14, roles: [], stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
+  '/api/config': () => ({ port: 7777, savedPort: 7777, file: '~/.brynfort/config.json', version: '0.9.1', notify: true, watchDatabases: false, autoCleanup: false, autoRestart: true, guardClaude: true, guardSecurity: true, guardWork: true, checkUpdates: true, backgroundChecks: true, backgroundLast: { t: Date.now() - 41 * 60e3, found: 3, fresh: 0 }, weeklyReport: true, historyDays: 14, roles: [], stacks: {}, stackList: [{ id: 'java', name: 'Java' }, { id: 'node', name: 'JavaScript & Node' }, { id: 'python', name: 'Python & ML' }, { id: 'docker', name: 'Docker' }, { id: 'kube', name: 'Kubernetes' }, { id: 'mobile', name: 'iOS & Android' }, { id: 'gorust', name: 'Go & Rust' }],
     thresholds: { warnFreePct: 25, criticalFreePct: 12, warnMinutes: 20, criticalMinutes: 5, alertMinutes: 10 }, appGroups: [{ pattern: 'acme-agent', name: 'Acme tools' }], securityTrust: [], secretsRoot: '', diskRules: [{ path: '~/work/datasets', as: 'cache', label: 'Training data' }, { path: '~/Documents/taxes', as: 'keep', label: '' }], extraCaches: [{ path: '~/.cache/acme', label: 'Acme build cache' }], guardCommands: [{ pattern: '\\bmake release\\b', label: 'a release build', gb: 2 }], root: '',
     services: stats().services.map(({ id, name, port, capMb, cwd }) => ({ id, name, port, capMb, cwd, kind: id === 'api' ? 'java' : 'node', cmd: id === 'api' ? './mvnw spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx{cap}m"' : 'npm run dev', env: id === 'api' ? { SPRING_PROFILES_ACTIVE: 'local' } : {} })),
     profiles: stats().profiles, postgres: { user: '', db: 'shop', port: '', psql: '', hasPassword: false } }),
@@ -481,6 +496,9 @@ http.createServer((req, res) => {
     const now = Date.now();
     return send(200, { name: 'next-server (v15.1.0)', group: 'Next.js', growth: 31, samples: Array.from({ length: 120 }, (_, i) => [now - (119 - i) * 5000, (900 + i * 3.4 + 40 * Math.sin(i / 6)) * MB]) });
   }
+  if (url.pathname === '/api/databases/log') { const pg = url.searchParams.get('of') !== 'redis'; return send(200, { ok: true, file: true, last: false, where: pg ? '/opt/homebrew/var/log/postgresql@16.log' : '/opt/homebrew/var/log/redis.log', ...(() => { const v = LOGS.read(pg ? 'postgres' : 'redis', pg ? PG_LOG : RD_LOG); const W = require('../../lib/databases/watch.js'); v.faults = v.faults.map((f) => ({ ...f, cause: W.cause(f, () => null) || undefined })); return v; })() }); }
+  if (url.pathname === '/api/databases') { const v = fixed[url.pathname](), G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x });
+    v.postgres.guide = G('postgres', { shared: '128MB', workMem: '4MB', max: 100, conns: 14, container: false, open: false }); v.redis.guide = G('redis', { max: 0, policy: 'noeviction', used: 3.2 * MB, container: true, open: false }); return send(200, v); }
   if (fixed[url.pathname]) { const v = fixed[url.pathname](); return send(200, v, typeof v === 'string' ? 'text/plain; charset=utf-8' : 'application/json'); }
   send(404, { ok: false, msg: 'not found' });
 }).listen(PORT, '127.0.0.1', () => console.log(`Brynfort demo (made-up data) → http://localhost:${PORT}`));
@@ -501,8 +519,12 @@ function demoStacks() {
   ];
   const caches = [{ kind: 'Rust build output', project: 'ledger', size: 14.2 * GB }, { kind: 'Rust build output', project: 'cli-tools', size: 6.1 * GB }, { kind: 'Go build cache', size: 3.4 * GB },
     { kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2.2 * GB }, { kind: 'uv cache', size: 1.4 * GB }];
-  const dockerStats = ['{"ID":"a1b2c3","Name":"shop-postgres","MemUsage":"312MiB / 7.66GiB","MemPerc":"3.98%","CPUPerc":"0.40%"}', '{"ID":"d4e5f6","Name":"shop-redis","MemUsage":"38MiB / 7.66GiB","MemPerc":"0.48%","CPUPerc":"0.20%"}',
-    '{"ID":"0a9b8c","Name":"search-es","MemUsage":"470MiB / 512MiB","MemPerc":"91.8%","CPUPerc":"4.10%"}', '{"ID":"7f7f7f","Name":"kind-control-plane","MemUsage":"1.42GiB / 7.66GiB","MemPerc":"18.5%","CPUPerc":"6.00%"}'].join('\n');
+  const E = require('../../lib/containers/engine.js'), cid = (n) => String(n).repeat(64).slice(0, 64), hours = (h) => new Date(Date.now() - h * 36e5).toISOString();
+  const box = (n, name, image, more = {}) => JSON.stringify({ id: cid(n), name: `/${name}`, state: 'running', start: hours(5), code: 0, image, limit: 0, ...more });
+  const shop = (service) => ({ project: 'shop', service, dir: '/Users/you/code/shop' });
+  const dockerList = [box('a', 'shop-postgres', 'postgres:16', { ...shop('db'), health: 'healthy', ports: { '5432/tcp': [{ HostIp: '127.0.0.1', HostPort: '5432' }] } }), box('b', 'shop-redis', 'redis:7', shop('cache')), box('c', 'search-es', 'elasticsearch:8.15.0', { limit: 512 * MB }), box('d', 'kind-control-plane', 'kindest/node:v1.31.0'),
+    box('e', 'shop-worker', 'shop-worker:dev', { ...shop('worker'), state: 'exited', oom: true, code: 137, start: hours(1), end: hours(0.4), limit: 256 * MB }), ...[1, 2, 3, 4, 5, 6].map((n) => box(n, `old-${n}`, 'node:22', { state: 'exited', end: hours(200) }))].join('\n');
+  const dockerStats = [['a', '312MiB', '0.40%'], ['b', '38MiB', '0.20%'], ['c', '470MiB', '4.10%'], ['d', '1.42GiB', '6.00%']].map(([n, m, c]) => `{"id":"${cid(n)}","mem":"${m} / 7.66GiB","cpu":"${c}"}`).join('\n');
   const dockerDf = ['{"Type":"Images","TotalCount":"31","Active":"6","Size":"14.8GB","Reclaimable":"9.1GB (61%)"}', '{"Type":"Containers","TotalCount":"11","Active":"4","Size":"412MB","Reclaimable":"380MB (92%)"}',
     '{"Type":"Local Volumes","TotalCount":"9","Active":"3","Size":"6.2GB","Reclaimable":"2.4GB (38%)"}', '{"Type":"Build Cache","TotalCount":"212","Active":"0","Size":"7.3GB","Reclaimable":"7.3GB"}'].join('\n');
   const pod = (name, owner, c, limit, extra = {}) => ({ metadata: { namespace: 'shop', name, ownerReferences: [{ kind: 'ReplicaSet', name: owner }] }, spec: { containers: [{ name: c, resources: limit ? { limits: { memory: limit } } : {} }] },
@@ -514,12 +536,15 @@ function demoStacks() {
   const booted = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [{ name: 'iPhone 15 Pro', udid: 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', state: 'Booted' }] } });
   const st = stats();
   const cards = [
-    S('index').javaCard(st.jvms, true), S('index').nodeCard([...st.services, ...st.detected], procs, true),
+    S('index').javaCard(st.jvms, true, st.builds, require('../../lib/java/builds.js').whySeveral(st.builds), [...require('../../lib/java/jdks.js').judge([{ version: '21.0.9', major: 21, vendor: 'Eclipse Adoptium', from: 'SDKMAN', arch: 'aarch64' }, { version: '17.0.17', major: 17, vendor: 'Homebrew', from: 'Homebrew', arch: 'aarch64' }],
+      [{ name: 'shop-api', wants: { major: 21, file: '.sdkmanrc' }, runs: 21, compiled: 21, dumps: [] }, { name: 'billing', wants: { major: 25, file: 'pom.xml' }, runs: null, compiled: null, dumps: [] }], String), { lv: '', text: 'Another app the size of shop-api would likely fit.', sub: 'It uses 1.4 GB, and 6.1 GB is available now. A new one can need more while it starts.' }]), S('index').nodeCard([...st.services, ...st.detected], procs, true),
     S('python').judge({ procs, caches, installed: true }),
-    S('docker').judge({ installed: true, info: { ServerVersion: '27.3.1', MemTotal: 7.66 * GB, OperatingSystem: 'Docker Desktop' }, stats: S('docker').parseStats(dockerStats), df: S('docker').parseDf(dockerDf), exited: 7, vmRss: 7.1 * GB, procs: [] }),
+    S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
     S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),
     S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
     S('gorust').judge({ procs, caches, gopath: true, installed: true }),
   ];
+  const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
+  card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
   return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
 }

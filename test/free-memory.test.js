@@ -8,15 +8,16 @@ const on = (l) => l.filter((x) => x.on).map((x) => x.key);
 
 test('nothing running: nothing offered', () => assert.deepEqual(plan(snap()), []));
 test('only what nobody uses is ticked from the start', () => {
-  const l = plan(snap({ orphans: [{ pid: 5, name: 'chrome', rss: 90 * MB }, { pid: 6, name: 'vitest', rss: 10 * MB }], groups: [{ name: 'Build daemons', rss: 700 * MB, cpu: 0.1 }],
+  const l = plan(snap({ orphans: [{ pid: 5, name: 'chrome', rss: 90 * MB }, { pid: 6, name: 'vitest', rss: 10 * MB }], groups: [{ name: 'Build daemons', rss: 700 * MB, cpu: 0.1 }], builds: [{ pid: 3, rss: 700 * MB, state: 'quiet', min: 12 }],
     services: [{ id: 'web', name: 'web', running: true, rss: 900 * MB }, { id: 'off', name: 'off', running: false }], detected: [{ id: 'auto-1', name: 'docs', running: true, rss: 200 * MB }], claude: [{ pid: 9, cwd: '/x', rss: 800 * MB, idleMin: 45 }, { pid: 10, cwd: '/y', rss: 900 * MB, idleMin: 2 }] }));
   assert.deepEqual(on(l), ['orphans', 'daemons']);
   assert.deepEqual(l.map((x) => x.key), ['orphans', 'daemons', 'svc:web', 'pid:9', 'svc:auto-1']); // not the stopped server, not the session in use
   assert.deepEqual(l[0].body, { pids: [5, 6] });
 });
-test('build helpers that are working are not ticked, and it says why', () => {
-  const [x] = plan(snap({ groups: [{ name: 'Build daemons', rss: 700 * MB, cpu: 80 }] }));
-  assert.equal(x.on, false); assert.match(x.why, /a build is probably running/);
+test('build helpers that are working, or not watched long enough, are not offered; only the quiet ones count', () => {
+  const g = [{ name: 'Build daemons', rss: 1900 * MB, cpu: 80 }], b = (state) => ({ pid: 3, rss: 700 * MB, state, min: 9 });
+  assert.deepEqual(plan(snap({ groups: g, builds: [b('busy'), b('unknown')] })), []); assert.deepEqual(plan(snap({ groups: g })), []);
+  const [x] = plan(snap({ groups: g, builds: [b('busy'), b('quiet')] })); assert.equal(x.rss, 700 * MB); assert.match(x.why, /Only the quiet ones are stopped/);
 });
 test('the server stops only what was shown, and only while it is still a leftover', () => {
   const p = (pid, x) => ({ pid, ppid: 1, mine: true, group: 'Playwright browsers', ...x });

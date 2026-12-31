@@ -27,28 +27,28 @@ test('sizes from Docker and Kubernetes', () => {
   assert.strictEqual(C.progName('/Users/me/.venv/bin/python train.py --x'), 'train.py');
 });
 
-const STATS = ['{"ID":"a1b2c3","Name":"pg","MemUsage":"312MiB / 7.66GiB","MemPerc":"3.98%","CPUPerc":"0.40%"}', '{"ID":"0a9b8c","Name":"es","MemUsage":"470MiB / 512MiB","MemPerc":"91.8%","CPUPerc":"4.10%"}', '{"ID":"bad id;rm","Name":"x"}'].join('\n');
+// what the docker program prints, in the forms lib/containers/engine.js asks for
+const ENG = require('../lib/containers/engine.js'), cid = (n) => String(n).repeat(64).slice(0, 64);
+const ONE = (n, name, more = {}) => JSON.stringify({ id: cid(n), name: `/${name}`, state: 'running', start: '2026-12-31T09:00:00Z', code: 0, image: name, limit: 0, ...more });
+const LIST = [ONE('a', 'pg'), ONE('b', 'es', { limit: 512 * 2 ** 20, oom: true, state: 'restarting', code: 137 }), ONE('c', 'web'), '{"id":"bad id;rm","name":"x"}', ...[1, 2, 3].map((n) => ONE(n, `old-${n}`, { state: 'exited', end: '2026-12-01T09:00:00Z' }))].join('\n');
+const STATS = [`{"id":"${cid('a')}","mem":"312MiB / 7.66GiB","cpu":"0.40%"}`, `{"id":"${cid('c')}","mem":"470MiB / 7.66GiB","cpu":"4.10%"}`].join('\n');
 const DF = ['{"Type":"Images","TotalCount":"31","Active":"6","Size":"14.8GB","Reclaimable":"9.1GB (61%)"}', '{"Type":"Containers","TotalCount":"11","Active":"4","Size":"412MB","Reclaimable":"380MB (92%)"}',
   '{"Type":"Local Volumes","TotalCount":"9","Active":"3","Size":"6.2GB","Reclaimable":"2.4GB (38%)"}', '{"Type":"Build Cache","TotalCount":"212","Active":"0","Size":"7.3GB","Reclaimable":"7.3GB"}'].join('\n');
 
-test('docker: VM too big, a container at its limit, disk to reclaim, volumes never removed', () => {
-  const stats = D.parseStats(STATS);
-  assert.deepStrictEqual(stats.map((s) => s.id), ['a1b2c3', '0a9b8c']); // an ID that isn't one is dropped
-  const df = D.parseDf(DF);
-  assert.strictEqual(df['Build Cache'].reclaimable, 7.3e9);
-  const card = D.judge({ installed: true, info: { ServerVersion: '27.3.1', MemTotal: 8 * GB, OperatingSystem: 'Docker Desktop' }, stats, df, exited: 7, vmRss: 7 * GB, procs: [] });
-  const text = card.items.map((i) => i.text).join('\n');
+test('docker: VM too big, a container out of memory, disk to give back, volumes and stopped containers never removed', () => {
+  const list = ENG.readList(LIST), view = (o = {}) => ({ state: 'running', lv: 'ok', say: '', info: { id: 'E', version: '27.3.1', mem: 8 * GB, os: 'Docker Desktop' }, list, stats: ENG.readStats(STATS), df: ENG.readDf(DF, '27.3.1'), seen: new Map(), ...o });
+  assert.deepStrictEqual(list.map((c) => c.name), ['pg', 'es', 'web', 'old-1', 'old-2', 'old-3']); // an ID that isn't one is dropped
+  const card = D.judge(view(), { vmRss: 7 * GB }), text = card.items.map((i) => i.text).join('\n');
   assert.match(text, /Docker Desktop's VM may use up to 8 GB; your containers use 782 MB/);
-  assert.match(text, /es is at 92% of its memory limit \(512 MB\)/);
-  assert.match(text, /Build cache: 7.3 GB can go/);
-  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), ['stop:0a9b8c', 'stop:a1b2c3', 'prune-builder', 'prune-images', 'prune-containers']);
-  assert.ok(!card.items.some((i) => i.fix && /volume/.test(i.fix.id)), 'volumes are never removed by a button');
-  assert.strictEqual(card.lv, 'warn');
-  // OrbStack's VM gets its own command, sized to what runs
-  const orb = D.judge({ installed: true, info: { ServerVersion: '27', MemTotal: 16 * GB, OperatingSystem: 'OrbStack' }, stats: [], df: {}, exited: 0, vmRss: 1 * GB, procs: [] });
-  assert.strictEqual(orb.items[0].copy.text, 'orb config set memory_mib 1024'); // nothing running: 1 GB is plenty
+  assert.match(text, /es runs out of memory and starts again/);
+  assert.match(text, /Build cache: up to 7.3 GB/);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), [`stop:${cid('c')}`, `stop:${cid('a')}`, 'prune-builder', 'prune-images']);
+  assert.strictEqual(card.lv, 'bad');
+  // OrbStack's VM gets its own command, sized to what runs, and says what it costs
+  const orb = D.judge(view({ info: { id: 'E', version: '27', mem: 16 * GB, os: 'OrbStack' } }), { vmRss: 1 * GB }).items.find((i) => /VM may use/.test(i.text));
+  assert.strictEqual(orb.copy.text, 'orb config set memory_mib 2048'); assert.match(orb.sub, /stops every container/);
   // not running
-  assert.match(D.judge({ installed: true, info: null, vmRss: 0 }).say, /isn't running/);
+  assert.match(D.judge(ENG.state('stopped'), { vmRss: 0 }).say, /isn't running/);
 });
 
 const PODS = JSON.stringify({ items: [
@@ -117,10 +117,10 @@ test('mobile: booted simulators, emulators and their RAM, Gradle daemons, old ru
   const text = card.items.map((i) => i.text + ' / ' + (i.sub || '')).join('\n');
   assert.match(text, /iPhone 15 Pro \(iOS 17.5\) is booted: 1 GB/);
   assert.match(text, /Android emulator Pixel_8_API_34: 3.4 GB.*set to 4 GB of RAM/);
-  assert.match(text, /2 Gradle\/Kotlin daemons hold 2 GB \(Gradle 8.7, 8.10\)/);
+  assert.doesNotMatch(text, /Gradle/, 'build helpers are in the Java row');
   assert.match(text, /1 simulator runtime not used for 90 days take 7 GB: iOS 16.4/);
   assert.match(text, /2 simulators for iOS versions that are no longer installed/);
-  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), [`sim-shutdown:${udid}`, 'kill:2', 'stop-daemons', 'sim-delete-unavailable']);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), [`sim-shutdown:${udid}`, 'kill:2', 'sim-delete-unavailable']);
   assert.ok(!M.judge({ procs: [], booted: [], runtimes: [], xcode: true, unavailable: 0 }).items.length, 'nothing to remove: no button');
   assert.strictEqual(M.countUnavailable(JSON.stringify({ devices: { gone: [{}, {}], other: [{}] } })), 3);
 });
@@ -142,7 +142,7 @@ test('which cards show: found, or picked, never hidden', () => {
   assert.strictEqual(IX.shown({ id: 'docker', found: true }, { docker: 'hide' }), false);
   assert.strictEqual(IX.shown({ id: 'kube', found: false }, { kube: 'show' }), true);
   assert.strictEqual(IX.shown({ id: 'kube', found: false }, {}), false);
-  assert.match(IX.javaCard([], true).say, /No Java running/);
+  assert.match(IX.javaCard([], true).say, /No Java program was found/);
 });
 
 test('server: only fixes it offered run; Settings keeps valid stack choices only', async () => {

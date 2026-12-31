@@ -4,7 +4,7 @@
 
 How Brynfort warns you, what it offers to stop, and how it looks after your dev servers.
 
-![The Overview: how much memory is available, when it runs out, and what to do now](screenshot.png?v=2026-12-29)
+![The Overview: how much memory is available, when it runs out, and what to do now](screenshot.png?v=2026-12-31)
 
 ## Before memory runs out
 
@@ -30,7 +30,7 @@ A trend only counts once free memory is already getting low, so a short spike wh
 
 ## Dev servers with a memory limit
 
-Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a memory limit (automatic for Node; for Java, write `-Xmx{cap}m` in its command), can restart it if it keeps growing well past the limit (off until you turn it on in Settings), and switches between sets of servers with profiles.
+Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a memory limit (automatic for Node; for Java, write `-Xmx{cap}m` in its command), can restart it if it keeps growing well past the limit (off until you turn it on in Settings, and never for Java, which fills its heap on purpose), and switches between sets of servers with profiles. A server with a password or key in its command isn't saved: put it in an environment variable or a settings file first.
 
 ## A leak, or just a warm-up?
 
@@ -83,13 +83,13 @@ A card on the Overview and History pages counts the disk space cleared, the memo
 
 “This week” on the History page compares the last 7 days with the 7 before: how long memory was tight and at what time of day, the worst day, crashes, and how many commands your agents ran and what the guard held back. On Monday morning one notification gives you the short version (turn it off in Settings). Ask Brynfort "How was my week?" for the same report.
 
-![This week: less time with memory tight than the week before, the hours it was tight, and what was held back](week.png?v=2026-12-29)
+![This week: less time with memory tight than the week before, the hours it was tight, and what was held back](week.png?v=2026-12-31)
 
 ## Ask a question
 
 Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "What can I close?", "Is it safe to clear Gradle?", "What is on port 3000?", "What is swap?", "Restart shop-web". The list is filled in with your own servers, ports and caches, so every question on it works. Brynfort answers from what it measures, in a sentence or two, with a button for the fix. The answers come from rules on your Mac, not from an AI service: nothing is sent anywhere, and nothing runs until you press the button.
 
-![Ask Brynfort answering What can I close: five things, biggest win first, with buttons](ask.png?v=2026-12-29)
+![Ask Brynfort answering What can I close: five things, biggest win first, with buttons](ask.png?v=2026-12-31)
 
 ## Pages, themes and keys
 

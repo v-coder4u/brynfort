@@ -25,7 +25,7 @@ npx brynfort      # try it: opens http://localhost:7777
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/v-coder4u/brynfort/main/docs/screenshot-dark.png">
-  <img src="docs/screenshot.png?v=2026-12-29" alt="The Overview: 21% of memory available, running out in about 14 minutes, and three things to do now, each with a button">
+  <img src="docs/screenshot.png?v=2026-12-31" alt="The Overview: 21% of memory available, running out in about 14 minutes, and three things to do now, each with a button">
 </picture>
 
 <sub>Every picture here is from the demo, with made-up data.</sub>
@@ -48,7 +48,7 @@ You run two dev servers, a few containers, a browser full of tabs and two AI ses
 | **[AI coding agents](docs/coding-agents.md)** | Checks commands and file access of Claude Code, Codex and Gemini CLI. Holds back builds that won't fit. Gives you the command to reopen a lost Claude session. |
 | **[Security](docs/security.md)** | What starts by itself, odd programs, exposed keys, risky project settings, and a file scan you start yourself. |
 | **[Disk and network](docs/disk-and-network.md)** | A map of what fills your disk, advice on which caches to clear, and data used by each app. |
-| **[Your stack](docs/stacks.md)** | Docker, local Kubernetes, Python, Java, Node, Go, Rust, iOS and Android, found by themselves. |
+| **[Your stack](docs/stacks.md)** | Postgres, Redis, Docker, local Kubernetes, Python, Java, Node, Go, Rust, iOS and Android, found by themselves. What runs and takes the most memory is on top, with settings that fit your computer. |
 
 ## Your first five minutes
 
@@ -90,7 +90,7 @@ Everyday work such as `rm -rf node_modules`, `git push` or `curl localhost` isn'
 
 > **It's a safety net, not a sandbox.** It recognises the usual tricks, and a well-disguised command can get past it. Keep your agent's own permissions and sandbox on. [What it can't do](docs/coding-agents.md#what-the-guard-cant-do)
 
-![The Coding agents page: three sessions with their memory, and the guard, connected to Claude Code and Codex](docs/claude-guard.png?v=2026-12-29)
+![The Coding agents page: three sessions with their memory, and the guard, connected to Claude Code and Codex](docs/claude-guard.png?v=2026-12-31)
 
 | Agent | Risky command | Command too big for memory | How to connect |
 |---|---|---|---|
@@ -111,7 +111,7 @@ A notification comes when memory is under 12%, or would run out in under 10 minu
 
 The guard also **learns what each command needs in your project.** If your tests only ever used 200 MB, they run even when memory is tight. A build that needs 2.1 GB waits when it wouldn't fit. [How that works](docs/coding-agents.md#it-learns-what-each-command-costs)
 
-![What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits](docs/learned.png?v=2026-12-29)
+![What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits](docs/learned.png?v=2026-12-31)
 
 ## Install
 
@@ -157,12 +157,12 @@ Brynfort works next to these tools. It doesn't replace them.
 
 <table>
   <tr>
-    <td width="50%"><a href="docs/disk-and-network.md"><img src="docs/disk-map.png?v=2026-12-29" alt="The disk map: folders as blocks sized by space, with green marks on what can go"></a><br><b>What fills your disk,</b> and what can go</td>
-    <td width="50%"><a href="docs/security.md"><img src="docs/security.png?v=2026-12-29" alt="The Security page: serious findings first, each with its reason and a button"></a><br><b>What looks wrong,</b> serious things first</td>
+    <td width="50%"><a href="docs/disk-and-network.md"><img src="docs/disk-map.png?v=2026-12-31" alt="The disk map: folders as blocks sized by space, with green marks on what can go"></a><br><b>What fills your disk,</b> and what can go</td>
+    <td width="50%"><a href="docs/security.md"><img src="docs/security.png?v=2026-12-31" alt="The Security page: serious findings first, each with its reason and a button"></a><br><b>What looks wrong,</b> serious things first</td>
   </tr>
   <tr>
-    <td><a href="docs/stacks.md"><img src="docs/stacks.png?v=2026-12-29" alt="The Stacks page: a Kubernetes pod killed for running out of memory, then Python, Docker and more"></a><br><b>What each stack uses,</b> most urgent first</td>
-    <td><a href="docs/memory-and-servers.md#ask-a-question"><img src="docs/ask.png?v=2026-12-29" alt="Ask Brynfort answering What can I close, with a button for each answer"></a><br><b>Answers without an AI service:</b> “What can I close?”</td>
+    <td><a href="docs/stacks.md"><img src="docs/stacks.png?v=2026-12-31" alt="The Stacks page: what runs now, the most memory first, and the problem to start with"></a><br><b>What each stack uses,</b> the biggest first</td>
+    <td><a href="docs/memory-and-servers.md#ask-a-question"><img src="docs/ask.png?v=2026-12-31" alt="Ask Brynfort answering What can I close, with a button for each answer"></a><br><b>Answers without an AI service:</b> “What can I close?”</td>
   </tr>
 </table>
 
@@ -187,7 +187,7 @@ It's plain JavaScript with no dependencies and no build step, so you can read al
 | [AI coding agents](docs/coding-agents.md) | Connecting, what is checked, learned costs, other tools |
 | [Security](docs/security.md) | Startup items, programs, file scan, keys, bad links |
 | [Disk and network](docs/disk-and-network.md) | Caches, the disk map, ports, data used by app |
-| [Stacks](docs/stacks.md) | Docker, Kubernetes, Python, Java, mobile, Go and Rust |
+| [Stacks](docs/stacks.md) | Postgres, Redis, Docker, Kubernetes, Python, Java, mobile, Go and Rust, and Smart settings |
 | [Settings](docs/configuration.md) | Every setting, with its default |
 | [Privacy and access](docs/privacy.md) | What it sends, who can open it, macOS permissions |
 | [Development](docs/development.md) | Run it, test it, change it |

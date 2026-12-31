@@ -51,7 +51,7 @@ Claude Code asks you first, with Brynfort's reason. Codex and Gemini CLI can't a
 
 Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't affected. It's a tripwire for the obvious moves, not a sandbox. You can [turn it off](#turning-protection-off) with your computer password.
 
-![The Coding agents page: sessions with their memory, and the guard with what it checks](claude-guard.png?v=2026-12-29)
+![The Coding agents page: sessions with their memory, and the guard with what it checks](claude-guard.png?v=2026-12-31)
 
 ## Work you could lose
 
@@ -63,8 +63,10 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 | Git history | `git push --force`, deleting a branch on the server, `git branch -D` |
 | Folders | the whole project, its `.git`, or a folder outside the project |
 | Databases | `DROP TABLE`, `TRUNCATE`, `DELETE` without `WHERE`, `redis-cli flushall`, `prisma migrate reset`, `rails db:drop` |
-| Docker and Kubernetes | `docker compose down -v`, `docker volume rm`, `kubectl delete namespace` |
+| Docker and Kubernetes | `docker compose down -v`, `docker volume rm`, `docker rm -v`, `colima delete`, `podman system reset`, `kubectl delete namespace` |
 | Servers and cloud accounts | `terraform destroy`, `aws s3 rm --recursive`, `gh repo delete` |
+
+Before Claude Code deletes Docker volumes, the question also says whose data it is when Brynfort can see it: "The containers of shop use 2 volumes, with the data of shop-db (postgres:16)."
 
 Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules`, `docker compose down`, or a commit message that only mentions one of these. (`--force-with-lease` is safer than `--force`, but it can still overwrite commits.)
 
@@ -105,7 +107,7 @@ The first time an agent runs a command, Brynfort goes by its name (a Next.js bui
 
 The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.brynfort/data/command-costs.json` on your computer.
 
-![What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits](learned.png?v=2026-12-29)
+![What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits](learned.png?v=2026-12-31)
 
 ## Any other tool
 

@@ -103,6 +103,11 @@ test('an agent with a valid key still cannot change the protection, sign in, or 
   assert.equal(m.getConfig().guardClaude, true); assert.equal(m.getConfig().weeklyReport, true);
   assert.ok(m.incidentsView().items.some((i) => i.category === 'protection' && /Claude Code tried to change Brynfort/.test(i.title)));
 });
+test('an agent may not press a button on the Stacks page, and that is no alert', async () => {
+  let ran = 0; const set = () => m.STACK_FIXES.set('docker:prune-builder', async () => { ran++; return { ok: true, msg: 'done' }; }), n = m.incidentsView().items.length;
+  set(); asked(AGENT); const r = await post('/api/stacks/fix', { stack: 'docker', fix: 'prune-builder' }); assert.equal(r.status, 403); assert.match(r.msg, /Claude Code sent this. Only the person/); assert.equal(ran, 0); assert.equal(m.incidentsView().items.length, n);
+  asked(PERSON); assert.equal((await post('/api/stacks/fix', { stack: 'docker', fix: 'prune-builder' })).ok, true); assert.equal(ran, 1);
+});
 test('a person keeps ordinary settings; turning protection off is left to the terminal', async () => {
   asked(PERSON);
   assert.equal((await post('/api/settings', { guardClaude: false })).status, 200); assert.equal(m.getConfig().guardClaude, false); await post('/api/settings', { guardClaude: true });

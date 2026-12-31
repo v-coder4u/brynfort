@@ -4,7 +4,7 @@
 
 What Brynfort looks for on your computer, what it can do about it, and what it can't see. Nothing is deleted unless you choose it, and nothing is uploaded.
 
-![The Security page: serious findings first, each with a plain reason and a button](security.png?v=2026-12-29)
+![The Security page: serious findings first, each with a plain reason and a button](security.png?v=2026-12-31)
 
 ## What starts by itself
 

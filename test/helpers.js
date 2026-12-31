@@ -42,8 +42,10 @@ function fakeSnapshot({ freePct = 50, minutesLeft = null, total = 16 * 2 ** 30 }
 }
 
 // how much processor time some work takes, in ms. Not the clock: that also counts the other tests running at the same time
+// The best of three: a busy machine can only make a run look slower, and what is really slow is slow every time
 function cpuMs(work) {
-  const t = process.cpuUsage(); work(); const u = process.cpuUsage(t); return Math.round((u.user + u.system) / 1000);
+  const once = () => { const t = process.cpuUsage(); work(); const u = process.cpuUsage(t); return Math.round((u.user + u.system) / 1000); };
+  return Math.min(once(), once(), once());
 }
 
 module.exports = { cpuMs, tempDir, removeLater, loadServer, fakeSnapshot, ROOT: path.resolve(__dirname, '..') };

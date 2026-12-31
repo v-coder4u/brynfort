@@ -11,6 +11,18 @@ const IS_LINUX = process.platform === 'linux';
 // Linux counterparts of the macOS readings below
 const LINUX = require('./lib/linux.js');
 const PG = require('./lib/databases/postgres.js');
+const RD = require('./lib/databases/redis.js');
+const LOGS = require('./lib/databases/logs.js');
+const USERS = require('./lib/databases/users.js');
+const DBW = require('./lib/databases/watch.js');
+const ENG = require('./lib/containers/engine.js');
+const JK = require('./lib/java/kinds.js'); // which Java program
+const BUILDS = require('./lib/java/builds.js');
+const JDKS = require('./lib/java/jdks.js');
+const GUIDE = require('./lib/guide/index.js');
+const DOC = require('./lib/containers/doctor.js');
+const PRJ = require('./lib/containers/projects.js');
+const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command) || ENG.isMachine(p.command); // never ended by force: what it (or a container in it) hasn't saved is lost
 const { cacheInfo } = require('./lib/cache-info.js');
 const ADVICE = require('./lib/cache-advice.js');
 const TREND = require('./lib/trend.js');
@@ -47,6 +59,7 @@ const DEFAULT_CONFIG = {
   guardWork: true,             // coding agents: also ask or refuse before work or data is lost: git reset --hard, force pushes, dropped databases…
   guardClaude: true,           // Claude Code hook: refuse heavy commands (builds/tests) when memory is low
   notify: true,
+  watchDatabases: false,       // every 5 minutes: look at Postgres and Redis, learn what is usual, and notify about a real problem
   backgroundChecks: true,      // every hour: tell you about new startup items and key files others can read (needs notify)
   weeklyReport: true,          // Monday after 9:00: one notification summing up the week (needs notify)
   port: 7777,                  // dashboard + API port (the Claude hooks and menu-bar icon follow it)
@@ -195,7 +208,7 @@ function classify(cmd) {
   if (/^(codex|gemini|aider|opencode|cursor-agent|goose|amp)$/.test(exe) || /@openai\/codex|@google\/gemini-cli|\/bin\/aider\b|opencode-ai/.test(c)) return 'Other AI agents';
   if (/mcp/.test(c) && /node|npm|npx|python|uv|bun|deno/.test(c)) return 'MCP servers';
   if (/surefire|failsafe|jest-worker|vitest|\/jest\b|playwright test|tinypool|pytest|rspec|go-build.*\.test\b/.test(c)) return 'Test workers';
-  if (/gradledaemon|gradle-launcher|kotlincompiledaemon|kotlin-daemon/.test(c)) return 'Build daemons';
+  if (JK.kindOfLine(cmd).helper) return 'Build daemons';
   if (/\bjava\b|\/java |jdk|openjdk/.test(c)) return 'Java / Spring';
   if (/next-server|next dev|next\/dist|turbopack/.test(c)) return 'Next.js';
   if (/\bvite\b|webpack|rollup|parcel|esbuild|rspack|turbo\b|nuxt|astro|remix|svelte-kit|@angular\/cli|ng serve/.test(c)) return 'Vite / bundlers';
@@ -358,6 +371,8 @@ function frameworkOf(commands, group, project) {
   return GROUP_LABEL[group] || (group === OTHER_GROUP ? 'server' : group);
 }
 function kindOf(group) { return group === 'Java / Spring' ? 'java' : /Next|Node|Vite/.test(group) ? 'node' : 'other'; }
+// a found server's command as it is, only in here: what is sent to the page has its passwords hidden
+let FOUND_CMD = new Map(); // 'auto-<pid>' → command
 async function detectServers(list, pm, known) {
   const byPid = new Map(list.map((p) => [p.pid, p]));
   const cand = Object.entries(pm).map(([pid, ports]) => [byPid.get(+pid), ports.map(Number).filter((n) => n >= 1024)])
@@ -379,6 +394,7 @@ async function detectServers(list, pm, known) {
     r.ports.push(...ports); roots.set(root.pid, r);
   }
   await cwds([...roots.keys()]);
+  FOUND_CMD = new Map([...roots.values()].map(({ root }) => [`auto-${root.pid}`, root.command]));
   return [...roots.values()].map(({ root, ports, project, listener }) => {
     const tree = treeOf([root.pid], list);
     let growth = null;
@@ -387,7 +403,7 @@ async function detectServers(list, pm, known) {
     const fw = frameworkOf(tree.map((t) => t.command).join('\n'), listener.group, project);
     return {
       id: 'auto-' + root.pid, name: `${projectName(project)} (${fw})`, label: projectName(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
-      cwd: cwdMap[root.pid] || project, project, cmd: root.command, kind: kindOf(listener.group), fw, etime: root.etime, detected: true,
+      cwd: cwdMap[root.pid] || project, project, cmd: SECRETS.redact(root.command), kind: kindOf(listener.group), fw, etime: root.etime, detected: true,
       exists: true, running: true, starting: false, managed: false, capMb: null,
       rss: tree.reduce((a, t) => a + t.rss, 0), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
     };
@@ -481,9 +497,12 @@ function listening(list, pm, services, detected) {
 async function adoptService(id) {
   const d = (snap?.detected || []).find((x) => x.id === id);
   if (!d) return { ok: false, msg: 'That server is no longer running' };
+  const full = FOUND_CMD.get(id); if (full == null) return { ok: false, msg: 'That server is no longer running' };
+  // one with a password isn't saved: it would be kept as plain text, and without it the server couldn't start
+  if (SECRETS.redact(full) !== full) return { ok: false, msg: `${d.name} seems to have a password or key in its command, so Brynfort doesn't save it. Put it in an environment variable or a settings file, start the server again, then save it.` };
   let sid = d.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'server';
   for (let i = 2; config.services.some((x) => x.id === sid); i++) sid = sid.replace(/-\d+$/, '') + '-' + i;
-  const cmd = d.cmd.replace(/^\/bin\/(ba|z)?sh\s+(?=\.\/)/, '').trim();
+  const cmd = full.replace(/^\/bin\/(ba|z)?sh\s+(?=\.\/)/, '').trim();
   const from = d.cwd === HOME ? d.project : d.cwd; // started from the home folder: its project says more
   config.services.push({ id: sid, name: d.name, cwd: from.replace(HOME, '~'), port: d.port, capMb: d.kind === 'java' ? 1024 : 2048, kind: d.kind, cmd });
   saveConfig();
@@ -649,8 +668,9 @@ function signalAll(pids) {
 function forceLater(rows, groups = [], tries = 2) {
   setTimeout(async () => {
     const list = await _stopHooks.list(); if (!list.length) return void (tries > 1 && forceLater(rows, groups, tries - 1));
-    const left = list.filter((p) => p.mine && !PROTECTED.has(p.pid) && rows.some((r) => sameProc(r, p)));
-    for (const g of groups) if (left.some((p) => p.pgid === g)) { try { process.kill(-g, 'SIGKILL'); } catch {} }
+    const left = list.filter((p) => p.mine && !PROTECTED.has(p.pid) && !keepsData(p) && rows.some((r) => sameProc(r, p)));
+    // a Redis that is still saving gets the time it needs: then the group's other processes are ended one by one
+    for (const g of groups) if (left.some((p) => p.pgid === g) && !list.some((p) => p.pgid === g && keepsData(p))) { try { process.kill(-g, 'SIGKILL'); } catch {} }
     for (const p of left) { try { process.kill(p.pid, 'SIGKILL'); } catch {} }
   }, _stopHooks.wait);
 }
@@ -795,10 +815,10 @@ async function sample() {
     const xmx = p.command.match(/-Xmx(\S+)/), heap = p.command.match(/max-old-space-size=(\d+)/);
     return {
       pid: p.pid, ppid: p.ppid, name: p.name, group: p.group, rss: p.rss, cpu: p.cpu, etime: p.etime, mine: p.mine,
-      command: shownCommand(h, p.command), ...(PG.isPart(p.command) ? { part: true } : {}), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
+      command: shownCommand(h, p.command), ...(PG.isPart(p.command) ? { part: 'Postgres' } : RD.isHelper(p.command) ? { part: 'Redis' } : RD.isServer(p.command) ? { store: true } : ENG.isMachine(p.command) ? { store: 'vm' } : {}), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
-      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: isJava(p) }) : null,
+      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: javaLike(p) }) : null,
       idleMin: Math.round((now - (LAST_ACTIVE.get(p.pid) ?? now)) / 60000),
       ...(p.group === 'Claude Code' || p.group === 'Other AI agents' ? { line: TREND.line(LONG_HIST.get(p.pid), now), quiet: !SEEN_ACTIVE.has(p.pid) } : {}),
       ...(p.group === 'Other AI agents' ? { agent: agentName(p.command) } : {}),
@@ -818,7 +838,7 @@ async function sample() {
   await readHolders(pm, config.services);
   const services = serviceStatus(list, pm);
   const detected = await detectServers(list, pm, new Set(services.flatMap((x) => x.pids)));
-  const javaPids = new Set(list.filter(isJava).map((p) => p.pid));
+  const javaPids = new Set(list.filter(javaLike).map((p) => p.pid));
   for (const x of [...services, ...detected]) { // a leak or warming up, for the server as a whole
     TREND.record(SVC_HIST, x.id, now, x.rss, x.running);
     x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0, java: (x.pids || []).some((pid) => javaPids.has(pid)) }) : null;
@@ -851,6 +871,7 @@ async function sample() {
   };
   snap.patterns = safePatterns(snap, now); // unusual for you, and how many suggestions are waiting
   snap.costs = safeCosts(list, now); // what agents' commands really needed (lib/costs.js)
+  await followBuilds(list, now); snap.builds = BUILDS.view(BUILD_SEEN, now);
   snap.jvms = await safeJvms(list, [...snap.services, ...snap.detected], now); // heap, GC, threads per JVM (lib/jvm.js)
   try { snap.helped = HELPED.view(loadHelped(), now); } catch { snap.helped = null; } // what Brynfort did for you (lib/helped.js)
   snap.week = safeWeek(snap, now); // the last 7 days next to the 7 before (lib/weekly.js)
@@ -979,6 +1000,9 @@ async function kill(pid, force, seen) {
   if (!startedBy(p, seen)) return { ok: false, msg: `Nothing was stopped: the process you picked has ended, and its number (${pid}) now belongs to ${p.name}.` };
   // a forced end of one makes Postgres close every connection and repair itself
   if (PG.isPart(p.command)) return { ok: false, msg: 'Nothing was stopped: this is one connection or helper of Postgres. Close the app that uses it, or stop Postgres itself.' };
+  if (RD.isHelper(p.command)) return { ok: false, msg: 'Nothing was stopped: this is Redis saving its data to disk. If it is ended, Redis may refuse new data. Let it finish.' };
+  if (force && ENG.isMachine(p.command)) return { ok: false, msg: 'Nothing was stopped: a forced end is like pulling the plug on every container and virtual machine in it, and can damage their data. Quit the app that runs it, such as Docker Desktop or Colima.' };
+  if (force && RD.isServer(p.command)) return { ok: false, msg: 'Nothing was stopped: a forced end would lose what Redis hasn\'t saved. Use Stop, which lets it save first. If it keeps running, its last save probably failed: its log says why.' };
   recentKills.set(pid, Date.now());
   helpedStop(`Stopped ${NET.appName(p, p.name)}`, [pid]);
   try { process.kill(pid, force ? 'SIGKILL' : 'SIGTERM'); return { ok: true, msg: `Sent ${force ? 'SIGKILL' : 'SIGTERM'} to ${pid}` }; }
@@ -987,6 +1011,10 @@ async function kill(pid, force, seen) {
 async function killGroup(group) {
   const allowed = STOPPABLE_GROUPS;
   if (!allowed.includes(group)) return { ok: false, msg: 'Group stop only allowed for: ' + allowed.join(', ') };
+  if (group === 'Build daemons') {
+    let n = 0, left = 0; const pids = [...BUILD_SEEN.keys()], done = []; for (const pid of pids) (await stopHelper(pid)).ok ? (n++, done.push(pid)) : left++;
+    helpedStop('Stopped build helpers', done); return { ok: n > 0, msg: `${n ? `Stopped ${n} quiet build helper${n > 1 ? 's' : ''}.` : 'No build helper was stopped.'}${left ? ` ${left} ${left > 1 ? 'were' : 'was'} left alone: working now, or not watched long enough to know.` : ''}` };
+  }
   const list = await psList(); let n = 0;
   helpedStop(`Stopped ${group}`, list.filter((p) => p.mine && p.group === group && p.pid !== process.pid).map((p) => p.pid));
   for (const p of list) if (p.mine && p.group === group && p.pid !== process.pid) { try { process.kill(p.pid, 'SIGTERM'); n++; } catch {} }
@@ -3122,11 +3150,11 @@ async function findPsql() {
   return null;
 }
 // It gets an environment of its own and a hard stop. Never the error's own text: that holds the command line.
-const runPsql = (file, args, env) => new Promise((res) => execFile(file, args, { timeout: 5000, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
+const runPsql = (file, args, env, timeout = 5000) => new Promise((res) => execFile(file, args, { timeout, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
   (e, out, err) => res({ ok: !e, late: !!e && (e.killed || e.signal === 'SIGKILL' || /timeout expired/.test(err)), out: String(out || ''), err: String(err || '') })));
-const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, others: otherDatabases,
+const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, redis: () => redisView(), conns: () => openConns(), logPlaces: (kind) => LOGS.places(kind, os.homedir()),
   sockets: (port) => ['/tmp', '/var/run/postgresql'].some((d) => fs.existsSync(`${d}/.s.PGSQL.${port}`)) };
-async function postgresView() {
+async function postgresView(light = false) {
   const pg = config.postgres; if (!pg) return { state: 'hidden' };
   const port = +pg.port || 5432, user = pg.user || process.env.PGUSER || ME, db = pg.db || 'postgres';
   for (const [field, v] of [['user', user], ['database', db]]) { const why = PG.nameProblem(v); if (why) return PG.state('bad-name', { field, why }); }
@@ -3143,35 +3171,127 @@ async function postgresView() {
   if (kind === 'other') return PG.state('not-postgres', { port, name: plain(p.name) });
   const psql = await _dbHooks.psql(); if (!psql) return PG.state('no-psql');
   if (pg.password && !PG.login(kind, psql.major).password) return PG.state('old-psql');
-  const ask = (options) => runPsql(psql.file, PG.args({ port, user, db }), PG.env({ host: held?.host || '127.0.0.1', kind, major: psql.major, password: pg.password, options }));
+  const sizes = !light && Date.now() - DBS.sizesAt >= PG.SIZES_EVERY;
+  const ask = (options) => runPsql(psql.file, PG.args({ port, user, db, sizes }), PG.env({ host: held?.host || '127.0.0.1', kind, major: psql.major, password: pg.password, options }));
   let r = await ask(true), f = r.ok ? null : PG.failure(r.err);
   if (f?.state === 'no-options') { r = await ask(false); f = r.ok ? null : PG.failure(r.err); } // a pooler takes no start-up options
   if (r.late) return PG.state('timeout');
   if (f) return PG.state(f.state === 'no-options' ? 'refused' : f.state, { user: plain(user), db: plain(db), detail: f.detail });
-  const d = PG.parse(r.out); return d ? PG.judge(d) : PG.state('bad-reply');
+  const d = PG.split(r.out); if (!d.basic) return PG.state('bad-reply');
+  if (sizes && config.postgres === pg) { DBS.sizes = d.sizes; DBS.sizesAt = Date.now(); } // also when they couldn't be read: not again at once
+  const m = d.more, named = m && [m.longest, m.tx, ...m.waits, ...m.waits.map((w) => w.by)].some((x) => x?.cport);
+  if (named) { const conns = await _dbHooks.conns(), who = conns && await whoOf(conns, [port]), at = new Map((conns || []).filter((c) => c.remote[1] === port && NET.scopeOf(c.remote[0]) === 'local').map((c) => [c.local[1], c.pid])); if (who) d.more = PG.tagged(m, (p) => { const w = at.has(p) && who(at.get(p)); return w?.project ? w.name : ''; }); }
+  return PG.judge(d.basic, d.more, config.postgres === pg ? DBS.sizes : d.sizes);
 }
-const DBS = { t: 0, view: null, running: null, pgUntil: 0, pg: null };
-const dbReset = () => { Object.assign(DBS, { t: 0, view: null, pgUntil: 0, pg: null }); };
+const DBS = { t: 0, view: null, running: null, pgUntil: 0, pg: null, sizes: null, sizesAt: 0 };
+const dbReset = () => { Object.assign(DBS, { t: 0, view: null, pgUntil: 0, pg: null, sizes: null, sizesAt: 0 }); };
 function databases() {
   if (DBS.view && Date.now() - DBS.t < 15e3) return Promise.resolve(DBS.view);
   return (DBS.running ||= (async () => {
     const asked = config.postgres;
     try {
       const [pg, others] = await Promise.all([Date.now() < DBS.pgUntil ? DBS.pg : postgresView(), _dbHooks.others()]), view = { postgres: pg, ...others };
-      if (config.postgres === asked) { if (Date.now() >= DBS.pgUntil) { DBS.pg = pg; DBS.pgUntil = Date.now() + (PG.WAIT[pg.state] || 0); } DBS.view = view; DBS.t = Date.now(); } // settings saved meanwhile: ask again next time
+      if (config.postgres === asked) { if (Date.now() >= DBS.pgUntil) { DBS.pg = pg; DBS.pgUntil = Date.now() + (PG.WAIT[pg.state] || 0); } DBS.view = withGuides(await withUsers(view).catch(() => view)); DBS.t = Date.now(); return DBS.view; } // settings saved meanwhile: ask again next time
       return view;
     } finally { DBS.running = null; }
   })());
 }
+// Redis or Valkey on its usual port. The rules are in lib/databases/redis.js; the program on the port is looked at before it is asked.
+const RDS = { until: 0, view: null, before: null };
+function findRedisCli() { return RD.places(process.env.PATH).find((f) => !PG.fileProblem(f, undefined, RD.CLI)) || null; }
+async function redisView() {
+  if (Date.now() < RDS.until) return RDS.view;
+  const port = _dbHooks.redisPort, list = await _dbHooks.list(), map = await _dbHooks.ports(), held = PG.holderOf(_dbHooks.holders(port));
+  const p = held && list.find((x) => x.pid === held.pid), kind = p ? PG.holderKind(p, RD.isServer, 'redis') : null, servers = list.filter((x) => RD.isServer(x.command));
+  if (p && kind === 'tunnel') return RD.state('tunnel', { port, name: plain(p.name) });
+  if (p && !['redis', 'container'].includes(kind)) return RD.state('not-redis', { port, name: plain(p.name) });
+  if (!p) {
+    // another account's program can't be tied to its port. A Redis that runs somewhere here may be the one: it is asked, and nothing secret goes with it
+    const other = servers.find((x) => map[x.pid]?.length); if (!held && other) return RD.state('other-port', { port, other: map[other.pid][0] });
+    if (!servers.length || (held && servers.every((x) => x.mine))) return held ? RD.state('other-account', { port }) : RD.state('not-running');
+  }
+  const cli = _dbHooks.redisCli(); if (!cli) return RD.state('no-cli');
+  const d = RD.read(await runPsql(cli, RD.args({ host: held?.host || '127.0.0.1', port }), RD.env(), 3000));
+  if (d.state === 'not-running' && servers.length) return RD.state('elsewhere', { port });
+  if (d.state) { RDS.view = d; RDS.until = Date.now() + (RD.WAIT[d.state] || 0); return d; }
+  const { view, keep } = RD.judge(d, RDS.before, { port, container: kind === 'container' }); RDS.before = keep; return view;
+}
+// Who is connected to them now: one look at the open connections, for both. Null when that couldn't be read
+const openConns = async () => { const r = await (IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000)); return r.ok ? (IS_LINUX ? NET.parseSsTcp(r.out) : NET.parseLsofTcp(r.out)) : null; };
+const NO_USERS = new Set(['hidden', 'not-running', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'bad-name']);
+async function withUsers(view) {
+  const want = [['postgres', +config.postgres?.port || 5432], ['redis', _dbHooks.redisPort]].filter(([k]) => view[k] && !NO_USERS.has(view[k].state)); if (!want.length) return view;
+  const conns = await _dbHooks.conns(); if (!conns) return view;
+  const out = { ...view }, who = await whoOf(conns, want.map(([, p]) => p));
+  const seen = loadDbSeen(), now = Date.now();
+  for (const [k, port] of want) { out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) }; const idle = DBW.idleSay(out[k], DBW.unused(seen[k], now)); if (idle && out[k].brief) out[k].brief = idle; const u = DBW.unusual(out[k], seen[k], now); if (u.usual != null) out[k].usual = u.usual; if (u.say) out[k].odd = u.say; }
+  return out;
+}
+// how many connections each had, look by look: numbers only, kept as long as the other history and at most 14 days
+const DB_SEEN = path.join(STATE_DIR, 'data', 'db-seen.json');
+function loadDbSeen() { try { const d = JSON.parse(fs.readFileSync(DB_SEEN, 'utf8')); return d && typeof d === 'object' ? d : {}; } catch { return {}; } }
+const DB_TOLD = new Map(); let dbWatching = false;
+// the look in the background, only when it is switched on (config.watchDatabases): no sizes, no containers
+async function watchDatabases() {
+  if (dbWatching || !config.watchDatabases) return null; dbWatching = true;
+  try {
+    const [postgres, redis] = await Promise.all([Date.now() < DBS.pgUntil ? DBS.pg : postgresView(true).catch(() => null), _dbHooks.redis().catch(() => null)]);
+    if (Date.now() >= DBS.pgUntil && postgres) { DBS.pg = postgres; DBS.pgUntil = Date.now() + (PG.WAIT[postgres.state] || 0); } // a failed login isn't tried again at once
+    const v = await withUsers({ postgres, redis }), now = Date.now(), seen = loadDbSeen(), days = OBSERVE.daysOf(config.historyDays);
+    for (const k of ['postgres', 'redis']) seen[k] = DBW.add(seen[k], now, v[k]?.state === 'ok' ? v[k].conns : null, days);
+    try { replaceFile(DB_SEEN, JSON.stringify(seen)); } catch (e) { console.error('databases:', e.message); }
+    const told = DBW.news(DB_TOLD, new Set(['postgres', 'redis']), ['postgres', 'redis'].flatMap((k) => DBW.events(k, v[k])), now);
+    if (config.notify && now >= quietUntil) for (const say of told) notify(`${say} Open Stacks, Databases to see more.`);
+    return { view: v, told };
+  } finally { dbWatching = false; }
+}
+// pid → { name, project, program } for the programs connected to these ports
+async function whoOf(conns, ports) {
+  const list = await _dbHooks.list(), byPid = new Map(list.map((p) => [p.pid, p])), known = new Map();
+  for (const x of [...(snap?.services || []), ...(snap?.detected || [])]) for (const pid of x.pids || []) known.set(pid, x);
+  await cwds([...new Set(conns.filter((c) => ports.includes(c.remote[1]) && byPid.get(c.pid)?.mine).map((c) => c.pid))]);
+  return (pid) => {
+    const p = byPid.get(pid); if (!p || pid === process.pid || p.ppid === process.pid) return null; // Brynfort's own questions
+    const x = known.get(pid), root = projectRoot(x?.cwd || cwdMap[pid] || ''), program = NET.appName(p);
+    return root ? { name: projectName(root), project: root, program: x ? plain(x.name || x.label) : program } : { name: program, project: null, program };
+  };
+}
+// The end of its log, when someone asks for it. Read once, shown once, never stored. The rules are in lib/databases/logs.js.
+const linkOf = (p) => { try { return fs.readlinkSync(p); } catch { return ''; } };
+async function filesOf(pids) {
+  if (!IS_LINUX) return LOGS.openFiles((await run('lsof', ['-nP', '-a', '-p', pids.join(','), '-Fpftn'], 4000)).out);
+  return pids.flatMap((pid) => { let l = []; try { l = fs.readdirSync(`/proc/${pid}/fd`); } catch {} return [{ pid, fd: 'cwd', type: 'DIR', name: linkOf(`/proc/${pid}/cwd`) }, ...l.map((fd) => { const name = linkOf(`/proc/${pid}/fd/${fd}`); return { pid, fd, type: /^\/(?!dev\/)/.test(name) ? 'REG' : 'other', name }; })]; });
+}
+async function databaseLog(of) {
+  const redis = of === 'redis', kind = redis ? 'redis' : 'postgres', port = redis ? _dbHooks.redisPort : +config.postgres?.port || 5432, no = (why) => ({ ok: false, say: LOGS.WHY[why] });
+  const list = await _dbHooks.list(); await _dbHooks.ports();
+  const held = PG.holderOf(_dbHooks.holders(port)), p = held && list.find((x) => x.pid === held.pid), what = p ? (redis ? PG.holderKind(p, RD.isServer, 'redis') : PG.holderKind(p)) : null;
+  const show = (text, where, more = {}) => { const v = LOGS.read(kind, text), utc = !more.file; v.faults = DBW.joinSaves(v.faults, utc).map((f) => { const c = DBW.cause(f, (t) => OBSERVED.around(t), utc); return c ? { ...f, cause: c } : f; }); return v.lines.length || !text.trim() ? { ok: true, where, ...more, ...v } : no('form'); };
+  if (what === 'container') {
+    const v = await containers({}), hit = v.state === 'running' ? v.list.filter((c) => c.state === 'running' && c.ports.some((x) => x.port === port)) : []; if (!hit.length) return no('docker'); if (hit.length > 1) return no('many');
+    const at = await dockerAt(); if (at.no || at.sock !== v.sock) return no('docker');
+    const r = await askDocker(at, ['logs', '--tail', '1000', hit[0].id], 8000); return r.ok ? show(`${r.out}\n${r.err}`, `the container ${hit[0].name}`) : no('docker');
+  }
+  if (p && what !== kind) return no('foreign');
+  let file, last = false;
+  if (p) {
+    const logger = redis ? null : list.find((x) => x.ppid === p.pid && /^\S*postgres:.*\blogger\b/.test(x.command))?.pid; let named = '';
+    if (redis && _dbHooks.redisCli()) { const r = await runPsql(_dbHooks.redisCli(), [...RD.args({ host: held.host, port }).slice(0, -1), 'CONFIG', 'GET', 'logfile'], RD.env(), 3000); named = (String(r.out || '').match(/^logfile\r?\n(\S[^\r\n]*)/) || [])[1] || ''; }
+    const f = LOGS.fileOf(await filesOf([p.pid, ...(logger ? [logger] : [])]), { pid: p.pid, logger, named }); if (f.why) return no(p.mine ? f.why : 'account'); file = f.file;
+  } else { if (held) return no('account'); file = LOGS.newest(_dbHooks.logPlaces(kind)); last = true; if (!file) return no('none'); }
+  const t = LOGS.tail(file); return t.why ? no(t.why) : show(t.text, file, { file: true, last });
+}
+function withGuides(v) {
+  const p = v.postgres, r = v.redis, box = (k) => !!v.boxes?.[k];
+  return { ...v, ...(p && p.state !== 'hidden' ? { postgres: { ...p, guide: goodSettings('postgres', p.state === 'ok' ? { shared: p.shared_buffers, workMem: p.work_mem, max: p.max_connections, conns: p.conns, container: box('postgres'), open: openHere(+config.postgres?.port || 5432) } : {}) } } : {}),
+    ...(r ? { redis: { ...r, guide: goodSettings('redis', r.state === 'ok' ? { max: r.limit, policy: r.policy, used: r.used, container: box('redis'), open: openHere(_dbHooks.redisPort) } : {}) } } : {}) };
+}
 async function otherDatabases() {
   const res = { redis: null, docker: null };
-  const rc = await run('redis-cli', ['info', 'memory'], 3000);
-  if (rc.ok) {
-    const g = (k) => (rc.out.match(new RegExp(k + ':(\\S+)')) || [])[1];
-    res.redis = { used: g('used_memory_human'), peak: g('used_memory_peak_human'), maxmemory: g('maxmemory_human'), policy: g('maxmemory_policy') };
-  }
-  const dk = await run('docker', ['stats', '--no-stream', '--format', '{{.Name}}|{{.MemUsage}}|{{.CPUPerc}}'], 8000);
-  res.docker = dk.ok ? dk.out.trim().split('\n').filter(Boolean).map((l) => { const [name, mem, cpu] = l.split('|'); return { name, mem, cpu }; }) : null;
+  const [rd, v] = await Promise.all([redisView().catch(() => null), containers().catch(() => null)]), size = (b) => (b == null ? 'unknown' : mbOrGb(b));
+  res.redis = rd; res.dockerSay = v?.say || '';
+  if (v?.state === 'running') res.boxes = { postgres: PRJ.behind(v.list, +config.postgres?.port || 5432, 'postgres', Date.now()), redis: PRJ.behind(v.list, _dbHooks.redisPort, 'redis', Date.now()) };
+  if (v?.state === 'running') res.docker = v.list.filter((c) => c.state === 'running').map((c) => { const m = v.stats?.get(c.id); return { name: c.name, mem: `${size(m?.mem)}${c.limit ? ` / ${size(c.limit)}` : ''}`, cpu: m?.cpu == null ? 'unknown' : `${m.cpu}%` }; });
   return res;
 }
 
@@ -3272,7 +3392,8 @@ function watchCommand(body, pid, cmd, heavy) {
 }
 function costOf(body, cmd) {
   const k = COSTS.keyOf(cmd); if (!k) return null;
-  return COSTS.estimate(loadCosts(), projectOfCmd(body, cmd), k.key);
+  const est = COSTS.estimate(loadCosts(), projectOfCmd(body, cmd), k.key), hit = est && COSTS.elsewhere(k.word) && heavyOf(cmd);
+  return hit && est.mb < hit[2] * 1024 ? null : est; // only its small client was measured: the work happens in a helper or a virtual machine
 }
 // for the sampler: never stops it. Returns the heaviest commands for the page.
 function safeCosts(list, now) {
@@ -3342,7 +3463,14 @@ function safePatterns(s, now) {
 // files of your own running Java processes: no Java tool is started and the JVM isn't touched. Thread dumps, class
 // histograms and "run GC" use the JDK's jcmd, only when asked (POST /api/jvm/tool).
 const JVM = require('./lib/jvm.js');
-const JVM_HIST = new Map(); // pid → readings, oldest first (10 min)
+const JVM_HIST = new Map(); // pid → { p, hist, points } (JVM.track)
+const BUILD_SEEN = new Map(); // the build helpers, and when each last worked
+// their folders are read fresh, at most once a minute each, and always right before a stop
+async function foldersOf(pids) {
+  const out = new Map(pids.map((p) => [p, ''])); if (!pids.length) return out; if (IS_LINUX) { for (const p of pids) out.set(p, LINUX.cwdOf(p)); return out; }
+  const r = await run('lsof', ['-a', '-p', pids.join(','), '-d', 'cwd', '-Fn'], 4000); let pid = 0; for (const l of String(r.out || '').split('\n')) if (l[0] === 'p') pid = +l.slice(1); else if (l[0] === 'n' && out.has(pid)) out.set(pid, l.slice(1)); return out;
+}
+async function followBuilds(list, now, all = false) { return BUILDS.follow(BUILD_SEEN, list, now, await _jvmHooks.folders(BUILDS.toLook(BUILD_SEEN, now, all)).catch(() => null)); }
 let JVM_DIRS = null;
 function jvmDirs() {
   if (JVM_DIRS) return JVM_DIRS;
@@ -3351,57 +3479,93 @@ function jvmDirs() {
   JVM_DIRS = [...roots].filter(Boolean).map((r) => path.join(r, `hsperfdata_${user}`));
   return JVM_DIRS;
 }
-const isJava = (p) => /(^|\/)java(\s|$)|\/bin\/java\b|\.jdk\/|jre\/bin/.test(p.command) && !/(^|\/)(jcmd|jstat|jps)\b/.test(p.command);
+const isJava = (p) => JK.isJavaLine(p.command);
+// also apps with Java inside: an IDE, or anything that keeps a JVM's counters
+const javaLike = (p) => isJava(p) || JVM_HIST.has(p.pid) || JK.kindOfLine(p.command).ide;
 async function readJvm(file) {
   const st = await fs.promises.lstat(file);
   if (!st.isFile() || st.size > 2 * MB || (process.getuid && st.uid !== process.getuid())) return null;
   return JVM.parsePerfData(await fs.promises.readFile(file));
 }
+// A file is this process's own only when the JVM in it started when the process did: one that was killed leaves its file, and
+// its number can go to another. Compared once, when it is first seen, because a clock that is set would shift one of the two
+const ownFile = (p, startedAt) => !p.born || !startedAt || (startedAt >= p.born[0] - 10e3 && startedAt <= p.born[1] + 60e3);
+const inContainer = (pid) => { if (!IS_LINUX) return false; try { return fs.readlinkSync(`/proc/${pid}/ns/pid`) !== fs.readlinkSync('/proc/self/ns/pid'); } catch { return false; } };
+// a debug port lets whoever reaches it run anything as you, without a password. What counts is where it really listens: Java 8 and newer ones differ
+function withDebug(v, pid, port) {
+  if (!port || !_dbHooks.holders(port).some((h) => h.pid === pid && /^(\*|0\.0\.0\.0|\[?::\]?)$/.test(h.host))) return v;
+  const say = `Its debug port ${port} takes connections from other devices. Whoever reaches it can run any program as you.`; return { ...v, lv: v.lv === 'bad' ? 'bad' : 'warn', say: v.lv === 'ok' ? say : v.say, notes: v.lv === 'ok' ? v.notes : [say, ...v.notes], tips: [`Start it with address=127.0.0.1:${port} instead, unless you debug it from another computer.`, ...v.tips], debugOpen: +port };
+}
 async function jvmSample(list, servers, now) {
-  const byPid = new Map(list.filter((p) => p.mine && isJava(p)).map((p) => [p.pid, p]));
-  if (!byPid.size) { JVM_HIST.clear(); return []; }
-  const out = [];
+  const byPid = new Map(list.filter((p) => p.mine).map((p) => [p.pid, p])), out = [], done = new Set(), why = new Map();
   for (const dir of jvmDirs()) {
     let names; try { names = await fs.promises.readdir(dir); } catch { continue; }
     for (const n of names) {
-      const pid = +n, p = byPid.get(pid);
-      if (!p || out.some((x) => x.pid === pid)) continue;
-      let r; try { r = JVM.reading(await readJvm(path.join(dir, n)), now); } catch { r = null; }
-      if (!r) continue;
-      const h = JVM_HIST.get(pid) || []; h.push(r); while (h.length && now - h[0].t > JVM.HIST_MS) h.shift(); JVM_HIST.set(pid, h);
-      const x = JVM.rates(h), srv = servers.find((s) => (s.pids || []).includes(pid));
-      out.push({ pid, name: srv ? srv.name : JVM.appName(r.command), app: JVM.appName(r.command), server: srv ? srv.id : null, saved: !!(srv && !srv.detected), port: srv ? srv.port : null,
-        rss: p.rss, version: r.version, collector: r.collector, heap: r.heap, old: r.old, meta: r.meta, threads: r.threads, classes: r.classes, lastCause: r.lastCause,
-        gc: { young: r.gc.young, full: r.gc.full, pauseMs: Math.round(r.gc.pauseMs), pct: x.gcPct, youngPerMin: x.youngPerMin, fullPerMin: x.fullPerMin },
-        oldFloor: x.oldFloor, heapPeak: x.heapPeak, ...JVM.judge(r, x, p.rss) });
+      const pid = +n, p = byPid.get(pid); if (!p || done.has(pid)) continue;
+      let r; try { r = JVM.reading(await readJvm(path.join(dir, n)), now); } catch { r = null; } if (!r) continue;
+      let st = JVM_HIST.get(pid); if (st && (!sameProc(st.p, p) && st.p.command !== p.command)) st = null;
+      if ((!st || st.hist.at(-1)?.startedAt !== r.startedAt) && !ownFile(p, r.startedAt)) continue; // left behind by an older JVM
+      if (r.unread) { why.set(pid, r.unread); continue; }
+      done.add(pid); st = Object.assign(JVM.track(st, r), { p }); JVM_HIST.set(pid, st);
+      const x = JVM.rates(st.hist, st.points), srv = servers.find((s) => (s.pids || []).includes(pid)), line = JK.kindOfLine(p.command), kind = r.kind.kind && !line.ide ? r.kind : line.kind ? line : r.kind, app = kind.name && kind.kind !== 'spring' && kind.kind !== 'tomcat' ? kind.name : JVM.appName(r.command);
+      out.push({ pid, name: srv ? srv.name : app, app, kind: kind.kind, server: srv ? srv.id : null, saved: !!(srv && !srv.detected), port: srv ? srv.port : null,
+        rss: p.rss, version: r.version, collector: r.collector, heap: r.heap, old: r.old, meta: r.meta, threads: r.threads, classes: r.classes, lastCause: r.lastCause, startedAt: r.startedAt,
+        gc: { young: r.gc.young, full: r.gc.full, pauseMs: r.gc.pauseMs == null ? null : Math.round(r.gc.pauseMs), pct: x.gcPct, youngPerMin: x.youngPerMin, fullPerMin: x.fullPerMin },
+        oldFloor: x.oldFloor, heapPeak: x.heapPeak, noTools: r.noQuit || r.noAttach, ...withDebug(JVM.judge(r, x, p.rss, kind), pid, r.debug) });
     }
+  }
+  // Java that shows no numbers is still there: said, never left out and never called healthy
+  for (const p of byPid.values()) if (!done.has(p.pid) && (isJava(p) || why.has(p.pid))) {
+    const srv = servers.find((s) => (s.pids || []).includes(p.pid)), kind = JK.kindOfLine(p.command); if (kind.kind === 'gradle-run' || (p.born && now - p.born[1] < 15e3 && !why.has(p.pid))) continue; // it has only just started
+    out.push({ pid: p.pid, name: srv ? srv.name : kind.name || 'Java program', app: kind.name || 'Java program', kind: kind.kind, server: srv ? srv.id : null, saved: !!(srv && !srv.detected), port: srv ? srv.port : null, rss: p.rss, ...JVM.unread(why.get(p.pid) || (inContainer(p.pid) ? 'container' : 'no-counters'), p.rss) });
   }
   for (const pid of JVM_HIST.keys()) if (!byPid.has(pid)) JVM_HIST.delete(pid);
   return out.sort((a, b) => (a.server ? 0 : 1) - (b.server ? 0 : 1) || b.rss - a.rss);
 }
+// one build helper, after looking again: still the same, and still no sign of a build
+async function stopHelper(pid) {
+  const s = BUILD_SEEN.get(+pid); if (!s) return { ok: false, msg: 'That build helper isn\'t running any more.' };
+  const was = s.p; await followBuilds(await _stopHooks.list(), Date.now(), true); const now = BUILD_SEEN.get(+pid);
+  if (!now || !sameProc(was, now.p)) return { ok: false, msg: 'That build helper isn\'t running any more.' };
+  const state = BUILDS.stateOf(now, Date.now()); if (state !== 'quiet') return { ok: false, msg: state === 'busy' ? 'It is working now, so it was left alone: stopping it would break the build.' : 'Brynfort hasn\'t watched it long enough to know whether it is working, so it was left alone.' };
+  return (await stopIfSame(now.p)) ? { ok: true, msg: 'Stopped one build helper. The next build starts it again.', rss: now.p.rss } : { ok: false, msg: 'That build helper isn\'t running any more.' };
+}
 async function safeJvms(list, servers, now) { try { return await jvmSample(list, servers, now); } catch (e) { console.error('jvm:', e.message); return []; } }
-// jcmd from the same JDK as the JVM when its command names one (jcmd must match the JVM's version), else java_home's
-function jcmdFor(command) {
-  const m = String(command || '').match(/^(\/\S+)\/bin\/java(\s|$)/);
-  const cands = [m && path.join(m[1], 'bin', 'jcmd'), process.env.JAVA_HOME && path.join(process.env.JAVA_HOME, 'bin', 'jcmd'), '/usr/bin/jcmd', '/usr/local/bin/jcmd', '/opt/homebrew/bin/jcmd'];
-  return cands.find((c) => c && fs.existsSync(c)) || null;
+// jcmd from the JVM's own JDK (it must fit its version), else JAVA_HOME's: only from where JDKs are installed, so a file in a
+// project that is called jcmd never runs. home: what the JVM says about itself
+const JDK_PLACES = () => ['/Library/Java/', '/usr/lib/jvm/', '/usr/java/', '/opt/', '/usr/local/', '/Applications/', '/usr/lib/', '/snap/', '/home/linuxbrew/', ...['Library/Java/', '.sdkman/candidates/java/', '.asdf/installs/java/', '.local/share/mise/installs/java/', '.jenv/', '.jdks/', '.gradle/jdks/', '.jbang/', 'Applications/'].map((d) => path.join(HOME, d) + '/')];
+function jcmdFor(home, places = JDK_PLACES()) {
+  for (const h of [home, home && path.dirname(home), process.env.JAVA_HOME].filter((x) => x && path.isAbsolute(x))) {
+    let file; try { file = fs.realpathSync(path.join(h, 'bin', 'jcmd')); } catch { continue; }
+    if (places.some((d) => file.startsWith(d.replace(/\/+$/, '/'))) && !PG.fileProblem(file, undefined, /^jcmd$/)) return file;
+  }
+  return null;
 }
 const JCMD = { threads: 'Thread.print', histogram: 'GC.class_histogram', gc: 'GC.run' };
+const jcmdEnv = () => ({ PATH: '/usr/bin:/bin', HOME, LC_ALL: 'C', ...(process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {}) }); // JAVA_TOOL_OPTIONS around Brynfort could load code into it
+const _jvmHooks = { folders: foldersOf, read: async (pid) => { for (const d of jvmDirs()) try { const r = JVM.reading(await readJvm(path.join(d, String(pid))), Date.now()); if (r) return r; } catch {} return null; }, run: (file, args) => new Promise((res) => execFile(file, args, { timeout: 60000, killSignal: 'SIGKILL', maxBuffer: 32 * MB, env: jcmdEnv() }, (e, out, err) => res({ ok: !e, out: String(out || ''), err: String(err || '') }))), jcmd: (home) => jcmdFor(home) };
 async function jvmTool(pid, tool) {
   pid = +pid;
-  const j = (snap?.jvms || []).find((x) => x.pid === pid);
-  if (!j) return { ok: false, msg: 'That Java process isn\'t running any more.' };
-  if (!JCMD[tool]) return { ok: false, msg: 'Unknown tool.' };
-  const p = (await psList()).find((x) => x.pid === pid && x.mine && isJava(x));
-  if (!p) return { ok: false, msg: 'That Java process isn\'t running any more.' };
-  const jcmd = jcmdFor(p.command);
-  if (!jcmd) return { ok: false, msg: 'jcmd not found: it comes with a JDK (not a JRE). Install one, or set JAVA_HOME.' };
-  const r = await run(jcmd, [String(pid), JCMD[tool]], 60000);
-  if (!r.ok) return { ok: false, msg: `jcmd failed: ${(r.err || r.out || '').split('\n').find(Boolean) || 'no answer'}` };
+  const gone = { ok: false, msg: 'That Java process isn\'t running any more.' }, j = (snap?.jvms || []).find((x) => x.pid === pid), st = JVM_HIST.get(pid);
+  if (!j) return gone;
+  if (!Object.hasOwn(JCMD, tool)) return { ok: false, msg: 'Unknown tool.' };
+  if (j.unread || !st) return { ok: false, msg: 'This Java program can\'t be asked: it doesn\'t share its numbers.' };
+  const p = (await _stopHooks.list()).find((x) => x.pid === pid && x.mine), r0 = await _jvmHooks.read(pid);
+  if (!p || p.command !== st.p.command || !sameProc(st.p, p) || !r0 || r0.startedAt !== j.startedAt) return gone;
+  // asking a JVM means sending it a signal it must know: with -Xrs it doesn't, and would end
+  if (r0.noQuit) return { ok: false, msg: 'Not asked: it was started with -Xrs, and asking could end it.' };
+  if (r0.noAttach) return { ok: false, msg: 'It was started so that nothing can ask it (-XX:+DisableAttachMechanism).' };
+  if (tool === 'gc' && r0.noAsk) return { ok: false, msg: 'It ignores this: it was started with -XX:+DisableExplicitGC.' };
+  const jcmd = _jvmHooks.jcmd(r0.home);
+  if (!jcmd) return { ok: false, msg: 'jcmd wasn\'t found next to its Java, or in a place where JDKs are installed. It comes with a JDK, not with a JRE.' };
+  if (tool !== 'threads') st.hold = Date.now() + 15e3; // a clean-up someone asked for says nothing about its own
+  const r = await _jvmHooks.run(jcmd, [String(pid), JCMD[tool]]), said = (t) => t.split('\n').map((l) => l.trim()).find((l) => l && !/^Picked up |^\d+:$/.test(l));
+  if (!r.ok) return { ok: false, msg: `jcmd failed: ${plain(SECRETS.redact(said(r.err) || said(r.out) || 'no answer'), 200)}` };
   const text = r.out.length > 2 * MB ? r.out.slice(0, 2 * MB) + '\n… (cut at 2 MB)' : r.out;
   if (tool === 'threads') { const t = JVM.summarizeThreads(text); return { ok: true, msg: `${t.total} threads${t.deadlock ? ': a deadlock was found' : ''}.`, threads: t, text }; }
   if (tool === 'histogram') return { ok: true, msg: 'Class histogram taken (it ran a full garbage collection first).', classes: JVM.parseHistogram(text), text };
-  return { ok: true, msg: `Asked ${j.name} to collect garbage. The heap shows what it really needs in a few seconds.` };
+  if (!/executed successfully/i.test(text)) return { ok: false, msg: `It didn't confirm that it cleaned up${said(text) ? `: ${plain(said(text), 160)}` : '.'}` };
+  const r1 = await _jvmHooks.read(pid); return { ok: true, msg: `${j.name} cleaned up${r1?.heap && r0.heap ? `: heap ${JVM.fmt(r0.heap.used)} → ${JVM.fmt(r1.heap.used)}` : ''}.` };
 }
 
 // ---------- stacks: Docker, Kubernetes, Python & ML, iOS & Android, Go & Rust (lib/stacks/) ----------
@@ -3413,6 +3577,7 @@ const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stac
   python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
 let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
 const STACK_FIXES = new Map(); // 'docker:prune-builder' → async () => result
+const NEXT_FIXES = new Map(); // the ones a look under way will offer: the old offers hold until it is done
 // a CLI by name: PATH (launchd's), then where the usual apps install it
 function bin(name) {
   if (Date.now() - BINS.t > 10 * 60000) BINS = { t: Date.now(), found: {} };
@@ -3429,22 +3594,99 @@ async function stopIfSame(was) {
   if (!p || !p.mine || p.command !== was.command || !sameProc(was, p) || PROTECTED.has(pid)) return false;
   try { process.kill(pid, 'SIGTERM'); recentKills.set(pid, Date.now()); return true; } catch { return false; }
 }
+// ---------- Docker: one look for everything here that needs it (lib/containers/) ----------
+// Only an engine on this computer, always by its socket's own path. Containers are read by fixed fields, without their
+// environment. Kept 30 s; how much disk it uses 10 min, because Docker has to add that up.
+const CT = { t: 0, view: null, busy: null, seen: new Map(), df: null, dfAt: 0, info: null, infoAt: 0, of: '' };
+const DOCKER_APPS = ['/Applications/Docker.app', '/Applications/OrbStack.app', '/Applications/Rancher Desktop.app', '/Applications/Podman Desktop.app'];
+// the usual homes first, PATH last: a project can put its own folder there
+function findDocker() {
+  const dirs = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/Applications/Docker.app/Contents/Resources/bin', path.join(HOME, '.orbstack/bin'), path.join(HOME, '.rd/bin'), path.join(HOME, '.docker/bin'), ...String(process.env.PATH || '').split(':').filter((d) => path.isAbsolute(d))];
+  const file = dirs.map((d) => path.join(d, 'docker')).find((f) => { try { return fs.statSync(f).isFile(); } catch { return false; } });
+  return file ? { file, bad: !!PG.fileProblem(file, undefined, /^docker$/) } : null;
+}
+// open | stopped | no-permission | no-answer | unsure: a connection that is closed at once, nothing is asked
+function probeSocket(sock) {
+  try { const s = fs.statSync(sock); if (!s.isSocket() || ![0, process.getuid?.()].includes(s.uid)) return Promise.resolve('unsure'); } catch (e) { return Promise.resolve(e.code === 'EACCES' ? 'no-permission' : 'stopped'); }
+  return new Promise((res) => {
+    const c = require('net').connect({ path: sock }), done = (v) => { clearTimeout(t); c.destroy(); res(v); }, t = setTimeout(() => done('no-answer'), 1500);
+    c.once('connect', () => done('open')); c.once('error', (e) => done(e.code === 'EACCES' || e.code === 'EPERM' ? 'no-permission' : 'stopped'));
+  });
+}
+const _ctHooks = { find: findDocker, app: () => DOCKER_APPS.some((a) => fs.existsSync(a)), probe: probeSocket, run: (file, a, env, ms) => runPsql(file, a, env, ms) };
+// → { file, sock } or { no: a state }
+async function dockerAt() {
+  const d = _ctHooks.find(); if (!d) return { no: ENG.state(_ctHooks.app() ? 'no-cli' : 'not-installed') }; if (d.bad) return { no: ENG.state('unsafe') };
+  const w = await _ctHooks.run(d.file, ENG.WHERE, ENG.lookEnv(process.env, HOME), 4000), at = w.ok ? ENG.place(w.out) : null; if (!at) return { no: ENG.state('unsure') }; if (!at.local) return { no: ENG.state('remote', at) };
+  const p = await _ctHooks.probe(at.sock); return p === 'open' ? { file: d.file, sock: at.sock } : { no: ENG.state(p) };
+}
+const askDocker = (at, a, ms) => _ctHooks.run(at.file, ENG.args(at.sock, ...a), ENG.env(), ms);
+async function lookContainers(need) {
+  const at = await dockerAt(); if (at.no) { CT.seen.clear(); return at.no; }
+  if (CT.of !== at.sock) { CT.of = at.sock; CT.info = CT.df = null; CT.seen.clear(); }
+  if (!CT.info || Date.now() - CT.infoAt > 60e3) { const r = await askDocker(at, ENG.INFO, 6000), was = CT.info?.id; CT.info = r.ok ? ENG.readInfo(r.out) : null; CT.infoAt = Date.now(); if (!CT.info) return ENG.state(r.ok ? 'bad-reply' : 'no-answer'); if (was !== CT.info.id) CT.df = null; }
+  const ids = await askDocker(at, ENG.LIST, 6000); if (!ids.ok) { CT.info = null; return ENG.state('no-answer'); }
+  const all = ids.out.split('\n').map((x) => x.trim()).filter(ENG.isId).slice(0, 300), got = all.length ? await askDocker(at, ENG.inspect(all), 8000) : { out: '' }, list = ENG.readList(got.out);
+  if (all.length && !list.length) return ENG.state(got.late ? 'no-answer' : 'bad-reply');
+  const stats = list.some((c) => c.state === 'running') ? (need.stats ? await askDocker(at, ENG.STATS, 8000).then((r) => (r.ok ? ENG.readStats(r.out) : null)) : null) : new Map();
+  if (need.df && (!CT.df || Date.now() - CT.dfAt > 10 * 60e3)) { const r = await askDocker(at, ENG.DF, 15000); CT.df = r.ok ? ENG.readDf(r.out, CT.info.version) : null; CT.dfAt = Date.now(); }
+  if (need.stats) DOC.remember(CT.seen, list, stats, Date.now());
+  return { state: 'running', lv: 'ok', say: '', info: CT.info, sock: at.sock, list, stats, df: CT.df, seen: CT.seen };
+}
+async function containers(need = { stats: true }) {
+  const has = (v) => v && (v.state !== 'running' || ((!need.df || CT.dfAt) && (!need.stats || v.full)));
+  if (has(CT.view) && Date.now() - CT.t < 30e3) return CT.view;
+  if (CT.busy) { await CT.busy; if (has(CT.view) && Date.now() - CT.t < 30e3) return CT.view; }
+  CT.busy = lookContainers(need).then((v) => { v.full = !!need.stats; CT.view = v; CT.t = Date.now(); return v; }).finally(() => { CT.busy = null; });
+  return CT.busy;
+}
+// One thing the person chose, after looking again: still the same engine and, for a stop, the same container in the same run
+async function doDocker(what, was, c, made) {
+  const no = (msg) => ({ ok: false, msg }), gone = no('Docker now points to another engine, so nothing was done.'); if (Date.now() - made > 10 * 60e3) return no('This page is older than 10 minutes, so nothing was done. It will refresh.');
+  const at = await dockerAt(); if (at.no) return no(`Nothing was done. ${at.no.say}`); if (at.sock !== was.sock) return gone;
+  const id = async () => { const r = await askDocker(at, ENG.INFO, 6000); return r.ok ? ENG.readInfo(r.out)?.id || '' : ''; }, now = await id();
+  // Podman gives another id each time: a container's own id still says which one it is, but for the rest that isn't enough
+  if (!now || now !== was.info.id) { if (!c || !now || now === await id()) return now ? gone : no('Docker didn\'t answer, so nothing was done.'); }
+  if (c) { const r = ENG.readList((await askDocker(at, ENG.inspect([c.id]), 6000)).out)[0]; if (!r) return no('That container isn\'t there any more.'); if (r.start !== c.start || !['running', 'paused', 'restarting'].includes(r.state)) return no(`${c.name} was stopped or started again meanwhile, so nothing was done.`); }
+  const r = await askDocker(at, ENG.DO[what](c?.id), c ? 40000 : 120000); CT.t = 0; if (!c) CT.df = null;
+  if (!r.ok) return no(r.late ? 'Docker is taking long. Look again in a minute.' : `Docker refused: ${plain(r.err.split('\n').find((l) => l.trim()) || 'no reason given', 200)}`);
+  const m = r.out.match(/Total(?: reclaimed space)?:\s*([\d.]+\s*[kKMGT]?i?B)/); return { ok: true, msg: `${c ? `Stopped ${c.name}` : what === 'prune-builder' ? 'Cleared the unused build cache' : 'Removed unnamed images'}${m ? `: ${m[1]} freed` : ''}.` };
+}
+// who has a port here now: { name } for a program of this computer, null for nobody, Docker's own forwarder, or not known
+const hostHas = (procs) => (port) => { const h = PG.holderOf(_dbHooks.holders(port)), p = h && procs.find((x) => x.pid === h.pid); return p && PG.holderKind(p) !== 'container' && !ENG.isMachine(p.command) && !/docker-proxy|rootlesskit|slirp4netns|pasta/.test(p.command) ? { name: PG.isServer(p.command) ? 'a Postgres' : RD.isServer(p.command) ? 'a Redis' : plain(p.name) } : null; };
+// advice that fits this computer, with what is known of the tool here. Text only: nothing is asked or changed for it
+const goodSettings = (id, known = {}) => { try { return GUIDE.guide(id, { total: os.totalmem(), cpus: os.cpus().length, linux: IS_LINUX, ...known }); } catch (e) { console.error('guide', id, e.message); return null; } };
+function dockerGuide(v, procs) {
+  if (v.state !== 'running') return goodSettings('docker'); const run = v.list.filter((c) => c.state === 'running'), native = IS_LINUX && !/docker desktop/i.test(v.info.os);
+  return goodSettings('docker', { linux: native, vm: native ? null : v.info.mem, app: native ? '' : STK.docker.vmApp(v.info, procs)?.app || '', running: run.length, bare: run.filter((c) => !c.limit).length, noCheck: run.filter((c) => !c.health).length,
+    open: run.filter((c) => c.ports.some((p) => (native ? /^(0\.0\.0\.0|::)$/.test(p.host) : openHere(p.port)))).map((c) => c.name) });
+}
+const javaGuide = (jvms, builds) => goodSettings('java', { heaps: (jvms || []).filter((j) => !j.unread && j.heap?.max > 0 && !/^(gradle|kotlin|maven|mvnd|ide|java-ls)/.test(j.kind || '')).map((j) => ({ name: j.name, max: j.heap.max })), helpers: (builds || []).map((b) => ({ name: b.name, xmx: b.xmx || '' })), debugOpen: (jvms || []).filter((j) => j.debugOpen).map((j) => j.name) });
+const openHere = (port) => _dbHooks.holders(port).some((h) => /^(\*|0\.0\.0\.0|\[?::\]?)$/.test(h.host));
 async function dockerCard(procs) {
-  const d = bin('docker'), vmRss = procs.filter((p) => p.mine && p.group === 'Docker / VMs').reduce((a, p) => a + p.rss, 0);
-  const installed = !!d || ['/Applications/Docker.app', '/Applications/OrbStack.app', '/Applications/Rancher Desktop.app', '/Applications/Podman Desktop.app'].some((a) => fs.existsSync(a));
-  const info = d ? STK.docker.parseInfo(await okOut(d, ['info', '--format', '{{json .}}'], 6000)) : null;
-  let stats = [], df = {}, exited = 0;
-  if (info && info.ServerVersion) {
-    const [st, sd, ex] = await Promise.all([okOut(d, ['stats', '--no-stream', '--format', '{{json .}}'], 10000), okOut(d, ['system', 'df', '--format', '{{json .}}'], 15000), okOut(d, ['ps', '-a', '-q', '-f', 'status=exited'], 6000)]);
-    stats = STK.docker.parseStats(st); df = STK.docker.parseDf(sd); exited = (ex || '').split('\n').filter(Boolean).length;
-  }
-  const card = STK.docker.judge({ installed, info: info && info.ServerVersion ? info : null, stats, df, exited, vmRss, procs: procs.filter((p) => p.group === 'Docker / VMs') });
-  for (const s of stats) STACK_FIXES.set(`docker:stop:${s.id}`, async () => { const r = await run(d, ['stop', s.id], 30000); return r.ok ? { ok: true, msg: `Stopped ${s.name}.` } : { ok: false, msg: r.err.split('\n')[0] }; });
-  const prune = (args, what) => async () => { const r = await run(d, args, 120000); const m = r.out.match(/Total reclaimed space:\s*(.+)/); return r.ok ? { ok: true, msg: `${what}${m ? `: ${m[1].trim()} freed` : ''}.` } : { ok: false, msg: r.err.split('\n')[0] }; };
-  STACK_FIXES.set('docker:prune-builder', prune(['builder', 'prune', '-f'], 'Cleared the build cache'));
-  STACK_FIXES.set('docker:prune-images', prune(['image', 'prune', '-f'], 'Removed dangling images'));
-  STACK_FIXES.set('docker:prune-containers', prune(['container', 'prune', '-f'], 'Removed stopped containers'));
+  const vmProcs = procs.filter((p) => p.mine && p.group === 'Docker / VMs'), vms = vmProcs.filter((p) => /(^|\/)(com\.apple\.Virtualization\.VirtualMachine|qemu-system-\S+|krunkit|vfkit)(\s|$)/.test(p.command)).length;
+  await _dbHooks.ports().catch(() => null);
+  const v = await containers({ stats: true, df: true }), card = STK.docker.judge(v, { vmRss: vmProcs.reduce((a, p) => a + p.rss, 0), vms: Math.max(1, vms), linux: IS_LINUX, procs: vmProcs, home: HOME, held: hostHas(procs), open: openHere }), made = Date.now(); card.guide = dockerGuide(v, vmProcs);
+  for (const { fix } of card.items) if (fix) { const c = fix.id.startsWith('stop:') ? v.list.find((x) => `stop:${x.id}` === fix.id) : null; NEXT_FIXES.set(`docker:${fix.id}`, () => doDocker(c ? 'stop' : fix.id, v, c, made)); }
   return card;
+}
+// the Java versions here and what the projects at hand ask for. A few small files; kept a minute
+const JP = { t: 0, items: [] };
+async function javaProjects() {
+  if (Date.now() - JP.t < 60e3) return JP.items;
+  const on = [...(snap?.services || []), ...(snap?.detected || [])], roots = new Map(); for (const d of [...on.map((s) => s.project || svcDir(s)), ...(snap?.claude || []).map((c) => c.cwd), ...(snap?.agents || []).map((c) => c.cwd)]) { const r = d && projectRoot(d); if (r && !roots.has(r) && roots.size < 20 && JDKS.isJavaProject(r)) roots.set(r, null); }
+  const list = []; let git = null;
+  for (const r of roots.keys()) {
+    const j = (snap?.jvms || []).find((x) => x.server && on.some((s) => s.id === x.server && projectRoot(s.project || svcDir(s)) === r)), dumps = JDKS.dumps(r);
+    if (dumps.length && (git ??= await defaultHasGit())) for (const d of dumps) { const x = await repoGit(r, ['check-ignore', '-q', '--', d.name], 5000), inside = x.ok || (await repoGit(r, ['rev-parse', '--is-inside-work-tree'], 5000)).ok; d.open = inside && !x.ok; }
+    list.push({ name: plain(projectName(r)), wants: JDKS.wanted(r), compiled: j ? JDKS.compiled(r) : null, runs: j ? JDKS.major(j.version) : null, dumps });
+  }
+  JP.items = JDKS.judge(JDKS.installed(JDKS.places(HOME, IS_LINUX)), list, mbOrGb); JP.t = Date.now(); return JP.items;
+}
+// would one more of the biggest app fit? From what it really uses now, and only up to the level Brynfort calls critical
+function roomFor() {
+  const j = (snap?.jvms || []).filter((x) => x.server).sort((a, b) => b.rss - a.rss)[0], m = snap?.mem; if (!j || !(m?.freePct >= 0)) return null;
+  const free = (m.total * m.freePct) / 100, left = (100 * (free - j.rss)) / m.total; return { lv: '', text: left >= config.thresholds.criticalFreePct ? `Another app the size of ${j.name} would likely fit.` : `Another app the size of ${j.name} would likely not fit.`, sub: `It uses ${mbOrGb(j.rss)}, and ${mbOrGb(free)} is available now. A new one can need more while it starts.` };
 }
 async function kubeCard() {
   const k = bin('kubectl'), context = k ? (await okOut(k, ['config', 'current-context'], 4000) || '').trim() : '';
@@ -3464,19 +3706,17 @@ async function mobileCard(procs) {
   }
   const card = STK.mobile.judge({ procs, booted: STK.mobile.parseBooted(booted), runtimes: STK.mobile.parseRuntimes(runtimes), avdRam, xcode, android, unavailable: STK.mobile.countUnavailable(gone) });
   const sim = (args, msg) => async () => { const r = await run('xcrun', ['simctl', ...args], 60000); return r.ok ? { ok: true, msg } : { ok: false, msg: r.err.split('\n')[0] }; };
-  for (const d of STK.mobile.parseBooted(booted)) STACK_FIXES.set(`mobile:sim-shutdown:${d.udid}`, sim(['shutdown', d.udid], `Shut down ${d.name}.`));
-  if (xcode) { STACK_FIXES.set('mobile:sim-shutdown-all', sim(['shutdown', 'all'], 'Shut down all simulators.')); STACK_FIXES.set('mobile:sim-delete-unavailable', sim(['delete', 'unavailable'], 'Removed simulators for iOS versions that are gone.')); }
+  for (const d of STK.mobile.parseBooted(booted)) NEXT_FIXES.set(`mobile:sim-shutdown:${d.udid}`, sim(['shutdown', d.udid], `Shut down ${d.name}.`));
+  if (xcode) { NEXT_FIXES.set('mobile:sim-shutdown-all', sim(['shutdown', 'all'], 'Shut down all simulators.')); NEXT_FIXES.set('mobile:sim-delete-unavailable', sim(['delete', 'unavailable'], 'Removed simulators for iOS versions that are gone.')); }
   for (const p of procs.filter((p) => p.mine && STK.mobile.avdOf(p.command) && /qemu-system|emulator/.test(p.command)))
-    STACK_FIXES.set(`mobile:kill:${p.pid}`, async () => (await stopIfSame(p)) ? { ok: true, msg: 'Closing the emulator.' } : { ok: false, msg: 'That emulator isn\'t running any more.' });
-  const daemons = procs.filter((p) => p.mine && /GradleDaemon|KotlinCompileDaemon|kotlin-daemon/.test(p.command));
-  STACK_FIXES.set('mobile:stop-daemons', async () => { let n = 0; for (const p of daemons) if (await stopIfSame(p)) n++; return { ok: n > 0, msg: n ? `Stopped ${n} daemon${n > 1 ? 's' : ''}.` : 'They had already stopped.' }; });
+    NEXT_FIXES.set(`mobile:kill:${p.pid}`, async () => (await stopIfSame(p)) ? { ok: true, msg: 'Closing the emulator.' } : { ok: false, msg: 'That emulator isn\'t running any more.' });
   return card;
 }
 function killFixes(card, procs) {
   for (const it of card.items) {
     const m = it.fix && it.fix.id.match(/^kill:(\d+)$/);
     const p = m && procs.find((x) => x.pid === +m[1]);
-    if (p) STACK_FIXES.set(`${card.id}:${it.fix.id}`, async () => (await stopIfSame(p)) ? { ok: true, msg: `Stopped ${p.pid}.` } : { ok: false, msg: 'That process isn\'t running any more.' });
+    if (p) NEXT_FIXES.set(`${card.id}:${it.fix.id}`, async () => (await stopIfSame(p)) ? { ok: true, msg: `Stopped ${p.pid}.` } : { ok: false, msg: 'That process isn\'t running any more.' });
   }
   return card;
 }
@@ -3484,14 +3724,14 @@ async function stacksView(force) {
   if (!force && STACKS.view && Date.now() - STACKS.t < 15000) return STACKS.view;
   if (STACKS.busy) return STACKS.busy;
   STACKS.busy = (async () => {
-    STACK_FIXES.clear();
+    NEXT_FIXES.clear();
     const procs = LAST_PS.length ? LAST_PS : await psList(), cachesNow = cacheCache.list || [];
     if (!cacheCache.t) caches().catch(() => {}); // disk numbers come from the Caches scan: start one for the next look
     const has = (...xs) => xs.some((x) => (x.startsWith('/') || x.startsWith('~') ? fs.existsSync(x.replace(/^~/, HOME)) : bin(x)));
     const jdks = ['/Library/Java/JavaVirtualMachines', path.join(HOME, 'Library/Java/JavaVirtualMachines'), '/usr/lib/jvm'].some((d) => { try { return fs.readdirSync(d).length > 0; } catch { return false; } });
     const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'Brynfort couldn\'t read this one.', ro: [], items: [] }; } };
     const cards = await Promise.all([
-      safe('java', () => STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'))),
+      safe('java', async () => { const more = await javaProjects().catch(() => []), room = roomFor(), builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return { guide: javaGuide(snap?.jvms, builds), ...STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds), [...more, ...(room ? [room] : [])]) }; }),
       safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
       safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
       safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
@@ -3499,6 +3739,7 @@ async function stacksView(force) {
     ]);
     const prefs = ROLES.stackPrefs(config.roles, config.stacks); // the role's stacks show, unless hidden by hand
     const view = { t: Date.now(), prefs, cachesMeasured: cacheCache.t > 0, cards: cards.filter((c) => STK.idx.shown(c, prefs)), others: cards.filter((c) => !STK.idx.shown(c, prefs)).map((c) => ({ id: c.id, name: c.name, found: c.found })) };
+    STACK_FIXES.clear(); for (const [k, fn] of NEXT_FIXES) STACK_FIXES.set(k, fn);
     STACKS = { t: Date.now(), view, busy: null };
     return view;
   })().finally(() => { STACKS.busy = null; });
@@ -3820,13 +4061,14 @@ async function checkOomKiller(ev) {
 
 // ---------- restart a dev server that is over its limit and still growing ----------
 const overCount = {}, lastRestart = {};
+// Java is left out: it fills its heap on purpose and keeps memory outside it, so its size says little about a fault
+const restartWorthy = (svc, cfg, jvms) => !!(cfg.kind !== 'java' && !(jvms || []).some((j) => j.server === svc.id) && svc.running && svc.rss > svc.capMb * MB * 1.3 && svc.growth != null && svc.growth > 10);
 async function autoRestartCheck(s) {
   if (!config.autoRestart) return;
   for (const svc of s.services) {
     const cfg = config.services.find((x) => x.id === svc.id);
     if (!cfg) continue;
-    const factor = cfg.kind === 'java' ? 1.5 : 1.3;
-    const over = svc.running && svc.rss > svc.capMb * MB * factor && svc.growth != null && svc.growth > 10;
+    const over = restartWorthy(svc, cfg, s.jvms || snap?.jvms);
     overCount[svc.id] = over ? (overCount[svc.id] || 0) + 1 : 0;
     if (overCount[svc.id] >= 6 && Date.now() - (lastRestart[svc.id] || 0) > 15 * 60000) {
       lastRestart[svc.id] = Date.now(); overCount[svc.id] = 0;
@@ -3950,18 +4192,26 @@ function statusLineText(pid) {
   if (run.length) out += `${ESC(2)} · ${run.map((x) => plain(x.label, 30)).join('+')} ${mbOrGb(run.reduce((a, x) => a + x.rss, 0))}${ESC(0)}`;
   return out;
 }
+// building or starting containers. Not down, stop, ps or logs: the first two give memory back
+const DF_FLAGS = '(?:\\s+-[^\\s=]+(?:=\\S+|\\s+(?!(?:build|bake|up|run|create|compose|buildx|image|builder)\\s)[^\\s-]\\S*)?){0,6}';
+const HEAVY_DOCKER = new RegExp(`\\b(?:docker|podman|nerdctl)${DF_FLAGS}\\s+(?:(?:image|buildx|builder)\\s+)?(?:build|bake)(?=\\s|$)|\\b(?:(?:docker|podman|nerdctl)${DF_FLAGS}\\s+compose|(?:docker|podman)-compose)${DF_FLAGS}\\s+(?:build|up|run|create)(?=\\s|$)`);
+// Gradle as the program that runs, and not only asked something: --stop gives memory back, and is what Brynfort itself advises
+const HEAVY_GRADLE = /(?:^|[;&|(\n'"]|\b(?:time|exec|nohup|env|sudo|then|do)\s|\b[A-Za-z_]\w*=\S*\s)\s*(?:[^\s;&|'"=]*\/)?gradlew?(?=\s|$|['"])(?!(?:\s+(?:--?(?:stop|status|version|help|offline|quiet|q|v|h|\?)|tasks|projects|properties|help|javaToolchains))+\s*(?:$|[;&|)\n'"]|\d?>))/;
 const HEAVY = [
   [/\bmvnw?\b[^|;&]*\b(test|verify|package|install)\b/, 'a Maven build/test run', 2.0],
   [/\bmvnw?\b[^|;&]*spring-boot:run/, 'a Spring Boot app', 1.3],
   [/\bmvnw?\b[^|;&]*\bcompile\b/, 'a Maven compile', 1.2],
-  [/\bgradlew?\b/, 'a Gradle build', 2.0],
+  [HEAVY_GRADLE, 'a Gradle build', 2.0],
+  [/(?:^|[;&|(\n'"]|\s)(?:\S*\/)?mvnd\b(?![^|;&]*--(?:stop|status|version))[^|;&]*\b(test|verify|package|install|deploy)\b/, 'a Maven build', 2.0],
+  [/\bmvnw?\b[^|;&]*\bdeploy\b/, 'a Maven build', 2.0],
+  [/\bmvnw?\b[^|;&]*quarkus:dev/, 'a Quarkus app', 1.3],
   [/\bnext build\b/, 'a Next.js production build', 3.0],
   [/\bnext dev\b/, 'a Next.js dev server', 1.5],
   [/\b(npm|pnpm|yarn|bun) (run )?build\b/, 'a production build', 2.5],
   [/\b(npm|pnpm|yarn|bun) (run )?(dev|start)\b/, 'a dev server', 1.2],
   [/playwright test|test:e2e/, 'a Playwright test run', 1.5],
   [/\b(vitest|jest)\b|\b(npm|pnpm|yarn) (run )?test\b/, 'a JS test run', 1.2],
-  [/\bdocker (build|compose)\b/, 'a Docker build', 2.0],
+  [HEAVY_DOCKER, 'a Docker build or start', 2.0],
   [/\bcargo (build|test|run)\b/, 'a Rust build', 2.0],
   [/\bxcodebuild\b/, 'an Xcode build', 3.0],
   [/\b(pytest|tox)\b/, 'a Python test run', 1.0],
@@ -3987,10 +4237,12 @@ function suggestions(s, pid) {
   if (s.orphans.length) out.push(`ask the user to stop ${s.orphans.length} leftover browser/test process${s.orphans.length === 1 ? '' : 'es'} in Brynfort (Free memory)`);
   const browser = s.groups.filter((g) => BROWSERS.some(([, n]) => n === g.name)).sort((a, b) => b.rss - a.rss)[0];
   if (browser && browser.rss > 1.5 * GB) out.push(`ask the user to close ${browser.name} tabs (${browser.name} is using ${mbOrGb(browser.rss)})`);
-  const daemons = s.groups.find((g) => g.name === 'Build daemons');
-  if (daemons && daemons.rss > 500 * MB) out.push(`stop idle Gradle/Kotlin daemons (${mbOrGb(daemons.rss)}): ./gradlew --stop, or the "Stop all" button next to Build daemons in Brynfort`);
+  const quiet = (s.builds || []).filter((x) => x.state === 'quiet'), held = quiet.reduce((a, x) => a + x.rss, 0);
+  if (held > 500 * MB) out.push(`ask the user to stop ${quiet.length === 1 ? 'the quiet build helper' : `the ${quiet.length} quiet build helpers`} (${mbOrGb(held)}) with "Stop" in the Java row of Brynfort's Stacks page; no build was seen for ${Math.min(...quiet.map((x) => x.min))} min`);
   return out;
 }
+// the first 4,000 characters: some patterns take the square of the length, and a very long line would hold up the whole server
+const heavyOf = (cmd, list = HEAVY) => { const c = String(cmd || '').slice(0, 4000); return list.find(([re]) => re.test(c)); };
 function customHeavy() {
   return (config.guardCommands || []).map((g) => { try { return [new RegExp(g.pattern), g.label || g.pattern, +g.gb || 1.5]; } catch { return null; } }).filter(Boolean);
 }
@@ -4005,7 +4257,17 @@ function securityDecision(body, agent) {
   const r = HOOK.judgeTool(body, agent, { home: SEC_HOME, port: PORT, stateDir: STATE_DIR, selfPid: process.pid, work: config.guardWork !== false });
   if (!r) return null;
   recordCatch(r, agent, Date.now());
+  if ((r.db || r.box) && r.ask) ASKS.set(r.answer, r);
   return r.answer;
+}
+// the hook's answer, with what is known about the database it would change. The question never waits long for that: the hook gives up after 2 s
+const ASKS = new WeakMap(), FACTS_MS = 700;
+async function preToolAnswer(body, pid, agent) {
+  const d = preToolDecision(body, pid, agent), r = d && ASKS.get(d); if (!r || (!r.box && r.db?.where !== 'here')) return d;
+  let timer; const late = new Promise((res) => { timer = setTimeout(res, FACTS_MS, null); });
+  const view = await Promise.race([(r.box ? containers({}) : databases()).catch(() => null), late]); clearTimeout(timer);
+  if (r.box) return HOOK.withFacts(r, view?.state === 'running' ? plain(PRJ.lossOf({ ...r.box, cwd: r.box.cwd || body.cwd }, view.list), 400) : '');
+  const redis = r.db.kind === 'redis'; return HOOK.withFacts(r, plain(HOOK.factsOf(r.db, view?.[redis ? 'redis' : 'postgres'], redis ? _dbHooks.redisPort : +config.postgres?.port || 5432), 400));
 }
 function recordCatch(r, agent, t, offline = false) {
   const who = AGENT_NAMES[agent] || 'Claude', tried = SECRETS.redact(r.tried);
@@ -4044,7 +4306,7 @@ function applyQuickSettings(b) {
 function preToolDecision(body, pid, agent = 'claude') {
   const sec = securityDecision(body, agent); if (sec) return sec;
   if (!isShellTool(body && body.tool_name)) return null; // file reads/edits never start builds
-  const cmd = commandOf(body), hit = [...customHeavy(), ...HEAVY].find(([re]) => re.test(cmd));
+  const cmd = commandOf(body), hit = heavyOf(cmd, [...customHeavy(), ...HEAVY]);
   if (agent !== 'cli') { watchCommand(body, pid, cmd, !!hit); weekNote((st, t) => WEEK.count(st, t, 'commands')); } // learn what it costs, whatever is decided (the terminal's guard runs it itself)
   const s = snap; if (!s || !config.guardClaude) return null;
   if (/\b(BRYNFORT|DEVMON)_FORCE=1/.test(cmd)) return null;
@@ -4142,10 +4404,10 @@ function settingsView(names = false) {
   const pg = config.postgres || {};
   return {
     port: PORT, savedPort: config.port || 7777, file: CONFIG_FILE, version: VERSION,
-    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, historyDays: OBSERVE.daysOf(config.historyDays), stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
+    notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, watchDatabases: config.watchDatabases === true, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, historyDays: OBSERVE.daysOf(config.historyDays), stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
-    services: config.services.map((s) => ({ ...s, env: names ? Object.fromEntries(Object.keys(s.env || {}).map((k) => [k, '•••'])) : s.env || {} })), profiles: config.profiles,
+    services: config.services.map((s) => ({ ...s, ...(names ? { cmd: SECRETS.redact(s.cmd) } : {}), env: names ? Object.fromEntries(Object.keys(s.env || {}).map((k) => [k, '•••'])) : s.env || {} })), profiles: config.profiles,
     postgres: config.postgres === false ? { off: true } : { user: pg.user || '', db: pg.db || '', port: pg.port || '', psql: pg.psql || '', hasPassword: !!pg.password },
   };
 }
@@ -4154,7 +4416,7 @@ function saveSettings(b) {
   const int = (v, lo, hi) => Number.isInteger(+v) && +v >= lo && +v <= hi ? +v : null;
   const next = structuredClone(config);
   if (b.guardSecurity === false && config.guardSecurity !== false) return err(OFF_IN_TERMINAL);
-  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'guardWork', 'checkUpdates', 'weeklyReport', 'backgroundChecks']) if (typeof b[k] === 'boolean') next[k] = b[k];
+  for (const k of ['notify', 'autoCleanup', 'autoRestart', 'guardClaude', 'guardSecurity', 'guardWork', 'checkUpdates', 'weeklyReport', 'backgroundChecks', 'watchDatabases']) if (typeof b[k] === 'boolean') next[k] = b[k];
   // roles (lib/roles.js): a list of known ids; [] = everything. Until saved once, the page asks on first open.
   if (b.roles !== undefined) { const r = ROLES.clean(b.roles); if (!r) return err('Roles must be a list'); next.roles = r; }
   // "What do you build with?": { [stack]: 'show' | 'hide' }; a stack left out goes by what Brynfort finds
@@ -4369,6 +4631,7 @@ const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
   '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update', '/api/observe/clear']);
+const ONLY_PERSON = new Set(['/api/stacks/fix', '/api/jvm/tool']); // what an agent is told to leave to the person: no attack on Brynfort, so no alert
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -4380,6 +4643,7 @@ async function whoAsks(req) {
 }
 // → null (go ahead) or why not
 async function agentRefusal(req, pathname, b) {
+  if (ONLY_PERSON.has(pathname)) { const who = await whoAsks(req); return who.agent ? `Refused: ${who.agent} sent this. Only the person at the computer can do this in Brynfort.` : null; }
   const removes = pathname === '/api/claude/install' && !!b.remove;
   if (!removes && !NOT_FOR_AGENTS.has(pathname)) return null;
   const who = await whoAsks(req);
@@ -4521,6 +4785,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/patterns') return send(res, 200, patternsView(snap));
       if (url.pathname === '/api/disk-map/access') return send(res, 200, diskAccess());
       if (url.pathname === '/api/sessions') return send(res, 200, sessions());
+      if (url.pathname === '/api/databases/log') { const of = url.searchParams.get('of'); return ['postgres', 'redis'].includes(of) ? send(res, 200, await databaseLog(of)) : send(res, 400, { ok: false, say: 'Which log?' }); }
       if (url.pathname === '/api/databases') return send(res, 200, await databases());
       if (url.pathname === '/api/network') return send(res, 200, await networkView());
       if (url.pathname === '/api/stacks') return send(res, 200, await stacksView(url.searchParams.get('refresh') === '1'));
@@ -4551,7 +4816,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/security/protection') return send(res, 200, setProtection(b.on, req));
       if (url.pathname === '/api/sessions/revoke') return send(res, 200, revokeSessions());
       if (url.pathname === '/api/login-code') return send(res, 200, loginCode());
-      if (url.pathname === '/api/claude/pretool') { HOOK_CALLS.pretool++; HOOK_CALLS.lastPretool = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'guard', preToolDecision(b, +url.searchParams.get('pid'), ag)), 'application/json'); }
+      if (url.pathname === '/api/claude/pretool') { HOOK_CALLS.pretool++; HOOK_CALLS.lastPretool = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'guard', await preToolAnswer(b, +url.searchParams.get('pid'), ag)), 'application/json'); }
       if (url.pathname === '/api/claude/prompt') { HOOK_CALLS.prompt++; HOOK_CALLS.lastPrompt = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'prompt', promptContext(+url.searchParams.get('pid'))), 'application/json'); }
       const routes = {
         '/api/kill': () => kill(b.pid, b.force, b.seen),
@@ -4616,7 +4881,7 @@ const server = http.createServer(async (req, res) => {
         '/api/browser/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/chrome/close': async () => { try { return await closeTabs(b.ids, b.app); } catch (e) { return { ok: false, msg: e.message }; } },
         '/api/events/clear': async () => { EVENTS = []; return saveEvents() ? { ok: true, msg: 'Cleared' } : { ok: false, msg: "Couldn't clear them: the file couldn't be saved. Is the disk full?" }; },
-        '/api/observe/clear': async () => (OBSERVED.clear() ? { ok: true, msg: 'History cleared' } : { ok: false, msg: "Couldn't delete all of it. Look in the data/observe folder of Brynfort's own folder." }),
+        '/api/observe/clear': async () => ((fs.rmSync(DB_SEEN, { force: true }), OBSERVED.clear()) ? { ok: true, msg: 'History cleared' } : { ok: false, msg: "Couldn't delete all of it. Look in the data/observe folder of Brynfort's own folder." }),
         '/api/settings': async () => applyQuickSettings(b),
         '/api/update': async () => startUpdate(),
       };
@@ -4635,6 +4900,7 @@ function start() {
   let sampling = false;
   setInterval(async () => { if (sampling) return; sampling = true; try { await sample(); } catch (e) { console.error(e); } sampling = false; }, 5000);
   setTimeout(() => watchCheck(), _watchHooks.first).unref(); setInterval(() => watchCheck(), _watchHooks.every).unref();
+  setInterval(() => watchDatabases().catch((e) => console.error('databases:', e.message)), DBW.EVERY).unref();
   setTimeout(checkForUpdate, 15000).unref(); setInterval(checkForUpdate, 24 * 3600 * 1000).unref();
   let tries = 0;
   server.on('error', (e) => {
@@ -4657,7 +4923,7 @@ module.exports = {
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
-  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
+  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, _javaReset: () => { JP.t = 0; },
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
@@ -4667,8 +4933,8 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; }, _dbStale: () => { DBS.t = 0; },
-  kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, containers, doDocker, dockerCard, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
+  kill, settingsView, saveSettings, detectServers, adoptService, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,

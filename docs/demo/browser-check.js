@@ -163,7 +163,7 @@ async function main() {
 
     where = 'servers, one Java server'; await ev("go('servers')"); await sleep(300); // its heap is in its own row, the Java card has only the others
     const jv = await ev("(() => { const row = document.querySelector('[data-k=\"sv-api\"]'); row.open = true; const t = row.innerText; row.open = false; return { heap: /Java inside it/.test(t) && /Heap/.test(t) && /Thread dump/.test(t), others: [...document.querySelectorAll('#jvms details b:first-child')].map((b) => b.textContent).join(), act: document.getElementById('briefAct').innerText.trim() }; })()");
-    if (!jv.heap || /shop-api/.test(jv.others) || !/GradleDaemon/.test(jv.others) || jv.act !== 'Restart it') problem(`shows ${JSON.stringify(jv)}`);
+    if (!jv.heap || /shop-api/.test(jv.others) || !/Gradle build helper/.test(jv.others) || jv.act !== 'Restart it') problem(`shows ${JSON.stringify(jv)}`);
     where = 'disk, cache cards'; await ev("go('disk')"); await until('the caches', () => ev("!!document.querySelector('#caches .cg')"));
     const cg = await ev(`(() => { const n = _caches.length, all = () => [...document.querySelectorAll('#caches .cg')], at = () => all().filter((b) => !b.classList.contains('cg-small')).length;
       const few = at(), small = document.querySelector('.cg-small'); small && small.click(); const every = at(); document.querySelector('.cg-small')?.click();
@@ -185,7 +185,7 @@ async function main() {
     if (cards !== 'true,true,false,false') problem(`empty cards still show: ${cards}`);
 
     where = 'links to cards';
-    for (const [name, page, card] of [['ports', 'servers', 'sec-ports'], ['caches', 'disk', 'sec-caches'], ['data', 'stacks', 'sec-dbs'], ['learned', 'history', 'sec-costs']]) {
+    for (const [name, page, card] of [['ports', 'servers', 'sec-ports'], ['caches', 'disk', 'sec-caches'], ['data', 'stacks', 'sec-stacks'], ['learned', 'history', 'sec-costs']]) {
       await ev("go('overview')"); await ev(`go('${name}')`); await sleep(900);
       const top = await ev(`document.getElementById('${card}').getBoundingClientRect().top`);
       if (await ev('PAGE') !== page || top < -5 || top > 900) problem(`"${name}" doesn't show its card (${Math.round(top)}px from the top)`);
@@ -199,12 +199,36 @@ async function main() {
     for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
 
     where = 'Stacks list';
-    await ev("go('stacks')"); await until('the stacks', () => ev("document.querySelectorAll('#stackCards .stk').length > 3 && document.querySelectorAll('#dbs .stk').length === 2"));
+    // the menu says nothing until the whole list is known, and then at once the same number as the page
+    const badge = "(document.querySelector('#sideLinks a[data-p=stacks] b')?.textContent || '')";
+    if (await ev(`(() => { const s = window._stacks; window._stacks = null; renderSide(last); const t = ${badge}; window._stacks = s; return t; })()`)) problem('the menu counts before the stacks are read');
+    if (await ev(`(() => { const s = window._stacks || { cards: [], others: [] }; window._stacks = { ...s, cards: [{ id: 'docker', name: 'Docker', found: true, on: true, lv: 'bad', say: 'x', ro: [], items: [] }] }; ROWS.dbs = [{ id: 'db-pg', name: 'Postgres', on: true, lv: 'warn', say: 'y' }]; renderStacks(window._stacks); const t = ${badge}; window._stacks = null; ROWS.dbs = null; return t; })()`) !== '2') problem("the menu isn't drawn again with the list");
+    await ev("go('stacks')"); await until('the stacks', () => ev("document.querySelectorAll('#stackCards .stk').length > 3 && document.querySelectorAll('[data-row^=db-]').length === 2"));
     for (const part of ['.stk-dot', '.stk-name', '.stk-say']) if (await ev(`new Set([...document.querySelectorAll('.stk-row > ${part}')].map((e) => Math.round(e.getBoundingClientRect().left))).size`) !== 1) problem(`${part} isn't in one column`);
-    if (!await ev("document.querySelector('#stackCards details').open")) problem("the first stack that needs a look isn't open");
+    if (!await ev("(() => { const p = document.querySelector('.stk-part.on'), at = [...p.querySelectorAll('.stk')].map((e) => STK_ORDER.indexOf(e.dataset.row)), use = at.map((i) => [...ROWS.stacks, ...ROWS.dbs].find((x) => x.id === STK_ORDER[i]).use || 0); return use.length > 2 && use.every((u, i) => !i || u <= use[i - 1]); })()")) problem("what runs isn't first, with the most memory on top");
+    if (await ev("document.querySelectorAll('[onclick^=toRow]').length !== document.querySelectorAll('.stk.warn, .stk.bad').length")) problem("the line at the top doesn't name everything that needs a look");
+    if (+await ev(badge) !== await ev("document.querySelectorAll('.stk.warn, .stk.bad').length")) problem('the menu counts something else than the page');
+    if (!/^Start with /.test(await ev("document.getElementById('briefSay').dataset.full"))) problem("the line at the top doesn't name the problem to start with");
+    await ev("(() => { window._was = _stacks.cards; _stacks.cards = _was.map((c) => (['python', 'node'].includes(c.id) ? { ...c, on: false, lv: 'ok', say: 'Not running.' } : c)); renderStacks(_stacks); })()");
+    if (await ev("(() => { const f = document.querySelector('.stk-off'); return !f || f.open || f.querySelectorAll('.stk.off').length !== 2 || document.querySelectorAll('[data-row=db-docker]').length > 0; })()")) problem("what doesn't run isn't one closed line"); await shot('stacks-not-running');
+    await ev("document.querySelector('.stk-off').open = true"); await sleep(200); for (const x of await ev(LAYOUT)) problem(`not running, open: ${x}`); await ev("(() => { _stacks.cards = _was; STK_OPEN['not-running'] = false; renderStacks(_stacks); })()"); await sleep(200);
+    await shot('stacks-list'); await size(390, 844); await sleep(400); for (const x of await ev(LAYOUT)) problem(`on a phone: ${x}`); await shot('stacks-list-phone'); await size(1440, 1000); await sleep(300);
+    await ev("document.querySelector('[onclick^=toRow]').click()"); await sleep(500); if (await ev("document.querySelectorAll('.stk[open]').length") !== 1) problem("a name in the line at the top doesn't open its row");
     await ev("[...document.querySelectorAll('.stk')].forEach((d) => { if ('open' in d) d.open = true; })"); await sleep(300);
-    for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
-    await shot('stacks-all-open');
+    if (await ev("[...document.querySelectorAll('.stk[open]')].some((e) => { const f = e.getBoundingClientRect(), h = e.querySelector('.stk-row').getBoundingClientRect(), t = e.querySelector('.stk-tabs')?.getBoundingClientRect(); return t && (Math.abs(t.top - h.bottom) > 1 || Math.abs(t.left - f.left) > 1 || Math.abs(t.right - f.right) > 1); })")) problem("an opened row's name and tabs aren't one head");
+    if (await ev("[...document.querySelectorAll('.stk-tabs')].some((e) => e.querySelectorAll('[aria-pressed=true]').length !== 1 || [...e.parentNode.querySelectorAll('.stk-pane')].filter((p) => !p.hidden).length !== 1)")) problem('a row shows more or less than one tab');
+    if (await ev("document.querySelectorAll('[data-row^=db-] .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
+    if (await ev("document.querySelectorAll('[data-row=db-redis] .stk-brief, [data-row=db-redis] .nx').length") !== 2 || await ev("document.querySelectorAll('.stk.warn .nx, .stk.bad .nx').length") > 0) problem('the plain sentence or the next step is missing, or stands beside a warning');
+    if (await ev("getComputedStyle(document.querySelector('[data-row=db-redis] .stk-mem')).visibility !== 'hidden' || getComputedStyle(document.querySelector('[data-row=docker] .stk-say')).visibility === 'hidden'")) problem('an open card says a thing twice, or a warning left its head');
+    if (!await ev("document.querySelector('[data-row=db-pg] .db-note.warn')?.getClientRects().length")) problem('a problem waits behind a tab');
+    await ev("document.querySelector('[data-row=db-redis] .nx button').click()"); if (await ev("document.querySelectorAll('[data-row=db-redis] .gd-t.look[open]').length") !== 1) problem("See how doesn't open its tip"); await ev("document.querySelectorAll('.gd-t').forEach((d) => { d.open = false; })"); await sleep(100);
+    for (const [tab, name] of [['main', 'overview'], ['more', 'details'], ['log', 'log'], ['tips', 'smart settings']]) {
+      where = `Stacks, ${name}`; await ev(`document.querySelectorAll('.stk-tabs [data-tab=${tab}]').forEach((b) => b.click())`);
+      if (tab === 'log') { await until('both logs', () => ev("document.querySelectorAll('#stackCards .db-loglines').length === 2")); if (await ev("/ana@example|select \\* from/.test(document.querySelector('#stackCards').innerText)")) problem('a log shows SQL or a value from a table'); }
+      if (tab === 'tips') { if (await ev("document.querySelectorAll('.gd').length") !== 4) problem('Postgres, Redis, Docker and Java don\'t each have their smart settings'); if (await ev("[...document.querySelectorAll('.gd-t')].some((d) => d.open)")) problem('a tip is open before someone opens it'); await shot('stacks-tips-closed'); await ev("[...document.querySelectorAll('.gd-t')].forEach((d) => { d.open = true; })"); }
+      await sleep(300); for (const x of await ev(LAYOUT)) problem(x); await shot(`stacks-${tab}`);
+      await size(390, 844); await sleep(300); for (const x of await ev(LAYOUT)) problem(`on a phone: ${x}`); if (await ev('document.documentElement.scrollWidth - innerWidth') > 0) problem('wider than a phone'); await shot(`stacks-${tab}-phone`); await size(1440, 1000); await sleep(200);
+    }
 
     // choosing a range has to last: the page refreshes itself every few seconds
     await size(1440, 1000); where = 'Network ranges';

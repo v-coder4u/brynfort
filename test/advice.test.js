@@ -16,7 +16,7 @@ test('a leaking server is one row, Restart, however many reasons there are', () 
   l[0].run(); assert.deepEqual(ran.pop(), ['svc', 'restart', 'web', 'web (Next.js)']);
 });
 test('every suggestion is returned, so "and N more" is the real number', () => {
-  const l = doList(snap({ services: [server('a', 900), server('b', 800), server('c', 700)], orphans: [{ rss: 200 * MB }], groups: [{ name: 'Build daemons', rss: 700 * MB }, { name: 'Chrome', rss: 3 * GB }],
+  const l = doList(snap({ services: [server('a', 900), server('b', 800), server('c', 700)], orphans: [{ rss: 200 * MB }], groups: [{ name: 'Build daemons', rss: 700 * MB }, { name: 'Chrome', rss: 3 * GB }], builds: [{ pid: 7, rss: 700 * MB, state: 'quiet', min: 12 }],
     claude: [{ pid: 1, cwd: '/x', rss: 800 * MB, idleMin: 40 }, { pid: 2, cwd: '/y', rss: 900 * MB, idleMin: 1 }] }), 'warn');
   assert.deepEqual(l.map((t) => t.key).sort(), ['browser', 'daemons', 'orphans', 'pid:1', 'pid:2', 'svc:a', 'svc:b']); // the two biggest servers
   assert.ok(l.every((t) => t.do && t.why && t.rss > 0));

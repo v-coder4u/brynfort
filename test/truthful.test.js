@@ -40,8 +40,8 @@ test('a slow Java clean-up cycle, seen on its way up, is never called a leak (1,
 test("a Java heap that hasn't been cleaned yet isn't said to survive the clean-up", () => {
   const R = (i, full, used) => ({ t: NOW + i * 5000, heap: { used, committed: 2 * GB, max: 4 * GB }, old: { used, max: 4 * GB }, meta: { used: 0, committed: 0 }, threads: { live: 40 }, classes: 1000, gc: { young: i, full, pauseMs: 0, fullMs: 0 } });
   const run = (full) => { const h = []; for (let i = 0; i <= 120; i++) h.push(R(i, full(i), (100 + 2 * i) * MB)); return JVM.judge(h.at(-1), JVM.rates(h), 2 * GB); };
-  const waiting = run(() => 0); assert.doesNotMatch(waiting.say, /survives/); assert.match(waiting.tips.join(' '), /may be|might be/);
-  assert.match(run((i) => Math.floor(i / 20)).say, /survives garbage collection keeps growing/);
+  const waiting = run(() => 0); assert.equal(waiting.lv, 'ok'); assert.doesNotMatch(waiting.say, /stays|survives/); assert.match(waiting.notes.join(' '), /hasn't been cleaned up in that time, so whether it stays is unknown/);
+  assert.equal(run((i) => Math.floor(i / 20)).lv, 'ok', 'ten minutes and a few clean-ups are too little to call it growth (test/java.test.js)');
 });
 
 // ---- F7: swap that just sits there isn't why it is slow ----
