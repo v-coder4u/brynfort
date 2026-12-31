@@ -23,7 +23,7 @@ test('each stack says if it runs and what it holds; unknown is never 0', () => {
   assert.deepEqual(at(I.nodeCard([], [], true)), [false, 0]); assert.deepEqual(at(I.nodeCard([{ name: 'web', kind: 'node', running: true, rss: GB }], [], true)), [true, GB]);
   const j = { pid: 5, name: 'Gradle', unread: true, rss: GB, say: '' }; assert.deepEqual(at(I.javaCard([j], true, [{ pid: 5, name: 'Gradle', rss: GB, state: 'quiet', say: '' }, { pid: 6, name: 'Kotlin', rss: GB, state: 'quiet', say: '' }])), [true, 2 * GB], 'a helper in both lists counts once');
   assert.deepEqual(at(P.judge({ procs: [], installed: true })), [false, 0]); assert.deepEqual(at(M.judge({ procs: [], xcode: true })), [false, 0]); assert.deepEqual(at(R.judge({ procs: [], installed: true })), [false, 0]);
-  assert.deepEqual(at(K.judge({ installed: true })), [false, null]); assert.deepEqual(at(K.judge({ installed: true, context: 'kind-x', pods: null })), [null, null]); assert.deepEqual(at(K.judge({ installed: true, context: 'kind-x', pods: [], top: null })), [true, null]);
+  const here = { ok: true, kind: 'kind', context: 'kind-x' }; assert.deepEqual(at(K.judge({ installed: false })), [false, null]); assert.deepEqual(at(K.judge({ installed: true, at: { ok: false, on: null, say: '' } })), [null, null]); assert.deepEqual(at(K.judge({ installed: true, at: here, pods: null })), [null, null]); assert.deepEqual(at(K.judge({ installed: true, at: here, pods: [], top: null })), [true, null]);
   assert.deepEqual(at(D.judge({ state: 'stopped', lv: '', say: '' })), [false, null]); assert.equal(D.judge({ state: 'timeout', lv: '', say: '' }).on, null); assert.deepEqual(at(D.judge({ state: 'stopped', lv: '', say: '' }, { vmRss: 2 * GB })), [true, 2 * GB]);
 });
 

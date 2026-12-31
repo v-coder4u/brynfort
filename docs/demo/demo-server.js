@@ -527,10 +527,11 @@ function demoStacks() {
   const dockerStats = [['a', '312MiB', '0.40%'], ['b', '38MiB', '0.20%'], ['c', '470MiB', '4.10%'], ['d', '1.42GiB', '6.00%']].map(([n, m, c]) => `{"id":"${cid(n)}","mem":"${m} / 7.66GiB","cpu":"${c}"}`).join('\n');
   const dockerDf = ['{"Type":"Images","TotalCount":"31","Active":"6","Size":"14.8GB","Reclaimable":"9.1GB (61%)"}', '{"Type":"Containers","TotalCount":"11","Active":"4","Size":"412MB","Reclaimable":"380MB (92%)"}',
     '{"Type":"Local Volumes","TotalCount":"9","Active":"3","Size":"6.2GB","Reclaimable":"2.4GB (38%)"}', '{"Type":"Build Cache","TotalCount":"212","Active":"0","Size":"7.3GB","Reclaimable":"7.3GB"}'].join('\n');
-  const pod = (name, owner, c, limit, extra = {}) => ({ metadata: { namespace: 'shop', name, ownerReferences: [{ kind: 'ReplicaSet', name: owner }] }, spec: { containers: [{ name: c, resources: limit ? { limits: { memory: limit } } : {} }] },
-    status: { phase: 'Running', containerStatuses: [{ name: c, restartCount: 0, ready: true, ...extra }] } });
-  const pods = { items: [pod('api-7c9d8f6b5-x2kq9', 'api-7c9d8f6b5', 'api', '256Mi', { restartCount: 4, lastState: { terminated: { reason: 'OOMKilled' } } }), pod('worker-5f6c7d8e9-ab12c', 'worker-5f6c7d8e9', 'worker', null), pod('web-6b7c8d9f0-zz9yy', 'web-6b7c8d9f0', 'web', '512Mi')] };
-  const top = 'shop api-7c9d8f6b5-x2kq9 120m 241Mi\nshop worker-5f6c7d8e9-ab12c 40m 388Mi\nshop web-6b7c8d9f0-zz9yy 15m 160Mi';
+  const pod = (name, hash, c, limit, extra = {}, status = {}) => ({ metadata: { namespace: 'shop', name: `${name}-${hash}-x2kq9`, labels: { 'pod-template-hash': hash }, ownerReferences: [{ kind: 'ReplicaSet', name: `${name}-${hash}`, controller: true }] }, spec: { containers: [{ name: c, resources: limit ? { limits: { memory: limit } } : {} }] },
+    status: { phase: 'Running', containerStatuses: [{ name: c, restartCount: 0, state: { running: {} }, ...extra }], ...status } });
+  const pods = { items: [pod('api', '7c9d8f6b5', 'api', '256Mi', { restartCount: 4, lastState: { terminated: { reason: 'OOMKilled', exitCode: 137, finishedAt: hours(0.2) } } }), pod('worker', '5f6c7d8e9', 'worker', null), pod('web', '6b7c8d9f0', 'web', '512Mi'),
+    pod('search', '8d7c6b5a4', 'search', '6Gi', {}, { phase: 'Pending', containerStatuses: [], conditions: [{ type: 'PodScheduled', status: 'False', reason: 'Unschedulable', message: '0/1 nodes are available: 1 Insufficient memory.', lastTransitionTime: hours(0.3) }] })] };
+  const top = 'shop api-7c9d8f6b5-x2kq9 api 120m 241Mi\nshop worker-5f6c7d8e9-x2kq9 worker 40m 388Mi\nshop web-6b7c8d9f0-x2kq9 web 15m 160Mi', KP = require('../../lib/kube/pods.js');
   const runtimes = JSON.stringify({ a: { identifier: '0E8A6C1B-1111-4A3B-9C1D-2E3F4A5B6C7D', version: '16.4', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7.4 * GB, lastUsedAt: '2025-11-02T10:00:00Z', deletable: true },
     b: { identifier: '1F9B7D2C-2222-4B4C-8D2E-3F4A5B6C7D8E', version: '17.5', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7.9 * GB, lastUsedAt: new Date().toISOString(), deletable: true } });
   const booted = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [{ name: 'iPhone 15 Pro', udid: 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', state: 'Booted' }] } });
@@ -540,11 +541,12 @@ function demoStacks() {
       [{ name: 'shop-api', wants: { major: 21, file: '.sdkmanrc' }, runs: 21, compiled: 21, dumps: [] }, { name: 'billing', wants: { major: 25, file: 'pom.xml' }, runs: null, compiled: null, dumps: [] }], String), { lv: '', text: 'Another app the size of shop-api would likely fit.', sub: 'It uses 1.4 GB, and 6.1 GB is available now. A new one can need more while it starts.' }]), S('index').nodeCard([...st.services, ...st.detected], procs, true),
     S('python').judge({ procs, caches, installed: true }),
     S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
-    S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),
+    S('kube').judge({ installed: true, at: { ok: true, kind: 'kind', context: 'kind-shop' }, pods: KP.parsePods(JSON.stringify(pods)), top: KP.parseTop(top), nodes: [{ name: 'shop-control-plane', mem: 7.66 * GB, tight: false, ready: true }] }),
     S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
     S('gorust').judge({ procs, caches, gopath: true, installed: true }),
   ];
   const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
   card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
+  card('kube').guide = G('kube', { kind: 'kind', context: 'kind-shop', open: false, ...card('kube').known }); delete card('kube').known;
   return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
 }
