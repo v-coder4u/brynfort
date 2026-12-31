@@ -509,7 +509,9 @@ function demoStacks() {
   const P = (pid, command, rss, extra = {}) => ({ pid, ppid: 1, command, rss, cpu: 0, etime: '02:14:09', mine: true, group: '', ...extra });
   const procs = [
     P(7001, '/opt/homebrew/bin/python3 -m ipykernel_launcher -f /Users/you/Library/Jupyter/runtime/kernel-1.json', 2.3 * GB), P(7002, '/opt/homebrew/bin/python3 -m ipykernel_launcher -f /Users/you/Library/Jupyter/runtime/kernel-2.json', 640 * MB),
-    P(7010, '/Users/you/code/ml/.venv/bin/python train.py --model llama-3-8b --batch 16', 6.4 * GB, { cpu: 180 }),
+    P(7003, '/opt/homebrew/bin/python3 /opt/homebrew/bin/jupyter-lab', 140 * MB),
+    P(7010, '/Users/you/code/ml/.venv/bin/python train.py --batch 16', 3.2 * GB, { cpu: 180 }), ...[7011, 7012].map((pid) => P(pid, '/Users/you/code/ml/.venv/bin/python -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=5, pipe_handle=7) --multiprocessing-fork', 420 * MB, { ppid: 7010, cpu: 20 })),
+    P(7020, '/Applications/Ollama.app/Contents/Resources/ollama serve', 90 * MB), P(7021, '/Applications/Ollama.app/Contents/Resources/ollama runner --model /Users/you/.ollama/models/blobs/sha256-0 --port 51234', 2.9 * GB, { ppid: 7020 }),
     P(7100, '/Users/you/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel_8_API_34 -netdelay none', 3.4 * GB),
     P(7200, '/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home/bin/java -Xmx2g -cp /Users/you/.gradle/wrapper/dists/gradle-8.7-bin/x/gradle-8.7/lib/gradle-launcher-8.7.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.7', 1.1 * GB),
     P(7201, '/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java -cp /Users/you/.gradle/wrapper/dists/gradle-8.10-bin/y/gradle-8.10/lib/gradle-launcher-8.10.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10', 0.9 * GB),
@@ -538,7 +540,8 @@ function demoStacks() {
   const cards = [
     S('index').javaCard(st.jvms, true, st.builds, require('../../lib/java/builds.js').whySeveral(st.builds), [...require('../../lib/java/jdks.js').judge([{ version: '21.0.9', major: 21, vendor: 'Eclipse Adoptium', from: 'SDKMAN', arch: 'aarch64' }, { version: '17.0.17', major: 17, vendor: 'Homebrew', from: 'Homebrew', arch: 'aarch64' }],
       [{ name: 'shop-api', wants: { major: 21, file: '.sdkmanrc' }, runs: 21, compiled: 21, dumps: [] }, { name: 'billing', wants: { major: 25, file: 'pom.xml' }, runs: null, compiled: null, dumps: [] }], String), { lv: '', text: 'Another app the size of shop-api would likely fit.', sub: 'It uses 1.4 GB, and 6.1 GB is available now. A new one can need more while it starts.' }]), S('index').nodeCard([...st.services, ...st.detected], procs, true),
-    S('python').judge({ procs, caches, installed: true }),
+    S('python').judge({ procs, caches, installed: true, total: 16 * GB, apple: true, quiet: (pids) => (pids[0] === 7002 ? { min: 0, worked: true } : { min: 52, worked: true }), folder: (pid) => ({ 7001: 'churn-study', 7002: 'reports', 7003: 'reports', 7010: 'ml' })[pid] || '', at: new Map([[7003, { ports: [8888], open: [] }]]) }),
+    S('localai').judge({ procs, total: 16 * GB, apple: true, installed: true, at: new Map([[7020, { ports: [11434], open: [] }]]), loaded: S('localai').readPs(JSON.stringify({ models: [{ name: 'qwen3:4b', size: 3.1 * GB, size_vram: 3.1 * GB, expires_at: new Date(Date.now() + 4 * 60e3).toISOString(), context_length: 4096 }] })) }),
     S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
     S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),
     S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
@@ -546,5 +549,6 @@ function demoStacks() {
   ];
   const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
   card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
+  card('python').guide = G('python', { kernels: 2, jupyter: { running: true, open: [] } }); card('localai').guide = G('localai', { running: [7020], open: [], loaded: [{ size: 3.1 * GB, gpu: 3.1 * GB, context: 4096 }] });
   return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
 }
