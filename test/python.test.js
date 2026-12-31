@@ -39,6 +39,7 @@ test('a worker process belongs to its program, by its program\'s name', () => {
 
 test('nothing from inside a command line is shown but a program\'s name', () => {
   const c = judge([P(201, `${MAC} -c API_KEY='sk-live-0123456789';import train`, 3 * GB), P(202, `${MAC} -W ignore -X dev train.py --token hf_secretsecret`, 3 * GB)]);
+  assert.doesNotMatch(JSON.stringify(judge([P(203, "python3 -c API_KEY='sk-live-0123456789';import train", 3 * GB)])), /sk-live|API_KEY/); // 0.16.0 showed this one
   assert.doesNotMatch(JSON.stringify(c), /sk-live|API_KEY|hf_secret/); assert.match(said(c), /train\.py/); assert.doesNotMatch(said(c), /^ignore/m);
 });
 
