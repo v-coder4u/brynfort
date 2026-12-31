@@ -708,7 +708,7 @@
   .jvm ul{margin:4px 0 0;padding-left:18px;color:var(--soft-tx)}
   @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   /* Stacks: one list. Every row has the same columns (state, name, what's going on, how much), and opens for details */
-  .stk-h{margin:18px 0 2px 6px;font-size:13px;font-weight:600}.stk-h:first-child{margin-top:4px}.stk-h span{margin-left:6px;font-weight:400;font-size:12px;color:var(--mut)}.stk-top{margin:0 0 10px;padding:9px 14px;border-radius:var(--r);background:var(--inset);box-shadow:inset 3px 0 0 var(--warn);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.stk-top[hidden]{display:none}.stk-part.off .stk-row{padding:7px 6px}.stk-bar{display:block;height:4px;margin-top:5px;border-radius:3px;background:var(--inset);overflow:hidden}.stk-bar i{display:block;height:100%;border-radius:3px;background:var(--m-app)}
+  .stk-h{margin:18px 0 2px 6px;font-size:13px;font-weight:600}.stk-h:first-child{margin-top:4px}.stk-h span{margin-left:6px;font-weight:400;font-size:12px;color:var(--mut)}.stk-off{margin-top:14px;border-top:1px solid var(--sep)}.stk-off>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:12px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-off>summary:hover{background:var(--hover)}.stk-off>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-off>summary span{color:var(--mut)}.stk-off .stk-row{padding:7px 6px}.stk-bar{display:block;height:4px;margin-top:5px;border-radius:3px;background:var(--inset);overflow:hidden}.stk-bar i{display:block;height:100%;border-radius:3px;background:var(--m-app)}
   .stk{border-top:1px solid var(--sep);scroll-margin-top:70px}.stk:first-child{border-top:0}
   .stk-row{display:grid;grid-template-columns:10px 180px minmax(0,1fr) 190px 14px;gap:4px 14px;align-items:center;padding:12px 6px;list-style:none;border-radius:var(--r)}
   .stk-row::-webkit-details-marker{display:none}summary.stk-row{cursor:pointer}summary.stk-row:hover{background:var(--hover)}summary.stk-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
@@ -990,7 +990,6 @@
   <div class="blk" data-blk="stacks">
   <section class="card c12" id="sec-stacks">
     <h2>Your stacks</h2>
-    <p class="stk-top" id="stackSub" hidden></p>
     <div id="stackCards"><p class="sub">Looking at your tools…</p></div>
     <p class="plain" id="vmNote" style="margin:10px 0 0" hidden></p>
     <p class="sub" id="stackOthers"></p>
@@ -2286,20 +2285,24 @@ function orderRows(rows, last, keep) { // keep: someone is reading, so rows don'
   const at = new Map(last.map((id, i) => [id, i])), still = keep && rows.every((x) => at.has(x.id));
   return PARTS.map(([p]) => rows.filter((x) => partOf(x) === p).sort((a, b) => (still ? at.get(a.id) - at.get(b.id) : (b.use || 0) - (a.use || 0) || stackLv(a.lv) - stackLv(b.lv))));
 }
-function toRow(id) { const e = [...document.querySelectorAll('#stackCards .stk')].find((x) => x.dataset.row === id); if (!e) return; if ('open' in e) e.open = true; e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); e.querySelector('summary')?.focus({ preventScroll: true }); }
+function toRow(id) { const e = [...document.querySelectorAll('#stackCards .stk')].find((x) => x.dataset.row === id); if (!e) return; const off = e.closest('.stk-off'); if (off) off.open = true; if ('open' in e) e.open = true; e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); e.querySelector('summary')?.focus({ preventScroll: true }); }
+// the rows this person wants to see. Containers has its own row only without the Docker one
+const shownRows = (l = layout()) => { const st = l.hidden.includes('stacks') ? [] : ROWS.stacks || [], docker = (ROWS.stacks || []).some((x) => x.id === 'docker');
+  return [...st, ...(l.hidden.includes('dbs') ? [] : ROWS.dbs || []).filter((x) => x.id !== 'db-docker' || !docker)].map((x) => (x.on === false && stackLv(x.lv) === 2 ? { ...x, lv: 'off' } : x)); };
 function drawRows(l = layout()) {
   if (!ROWS.stacks) return; const el = $('stackCards'); if (document.activeElement?.matches?.('#stackCards input')) return; // someone is typing in a log's field: next time
-  const rows = [...(l.hidden.includes('stacks') ? [] : ROWS.stacks), ...(l.hidden.includes('dbs') ? [] : ROWS.dbs || [])], total = last?.mem?.total, sig = rows.map((x) => x.id + partOf(x)).sort().join();
+  const rows = shownRows(l), total = last?.mem?.total, sig = rows.map((x) => x.id + partOf(x)).sort().join();
   const parts = orderRows(rows, STK_ORDER, sig === STK_SIG && !!(el.querySelector('.stk[open]') || el.matches(':hover'))); STK_SIG = sig; STK_ORDER = parts.flat().map((x) => x.id);
-  const html = parts.map((l, i) => (l.length ? `<h3 class="stk-h">${PARTS[i][1]}${PARTS[i][2] && l.length > 1 ? ` <span>${PARTS[i][2]}</span>` : ''}</h3><div class="stk-part ${PARTS[i][0]}">${l.map((x) => stackRow({ ...x, bar: x.real && total ? Math.min(100, Math.max(1, x.use / total * 100)) : 0 }, false)).join('')}</div>` : '')).join('')
+  const list = (l) => l.map((x) => stackRow({ ...x, bar: x.real && total && x.use >= total / 100 ? Math.min(100, x.use / total * 100) : 0 }, false)).join('');
+  const html = parts.map((l, i) => (!l.length ? '' : PARTS[i][0] === 'off' ? `<details class="stk-off"${STK_OPEN['not-running'] ? ' open' : ''} ontoggle="STK_OPEN['not-running'] = this.open"><summary><b>${PARTS[i][1]}</b><span>${esc(l.map((x) => x.name).join(', '))}</span></summary>${list(l)}</details>`
+    : `<h3 class="stk-h">${PARTS[i][1]}${PARTS[i][2] && l.length > 1 ? ` <span>${PARTS[i][2]}</span>` : ''}</h3><div class="stk-part ${PARTS[i][0]}">${list(l)}</div>`)).join('')
     || '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
   if (STK_HTML !== html) { // unchanged: keep the focus where it is
     STK_HTML = html; const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]), on = document.activeElement?.closest?.('#stackCards .stk')?.dataset.row; // reading a log goes on where it was
     el.innerHTML = html; if (on && !document.activeElement?.closest?.('#stackCards')) [...el.querySelectorAll('.stk')].find((x) => x.dataset.row === on)?.querySelector('summary')?.focus({ preventScroll: true });
     for (const [k, y] of at) { if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find); const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
   }
-  const need = rows.filter((x) => stackLv(x.lv) < 2).sort((a, b) => stackLv(a.lv) - stackLv(b.lv)), top = $('stackSub'), say = need.length ? `<b>Needs a look:</b> ${need.map((x) => `<button class="linkish" onclick="toRow('${nq(x.id)}')">${esc(x.name)}</button>`).join(' ')}` : '';
-  if (top.innerHTML !== say) top.innerHTML = say; top.hidden = !say;
+  if (last && PAGE === 'stacks') renderBrief?.(last); // the line at the top names what needs a look
 }
 const stackLv = (l) => (l === 'bad' ? 0 : l === 'warn' ? 1 : 2);
 function renderStacks(v) {
@@ -2648,10 +2651,10 @@ addEventListener('popstate', route);
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const BRIEF = {
   stacks() {
-    const v = window._stacks, cards = v?.cards || [], need = cards.filter((c) => c.lv === 'warn' || c.lv === 'bad');
+    const v = window._stacks, need = shownRows().filter((x) => stackLv(x.lv) < 2).sort((a, b) => stackLv(a.lv) - stackLv(b.lv));
     return { lv: need.some((c) => c.lv === 'bad') ? 'bad' : need.length ? 'warn' : '', say: !v ? 'Looking at your tools.' : need.length === 1 ? `${need[0].name} needs a look.` : need.length ? `${need.length} of your stacks need a look.` : 'Nothing in your stacks needs a look.',
       ro: [],
-      what: 'What each kind of development uses here, and what to do about it. <button type="button" class="linkish" onclick="openSettings(\'stacks\')">Choose which ones show</button>' };
+      what: `${need.length ? need.map((x) => `<button type="button" class="linkish" onclick="toRow('${nq(x.id)}')">${esc(x.name)}</button>`).join(', ') + '.' : 'What runs here is on top, the most memory first.'} <button type="button" class="linkish" onclick="openSettings('stacks')">Choose which ones show</button>` };
   },
   network(d) {
     const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;

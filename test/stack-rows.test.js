@@ -8,6 +8,11 @@ test('running first and biggest on top; not running and not known apart', () => 
   const rows = [{ id: 'kube', on: null }, { id: 'go', on: false, use: 0 }, { id: 'redis', on: true, use: 3 * MB }, { id: 'docker', on: true, use: 7 * GB }, { id: 'java', on: true, use: 2 * GB, lv: 'bad' }, { id: 'pg', on: true, use: null }, { id: 'odd' }];
   assert.deepEqual(order(rows), ['docker,java,redis,pg', 'kube,odd', 'go']);
 });
+test('what doesn\'t run is grey, a warning stays one, and Containers never stands beside Docker', () => {
+  const c = page.indexOf('const shownRows = '), d = page.indexOf('function drawRows('), shown = new Function('ROWS', `${lv}\n${page.slice(c, d)}\nreturn shownRows({ hidden: [] }).map((x) => x.id + ':' + x.lv).join();`);
+  const dbs = [{ id: 'db-docker', on: null, lv: 'off' }, { id: 'db-redis', on: true, lv: 'ok' }];
+  assert.equal(shown({ stacks: [{ id: 'docker', on: false, lv: 'ok' }, { id: 'go', on: false, lv: 'warn' }], dbs }), 'docker:off,go:warn,db-redis:ok'); assert.equal(shown({ stacks: [], dbs }), 'db-docker:off,db-redis:ok');
+});
 test('rows stay where they are while someone reads, but a new one still finds its place', () => {
   const rows = [{ id: 'a', on: true, use: 1 }, { id: 'b', on: true, use: 2 }];
   assert.equal(order(rows, ['a', 'b'], true)[0], 'a,b'); assert.equal(order(rows, ['a', 'b'], false)[0], 'b,a'); assert.equal(order([...rows, { id: 'c', on: true, use: 3 }], ['a', 'b'], true)[0], 'c,b,a');
