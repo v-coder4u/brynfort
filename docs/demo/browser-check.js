@@ -212,6 +212,7 @@ async function main() {
     if (await ev("[...document.querySelectorAll('.stk[open]')].some((e) => { const f = e.getBoundingClientRect(), h = e.querySelector('.stk-row').getBoundingClientRect(), t = e.querySelector('.stk-tabs')?.getBoundingClientRect(); return t && (Math.abs(t.top - h.bottom) > 1 || Math.abs(t.left - f.left) > 1 || Math.abs(t.right - f.right) > 1); })")) problem("an opened row's name and tabs aren't one head");
     if (await ev("[...document.querySelectorAll('.stk-tabs')].some((e) => e.querySelectorAll('[aria-pressed=true]').length !== 1 || [...e.parentNode.querySelectorAll('.stk-pane')].filter((p) => !p.hidden).length !== 1)")) problem('a row shows more or less than one tab');
     if (await ev("document.querySelectorAll('[data-row^=db-] .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
+    if (await ev("document.querySelectorAll('[data-row=db-redis] .stk-brief, [data-row=db-redis] .nx').length") !== 2 || await ev("document.querySelectorAll('.stk.warn .nx, .stk.bad .nx').length") > 0) problem('the plain sentence or the next step is missing, or stands beside a warning');
     if (!await ev("document.querySelector('[data-row=db-pg] .db-note.warn')?.getClientRects().length")) problem('a problem waits behind a tab');
     for (const [tab, name] of [['main', 'overview'], ['more', 'details'], ['log', 'log'], ['tips', 'good settings']]) {
       where = `Stacks, ${name}`; await ev(`document.querySelectorAll('.stk-tabs [data-tab=${tab}]').forEach((b) => b.click())`);

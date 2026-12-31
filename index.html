@@ -727,6 +727,8 @@
   .stk-it .row{flex-wrap:wrap}.stk-size{text-align:right;font:600 12.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
   .stk-note{margin:2px 0 8px;font-size:13px;line-height:1.5;color:var(--soft-tx);max-width:85ch}.stk-note+.stk-it{border-top:1px solid var(--sep)}
   .stk-g{border-top:1px solid var(--sep)}.stk-g>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:10px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-g>summary:hover{background:var(--hover)}.stk-g>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-g>summary span{color:var(--mut);overflow-wrap:anywhere}.stk-g>.stk-it{margin-left:18px}.stk-foot{margin-top:12px}
+  .stk-brief{margin:0 0 14px;max-width:80ch;font-size:15px;line-height:1.5;color:var(--tx)}
+  .nx{margin:4px 0 0;padding:12px 16px 14px;border-radius:var(--r);background:color-mix(in srgb,var(--acc) 7%,transparent);font-size:13px}.nx>span{display:block;font-size:12px;color:var(--mut)}.nx>b{display:block;margin:2px 0;font-size:14px;font-weight:600}.nx p{margin:0 0 10px;max-width:80ch;line-height:1.5;color:var(--soft-tx)}.nx .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:flex-start}
   .stk-tabs{display:flex;flex-wrap:wrap;gap:0 22px;margin:-14px -34px 16px -30px;padding:0 34px 0 30px;border-bottom:1px solid var(--line);background:var(--inset)}.stk-tabs button{margin:0 0 -1px;padding:8px 1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;font-size:13px;font-weight:500;color:var(--mut)}.stk-tabs button:hover{color:var(--tx)}.stk-tabs button[aria-pressed=true]{color:var(--tx);border-bottom-color:var(--acc)}.stk-tabs b{margin-left:4px;padding:0 6px;border-radius:999px;background:var(--card);font-size:11.5px;font-weight:600;color:var(--warn)}.stk-pane[hidden]{display:none}.stk-pane>:first-child{margin-top:0;border-top:0}.gd-say{margin:0 0 6px;font-size:13px;color:var(--mut)}.gd-say+.gd-t{border-top:0}.gd-t{border-top:1px solid var(--sep);font-size:13px}.gd-t>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between;padding:8px 26px 8px 6px;cursor:pointer;border-radius:var(--r);position:relative}.gd-t>summary::after{content:"";position:absolute;right:9px;top:14px;width:6px;height:6px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}.gd-t[open]>summary::after{transform:rotate(225deg)}.gd-t>summary:hover{background:var(--hover)}.gd-t>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.gd-t>summary b{font-weight:500}.gd-t>summary span{color:var(--mut);font-size:12px;overflow-wrap:anywhere}.gd-t.look>summary b{font-weight:600}.gd-t.look>summary span{color:var(--warn)}.gd-why{padding:0 6px 12px}.gd-why p{margin:0 0 8px;max-width:75ch;line-height:1.5;color:var(--soft-tx)}.gd-why .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-start}
   .db-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 24px;margin:4px 0 14px}
   .db-tile{min-width:0}.db-tile span,.db-tile small{display:block;font-size:12px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
@@ -2341,7 +2343,7 @@ function renderStacks(v) {
       + top.map(line).join('')
       + (c.groups || []).map((g) => `<details class="stk-g"${STK_OPEN[`${c.id}/${g.name}`] ?? (g.open || (c.groups.length === 1 && !c.tiles)) ? ' open' : ''} ontoggle="STK_OPEN['${nq(`${c.id}/${g.name}`)}'] = this.open"><summary><b>${esc(g.name)}</b><span>${esc(g.say)}</span></summary>${items.filter((i) => i.g === g.id).map(line).join('')}</details>`).join('');
     const more = calm.map(line).join('') + (c.foot ? `<div class="sub stk-foot">${esc(c.foot)}</div>` : '');
-    const body = stackTabs(c.id, [['main', 'Overview', main], ['more', 'Details', more], ['tips', 'Good settings', guideBox(c.id, c.guide), c.guide?.tips.filter((t) => t.ok === false).length]]);
+    const body = stackTabs(c.id, [['main', 'Overview', main + (main && c.on && stackLv(c.lv) === 2 ? nextStep(c.id, c.guide) : '')], ['more', 'Details', more], ['tips', 'Good settings', guideBox(c.id, c.guide), c.guide?.tips.filter((t) => t.ok === false).length]]);
     return { id: c.id, name: c.name, on: c.on, use: c.use, real: !!mem, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body };
   });
   drawRows();
@@ -3937,13 +3939,13 @@ const dbMem = (b) => (b >= 10 * MB ? fmt(b) : b >= MB ? `${trim0((b / MB).toFixe
 function redisBody(r, users = '') {
   if (r.state !== 'ok') return [dbHelp(r, r.state === 'no-cli' ? 'brew install redis' : ''), ''];
   const num = (v) => v.toLocaleString('en-US'), many = (v, one) => `${num(v)} ${one}${v === 1 ? '' : 's'}`, now = r.now * 1000;
-  const ago = (t) => { const m = Math.max(0, Math.round((now - t * 1000) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const ago = (t) => { const m = Math.max(0, Math.round((now - t * 1000) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${plural(Math.round(m / 60), 'hour')} ago` : `${plural(Math.round(m / 1440), 'day')} ago`; };
   const good = typeof r.saved === 'number', since = r.log ? 'also logs every change' : r.unsaved == null ? '' : r.unsaved ? `${many(r.unsaved, 'change')} since then` : 'nothing new since then';
   const pct = r.limit ? Math.min(100, r.used / r.limit * 100) : 0;
   return [`${r.look ? `<div class="db-note ${r.lv}"><b>Needs a look</b>${esc(r.look)} <button onclick="stackTab('db-redis', 'log')">Show log</button></div>` : ''}
     <div class="db-tiles">
-      ${dbTile('Memory', dbMem(r.used), r.limit ? `of ${dbMem(r.limit)}` : r.peak == null ? '' : `most so far ${dbMem(r.peak)}`)}
-      ${dbTile('Connections', num(r.conns), r.ops == null ? 'open right now' : `${many(r.ops, 'command')} a second`)}
+      ${dbTile('Memory', dbMem(r.used), r.limit ? `of ${dbMem(r.limit)}` : r.peak == null || r.peak <= r.used * 1.05 ? '' : `most so far ${dbMem(r.peak)}`)}
+      ${dbTile('Connections', num(r.conns), r.ops == null ? 'open right now' : !r.ops ? 'quiet right now' : `${many(r.ops, 'command')} a second`)}
       ${dbTile('Keys', r.keys == null ? 'unknown' : num(r.keys), r.expires == null || !r.keys ? '' : r.expires ? `${num(r.expires)} with an end date` : 'none with an end date')}
       ${dbTile('Last save', r.saveFailed ? 'Failed' : good ? ago(r.saved) : r.saved ? 'unknown' : 'None yet', r.saveFailed ? (good ? `last good one ${ago(r.saved)}` : 'no good one since it started') : good ? since : r.saved ? '' : 'since it started', r.saveFailed ? 'bad' : '', good ? dbWhen(r.saved) : '')}
     </div>`, `${users}${r.limit ? `<div class="db-limit"><div><span>Memory limit</span><span>${dbMem(r.used)} of ${dbMem(r.limit)}</span></div><div class="heapbar" role="img" aria-label="${pct.toFixed(0)}% of the memory limit is used"><i class="use" style="width:${pct.toFixed(1)}%"></i></div>${r.whenFull ? `<small>${esc(r.whenFull[0].toUpperCase() + r.whenFull.slice(1))}.</small>` : ''}</div>` : ''}
@@ -3968,6 +3970,11 @@ function guideBox(id, g) {
   const tip = (t) => fold(`gd-t${t.ok === false ? ' look' : ''}`, `${id}/tip/${t.text}`, `<b>${esc(t.text)}</b>${t.now ? `<span>${t.ok ? '✓ ' : ''}Now: ${esc(t.now)}</span>` : ''}`, why(t));
   const by = (v) => g.tips.filter((t) => (t.ok ?? null) === v).map(tip).join('');
   return `<div class="gd"><p class="gd-say">${esc(g.title)}. Brynfort never changes these for you.</p>${by(false)}${by(null)}${by(true)}</div>`;
+}
+// the one tip most worth doing, said in full where a person looks first. Not beside a warning: that comes first
+function nextStep(id, g) {
+  const t = g?.tips?.find((x) => x.ok === false); if (!t) return ''; const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
+  return `<div class="nx"><span>Good next step</span><b>${esc(t.text)}</b><p>${t.now ? `Now: ${esc(t.now)}. ` : ''}${esc(t.sub)}</p><div class="row">${t.copy ? `<button onclick="copy(${q(t.copy.text)})" title="${esc(t.copy.text)}">${esc(t.copy.label)}</button>` : ''}<button class="linkish" onclick="stackTab('${nq(id)}', 'tips')">See all ${g.tips.length} settings</button></div></div>`;
 }
 const dbBox = (k) => { const b = window._dbs?.boxes?.[k]; return b ? `<div class="db-note"><b>In Docker</b>${esc(b.say)}</div>` : ''; };
 const LOG_FOR = (d) => !['hidden', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'other-account', 'bad-name'].includes(d?.state);
@@ -4005,7 +4012,7 @@ async function dbLogOpen(of) {
 const dbLogBox = (of, d) => (LOG_FOR(d) ? `<div class="db-log" id="dblog-${of}">${dbLog(of)}</div>` : '');
 function dbTabs(id, of, d, body) {
   const up = d.state === 'ok', [main, more] = body(d, up ? dbBox(of) + dbUsers(d) : ''), g = d.guide;
-  return stackTabs(id, [['main', 'Overview', dbNotes(d, of === 'redis') + main + (up ? '' : dbBox(of))], ['more', 'Details', more], ['log', 'Log', dbLogBox(of, d)], ['tips', 'Good settings', guideBox(id, g), g?.tips.filter((t) => t.ok === false).length]]);
+  return stackTabs(id, [['main', 'Overview', (up && d.brief ? `<p class="stk-brief">${esc(d.brief)}</p>` : '') + dbNotes(d, of === 'redis') + main + (up ? '' : dbBox(of)) + (up && d.lv === 'ok' ? nextStep(id, g) : '')], ['more', 'Details', more], ['log', 'Log', dbLogBox(of, d)], ['tips', 'Good settings', guideBox(id, g), g?.tips.filter((t) => t.ok === false).length]]);
 }
 // these answers only come from a server that runs
 const DB_UP = new Set(['ok', 'starting', 'busy', 'full', 'needs-password', 'wrong-password', 'weak-login', 'not-allowed', 'no-user', 'no-database']);

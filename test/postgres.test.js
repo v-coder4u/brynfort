@@ -340,3 +340,8 @@ test('a connection from this computer is tied to its project; others keep their 
   assert.match(PG.look(PG.tagged(m, () => '')).lines[0], /^A connection of user "shop" has waited 2 min for "psql", which/);
   assert.equal(PG.split(`{"part": "more", ${JSON.stringify({ ...now, tx: { ...now.tx, cport: -1 } }).slice(1)}\n`).more.tx.cport, undefined, 'a socket file has no port');
 });
+
+test('the plain sentence is only there when nothing needs a look', () => {
+  const PG = require('../lib/databases/postgres.js'), b = (conns, m = null) => PG.judge({ conns, max: 100, reserved: 3 }, m).brief;
+  assert.match(b(0), /^No app uses it right now/); assert.equal(b(14), 'Working normally. 14 of 97 connections are in use, so there is room for more.'); assert.equal(b(97), '');
+});
