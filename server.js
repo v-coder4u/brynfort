@@ -651,7 +651,7 @@ async function startService(id, opts = {}) {
   child.unref();
   spawned[s.id] = child.pid; spawnedAt[s.id] = Date.now(); if (IS_LINUX) spawnedTick[s.id] = LINUX.cpuTime(child.pid)?.start; else delete spawnedTick[s.id];
   keepSpawned();
-  return { ok: true, msg: `Starting ${s.name} with a ${s.capMb} MB limit. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
+  return { ok: true, msg: `Starting ${s.name}${s.kind === 'node' ? ` with a ${s.capMb} MB heap limit` : s.cmd.includes('{cap}') ? ` with a ${s.capMb} MB limit` : ''}. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
 }
 const recentStops = {}; const recentKills = new Map();
 // asks every process to quit; the reason when not one of them could be asked (one that just ended is no failure)
@@ -841,7 +841,7 @@ async function sample() {
   const javaPids = new Set(list.filter(javaLike).map((p) => p.pid));
   for (const x of [...services, ...detected]) { // a leak or warming up, for the server as a whole
     TREND.record(SVC_HIST, x.id, now, x.rss, x.running);
-    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0, java: (x.pids || []).some((pid) => javaPids.has(pid)) }) : null;
+    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb && x.kind !== 'node' ? x.capMb * MB : 0, java: (x.pids || []).some((pid) => javaPids.has(pid)) }) : null; // Node: its limit is for each process's heap, not for all of it
   }
   for (const id of SVC_HIST.keys()) if (![...services, ...detected].some((x) => x.id === id)) SVC_HIST.delete(id);
   const live = new Set(list.map((p) => p.pid));
@@ -3688,6 +3688,25 @@ function roomFor() {
   const j = (snap?.jvms || []).filter((x) => x.server).sort((a, b) => b.rss - a.rss)[0], m = snap?.mem; if (!j || !(m?.freePct >= 0)) return null;
   const free = (m.total * m.freePct) / 100, left = (100 * (free - j.rss)) / m.total; return { lv: '', text: left >= config.thresholds.criticalFreePct ? `Another app the size of ${j.name} would likely fit.` : `Another app the size of ${j.name} would likely not fit.`, sub: `It uses ${mbOrGb(j.rss)}, and ${mbOrGb(free)} is available now. A new one can need more while it starts.` };
 }
+// ---------- Node (lib/node/, lib/stacks/node.js) ----------
+// Which Node a dev server runs and which its project asks for: one lsof (Linux: none) when the servers changed, at most every 10 min otherwise
+const NODEV = require('./lib/node/versions.js'), NV = { t: 0, key: '', items: [] };
+const _nodeHooks = { exes: async (pids) => (IS_LINUX ? new Map(pids.flatMap((p) => { try { return [[p, fs.readlinkSync(`/proc/${p}/exe`)]]; } catch { return []; } })) : NODEV.exesOf((await run('lsof', ['-a', '-p', pids.join(','), '-d', 'txt', '-Fpn'], 5000)).out)) };
+async function nodeVersions(on, procs) {
+  const by = new Map((procs || []).map((p) => [p.pid, p])), list = on.slice(0, 12).map((s) => ({ s, pids: (s.pids || []).filter((x) => NODEK.runtimeOf(by.get(x)?.command) === 'Node').slice(0, 6) })).filter((x) => x.pids.length), pids = list.flatMap((x) => x.pids), key = pids.join();
+  if (!pids.length) return []; if (NV.key === key && Date.now() - NV.t < 10 * 60e3) return NV.items;
+  const exe = await _nodeHooks.exes(pids);
+  NV.items = NODEV.judge(list.map(({ s, pids: l }) => { const vs = new Set(l.map((x) => exe.has(x) && NODEV.running(exe.get(x), by.get(x).born?.[0])).filter(Boolean)), dir = svcDir(s), root = s.project || projectRoot(dir) || dir; // two versions in one server: which one counts can't be told
+    return { name: plain(s.name || s.id), runs: vs.size === 1 ? [...vs][0] : null, wants: NODEV.wanted(root, HOME) }; }));
+  NV.t = Date.now(); NV.key = key; return NV.items;
+}
+const NODEK = require('./lib/node/kinds.js'), NODES = require('./lib/stacks/node.js');
+async function nodeStack(procs, installed) {
+  await _dbHooks.ports().catch(() => null);
+  const all = [...(snap?.services || []), ...(snap?.detected || [])], more = { held: portCache.held, total: os.totalmem(), self: process.pid };
+  more.versions = await nodeVersions(NODES.look(all, procs, more).run, procs).catch(() => []);
+  return { guide: goodSettings('node', NODES.guideFacts(all, procs, more)), ...killFixes(STK.idx.nodeCard(all, procs, installed, more), procs || []) };
+}
 async function kubeCard() {
   const k = bin('kubectl'), context = k ? (await okOut(k, ['config', 'current-context'], 4000) || '').trim() : '';
   if (!context || !STK.kube.isLocal(context)) return STK.kube.judge({ installed: !!k, context });
@@ -3732,7 +3751,7 @@ async function stacksView(force) {
     const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'Brynfort couldn\'t read this one.', ro: [], items: [] }; } };
     const cards = await Promise.all([
       safe('java', async () => { const more = await javaProjects().catch(() => []), room = roomFor(), builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return { guide: javaGuide(snap?.jvms, builds), ...STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds), [...more, ...(room ? [room] : [])]) }; }),
-      safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
+      safe('node', () => nodeStack(procs.length ? procs : null, has('node', 'bun', 'deno'))),
       safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
       safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
       safe('gorust', () => killFixes(STK.gorust.judge({ procs, caches: cachesNow, gopath: fs.existsSync(path.join(HOME, 'go/pkg/mod')), installed: has('go', 'cargo', 'rustc', '~/.cargo') }), procs)),
@@ -4023,14 +4042,14 @@ function detectExits(prev, cur) {
     const wasUp = s.running || s.managed, isUp = now2 && (now2.running || now2.starting || now2.managed);
     if (!wasUp || isUp) continue;
     if (recentStops[s.id] && now - recentStops[s.id] < 120000) continue;
-    let logTail = [];
+    let logTail = [], full = '';
     try {
-      const f = path.join(LOG_DIR, s.id + '.log'), size = fs.statSync(f).size; let text = readChunk(f, Math.max(0, size - 4000), 4000);
+      const f = path.join(LOG_DIR, s.id + '.log'), size = fs.statSync(f).size; let text = full = readChunk(f, Math.max(0, size - 16000), 16000); text = text.slice(-4000);
       if (size > 4000) text = text.slice(text.indexOf('\n') + 1); // the first line is only the end of one: a key's name may be missing
       logTail = SECRETS.redact(text).split('\n').filter((l) => l.trim()).slice(-8);
     } catch {}
     const ev = { t: now, kind: 'service', id: s.id, title: `${s.name} ${s.running ? 'stopped unexpectedly' : 'failed to start'}`, rss: s.rss, growth: s.growth, logTail,
-      likely: tight || s.rss > s.capMb * MB, reason: tight ? `memory was tight (${prev.mem.freePct}% free)` : s.rss > s.capMb * MB ? `it was over its ${s.capMb} MB limit (${mbOrGb(s.rss)})` : 'see its log', ...context };
+      ...require('./lib/node/crash.js').why(s, { tight, freePct: prev.mem.freePct, text: full, size: mbOrGb }), ...context };
     checkJetsam(ev);
   }
 }
@@ -4923,7 +4942,7 @@ module.exports = {
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
-  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, _javaReset: () => { JP.t = 0; },
+  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, nodeStack, nodeVersions, _nodeHooks, _javaReset: () => { JP.t = 0; },
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
