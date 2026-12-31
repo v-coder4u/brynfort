@@ -14,6 +14,7 @@ const PG = require('./lib/databases/postgres.js');
 const RD = require('./lib/databases/redis.js');
 const LOGS = require('./lib/databases/logs.js');
 const USERS = require('./lib/databases/users.js');
+const MYDB = require('./lib/databases/mydb.js');
 const DBW = require('./lib/databases/watch.js');
 const ENG = require('./lib/containers/engine.js');
 const JK = require('./lib/java/kinds.js'); // which Java program
@@ -232,7 +233,7 @@ function classify(cmd) {
   if (/rust-analyzer|cargo|rustc/.test(c)) return 'Rust';
   if (/postgres/.test(c)) return 'Postgres';
   if (/redis-server|valkey-server/.test(c)) return 'Redis';
-  if (/mysqld|mongod|mariadbd/.test(c)) return 'Other databases';
+  if (/^((\S|application support\/)*\/)?(mysqld|mongod|mariadbd)(\s|$)/.test(c)) return 'Other databases';
   if (/simulator\.app|launchd_sim|qemu-system.*android|emulator64|\bemulator\b.*-avd/.test(c)) return 'Simulators / emulators';
   if (/visual studio code|code helper|cursor|windsurf|zed\.app|intellij|idea|webstorm|pycharm|goland|rider|android studio|xcode\.app|sublime/.test(c)) return 'Editors / IDE';
   if (/docker|qemu|colima|orbstack|podman|com\.apple\.virtualization/.test(c)) return 'Docker / VMs';
@@ -3152,7 +3153,7 @@ async function findPsql() {
 // It gets an environment of its own and a hard stop. Never the error's own text: that holds the command line.
 const runPsql = (file, args, env, timeout = 5000) => new Promise((res) => execFile(file, args, { timeout, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
   (e, out, err) => res({ ok: !e, late: !!e && (e.killed || e.signal === 'SIGKILL' || /timeout expired/.test(err)), out: String(out || ''), err: String(err || '') })));
-const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, redis: () => redisView(), conns: () => openConns(), logPlaces: (kind) => LOGS.places(kind, os.homedir()),
+const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, redis: () => redisView(), conns: () => openConns(), logPlaces: (kind) => (MYDB.KINDS[kind] ? MYDB.logPlaces(kind) : LOGS.places(kind, os.homedir())), mydbHere: (kind) => MYDB.installed(kind), mydbAgents: () => loginFiles(),
   sockets: (port) => ['/tmp', '/var/run/postgresql'].some((d) => fs.existsSync(`${d}/.s.PGSQL.${port}`)) };
 async function postgresView(light = false) {
   const pg = config.postgres; if (!pg) return { state: 'hidden' };
@@ -3217,7 +3218,9 @@ async function redisView() {
   const { view, keep } = RD.judge(d, RDS.before, { port, container: kind === 'container' }); RDS.before = keep; return view;
 }
 // Who is connected to them now: one look at the open connections, for both. Null when that couldn't be read
-const openConns = async () => { const r = await (IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000)); return r.ok ? (IS_LINUX ? NET.parseSsTcp(r.out) : NET.parseLsofTcp(r.out)) : null; };
+let connsNow = { t: 0, p: null }; // one look serves every database on the page
+const openConns = () => (Date.now() - connsNow.t < 3000 ? connsNow.p : (connsNow = { t: Date.now(), p: readConns() }).p);
+const readConns = async () => { const r = await (IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000)); return r.ok ? (IS_LINUX ? NET.parseSsTcp(r.out) : NET.parseLsofTcp(r.out)) : null; };
 const NO_USERS = new Set(['hidden', 'not-running', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'bad-name']);
 async function withUsers(view) {
   const want = [['postgres', +config.postgres?.port || 5432], ['redis', _dbHooks.redisPort]].filter(([k]) => view[k] && !NO_USERS.has(view[k].state)); if (!want.length) return view;
@@ -3286,10 +3289,32 @@ function withGuides(v) {
   return { ...v, ...(p && p.state !== 'hidden' ? { postgres: { ...p, guide: goodSettings('postgres', p.state === 'ok' ? { shared: p.shared_buffers, workMem: p.work_mem, max: p.max_connections, conns: p.conns, container: box('postgres'), open: openHere(+config.postgres?.port || 5432) } : {}) } } : {}),
     ...(r ? { redis: { ...r, guide: goodSettings('redis', r.state === 'ok' ? { max: r.limit, policy: r.policy, used: r.used, container: box('redis'), open: openHere(_dbHooks.redisPort) } : {}) } } : {}) };
 }
+// MySQL, MariaDB and MongoDB from outside: never a login or a question. The rules are in lib/databases/mydb.js
+const loginFiles = () => ['/Library/LaunchDaemons', path.join(os.homedir(), 'Library/LaunchAgents')].flatMap((d) => { try { return fs.readdirSync(d).filter((f) => f.startsWith('homebrew.mxcl.')); } catch { return []; } });
+function linuxPlace(pid) { let c = ''; try { c = fs.readFileSync(`/proc/${pid}/cgroup`, 'utf8'); } catch {} return { box: /docker|libpod|containerd|kubepods/.test(c), unit: (c.match(/system\.slice\/(?:[\w-]+\.slice\/)*([\w@.-]+\.service)/) || [])[1] || '' }; }
+async function mydbView(docker, brief = false) { // brief: for its log, without who is connected
+  const list = await _dbHooks.list(), map = await _dbHooks.ports(), up = docker?.state === 'running';
+  const v = MYDB.find({ list, map, holders: _dbHooks.holders, boxes: up ? docker.list : null, dark: !up && !!docker?.unread, mem: (id) => docker?.stats?.get(id)?.mem ?? null, installed: _dbHooks.mydbHere, agents: IS_LINUX ? [] : _dbHooks.mydbAgents(), place: IS_LINUX ? linuxPlace : undefined });
+  if (brief) return v;
+  const ports = [...new Set(Object.values(v).flatMap((x) => (x.servers || []).map((s) => s.port)).filter(Boolean))], conns = ports.length ? await _dbHooks.conns() : null;
+  if (conns) { const who = await whoOf(conns, ports); MYDB.withUsers(v, (s) => USERS.users(conns, { port: s.port, who, server: _dbHooks.holders(s.port).map((h) => h.pid) })); }
+  for (const [k, x] of Object.entries(v)) x.guide = goodSettings(k, require('./lib/guide/mydb.js').known(x));
+  return v;
+}
+async function mydbLog(kind) {
+  const no = (why) => ({ ok: false, say: LOGS.WHY[why] }), docker = await containers({}).catch(() => null), s = (await mydbView(docker, true))[kind]?.servers?.[0];
+  const show = (text, where, more = {}) => { const v = LOGS.read(kind, text, !more.file); v.faults = v.faults.map((f) => { const c = DBW.cause(f, (t) => OBSERVED.around(t), false); return c ? { ...f, cause: c } : f; }); return v.lines.length || !text.trim() ? { ok: true, where, ...more, ...v } : no('form'); };
+  if (s?.box) { const at = await dockerAt(); if (at.no || at.sock !== docker.sock) return no('docker'); const r = await askDocker(at, ['logs', '--tail', '1000', s.id], 8000); return r.ok ? show(`${r.out}\n${r.err}`, `the container ${s.box}`) : no('docker'); }
+  let file; if (s) {
+    const p = (await _dbHooks.list()).find((x) => x.pid === s.pid), files = p?.mine ? await filesOf([s.pid]) : []; file = MYDB.namedLog(kind, p?.command || '') || MYDB.openLog(kind, files, s.pid);
+    if (!file) { const f = LOGS.fileOf(files, { pid: s.pid }); if (f.why) return no(p?.mine ? f.why : 'account'); file = f.file; }
+  } else file = LOGS.newest(_dbHooks.logPlaces(kind)); if (!file) return no('none');
+  const t = LOGS.tail(file); return t.why ? no(t.why) : show(t.text, file, { file: true, last: !s });
+}
 async function otherDatabases() {
   const res = { redis: null, docker: null };
   const [rd, v] = await Promise.all([redisView().catch(() => null), containers().catch(() => null)]), size = (b) => (b == null ? 'unknown' : mbOrGb(b));
-  res.redis = rd; res.dockerSay = v?.say || '';
+  res.redis = rd; res.dockerSay = v?.say || ''; res.more = await mydbView(v).catch((e) => { console.error('mydb:', e.message); return null; });
   if (v?.state === 'running') res.boxes = { postgres: PRJ.behind(v.list, +config.postgres?.port || 5432, 'postgres', Date.now()), redis: PRJ.behind(v.list, _dbHooks.redisPort, 'redis', Date.now()) };
   if (v?.state === 'running') res.docker = v.list.filter((c) => c.state === 'running').map((c) => { const m = v.stats?.get(c.id); return { name: c.name, mem: `${size(m?.mem)}${c.limit ? ` / ${size(c.limit)}` : ''}`, cpu: m?.cpu == null ? 'unknown' : `${m.cpu}%` }; });
   return res;
@@ -4860,7 +4885,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/patterns') return send(res, 200, patternsView(snap));
       if (url.pathname === '/api/disk-map/access') return send(res, 200, diskAccess());
       if (url.pathname === '/api/sessions') return send(res, 200, sessions());
-      if (url.pathname === '/api/databases/log') { const of = url.searchParams.get('of'); return ['postgres', 'redis'].includes(of) ? send(res, 200, await databaseLog(of)) : send(res, 400, { ok: false, say: 'Which log?' }); }
+      if (url.pathname === '/api/databases/log') { const of = url.searchParams.get('of'); return Object.hasOwn(MYDB.KINDS, of) ? send(res, 200, await mydbLog(of)) : ['postgres', 'redis'].includes(of) ? send(res, 200, await databaseLog(of)) : send(res, 400, { ok: false, say: 'Which log?' }); }
       if (url.pathname === '/api/databases') return send(res, 200, await databases());
       if (url.pathname === '/api/network') return send(res, 200, await networkView());
       if (url.pathname === '/api/stacks') return send(res, 200, await stacksView(url.searchParams.get('refresh') === '1'));
@@ -5008,7 +5033,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, kubeCard, containers, doDocker, dockerCard, mobileCard, _mobHooks, MOB, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, mydbView, mydbLog, kubeCard, containers, doDocker, dockerCard, mobileCard, _mobHooks, MOB, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, detectServers, adoptService, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },

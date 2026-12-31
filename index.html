@@ -2316,14 +2316,14 @@ function drawRows(l = layout()) {
     : `<h3 class="stk-h">${PARTS[i][1]}${PARTS[i][2] && l.length > 1 ? ` <span>${PARTS[i][2]}</span>` : ''}</h3><div class="stk-part ${PARTS[i][0]}">${list(l)}</div>`)).join('')
     || '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
   if (STK_HTML !== html) { // unchanged: keep the focus where it is
-    STK_HTML = html; const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]), on = document.activeElement?.closest?.('#stackCards .stk')?.dataset.row, tab = document.activeElement?.dataset?.tab; // reading a log goes on where it was
+    STK_HTML = html; const at = Object.values(LOG_OF).map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]), on = document.activeElement?.closest?.('#stackCards .stk')?.dataset.row, tab = document.activeElement?.dataset?.tab; // reading a log goes on where it was
     el.innerHTML = html; if (on && !document.activeElement?.closest?.('#stackCards')) [...el.querySelectorAll('.stk')].find((x) => x.dataset.row === on)?.querySelector(tab ? `[data-tab="${tab}"]` : 'summary')?.focus({ preventScroll: true });
     for (const [k, y] of at) { if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find); const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
   }
   if (last) { renderSide(last); if (PAGE === 'stacks') renderBrief(last); } // the menu and the line at the top count the same rows
 }
 // an opened row shows one thing at a time. parts: [key, name, html, number to look at]; without html a part isn't there
-const STK_TAB = {}, LOG_OF = { 'db-pg': 'postgres', 'db-redis': 'redis' };
+const STK_TAB = {}, LOG_OF = { 'db-pg': 'postgres', 'db-redis': 'redis', 'db-mysql': 'mysql', 'db-mariadb': 'mariadb', 'db-mongodb': 'mongodb' };
 function stackTabs(id, parts) {
   const l = parts.filter((p) => p[2]); if (l.length < 2) return l.map((p) => p[2]).join('');
   const at = l.some((p) => p[0] === STK_TAB[id]) ? STK_TAB[id] : l[0][0];
@@ -2930,7 +2930,7 @@ const BLOCKS = { // [name, what it holds, page]
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
   netuse: ['Apps', 'What each app downloaded and uploaded, how fast now, and what it is connected to', 'network'],
   netapps: ['Dev server visitors', 'Which dev servers have someone connected, and which may be forgotten', 'network'],
-  dbs: ['Databases', 'Postgres and Redis, in the same list as your stacks (and containers, when the Docker stack is hidden)', 'stacks'],
+  dbs: ['Databases', 'Postgres, Redis, MySQL, MariaDB and MongoDB, in the same list as your stacks (and containers, when the Docker stack is hidden)', 'stacks'],
   helped: ['What Brynfort did for you', 'Disk space cleared, memory given back, heavy commands caught: only what really happened', 'history'],
   events: ['What happened', 'Memory and processor up to 24 hours, with the slowdowns, crashes, guard stops and notifications under it', 'history'],
   week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
@@ -3963,6 +3963,20 @@ function redisBody(r, users = '') {
     <div class="stk-facts"><span><b>${esc(`${r.name} ${r.version}`)}</b></span><span>port <b>${esc(String(r.port))}</b>${r.container ? ', in a container' : ''}</span>${r.since == null ? '' : `<span>running since <b>${esc(dbWhen(r.since))}</b></span>`}<span>${r.limit === 0 ? '<b>no memory limit</b>, the usual setting' : r.limit == null ? 'memory limit unknown' : ''}</span></div>
     <div class="sub">Brynfort reads only counters: no keys and no values.</div>`];
 }
+// MySQL, MariaDB, MongoDB: seen from outside, so what only a login could tell is said to be unknown. The sentences come from lib/databases/mydb.js
+function mydbBody(d, users = '') {
+  if (d.state !== 'ok') return [dbHelp(d, ''), ''];
+  const s = d.servers[0], many = d.servers.length > 1, reach = (x) => (x.open === true ? 'Other devices too' : x.open === false ? (x.inside ? 'Other containers' : 'Only this computer') : 'unknown'), none = !many && s.port && s.users && !s.users.list.length;
+  const facts = (x) => `<div class="stk-facts"><span><b>${esc(d.name)}${x.version ? ` ${esc(x.version)}` : ''}</b>${x.version || x.image ? '' : ', version unknown'}</span>${x.image ? `<span>image <b>${esc(x.image)}</b></span>` : ''}<span>port <b>${x.port ? Number(x.port) : 'unknown'}</b></span>${x.how ? `<span>${esc(x.how)}</span>` : ''}${many ? `<span>${x.rss == null ? 'memory unknown' : `<b>${dbMem(x.rss)}</b> in use`}</span><span>who can reach it: <b>${reach(x)}</b></span>` : ''}${x.second ? `<span>second port <b>${Number(x.second.port)}</b>: ${x.second.open === true ? 'other devices can reach it' : x.second.open === false ? 'only this computer' : 'unknown'}</span>` : ''}</div>${many && x.users?.say ? `<div class="sub">${esc(x.users.say)}</div>` : ''}${x.newer ? `<div class="sub">Version ${esc(x.newer)} was installed after this one started. Restart it to use the new one.</div>` : ''}`;
+  return [`${d.twice ? `<div class="db-note"><b>More than one</b>${esc(d.twice)}${d.stop ? ` <button onclick="copy('${nq(d.stop)}')" title="${esc(d.stop)}">Copy the command that stops Homebrew's</button>` : ''}</div>` : ''}
+    <div class="db-tiles">
+      ${dbTile('Memory', d.used == null ? 'unknown' : dbMem(d.used), many ? `${d.servers.length} servers together` : 'right now')}
+      ${dbTile('Who can reach it', many ? (d.open === true ? 'Other devices too' : d.open === false ? 'Only this computer' : 'unknown') : reach(s), d.open === true ? 'unless a firewall stops them' : '')}
+      ${dbTile('Port', s.port ? String(s.port) : 'unknown', many ? 'of the first one' : s.inside ? 'not open on this computer' : '')}
+      ${dbTile('Running since', s.since ? dbWhen(s.since / 1000) : 'unknown', s.how || '')}
+    </div>${many ? d.servers.map(facts).join('') : ''}${none ? '<div class="sub">No program was seen connected over this port. Apps that use its socket file can\'t be seen from outside.</div>' : ''}`,
+    `${users}${many ? '' : facts(s)}<div class="sub">Brynfort doesn't log in, so it can't say how big your databases are or which queries are slow.</div>`];
+}
 // which programs here are connected right now: a fact about this moment, not about whose data it is
 const dbNotes = (d, redis) => `${d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : ''}${redis && d.users?.both ? `<div class="db-note">${esc(d.users.both)} use the same Redis. Emptying it (FLUSHALL) empties it for all of them.</div>` : ''}`;
 function dbUsers(d) {
@@ -4043,6 +4057,7 @@ async function loadDbs() {
       ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: dbTabs('db-pg', 'postgres', pg, pgBody) } : {}) },
     // every sentence comes from lib/databases/redis.js, as for Postgres
     { id: 'db-redis', name: rd?.name || 'Redis', on: on(rd), use: rd?.state === 'ok' ? rd.used : null, real: rd?.state === 'ok', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'in use'] } : {}), ...(rd ? { body: dbTabs('db-redis', 'redis', rd, redisBody) } : {}) },
+    ...Object.entries(d.more || {}).map(([k, x]) => ({ id: `db-${k}`, name: x.name, on: on(x), use: x.used ?? null, real: x.used != null, lv: x.lv, say: withUse(x), ...(x.used != null ? { mem: [dbMem(x.used), 'in use'] } : {}), body: dbTabs(`db-${k}`, k, x, mydbBody) })),
     // only when the Docker card above is hidden
     (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', on: dk ? false : null, lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
       : { id: 'db-docker', name: 'Containers', on: true, lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,

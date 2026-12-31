@@ -22,6 +22,15 @@ const PG_MORE = () => ({ up: Math.floor(Date.now() / 1000) - 3 * 86400, active: 
   dbs: [['postgres', 0, 0, 0, 0], ['shop', 13, 2, 3, 48e6], ['shop_test', 1, 0, 0, 0]].map(([name, conns, deadlocks, temp_files, temp_bytes]) => ({ name, conns, deadlocks, temp_files, temp_bytes, since: null })) });
 const RD = require('../../lib/databases/redis.js');
 const LOGS = require('../../lib/databases/logs.js');
+const MYDB = require('../../lib/databases/mydb.js');
+const MY_LOG = ['08:55:01.120000Z 0 [System] [MY-010931] [Server] /opt/homebrew/opt/mysql/bin/mysqld: ready for connections.', '08:55:01.090000Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.', "09:12:40.310000Z 14 [Warning] [MY-010055] [Server] Access denied for user 'blog'@'localhost' (using password: YES)"].map((l) => `2026-12-31T${l}`).join('\n');
+// two MySQL servers at once: Homebrew's, and one in a container
+const MYDB_DEMO = () => {
+  const now = Date.now(), v = MYDB.find({ list: [{ pid: 5101, ppid: 1, mine: true, rss: 412 * MB, born: [now - 3 * 864e5, now - 3 * 864e5], command: '/opt/homebrew/opt/mysql/bin/mysqld --datadir=/opt/homebrew/var/mysql' }], map: { 5101: ['3306', '33060'] }, holders: (p) => (p === 3307 ? [{ pid: 1904, host: '*' }] : [{ pid: 5101, host: '127.0.0.1' }]), agents: ['homebrew.mxcl.mysql.plist'],
+    look: () => ({ file: '/opt/homebrew/Cellar/mysql/9.0.1/bin/mysqld', made: 1 }), boxes: [{ id: 'e'.repeat(64), name: 'shop-mysql', image: 'mysql:8.4', state: 'running', start: now - 7200e3, ports: [{ port: 3307, inside: 3306, host: '0.0.0.0' }] }], mem: () => 388 * MB });
+  MYDB.withUsers(v, (s) => DB_USERS(s.port, { 1: ['blog', 'ruby'], 2: ['shop', 'node'] }, s.port === 3306 ? [1, 1] : [2, 2, 2], {}).users);
+  for (const [k, x] of Object.entries(v)) x.guide = require('../../lib/guide/index.js').guide(k, { total: 16 * GB, cpus: 8, linux: false, ...require('../../lib/guide/mydb.js').known(x) }); return v;
+};
 const DB_USERS = (port, who, pids, view) => ({ ...view, users: require('../../lib/databases/users.js').users(pids.map((pid) => ({ pid, local: ['127.0.0.1', 50000], remote: ['127.0.0.1', port] })), { port, total: view.conns, who: (pid) => ({ name: who[pid][0] || who[pid][1], project: who[pid][0], program: who[pid][1] }) }) });
 const PG_LOG = ['31 09:12:04|LOG:  checkpoint complete: wrote 42 buffers', '31 09:14:30|ERROR:  relation "orders_old" does not exist at character 15', '31 09:14:30|STATEMENT:  select * from orders_old', '31 09:20:11|FATAL:  database "shop_dev" does not exist', '31 09:31:52|ERROR:  duplicate key value violates unique constraint "users_email_key"', '31 09:31:52|DETAIL:  Key (email)=(ana@example.com) already exists.', '31 09:40:00|LOG:  duration: 1840.112 ms  statement: select 1'].map((l) => `2026-12-${l.split('|')[0]}.000 IST [812] ${l.split('|')[1]}`).join('\n');
 const RD_LOG = ['08:55:01.120 * Ready to accept connections tcp', ...['06', '11', '16'].flatMap((m) => [`09:${m}:02.004 * 100 changes in 300 seconds. Saving...`, `09:${m}:02.010 * Background saving started by pid 4021`, `09:${m}:02.160 * Background saving terminated with success`]), '09:21:40.100 # Failed opening the temp RDB file temp-4100.rdb for saving: No such file or directory', '09:21:46.100 # Failed opening the temp RDB file temp-4102.rdb for saving: No such file or directory', '09:25:40.511 # WARNING: The TCP backlog setting of 511 cannot be enforced'].map((l) => `1020:M 31 Dec 2026 ${l}`).join('\n');
@@ -403,6 +412,7 @@ const fixed = {
     servers: [{ id: 'web', name: 'shop-web (Next.js)', ports: [3000], visitors: 2, rss: 1310 * MB }, { id: 'api', name: 'shop-api (Spring Boot)', ports: [8080], visitors: 4, rss: 1480 * MB },
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
+    more: MYDB_DEMO(),
     postgres: DB_USERS(5432, { 1: ['shop', 'node'], 2: ['shop', 'node'], 3: ['shop', 'python3'], 4: [null, 'TablePlus'] }, [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4], PG.judge({ conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' }, PG_MORE(), { shop: 412 * MB, shop_test: 38 * MB, postgres: 7.4 * MB })),
     redis: DB_USERS(6379, { 1: ['shop', 'node'], 2: ['blog', 'ruby'] }, [1, 1, 1, 2, 2], RD.judge({ name: 'Redis', version: '8.4.0', run: 'demo', keys: 1284, expires: 1190, ops: 18, up: 3 * 86400, now: Math.floor(Date.now() / 1000), clients: 7, used: 3.21 * MB, peak: 5.02 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: Math.floor(Date.now() / 1000) - 1800, unsaved: 12, aof: false, refusedWrites: 0 }).view),
     docker: [{ name: 'shop-redis', mem: '12.4MiB / 7.6GiB', cpu: '0.21%' }, { name: 'shop-mailpit', mem: '18.9MiB / 7.6GiB', cpu: '0.05%' }],
@@ -496,6 +506,7 @@ http.createServer((req, res) => {
     const now = Date.now();
     return send(200, { name: 'next-server (v15.1.0)', group: 'Next.js', growth: 31, samples: Array.from({ length: 120 }, (_, i) => [now - (119 - i) * 5000, (900 + i * 3.4 + 40 * Math.sin(i / 6)) * MB]) });
   }
+  if (url.pathname === '/api/databases/log' && url.searchParams.get('of') === 'mysql') return send(200, { ok: true, file: true, last: false, where: '/opt/homebrew/var/mysql/demo-mac.err', ...LOGS.read('mysql', MY_LOG) });
   if (url.pathname === '/api/databases/log') { const pg = url.searchParams.get('of') !== 'redis'; return send(200, { ok: true, file: true, last: false, where: pg ? '/opt/homebrew/var/log/postgresql@16.log' : '/opt/homebrew/var/log/redis.log', ...(() => { const v = LOGS.read(pg ? 'postgres' : 'redis', pg ? PG_LOG : RD_LOG); const W = require('../../lib/databases/watch.js'); v.faults = v.faults.map((f) => ({ ...f, cause: W.cause(f, () => null) || undefined })); return v; })() }); }
   if (url.pathname === '/api/databases') { const v = fixed[url.pathname](), G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x });
     v.postgres.guide = G('postgres', { shared: '128MB', workMem: '4MB', max: 100, conns: 14, container: false, open: false }); v.redis.guide = G('redis', { max: 0, policy: 'noeviction', used: 3.2 * MB, container: true, open: false }); return send(200, v); }

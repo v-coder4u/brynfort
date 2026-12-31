@@ -8,7 +8,7 @@ test('the size class: what is sold as 16 GB counts as 16, unknown memory gives n
   assert.equal(G.guide('java', C(8)).title, 'Smart settings for an 8 GB computer'); assert.equal(G.guide('java', C(16)).title, 'Smart settings for a 16 GB computer'); assert.equal(G.guide('java', C(18)).title, 'Smart settings for an 18 GB computer');
 });
 test('every one, on every size: tips with their page, and nothing made up when nothing is known', () => {
-  for (const id of ['postgres', 'redis', 'docker', 'java', 'kube', 'gorust', 'mobile', 'python', 'localai']) for (const g of [8, 16, 32, 64]) for (const linux of [false, true]) {
+  for (const id of ['postgres', 'redis', 'docker', 'java', 'kube', 'gorust', 'mobile', 'python', 'localai', 'node', 'mysql', 'mariadb', 'mongodb']) for (const g of [8, 16, 32, 64]) for (const linux of [false, true]) {
     const v = G.guide(id, C(g, { linux })); assert.ok(v.tips.length >= 4, id); assert.match(v.say, /^\d+ tips$/); assert.doesNotMatch(JSON.stringify(v), /undefined|NaN|null|—/);
     for (const t of v.tips) { assert.match(t.from, /^https:\/\//); assert.ok(t.text && t.sub); assert.equal(t.now, undefined); assert.equal(t.ok, undefined); }
   }
