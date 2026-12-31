@@ -21,7 +21,7 @@ const GROUPS = [
     ['privacy', 'Privacy and access', 'What it sends, and who can open it.']]],
   ['Look closer', [
     ['disk-and-network', 'Disk and network', 'Get space back, and see what uses your connection.'],
-    ['stacks', 'Stacks', 'What it knows about Docker, Python, Java and others.'],
+    ['stacks', 'Stacks', 'What it knows about Postgres, Redis, Docker, Java and others.'],
     ['development', 'Development', 'Change the code yourself.']]],
 ];
 // the front page: what people come for, then a small picture and the sections most looked for on each guide's card

@@ -250,9 +250,10 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <tr><td>Git history</td><td><code>git push --force</code>, deleting a branch on the server, <code>git branch -D</code></td></tr>
 <tr><td>Folders</td><td>the whole project, its <code>.git</code>, or a folder outside the project</td></tr>
 <tr><td>Databases</td><td><code>DROP TABLE</code>, <code>TRUNCATE</code>, <code>DELETE</code> without <code>WHERE</code>, <code>redis-cli flushall</code>, <code>prisma migrate reset</code>, <code>rails db:drop</code></td></tr>
-<tr><td>Docker and Kubernetes</td><td><code>docker compose down -v</code>, <code>docker volume rm</code>, <code>kubectl delete namespace</code></td></tr>
+<tr><td>Docker and Kubernetes</td><td><code>docker compose down -v</code>, <code>docker volume rm</code>, <code>docker rm -v</code>, <code>colima delete</code>, <code>podman system reset</code>, <code>kubectl delete namespace</code></td></tr>
 <tr><td>Servers and cloud accounts</td><td><code>terraform destroy</code>, <code>aws s3 rm --recursive</code>, <code>gh repo delete</code></td></tr>
 </tbody></table></div>
+<p>Before Claude Code deletes Docker volumes, the question also says whose data it is when Brynfort can see it: &quot;The containers of shop use 2 volumes, with the data of shop-db (postgres:16).&quot;</p>
 <p>Everyday commands don’t ask: <code>git push --force-with-lease</code>, <code>rm -rf node_modules</code>, <code>docker compose down</code>, or a commit message that only mentions one of these. (<code>--force-with-lease</code> is safer than <code>--force</code>, but it can still overwrite commits.)</p>
 <p><b>It looks before it asks.</b> <em>New in 0.15.0.</em> For the git commands in the first row, and for <code>git branch -D</code>, Brynfort first looks at the project with git:</p>
 <ul>
@@ -281,7 +282,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <li><code>npx next build</code> used 2.1 GB. With 1.8 GB available, it’s held back, or Claude asks you first, even though memory looks fine.</li>
 </ul>
 <p>The <b>What commands cost</b> card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server’s usual size and the hours your servers run. You can also ask Brynfort (⌘K) <em>&quot;Can I run npm run build now?&quot;</em>. The numbers stay in <code>~/.brynfort/data/command-costs.json</code> on your computer.</p>
-<figure class="d-pic"><a href="../img/docs/learned.webp"><img src="../img/docs/learned.webp" alt="What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits" width="1600" height="566" loading="lazy"></a></figure>
+<figure class="d-pic"><a href="../img/docs/learned.webp"><img src="../img/docs/learned.webp" alt="What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits" width="1600" height="567" loading="lazy"></a></figure>
 <h2 id="any-other-tool">Any other tool</h2>
 <p>For tools without hooks (Cursor, Aider, Makefiles, git hooks, your own scripts), put <code>brynfort guard</code> in front of the command:</p>
 <ul class="d-cmds">
