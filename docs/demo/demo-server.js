@@ -497,6 +497,8 @@ http.createServer((req, res) => {
     return send(200, { name: 'next-server (v15.1.0)', group: 'Next.js', growth: 31, samples: Array.from({ length: 120 }, (_, i) => [now - (119 - i) * 5000, (900 + i * 3.4 + 40 * Math.sin(i / 6)) * MB]) });
   }
   if (url.pathname === '/api/databases/log') { const pg = url.searchParams.get('of') !== 'redis'; return send(200, { ok: true, file: true, last: false, where: pg ? '/opt/homebrew/var/log/postgresql@16.log' : '/opt/homebrew/var/log/redis.log', ...(() => { const v = LOGS.read(pg ? 'postgres' : 'redis', pg ? PG_LOG : RD_LOG); const W = require('../../lib/databases/watch.js'); v.faults = v.faults.map((f) => ({ ...f, cause: W.cause(f, () => null) || undefined })); return v; })() }); }
+  if (url.pathname === '/api/databases') { const v = fixed[url.pathname](), G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x });
+    v.postgres.guide = G('postgres', { shared: '128MB', workMem: '4MB', max: 100, conns: 14, container: false, open: false }); v.redis.guide = G('redis', { max: 0, policy: 'noeviction', used: 3.2 * MB, container: true, open: false }); return send(200, v); }
   if (fixed[url.pathname]) { const v = fixed[url.pathname](); return send(200, v, typeof v === 'string' ? 'text/plain; charset=utf-8' : 'application/json'); }
   send(404, { ok: false, msg: 'not found' });
 }).listen(PORT, '127.0.0.1', () => console.log(`Brynfort demo (made-up data) → http://localhost:${PORT}`));
@@ -542,5 +544,7 @@ function demoStacks() {
     S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
     S('gorust').judge({ procs, caches, gopath: true, installed: true }),
   ];
+  const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
+  card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
   return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
 }

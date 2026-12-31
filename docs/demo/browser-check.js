@@ -209,6 +209,10 @@ async function main() {
     if (await ev("/ana@example|select \\* from/.test(document.querySelector('#dbs').innerText)")) problem('a log shows SQL or a value from a table');
     if (await ev("document.querySelectorAll('#dbs .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
     await shot('stacks-all-open');
+    where = 'good settings'; if (await ev("document.querySelectorAll('.gd').length") !== 4) problem('Postgres, Redis, Docker and Java don\'t each have their good settings');
+    if (await ev("[...document.querySelectorAll('.gd')].some((d) => d.open)")) problem('they are open before someone opens them');
+    await ev("[...document.querySelectorAll('.gd')].forEach((d) => { d.open = true; })"); await sleep(300); for (const x of await ev(LAYOUT)) problem(`open: ${x}`); await shot('good-settings');
+    await size(390, 844); await sleep(400); for (const x of await ev(LAYOUT)) problem(`open on a phone: ${x}`); if (await ev('document.documentElement.scrollWidth - innerWidth') > 0) problem('wider than a phone'); await shot('good-settings-phone'); await size(1440, 1000); await sleep(300);
 
     // choosing a range has to last: the page refreshes itself every few seconds
     await size(1440, 1000); where = 'Network ranges';

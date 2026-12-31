@@ -18,6 +18,16 @@ The Stacks page has a card for each kind of development on your computer. Choose
 - **Java**: which Java programs run and what they use, and the Gradle and Kotlin build helpers that stay after a build. A helper gets a Stop button only after 5 minutes without any sign of work, because ending one in the middle of a build breaks that build. It also lists the Java versions on this computer and which one each project asks for, and says when an app is compiled for a newer Java than it runs on, when its debug port takes connections from other devices, when a heap dump lies in a project and git doesn't ignore it, and whether another app of the same size would likely fit in memory.
 - **Node**: a summary that points to its detail on the Servers page.
 
+## Good settings for your computer
+
+The rows of Postgres, Redis, Docker and Java each hold a short list, **Good settings for a 16 GB computer** (or 8, 32, 64: yours). It covers memory, speed, safety and your data: how much of the computer to give each one, what to limit, which ports to keep to yourself, what to back up first.
+
+- **It fits your memory.** On 8 GB the numbers are smaller than on 32 GB. The sizes are Brynfort's starting points for a computer you also work on, not measured benchmarks. What a tool does by itself comes from its maker's documentation, and each tip links to that page.
+- **It compares.** When Brynfort has read a setting anyway, the tip says what is set here now. When it hasn't, it says nothing about it.
+- **It only advises.** Brynfort never changes these settings. A button copies the line, and you put it where it belongs.
+
+You can also ask: "How much memory should Docker get?" or "What are good settings for Postgres?".
+
 ## Java apps
 
 For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads.
