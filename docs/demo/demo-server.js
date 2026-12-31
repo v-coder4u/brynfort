@@ -514,7 +514,9 @@ function demoStacks() {
     P(7200, '/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home/bin/java -Xmx2g -cp /Users/you/.gradle/wrapper/dists/gradle-8.7-bin/x/gradle-8.7/lib/gradle-launcher-8.7.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.7', 1.1 * GB),
     P(7201, '/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java -cp /Users/you/.gradle/wrapper/dists/gradle-8.10-bin/y/gradle-8.10/lib/gradle-launcher-8.10.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10', 0.9 * GB),
     P(7300, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer', 2.1 * GB), P(7301, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer', 1.6 * GB),
-    P(7302, '/Users/you/go/bin/gopls', 480 * MB),
+    P(7302, '/Users/you/go/bin/gopls', 480 * MB), P(7303, '/Users/you/go/bin/gopls ** telemetry **', 18 * MB, { ppid: 7302 }),
+    P(7304, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo check --workspace --message-format=json', 40 * MB, { ppid: 7300 }), P(7305, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name ledger', 620 * MB, { ppid: 7304 }),
+    P(7306, 'go run ./cmd/api', 30 * MB), P(7307, '/Users/you/Library/Caches/go-build/go-build4021/b001/exe/api', 95 * MB, { ppid: 7306 }), P(7308, '/Users/you/go/bin/dlv debug --headless --listen=:2345', 40 * MB),
     P(7400, '/Users/you/Library/Developer/CoreSimulator/Devices/AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE/data/Containers/Bundle/Application/x/Shop.app/Shop', 1.2 * GB),
   ];
   const caches = [{ kind: 'Rust build output', project: 'ledger', size: 14.2 * GB }, { kind: 'Rust build output', project: 'cli-tools', size: 6.1 * GB }, { kind: 'Go build cache', size: 3.4 * GB },
@@ -543,10 +545,11 @@ function demoStacks() {
     S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
     S('kube').judge({ installed: true, at: { ok: true, kind: 'kind', context: 'kind-shop' }, pods: KP.parsePods(JSON.stringify(pods)), top: KP.parseTop(top), nodes: [{ name: 'shop-control-plane', mem: 7.66 * GB, tight: false, ready: true }] }),
     S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
-    S('gorust').judge({ procs, caches, gopath: true, installed: true }),
+    S('gorust').judge({ procs, caches, gopath: true, installed: true, go: true, mods: 5.2 * GB, dirs: { 7300: '/Users/you/code/ledger', 7301: '/Users/you/code/cli-tools' }, opens: { 7308: ['2345'] }, total: 16 * GB }),
   ];
   const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
   card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
   card('kube').guide = G('kube', { kind: 'kind', context: 'kind-shop', open: false, ...card('kube').known }); delete card('kube').known;
+  card('gorust').guide = G('gorust', { gopls: 1, debugOpen: ['2345'] });
   return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
 }

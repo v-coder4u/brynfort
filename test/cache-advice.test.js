@@ -16,7 +16,7 @@ const S = loadServer('cache-advice', { services: [{ id: 'web', name: 'shop-web',
 const GB = 2 ** 30, MB = 2 ** 20;
 const idle = [{ command: '/Applications/Slack.app/Contents/MacOS/Slack' }, { command: 'node /Users/me/code/shop/server.js' }];
 const adv = (kind, over = {}, ctx = {}) => A.advise({ kind, size: 2 * GB, ...cacheInfo(kind), ...over }, { procs: idle, ...ctx });
-const NEVER_CLEAR = ['Maven repository', 'pnpm store', 'Playwright browsers', 'Playwright MCP profiles', 'Hugging Face models', 'Dart/Flutter packages'];
+const NEVER_CLEAR = ['Maven repository', 'pnpm store', 'Playwright browsers', 'Playwright MCP profiles', 'Hugging Face models', 'Dart/Flutter packages', 'Rust build output'];
 
 test('every kind of cache: large, small, in use, disk full or not, programs unreadable', () => {
   for (const kind of Object.keys(INFO)) {
