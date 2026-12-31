@@ -722,6 +722,7 @@
   .stk-it .sub{margin-top:2px;line-height:1.45;max-width:85ch;overflow-wrap:anywhere}.stk-it.warn>div>b,.stk-it.bad>div>b{font-weight:600}.stk-it.warn>div>b{color:var(--warn)}.stk-it.bad>div>b{color:var(--bad-tx)}.stk-it>div>b{font-weight:500}
   .stk-it .row{flex-wrap:wrap}.stk-size{text-align:right;font:600 12.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
   .stk-note{margin:2px 0 8px;font-size:13px;line-height:1.5;color:var(--soft-tx);max-width:85ch}.stk-note+.stk-it{border-top:1px solid var(--sep)}
+  .stk-g{border-top:1px solid var(--sep)}.stk-g>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:10px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-g>summary:hover{background:var(--hover)}.stk-g>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-g>summary span{color:var(--mut);overflow-wrap:anywhere}.stk-g>.stk-it{margin-left:18px}.stk-foot{margin-top:12px}
   .db-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 12px}
   .db-tile{background:var(--inset);border-radius:var(--r);padding:10px 14px 11px;min-width:0}.db-tile span,.db-tile small{display:block;font-size:12px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
   .db-tile b{display:block;margin:2px 0 1px;font:600 18px/1.3 var(--mono);font-variant-numeric:tabular-nums;color:var(--tx);overflow-wrap:anywhere}.db-tile.bad b{color:var(--bad-tx)}
@@ -1750,7 +1751,7 @@ function drawSecrets(K) {
 
 // what a project's settings start with a coding agent: hooks are normal, so only a risky or changed one asks for a look
 function drawStarts(K) {
-  const lines = (i) => `${i.entries.map((e) => `<p>${e.fresh ? '<b>New or changed.</b> ' : ''}${e.risky ? '<b>Look at this one.</b> ' : ''}${esc(e.when)}</p><code>${esc(e.text)}</code>`).join('')}${i.more ? `<p>and ${Number(i.more)} more in the file</p>` : ''}`;
+  const lines = (i) => `${i.entries.map((e) => `<p>${e.fresh ? '<b>New or changed.</b> ' : ''}${e.risky ? '<b>Look at this one.</b> ' : ''}${esc(e.when)}${e.note ? `. ${esc(e.note)}` : ''}</p><code>${esc(e.text)}</code>`).join('')}${i.more ? `<p>and ${Number(i.more)} more in the file</p>` : ''}`;
   const say = (i) => { const n = (k) => i.entries.filter((e) => e.kind === k).length, c = n('command'), a = n('address'), s = n('setting');
     return [c && `starts ${c} command${c > 1 ? 's' : ''}`, a && `sets ${a} address${a > 1 ? 'es' : ''}`, s && `changes ${s} setting${s > 1 ? 's' : ''}`].filter(Boolean).join(', '); };
   const row = (i) => secRow({ key: i.id, ic: 'term', lv: i.level || 'note', name: i.label, kind: esc(i.agent), why: i.level ? i.reasons : [say(i)],
@@ -2295,13 +2296,16 @@ function renderStacks(v) {
       return `<div class="stk-it ${again ? '' : i.lv || ''}"><div>${again ? text(i.sub) : `<b>${text(plain ? m[1] : i.text)}</b>${i.sub ? `<div class="sub">${text(i.sub)}</div>` : ''}`}</div><span class="stk-size">${plain ? esc(m[2]) : ''}</span><div class="row">${acts(i)}</div></div>`; };
     const one = (x, k) => (Number(x) === 1 ? k.replace('processes', 'process').replace(/\b(simulator|emulator|kernel|server|daemon|pod|JVM|restart|container)s\b/g, '$1') : k); // 1 pods → 1 pod
     const body = (said?.sub ? `<p class="stk-note">${text(said.sub)}</p>` : '')
-      + (rest.length || c.link ? `<div class="stk-facts">${rest.map(([x, k]) => `<span><b>${esc(String(x))}</b> ${esc(one(x, k))}</span>`).join('')}${c.link ? `<button class="linkish" onclick="go('${c.link.page}')">${esc(c.link.label)} ›</button>` : ''}</div>` : '')
-      + items.map(line).join('');
+      + (c.tiles ? `<div class="db-tiles">${c.tiles.map(([k, x, s]) => dbTile(esc(k), x, s)).join('')}</div>` : '')
+      + ((rest.length && !c.tiles) || c.link ? `<div class="stk-facts">${(c.tiles ? [] : rest).map(([x, k]) => `<span><b>${esc(String(x))}</b> ${esc(one(x, k))}</span>`).join('')}${c.link ? `<button class="linkish" onclick="go('${c.link.page}')">${esc(c.link.label)} ›</button>` : ''}</div>` : '')
+      + items.filter((i) => !i.g).map(line).join('')
+      + (c.groups || []).map((g) => `<details class="stk-g"${STK_OPEN[`${c.id}/${g.name}`] ?? (g.open || c.groups.length === 1) ? ' open' : ''} ontoggle="STK_OPEN['${nq(`${c.id}/${g.name}`)}'] = this.open"><summary><b>${esc(g.name)}</b><span>${esc(g.say)}</span></summary>${items.filter((i) => i.g === g.id).map(line).join('')}</details>`).join('')
+      + (c.foot ? `<div class="sub stk-foot">${esc(c.foot)}</div>` : '');
     return stackRow({ id: c.id, name: c.name, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body }, n === 0 && need > 0);
   }).join('') : '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
   if (STK_HTML !== html) { STK_HTML = html; $('stackCards').innerHTML = html; } // unchanged: keep the focus where it is
   if (list.some((c) => c.id === 'docker')) $('vmNote').hidden = true; // its row says it
-  $('stackSub').textContent = need ? 'most urgent first' : list.length ? 'all fine' : ''; // how many need a look is in the line at the top
+  $('stackSub').textContent = need ? 'most urgent first' : list.length && !v.cards.some((c) => c.unread) ? 'all fine' : ''; // how many need a look is in the line at the top
   const off = v.others || [];
   $('stackOthers').innerHTML = off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. <button class="linkish" onclick="openSettings('stacks')">Choose in Settings</button>` : '';
 }
@@ -3916,6 +3920,7 @@ function dbUsers(d, redis) {
 // the end of a database's own log, read when asked for. Kept only while it is open
 const withUse = (d) => `${d.say}${d.lv !== 'warn' && d.lv !== 'bad' && (d.odd || d.users?.say) ? ` ${d.odd ? 'More connections than usual.' : d.users.say}` : ''}`; // a warning stays short
 const DBLOG = {};
+const dbBox = (k) => { const b = window._dbs?.boxes?.[k]; return b ? `<div class="db-note"><b>In Docker</b>${esc(b.say)}</div>` : ''; };
 const LOG_FOR = (d) => !['hidden', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'other-account', 'bad-name'].includes(d?.state);
 function dbLog(of) {
   const l = DBLOG[of], v = l?.view, name = of === 'redis' ? 'Redis' : 'Postgres';
@@ -3956,9 +3961,9 @@ async function loadDbs() {
   const rows = [
     // every sentence comes from lib/databases/postgres.js: what couldn't be read is said, never shown as 0 or as fine
     pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say ? withUse(pg) : 'Brynfort couldn\'t check.',
-      ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: pgBody(pg) + dbUsers(pg) + dbLogBox('postgres', pg) } : {}) },
+      ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: pgBody(pg) + dbBox('postgres') + dbUsers(pg) + dbLogBox('postgres', pg) } : {}) },
     // every sentence comes from lib/databases/redis.js, as for Postgres
-    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: redisBody(rd) + dbUsers(rd, true) + dbLogBox('redis', rd) } : {}) },
+    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: redisBody(rd) + dbBox('redis') + dbUsers(rd, true) + dbLogBox('redis', rd) } : {}) },
     // only when the Docker card above is hidden
     (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
       : { id: 'db-docker', name: 'Containers', lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,

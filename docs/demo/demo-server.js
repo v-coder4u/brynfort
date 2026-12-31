@@ -514,8 +514,9 @@ function demoStacks() {
     { kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2.2 * GB }, { kind: 'uv cache', size: 1.4 * GB }];
   const E = require('../../lib/containers/engine.js'), cid = (n) => String(n).repeat(64).slice(0, 64), hours = (h) => new Date(Date.now() - h * 36e5).toISOString();
   const box = (n, name, image, more = {}) => JSON.stringify({ id: cid(n), name: `/${name}`, state: 'running', start: hours(5), code: 0, image, limit: 0, ...more });
-  const dockerList = [box('a', 'shop-postgres', 'postgres:16', { health: 'healthy' }), box('b', 'shop-redis', 'redis:7'), box('c', 'search-es', 'elasticsearch:8.15.0', { limit: 512 * MB }), box('d', 'kind-control-plane', 'kindest/node:v1.31.0'),
-    box('e', 'shop-worker', 'shop-worker:dev', { state: 'exited', oom: true, code: 137, start: hours(1), end: hours(0.4), limit: 256 * MB }), ...[1, 2, 3, 4, 5, 6].map((n) => box(n, `old-${n}`, 'node:22', { state: 'exited', end: hours(200) }))].join('\n');
+  const shop = (service) => ({ project: 'shop', service, dir: '/Users/you/code/shop' });
+  const dockerList = [box('a', 'shop-postgres', 'postgres:16', { ...shop('db'), health: 'healthy', ports: { '5432/tcp': [{ HostIp: '127.0.0.1', HostPort: '5432' }] } }), box('b', 'shop-redis', 'redis:7', shop('cache')), box('c', 'search-es', 'elasticsearch:8.15.0', { limit: 512 * MB }), box('d', 'kind-control-plane', 'kindest/node:v1.31.0'),
+    box('e', 'shop-worker', 'shop-worker:dev', { ...shop('worker'), state: 'exited', oom: true, code: 137, start: hours(1), end: hours(0.4), limit: 256 * MB }), ...[1, 2, 3, 4, 5, 6].map((n) => box(n, `old-${n}`, 'node:22', { state: 'exited', end: hours(200) }))].join('\n');
   const dockerStats = [['a', '312MiB', '0.40%'], ['b', '38MiB', '0.20%'], ['c', '470MiB', '4.10%'], ['d', '1.42GiB', '6.00%']].map(([n, m, c]) => `{"id":"${cid(n)}","mem":"${m} / 7.66GiB","cpu":"${c}"}`).join('\n');
   const dockerDf = ['{"Type":"Images","TotalCount":"31","Active":"6","Size":"14.8GB","Reclaimable":"9.1GB (61%)"}', '{"Type":"Containers","TotalCount":"11","Active":"4","Size":"412MB","Reclaimable":"380MB (92%)"}',
     '{"Type":"Local Volumes","TotalCount":"9","Active":"3","Size":"6.2GB","Reclaimable":"2.4GB (38%)"}', '{"Type":"Build Cache","TotalCount":"212","Active":"0","Size":"7.3GB","Reclaimable":"7.3GB"}'].join('\n');

@@ -57,6 +57,52 @@ test('a forced end is never sent to what runs the containers', () => {
   for (const c of ['docker compose logs -f', 'node /Users/me/docker/server.js', '/usr/bin/vim dockerd.md']) assert.equal(E.isMachine(c), false, c);
 });
 
+// ---------- which project, which database ----------
+const P = require('../lib/containers/projects.js'), W = require('../lib/security/hook.js');
+const vol = (name, to = '/data') => ({ type: 'volume', name, from: `/v/${name}`, to }), SHOP = { project: 'shop', dir: '/w/shop' };
+const db = (o = {}) => one({ id: id(2), name: 'shop-db', image: 'postgres:16', ...SHOP, service: 'db', mounts: [vol('shop_pg')], ports: [{ port: 5432, inside: 5432, host: '0.0.0.0' }], wants: [{ port: 5432, inside: 5432, host: '' }], ...o });
+const api = (o = {}) => one({ ...SHOP, service: 'api', needs: 'db:service_healthy:false', mounts: [vol('shop_up')], ...o });
+
+test('projects: one row each, two folders with one name stay apart, trouble first', () => {
+  const l = [api(), db(), one({ id: id(3), name: 'lone' }), db({ id: id(4), name: 'x-db', dir: '/w/old/shop' }), api({ id: id(5), name: 'job', service: 'job', oneoff: true, state: 'exited' })];
+  const g = P.group(l, new Map([[id(1), { mem: 100 * MB }], [id(2), { mem: 300 * MB }]]), new Set([id(4)]));
+  assert.deepEqual(g.map((x) => x.name), ['shop (old/shop)', 'shop (w/shop)', 'Not from Compose']); assert.equal(g[1].say, '2 of 2 running · 400 MB', 'a one-off job is no service'); assert.match(g[0].say, /memory unknown/);
+});
+test('who holds up the others: only with every sign there', () => {
+  const s = (a, b, ...more) => P.holdUp([api({ state: 'created', ...a }), db(b), ...more])?.say || null;
+  assert.equal(s({}, { health: 'unhealthy' }), 'api likely waits for db, whose health check fails.'); assert.match(s({}, { state: 'exited', code: 1 }), /which isn't running/); assert.match(s({}, { health: 'starting' }), /hasn't finished/);
+  assert.equal(s({}, { health: 'healthy' }), null); assert.equal(s({ state: 'exited' }, { health: 'unhealthy' }), null, 'it had its turn'); assert.equal(s({ needs: '' }, { health: 'unhealthy' }), null); assert.equal(s({ needs: 'gone:service_healthy' }, {}), null);
+  assert.equal(s({}, { state: 'created', needs: 'api:service_started' }), null, 'a circle'); assert.match(s({}, { state: 'created', needs: 'disk:service_healthy' }, one({ id: id(6), ...SHOP, service: 'disk', health: 'unhealthy' })), /waits for disk/, 'the one at the bottom');
+});
+test('a port someone else has, and a database other devices can ask', () => {
+  const l = [db({ state: 'created', ports: [] })]; assert.match(P.clashes(l, () => ({ name: 'a Postgres' }), now)[0].text, /shop-db wants port 5432, which a Postgres on this computer has now/); assert.deepEqual(P.clashes(l, () => null, now), []); assert.deepEqual(P.clashes([db()], () => ({ name: 'x' }), now), []);
+  assert.deepEqual(P.clashes([db({ state: 'exited', end: now - 9e8 })], () => ({ name: 'x' }), now), [], 'long ago'); assert.match(P.exposed([db()], () => true)[0].text, /other devices, on port 5432/); assert.deepEqual(P.exposed([db()], () => false), []); assert.deepEqual(P.exposed([one({ ports: db().ports })], () => true), [], 'a website is often meant to');
+  const v = view([db()], new Map([[id(2), { mem: 9 * MB, cpu: 0 }]])); assert.match(JSON.stringify(C.judge(v, { open: () => true }, now)), /other devices/); assert.doesNotMatch(JSON.stringify(C.judge(v, { open: () => true, held: () => ({ name: 'node' }) }, now)), /takes connections/, 'the open port is another program\'s');
+});
+test('what a container may do outside itself is told, not judged', () => {
+  const m = (from) => ({ type: 'bind', name: '', from, to: '/x' }), r = (o) => P.rights(one(o), '/Users/me').join(' ');
+  assert.match(r({ mounts: [m('/var/run/docker.sock')] }), /can control Docker/); assert.match(r({ mounts: [m('/')] }), /every file/); assert.match(r({ mounts: [m('/host_mnt/Users/me')] }), /home folder/); assert.equal(r({ mounts: [m('/Users/me/shop')] }), ''); assert.match(r({ privileged: true, image: 'kindest/node:v1' }), /which this program needs/);
+  const c = C.judge(view([one({ mounts: [m('/var/run/docker.sock')] })], new Map([[id(1), { mem: MB, cpu: 0 }]])), {}, now); assert.equal(c.lv, 'ok'); assert.match(JSON.stringify(c.items), /can control Docker/);
+});
+test('the container behind a database\'s port', () => {
+  assert.match(P.behind([db()], 5432, 'postgres', now).say, /runs in the container shop-db/); assert.match(P.behind([db({ state: 'exited', oom: true, end: now - 6e5 })], 5432, 'postgres', now).say, /uses this port when it runs\. Docker marked it as out of memory/); assert.equal(P.behind([db({ state: 'exited' })], 5432, 'redis', now), null); assert.equal(P.behind([db(), db({ id: id(7) })], 5432, 'postgres', now), null);
+});
+test('before a delete: which volumes, and whose data', () => {
+  const l = [api(), db()], j = (command, more = {}) => W.judgeTool({ tool_name: 'Bash', tool_input: { command }, cwd: '/w/shop', ...more }, 'claude', { home: STATE, port: 7777, stateDir: STATE + '/x', work: true }), says = (c) => { const r = j(c); return P.lossOf(r.box, l); };
+  assert.equal(says('docker compose down -v'), 'The containers of shop use 2 volumes, with the data of shop-db (postgres:16).'); assert.match(says('docker compose -p shop down -v'), /2 volumes/); assert.equal(says('docker compose -p other down -v'), '');
+  assert.equal(says('docker volume rm shop_pg'), 'The volume shop_pg is used by shop-db (postgres:16).'); assert.match(says('docker rm -fv shop-db'), /no volume without a name/); l[1].mounts.push(vol(id(8))); assert.match(says('docker rm -fv shop-db'), /has 1 volume without a name/);
+  for (const c of ['docker --host ssh://x volume rm shop_pg', 'docker --context prod compose down -v', 'DOCKER_HOST=tcp://192.0.2.4:1 docker volume rm shop_pg', "ssh prod 'docker volume rm shop_pg'"]) { assert.ok(j(c).ask, c); assert.equal(j(c).box, null, c); }
+});
+test('the question names what is lost; an agent that can\'t ask is not told', async (t) => {
+  fake(t, { list: [{ id: id(1), name: '/shop-db', state: 'running', start: '2026-12-31T09:00:00Z', image: 'postgres:16', project: 'shop', dir: STATE, mounts: [{ type: 'volume', name: 'shop_pg', from: '/v', to: '/d' }] }] });
+  const body = { tool_name: 'Bash', tool_input: { command: 'docker compose down -v' }, cwd: STATE }, said = async (agent) => (await S.preToolAnswer(body, 0, agent)).hookSpecificOutput.permissionDecisionReason;
+  assert.match(await said('claude'), /^The containers of shop use 1 volume, with the data of shop-db \(postgres:16\)\. Brynfort: this command deletes/); assert.doesNotMatch(await said('codex'), /shop-db/);
+});
+test('an MCP server that controls Docker gets a note; what was approved stays approved', () => {
+  const ST = require('../lib/security/starts.js'), f = (args) => ST.check({ rel: '.mcp.json', text: JSON.stringify({ mcpServers: { x: { command: 'docker', args } } }), dir: '/w', home: '/Users/me' });
+  const a = f(['run', '-i', '-v', '/var/run/docker.sock:/var/run/docker.sock', 'mcp/x']); assert.match(a.entries[0].note, /can control Docker/); assert.doesNotMatch(a.entries[0].when, /control/); assert.equal(f(['run', '-i', 'mcp/time']).entries[0].note, undefined); assert.match(f(['mcp', 'gateway', 'run']).entries[0].note, /Docker/);
+});
+
 // ---------- the server, with a stand-in for the docker program ----------
 function fake(t, o = {}) {
   const calls = [], H = S._ctHooks, was = { ...H }, st = { host: 'unix:///run/me.sock', engine: 'ENGINE-1', probe: 'open', list: [{ id: id(1), name: '/shop-db', state: 'running', start: '2026-12-31T09:00:00Z', image: 'postgres:16', ports: { '5432/tcp': [{ HostIp: '0.0.0.0', HostPort: '5432' }] } }], ...o };

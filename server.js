@@ -17,6 +17,7 @@ const USERS = require('./lib/databases/users.js');
 const DBW = require('./lib/databases/watch.js');
 const ENG = require('./lib/containers/engine.js');
 const DOC = require('./lib/containers/doctor.js');
+const PRJ = require('./lib/containers/projects.js');
 const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command) || ENG.isMachine(p.command); // never ended by force: what it (or a container in it) hasn't saved is lost
 const { cacheInfo } = require('./lib/cache-info.js');
 const ADVICE = require('./lib/cache-advice.js');
@@ -3275,6 +3276,7 @@ async function otherDatabases() {
   const res = { redis: null, docker: null };
   const [rd, v] = await Promise.all([redisView().catch(() => null), containers().catch(() => null)]), size = (b) => (b == null ? 'unknown' : mbOrGb(b));
   res.redis = rd; res.dockerSay = v?.say || '';
+  if (v?.state === 'running') res.boxes = { postgres: PRJ.behind(v.list, +config.postgres?.port || 5432, 'postgres', Date.now()), redis: PRJ.behind(v.list, _dbHooks.redisPort, 'redis', Date.now()) };
   if (v?.state === 'running') res.docker = v.list.filter((c) => c.state === 'running').map((c) => { const m = v.stats?.get(c.id); return { name: c.name, mem: `${size(m?.mem)}${c.limit ? ` / ${size(c.limit)}` : ''}`, cpu: m?.cpu == null ? 'unknown' : `${m.cpu}%` }; });
   return res;
 }
@@ -3593,9 +3595,13 @@ async function doDocker(what, was, c, made) {
   if (!r.ok) return no(r.late ? 'Docker is taking long. Look again in a minute.' : `Docker refused: ${plain(r.err.split('\n').find((l) => l.trim()) || 'no reason given', 200)}`);
   const m = r.out.match(/Total(?: reclaimed space)?:\s*([\d.]+\s*[kKMGT]?i?B)/); return { ok: true, msg: `${c ? `Stopped ${c.name}` : what === 'prune-builder' ? 'Cleared the unused build cache' : 'Removed unnamed images'}${m ? `: ${m[1]} freed` : ''}.` };
 }
+// who has a port here now: { name } for a program of this computer, null for nobody, Docker's own forwarder, or not known
+const hostHas = (procs) => (port) => { const h = PG.holderOf(_dbHooks.holders(port)), p = h && procs.find((x) => x.pid === h.pid); return p && PG.holderKind(p) !== 'container' && !ENG.isMachine(p.command) && !/docker-proxy|rootlesskit|slirp4netns|pasta/.test(p.command) ? { name: PG.isServer(p.command) ? 'a Postgres' : RD.isServer(p.command) ? 'a Redis' : plain(p.name) } : null; };
+const openHere = (port) => _dbHooks.holders(port).some((h) => /^(\*|0\.0\.0\.0|\[?::\]?)$/.test(h.host));
 async function dockerCard(procs) {
   const vmProcs = procs.filter((p) => p.mine && p.group === 'Docker / VMs'), vms = vmProcs.filter((p) => /(^|\/)(com\.apple\.Virtualization\.VirtualMachine|qemu-system-\S+|krunkit|vfkit)(\s|$)/.test(p.command)).length;
-  const v = await containers({ stats: true, df: true }), card = STK.docker.judge(v, { vmRss: vmProcs.reduce((a, p) => a + p.rss, 0), vms: Math.max(1, vms), linux: IS_LINUX, procs: vmProcs }), made = Date.now();
+  await _dbHooks.ports().catch(() => null);
+  const v = await containers({ stats: true, df: true }), card = STK.docker.judge(v, { vmRss: vmProcs.reduce((a, p) => a + p.rss, 0), vms: Math.max(1, vms), linux: IS_LINUX, procs: vmProcs, home: HOME, held: hostHas(procs), open: openHere }), made = Date.now();
   for (const { fix } of card.items) if (fix) { const c = fix.id.startsWith('stop:') ? v.list.find((x) => `stop:${x.id}` === fix.id) : null; NEXT_FIXES.set(`docker:${fix.id}`, () => doDocker(c ? 'stop' : fix.id, v, c, made)); }
   return card;
 }
@@ -4162,15 +4168,16 @@ function securityDecision(body, agent) {
   const r = HOOK.judgeTool(body, agent, { home: SEC_HOME, port: PORT, stateDir: STATE_DIR, selfPid: process.pid, work: config.guardWork !== false });
   if (!r) return null;
   recordCatch(r, agent, Date.now());
-  if (r.db && r.ask) ASKS.set(r.answer, r);
+  if ((r.db || r.box) && r.ask) ASKS.set(r.answer, r);
   return r.answer;
 }
 // the hook's answer, with what is known about the database it would change. The question never waits long for that: the hook gives up after 2 s
 const ASKS = new WeakMap(), FACTS_MS = 700;
 async function preToolAnswer(body, pid, agent) {
-  const d = preToolDecision(body, pid, agent), r = d && ASKS.get(d); if (!r || r.db.where !== 'here') return d;
+  const d = preToolDecision(body, pid, agent), r = d && ASKS.get(d); if (!r || (!r.box && r.db?.where !== 'here')) return d;
   let timer; const late = new Promise((res) => { timer = setTimeout(res, FACTS_MS, null); });
-  const view = await Promise.race([databases().catch(() => null), late]); clearTimeout(timer);
+  const view = await Promise.race([(r.box ? containers({}) : databases()).catch(() => null), late]); clearTimeout(timer);
+  if (r.box) return HOOK.withFacts(r, view?.state === 'running' ? plain(PRJ.lossOf({ ...r.box, cwd: r.box.cwd || body.cwd }, view.list), 400) : '');
   const redis = r.db.kind === 'redis'; return HOOK.withFacts(r, plain(HOOK.factsOf(r.db, view?.[redis ? 'redis' : 'postgres'], redis ? _dbHooks.redisPort : +config.postgres?.port || 5432), 400));
 }
 function recordCatch(r, agent, t, offline = false) {

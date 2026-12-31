@@ -66,6 +66,8 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 | Docker and Kubernetes | `docker compose down -v`, `docker volume rm`, `docker rm -v`, `colima delete`, `podman system reset`, `kubectl delete namespace` |
 | Servers and cloud accounts | `terraform destroy`, `aws s3 rm --recursive`, `gh repo delete` |
 
+Before Claude Code deletes Docker volumes, the question also says whose data it is when Brynfort can see it: "The containers of shop use 2 volumes, with the data of shop-db (postgres:16)."
+
 Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules`, `docker compose down`, or a commit message that only mentions one of these. (`--force-with-lease` is safer than `--force`, but it can still overwrite commits.)
 
 **It looks before it asks.** *New in 0.15.0.* For the git commands in the first row, and for `git branch -D`, Brynfort first looks at the project with git:
