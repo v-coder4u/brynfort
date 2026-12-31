@@ -209,6 +209,7 @@ async function main() {
     await shot('stacks-list'); await size(390, 844); await sleep(400); for (const x of await ev(LAYOUT)) problem(`on a phone: ${x}`); await shot('stacks-list-phone'); await size(1440, 1000); await sleep(300);
     await ev("document.querySelector('[onclick^=toRow]').click()"); await sleep(500); if (await ev("document.querySelectorAll('.stk[open]').length") !== 1) problem("a name in the line at the top doesn't open its row");
     await ev("[...document.querySelectorAll('.stk')].forEach((d) => { if ('open' in d) d.open = true; })"); await sleep(300);
+    if (await ev("[...document.querySelectorAll('.stk[open]')].some((e) => { const f = e.getBoundingClientRect(), h = e.querySelector('.stk-row').getBoundingClientRect(), t = e.querySelector('.stk-tabs')?.getBoundingClientRect(); return t && (Math.abs(t.top - h.bottom) > 1 || Math.abs(t.left - f.left) > 1 || Math.abs(t.right - f.right) > 1); })")) problem("an opened row's name and tabs aren't one head");
     if (await ev("[...document.querySelectorAll('.stk-tabs')].some((e) => e.querySelectorAll('[aria-pressed=true]').length !== 1 || [...e.parentNode.querySelectorAll('.stk-pane')].filter((p) => !p.hidden).length !== 1)")) problem('a row shows more or less than one tab');
     if (await ev("document.querySelectorAll('[data-row^=db-] .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
     if (!await ev("document.querySelector('[data-row=db-pg] .db-note.warn')?.getClientRects().length")) problem('a problem waits behind a tab');
