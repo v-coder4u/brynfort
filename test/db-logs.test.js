@@ -45,6 +45,8 @@ test('routine lines fold into one, and the same problem is shown once with how o
 test('which file: the log writer first, then the output; a terminal or nothing is said', () => {
   const f = LOGS.openFiles('p7\nfcwd\ntDIR\nn/data\nf1\ntREG\nn/logs/out.log\nf2\ntCHR\nn/dev/ttys003\np9\nf5\ntREG\nn/data/log/postgresql-Thu.log\n');
   assert.deepEqual(LOGS.fileOf(f, { pid: 7, logger: 9 }), { file: '/data/log/postgresql-Thu.log' }); assert.deepEqual(LOGS.fileOf(f, { pid: 7 }), { file: '/logs/out.log' });
+  const start = ['1', '2'].map((fd) => ({ pid: 9, fd, type: 'REG', name: '/logs/start.log' })); // Postgres' log writer keeps the start-up log open as its own output: that one is old
+  assert.deepEqual(LOGS.fileOf([...start, ...f], { pid: 7, logger: 9 }), { file: '/data/log/postgresql-Thu.log' });
   assert.deepEqual(LOGS.fileOf(f, { pid: 7, named: 'r.log' }), { file: '/data/r.log' });
   const only = (name) => LOGS.fileOf([{ pid: 7, fd: '2', type: 'CHR', name }], { pid: 7 }).why;
   assert.equal(only('/dev/ttys003'), 'terminal'); assert.equal(only('/dev/null'), 'off'); assert.equal(only('pipe'), 'unknown');
