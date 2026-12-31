@@ -201,7 +201,7 @@ function stats() {
   });
   const wob = (a) => Math.sin(a * 7.3) * 8;
   const T = {
-    web: demoTrend(now, 1310, (a) => 1310 - 31 * Math.min(a, 26) + wob(a), 2048), // a leak: a steady climb since it started 26 min ago
+    web: demoTrend(now, 1310, (a) => 1310 - 31 * Math.min(a, 26) + wob(a)), // a leak: a steady climb since it started 26 min ago
     api: demoTrend(now, 1480, (a) => (a > 22 ? 700 + 60 * (30 - a) : 1180 + (22 - a) * 14) + wob(a), 1024), // warmed up, now creeping
     claude: demoTrend(now, 1720, (a) => 1720 - 22 * a + Math.sin(a * 2.2) * 120 + wob(a)),
     docs: demoTrend(now, 290, (a) => (a > 25 ? 120 + 34 * (30 - a) : 290) + wob(a)), // levelled off
@@ -227,8 +227,8 @@ function stats() {
   ];
   const services = [
     { id: 'api', name: 'shop-api (Spring Boot)', label: 'api', port: 8080, capMb: 1024, cwd: '~/code/shop/api', exists: true, running: true, starting: false, managed: true, rss: 1480 * MB, cpu: 12.5, pids: [52001], growth: 6, trend: T.api },
-    { id: 'web', name: 'shop-web (Next.js)', label: 'web', port: 3000, capMb: 2048, cwd: '~/code/shop/web', exists: true, running: true, starting: false, managed: true, rss: 1310 * MB, cpu: 18.2, pids: [53110], growth: 31, trend: T.web },
-    { id: 'admin', name: 'admin (Next.js)', label: 'admin', port: 3001, capMb: 1536, cwd: '~/code/shop/admin', exists: true, running: false, starting: false, managed: false, rss: 0, cpu: 0, pids: [], growth: null, trend: null },
+    { id: 'web', name: 'shop-web (Next.js)', label: 'web', kind: 'node', port: 3000, capMb: 2048, cwd: '~/code/shop/web', exists: true, running: true, starting: false, managed: true, rss: 1310 * MB, cpu: 18.2, pids: [53110], growth: 31, trend: T.web },
+    { id: 'admin', name: 'admin (Next.js)', label: 'admin', kind: 'node', port: 3001, capMb: 1536, cwd: '~/code/shop/admin', exists: true, running: false, starting: false, managed: false, rss: 0, cpu: 0, pids: [], growth: null, trend: null },
   ];
   const detected = [
     { id: 'auto-57001', name: 'docs-site (Node)', label: 'docs-site', port: 4321, ports: [4321], cwd: `${H}/code/docs-site`, project: `${H}/code/docs-site`, cmd: 'npm run dev', kind: 'node', detected: true, exists: true, running: true, starting: false, managed: false, capMb: null, rss: 290 * MB, cpu: 1.4, pids: [57001], growth: 0.4, trend: T.docs },
@@ -535,9 +535,13 @@ function demoStacks() {
     b: { identifier: '1F9B7D2C-2222-4B4C-8D2E-3F4A5B6C7D8E', version: '17.5', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7.9 * GB, lastUsedAt: new Date().toISOString(), deletable: true } });
   const booted = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [{ name: 'iPhone 15 Pro', udid: 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', state: 'Booted' }] } });
   const st = stats();
+  // JavaScript: two dev servers, an editor with one window, tests, a bundler and a test worker that was left behind
+  const nm = '/Users/you/code/shop/web/node_modules', ts = '/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin) --max-old-space-size=3072 /Applications/Visual Studio Code.app/Contents/Resources/app/extensions/node_modules/typescript/lib/tsserver.js';
+  const js = [[...st.services, ...st.detected], [P(53110, 'next-server (v15.1.0)', 1310 * MB, { ppid: 53100 }), P(57001, 'node server.js', 290 * MB, { ppid: 56990 }), P(48711, ts, 880 * MB, { ppid: 48820 }), P(48712, ts, 210 * MB, { ppid: 48820 }), P(58001, 'node (vitest 1)', 340 * MB, { ppid: 58000 }), P(58002, 'node (vitest 2)', 310 * MB, { ppid: 58000 }), P(58100, `${nm}/@esbuild/darwin-arm64/bin/esbuild --service=0.25.0 --ping`, 46 * MB, { ppid: 58000 }), P(51200, `node ${nm}/jest-worker/build/workers/processChild.js`, 260 * MB)], true,
+    { total: 16 * GB, held: { 3000: [{ pid: 53110, host: '*' }], 4321: [{ pid: 57001, host: '127.0.0.1' }] }, versions: require('../../lib/node/versions.js').judge([{ name: 'docs-site', runs: '20.11.0', wants: { range: '22', file: '.nvmrc' } }]) }];
   const cards = [
     S('index').javaCard(st.jvms, true, st.builds, require('../../lib/java/builds.js').whySeveral(st.builds), [...require('../../lib/java/jdks.js').judge([{ version: '21.0.9', major: 21, vendor: 'Eclipse Adoptium', from: 'SDKMAN', arch: 'aarch64' }, { version: '17.0.17', major: 17, vendor: 'Homebrew', from: 'Homebrew', arch: 'aarch64' }],
-      [{ name: 'shop-api', wants: { major: 21, file: '.sdkmanrc' }, runs: 21, compiled: 21, dumps: [] }, { name: 'billing', wants: { major: 25, file: 'pom.xml' }, runs: null, compiled: null, dumps: [] }], String), { lv: '', text: 'Another app the size of shop-api would likely fit.', sub: 'It uses 1.4 GB, and 6.1 GB is available now. A new one can need more while it starts.' }]), S('index').nodeCard([...st.services, ...st.detected], procs, true),
+      [{ name: 'shop-api', wants: { major: 21, file: '.sdkmanrc' }, runs: 21, compiled: 21, dumps: [] }, { name: 'billing', wants: { major: 25, file: 'pom.xml' }, runs: null, compiled: null, dumps: [] }], String), { lv: '', text: 'Another app the size of shop-api would likely fit.', sub: 'It uses 1.4 GB, and 6.1 GB is available now. A new one can need more while it starts.' }]), S('index').nodeCard(...js),
     S('python').judge({ procs, caches, installed: true }),
     S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
     S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),
@@ -546,5 +550,6 @@ function demoStacks() {
   ];
   const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
   card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
+  card('node').guide = G('node', S('node').guideFacts(js[0], js[1], js[3]));
   return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
 }
