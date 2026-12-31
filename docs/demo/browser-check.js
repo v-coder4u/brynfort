@@ -199,11 +199,15 @@ async function main() {
     for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
 
     where = 'Stacks list';
+    // the menu says nothing until the whole list is known, and then at once the same number as the page
+    const badge = "(document.querySelector('#sideLinks a[data-p=stacks] b')?.textContent || '')";
+    if (await ev(`(() => { const s = window._stacks; window._stacks = null; renderSide(last); const t = ${badge}; window._stacks = s; return t; })()`)) problem('the menu counts before the stacks are read');
+    if (await ev(`(() => { const s = window._stacks || { cards: [], others: [] }; window._stacks = { ...s, cards: [{ id: 'docker', name: 'Docker', found: true, on: true, lv: 'bad', say: 'x', ro: [], items: [] }] }; ROWS.dbs = [{ id: 'db-pg', name: 'Postgres', on: true, lv: 'warn', say: 'y' }]; renderStacks(window._stacks); const t = ${badge}; window._stacks = null; ROWS.dbs = null; return t; })()`) !== '2') problem("the menu isn't drawn again with the list");
     await ev("go('stacks')"); await until('the stacks', () => ev("document.querySelectorAll('#stackCards .stk').length > 3 && document.querySelectorAll('[data-row^=db-]').length === 2"));
     for (const part of ['.stk-dot', '.stk-name', '.stk-say']) if (await ev(`new Set([...document.querySelectorAll('.stk-row > ${part}')].map((e) => Math.round(e.getBoundingClientRect().left))).size`) !== 1) problem(`${part} isn't in one column`);
     if (!await ev("(() => { const p = document.querySelector('.stk-part.on'), at = [...p.querySelectorAll('.stk')].map((e) => STK_ORDER.indexOf(e.dataset.row)), use = at.map((i) => [...ROWS.stacks, ...ROWS.dbs].find((x) => x.id === STK_ORDER[i]).use || 0); return use.length > 2 && use.every((u, i) => !i || u <= use[i - 1]); })()")) problem("what runs isn't first, with the most memory on top");
     if (await ev("document.querySelectorAll('[onclick^=toRow]').length !== document.querySelectorAll('.stk.warn, .stk.bad').length")) problem("the line at the top doesn't name everything that needs a look");
-    if (await ev("+(document.querySelector('#sideLinks [href*=stacks], #sideLinks [data-page=stacks], #sideLinks [data-p=stacks]')?.textContent.match(/\\d+/)?.[0] ?? -1) !== document.querySelectorAll('.stk.warn, .stk.bad').length")) problem("the menu counts something else than the page");
+    if (+await ev(badge) !== await ev("document.querySelectorAll('.stk.warn, .stk.bad').length")) problem('the menu counts something else than the page');
     if (!/^Start with /.test(await ev("document.getElementById('briefSay').dataset.full"))) problem("the line at the top doesn't name the problem to start with");
     await ev("(() => { window._was = _stacks.cards; _stacks.cards = _was.map((c) => (['python', 'node'].includes(c.id) ? { ...c, on: false, lv: 'ok', say: 'Not running.' } : c)); renderStacks(_stacks); })()");
     if (await ev("(() => { const f = document.querySelector('.stk-off'); return !f || f.open || f.querySelectorAll('.stk.off').length !== 2 || document.querySelectorAll('[data-row=db-docker]').length > 0; })()")) problem("what doesn't run isn't one closed line"); await shot('stacks-not-running');

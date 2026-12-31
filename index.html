@@ -2319,7 +2319,7 @@ function drawRows(l = layout()) {
     el.innerHTML = html; if (on && !document.activeElement?.closest?.('#stackCards')) [...el.querySelectorAll('.stk')].find((x) => x.dataset.row === on)?.querySelector(tab ? `[data-tab="${tab}"]` : 'summary')?.focus({ preventScroll: true });
     for (const [k, y] of at) { if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find); const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
   }
-  if (last && PAGE === 'stacks') renderBrief?.(last); // the line at the top names what needs a look
+  if (last) { renderSide(last); if (PAGE === 'stacks') renderBrief(last); } // the menu and the line at the top count the same rows
 }
 // an opened row shows one thing at a time. parts: [key, name, html, number to look at]; without html a part isn't there
 const STK_TAB = {}, LOG_OF = { 'db-pg': 'postgres', 'db-redis': 'redis' };
@@ -2850,7 +2850,7 @@ function pageNeeds(d) {
     agents: [d.claude.length + (d.agents || []).length || (crashes ? '!' : ''), crashes ? 'bad' : '', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : ''],
     disk: [d.disk.avail < 25 * GB ? fmt(d.disk.avail) : '', d.disk.avail < 10 * GB ? 'bad' : d.disk.avail < 25 * GB ? 'warn' : ''],
     security: [SEC_TOTAL || '', SEC_TOTAL ? 'warn' : ''],
-    stacks: (() => { const c = shownRows().filter((x) => stackLv(x.lv) < 2); return [c.length || '', c.some((x) => x.lv === 'bad') ? 'bad' : c.length ? 'warn' : '', c.length ? c.map((x) => x.name).join(', ') + ' need a look' : '']; })(),
+    stacks: (() => { if (!window._stacks || !(ROWS.dbs || layout().hidden.includes('dbs'))) return ['', '', '']; const c = shownRows().filter((x) => stackLv(x.lv) < 2); /* half of the list would be a wrong number */ return [c.length || '', c.some((x) => x.lv === 'bad') ? 'bad' : c.length ? 'warn' : '', c.length ? c.map((x) => x.name).join(', ') + ' need a look' : '']; })(),
     history: [crashes ? '!' : '', crashes ? 'bad' : '', crashes ? `${crashes} crash${crashes > 1 ? 'es' : ''} today` : ''],
   };
 }
