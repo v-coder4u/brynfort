@@ -360,6 +360,8 @@ function frameworkOf(commands, group, project) {
   return GROUP_LABEL[group] || (group === OTHER_GROUP ? 'server' : group);
 }
 function kindOf(group) { return group === 'Java / Spring' ? 'java' : /Next|Node|Vite/.test(group) ? 'node' : 'other'; }
+// a found server's command as it is, only in here: what is sent to the page has its passwords hidden
+let FOUND_CMD = new Map(); // 'auto-<pid>' → command
 async function detectServers(list, pm, known) {
   const byPid = new Map(list.map((p) => [p.pid, p]));
   const cand = Object.entries(pm).map(([pid, ports]) => [byPid.get(+pid), ports.map(Number).filter((n) => n >= 1024)])
@@ -381,6 +383,7 @@ async function detectServers(list, pm, known) {
     r.ports.push(...ports); roots.set(root.pid, r);
   }
   await cwds([...roots.keys()]);
+  FOUND_CMD = new Map([...roots.values()].map(({ root }) => [`auto-${root.pid}`, root.command]));
   return [...roots.values()].map(({ root, ports, project, listener }) => {
     const tree = treeOf([root.pid], list);
     let growth = null;
@@ -389,7 +392,7 @@ async function detectServers(list, pm, known) {
     const fw = frameworkOf(tree.map((t) => t.command).join('\n'), listener.group, project);
     return {
       id: 'auto-' + root.pid, name: `${projectName(project)} (${fw})`, label: projectName(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
-      cwd: cwdMap[root.pid] || project, project, cmd: root.command, kind: kindOf(listener.group), fw, etime: root.etime, detected: true,
+      cwd: cwdMap[root.pid] || project, project, cmd: SECRETS.redact(root.command), kind: kindOf(listener.group), fw, etime: root.etime, detected: true,
       exists: true, running: true, starting: false, managed: false, capMb: null,
       rss: tree.reduce((a, t) => a + t.rss, 0), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
     };
@@ -483,9 +486,12 @@ function listening(list, pm, services, detected) {
 async function adoptService(id) {
   const d = (snap?.detected || []).find((x) => x.id === id);
   if (!d) return { ok: false, msg: 'That server is no longer running' };
+  const full = FOUND_CMD.get(id); if (full == null) return { ok: false, msg: 'That server is no longer running' };
+  // one with a password isn't saved: it would be kept as plain text, and without it the server couldn't start
+  if (SECRETS.redact(full) !== full) return { ok: false, msg: `${d.name} seems to have a password or key in its command, so Brynfort doesn't save it. Put it in an environment variable or a settings file, start the server again, then save it.` };
   let sid = d.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'server';
   for (let i = 2; config.services.some((x) => x.id === sid); i++) sid = sid.replace(/-\d+$/, '') + '-' + i;
-  const cmd = d.cmd.replace(/^\/bin\/(ba|z)?sh\s+(?=\.\/)/, '').trim();
+  const cmd = full.replace(/^\/bin\/(ba|z)?sh\s+(?=\.\/)/, '').trim();
   const from = d.cwd === HOME ? d.project : d.cwd; // started from the home folder: its project says more
   config.services.push({ id: sid, name: d.name, cwd: from.replace(HOME, '~'), port: d.port, capMb: d.kind === 'java' ? 1024 : 2048, kind: d.kind, cmd });
   saveConfig();
@@ -4166,7 +4172,7 @@ function settingsView(names = false) {
     notify: config.notify, autoCleanup: config.autoCleanup, autoRestart: config.autoRestart, guardClaude: config.guardClaude, guardSecurity: config.guardSecurity !== false, guardWork: config.guardWork !== false, checkUpdates: config.checkUpdates !== false, backgroundChecks: config.backgroundChecks !== false, backgroundLast: WATCH_LAST, weeklyReport: config.weeklyReport !== false, historyDays: OBSERVE.daysOf(config.historyDays), stacks: config.stacks || {}, stackList: STK.idx.LIST, roles: config.roles ?? null,
     thresholds: config.thresholds, guardCommands: config.guardCommands || [], root: config.root || '',
     appGroups: config.appGroups || [], extraCaches: config.extraCaches || [], diskRules: config.diskRules || [], securityTrust: config.securityTrust || [], secretsRoot: config.secretsRoot || '',
-    services: config.services.map((s) => ({ ...s, env: names ? Object.fromEntries(Object.keys(s.env || {}).map((k) => [k, '•••'])) : s.env || {} })), profiles: config.profiles,
+    services: config.services.map((s) => ({ ...s, ...(names ? { cmd: SECRETS.redact(s.cmd) } : {}), env: names ? Object.fromEntries(Object.keys(s.env || {}).map((k) => [k, '•••'])) : s.env || {} })), profiles: config.profiles,
     postgres: config.postgres === false ? { off: true } : { user: pg.user || '', db: pg.db || '', port: pg.port || '', psql: pg.psql || '', hasPassword: !!pg.password },
   };
 }
@@ -4689,7 +4695,7 @@ module.exports = {
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
   _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, _dbStale: () => { DBS.t = 0; },
-  kill, settingsView, saveSettings, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
+  kill, settingsView, saveSettings, detectServers, adoptService, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
   startService, applyProfile, startPlan, restartService, _startHooks, resetAsked,
