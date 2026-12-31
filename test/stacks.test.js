@@ -76,16 +76,16 @@ test('mobile: booted simulators, emulators and their RAM, Gradle daemons, old ru
     P(3, 'java -cp /u/.gradle/wrapper/dists/gradle-8.7-bin/x/gradle-8.7/lib/gradle-launcher-8.7.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.7', GB),
     P(4, 'java -cp /u/.gradle/wrapper/dists/gradle-8.10-bin/y/gradle-8.10/lib/x.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10', GB)];
   const runtimes = M.parseRuntimes(JSON.stringify({ a: { identifier: '0E8A6C1B-1111-4A3B-9C1D-2E3F4A5B6C7D', version: '16.4', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7 * GB, lastUsedAt: '2025-01-01T00:00:00Z' } }));
-  const card = M.judge({ procs, booted, runtimes, avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, now: Date.parse('2026-12-17'), unavailable: 2 });
+  const card = M.judge({ procs, booted, runtimes, avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, now: Date.parse('2026-12-17'), gone: [{ name: 'a' }, { name: 'b' }], close: new Set([2]) });
   const text = card.items.map((i) => i.text + ' / ' + (i.sub || '')).join('\n');
-  assert.match(text, /iPhone 15 Pro \(iOS 17.5\) is booted: 1 GB/);
-  assert.match(text, /Android emulator Pixel_8_API_34: 3.4 GB.*set to 4 GB of RAM/);
+  assert.match(text, /iPhone 15 Pro \(iOS 17.5\): 1 GB/);
+  assert.match(text, /Android emulator Pixel_8_API_34: 3.4 GB.*set to 4 GB of memory/);
   assert.doesNotMatch(text, /Gradle/, 'build helpers are in the Java row');
-  assert.match(text, /1 simulator runtime not used for 90 days take 7 GB: iOS 16.4/);
-  assert.match(text, /2 simulators for iOS versions that are no longer installed/);
-  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), [`sim-shutdown:${udid}`, 'kill:2', 'sim-delete-unavailable']);
-  assert.ok(!M.judge({ procs: [], booted: [], runtimes: [], xcode: true, unavailable: 0 }).items.length, 'nothing to remove: no button');
-  assert.strictEqual(M.countUnavailable(JSON.stringify({ devices: { gone: [{}, {}], other: [{}] } })), 3);
+  assert.match(text, /Not used for 90 days: iOS 16.4 for simulators, 7 GB/);
+  assert.match(text, /2 simulators can't start/);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), [`sim-shutdown:${udid}`, 'emu-close:2', 'sim-delete-unavailable']);
+  assert.ok(!M.judge({ procs: [], booted: [], runtimes: [], xcode: true, gone: [] }).items.length, 'nothing to remove: no button');
+  assert.strictEqual(M.parseGone(JSON.stringify({ devices: { gone: [{ udid, name: 'a' }, {}], other: [{ udid, name: 'b' }] } })).length, 2);
 });
 
 test('go & rust: language servers per window, target/ folders, the read-only module cache', () => {

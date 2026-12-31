@@ -3679,7 +3679,7 @@ async function dmAct() {
     delete: `Delete ${where} (${size})?\n\n${dmWhat(n)}\n\nThis can't be undone.`,
     trash: `Move ${where} (${size}) to the Trash?\n\nYou can put it back from the Trash until you empty it.`,
     'empty-trash': `Empty the Trash (${size})?\n\nEverything in it is deleted for good.`,
-    simctl: 'Remove iOS simulators for versions that are no longer installed?',
+    simctl: 'Remove iOS simulators for versions that are no longer installed? The apps and data in them are deleted too.',
   }[n.action];
   if (!ask || !confirm(ask)) return;
   const j = await post('/api/disk-map/remove', { path: n.path, action: n.action });
