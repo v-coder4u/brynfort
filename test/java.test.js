@@ -171,3 +171,8 @@ test('a stop looks at the folder again: a build that began a moment ago is left 
   const H = S._stopHooks, J = S._jvmHooks, was = [H.list, J.folders]; t.after(() => { [H.list, J.folders] = was; S.BUILD_SEEN.clear(); }); const p = row(99999991, DAEMON, { cpu: 0.1 }), now = Date.now(); let dir = '/u/.gradle/daemon/8.10';
   H.list = async () => [p]; J.folders = async (l) => new Map(l.map((x) => [x, dir])); S.BUILD_SEEN.clear(); for (let i = 40; i >= 0; i--) await S.followBuilds([p], now - i * 1e4); assert.equal(B.view(S.BUILD_SEEN, now)[0].state, 'quiet'); dir = '/work/shop'; const r = await S.stopHelper(p.pid); assert.equal(r.ok, false); assert.match(r.msg, /working now/);
 });
+
+test('reading about Gradle isn\'t a Gradle build', () => {
+  for (const c of ['X=/opt/gradle ls', 'B=https://raw.githubusercontent.com/gradle/gradle; curl -sSL $B/v9/x.java | grep -v "^import"', 'git clone https://github.com/gradle/gradle', 'ls /opt/gradle; pwd']) assert.equal(S.heavyOf(c), undefined, c);
+  for (const c of ['X=1 gradle build', './gradlew build', '/opt/gradle/bin/gradle build', 'cd a && JAVA_HOME=/j ./gradlew test']) assert.ok(S.heavyOf(c), c);
+});

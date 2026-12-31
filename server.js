@@ -4182,7 +4182,7 @@ function statusLineText(pid) {
 const DF_FLAGS = '(?:\\s+-[^\\s=]+(?:=\\S+|\\s+(?!(?:build|bake|up|run|create|compose|buildx|image|builder)\\s)[^\\s-]\\S*)?){0,6}';
 const HEAVY_DOCKER = new RegExp(`\\b(?:docker|podman|nerdctl)${DF_FLAGS}\\s+(?:(?:image|buildx|builder)\\s+)?(?:build|bake)(?=\\s|$)|\\b(?:(?:docker|podman|nerdctl)${DF_FLAGS}\\s+compose|(?:docker|podman)-compose)${DF_FLAGS}\\s+(?:build|up|run|create)(?=\\s|$)`);
 // Gradle as the program that runs, and not only asked something: --stop gives memory back, and is what Brynfort itself advises
-const HEAVY_GRADLE = /(?:^|[;&|(\n'"]|\b(?:time|exec|nohup|env|sudo|then|do)\s|\b[A-Za-z_]\w*=\S*\s)\s*(?:[^\s;&|'"]*\/)?gradlew?(?=\s|$|['"])(?!(?:\s+(?:--?(?:stop|status|version|help|offline|quiet|q|v|h|\?)|tasks|projects|properties|help|javaToolchains))+\s*(?:$|[;&|)\n'"]|\d?>))/;
+const HEAVY_GRADLE = /(?:^|[;&|(\n'"]|\b(?:time|exec|nohup|env|sudo|then|do)\s|\b[A-Za-z_]\w*=\S*\s)\s*(?:[^\s;&|'"=]*\/)?gradlew?(?=\s|$|['"])(?!(?:\s+(?:--?(?:stop|status|version|help|offline|quiet|q|v|h|\?)|tasks|projects|properties|help|javaToolchains))+\s*(?:$|[;&|)\n'"]|\d?>))/;
 const HEAVY = [
   [/\bmvnw?\b[^|;&]*\b(test|verify|package|install)\b/, 'a Maven build/test run', 2.0],
   [/\bmvnw?\b[^|;&]*spring-boot:run/, 'a Spring Boot app', 1.3],
