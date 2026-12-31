@@ -4,7 +4,7 @@
 
 What Brynfort knows about each kind of development. Nothing is set up by hand: it finds what you run.
 
-![The Stacks page: Kubernetes with a pod killed for running out of memory, then Python, Docker and more](stacks.png?v=2026-12-29)
+![The Stacks page: what runs now, the most memory first, and the problem to start with](stacks.png?v=2026-12-29)
 
 ## Each stack
 
@@ -21,6 +21,8 @@ Memory can be counted in two rows: a database in a container is also part of wha
 - **Node**: a summary that points to its detail on the Servers page.
 
 ## Smart settings for your computer
+
+*New in 0.16.0.*
 
 The rows of Postgres, Redis, Docker and Java each hold a short list, **Smart settings for a 16 GB computer** (or 8, 32, 64: yours). It covers memory, speed, safety and your data: how much of the computer to give each one, what to limit, which ports to keep to yourself, what to back up first.
 
@@ -40,7 +42,7 @@ It says when an app is running out of heap, when more stays after each clean-up 
 
 It reads the counters most JVMs publish (what `jstat` reads), so it starts no Java tool. The numbers were checked against real files of Java 8 and 26 with every garbage collector they have. When a program doesn't share them, or runs on another kind of JVM such as OpenJ9, Brynfort says that its heap is unknown. For ZGC and Shenandoah it doesn't judge growth, because their counters don't show it reliably. A thread dump, a class histogram or a GC are one click away (they use the `jcmd` of the program's own JDK, never one inside a project), summarised in plain words: threads grouped by name, the classes filling the heap. The app stands still during a histogram or a GC. A coding agent can't press these buttons.
 
-![A Gradle daemon: heap in use against its limit, garbage collection, threads and memory outside the heap](java.png?v=2026-12-29)
+![A Java program: heap in use against its limit, garbage collection, threads and memory outside the heap](java.png?v=2026-12-29)
 
 ## Roles
 
@@ -58,7 +60,7 @@ The first time you open the dashboard it asks what you use the computer for: hom
 
 ## Redis and Valkey
 
-The Databases card shows the Redis or Valkey on port 6379: connections, memory, its memory limit, the last snapshot on disk, and whether that failed. When a failed save makes Redis refuse new data, the card says so.
+The Redis row on the Stacks page shows the Redis or Valkey on port 6379: connections, memory, its memory limit, the last snapshot on disk, and whether that failed. When a failed save makes Redis refuse new data, the card says so.
 
 It uses your own `redis-cli` or `valkey-cli` to ask one question (`INFO`), which holds counters, no keys and no values. It never sends a password. If your Redis wants one, the card says that it can't read the numbers. A port that leads to another computer isn't asked.
 
