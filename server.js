@@ -3573,7 +3573,7 @@ async function jvmTool(pid, tool) {
 // limit, and a missing or stuck tool just means "not found". Kubernetes is read only, and only a local cluster.
 // Fixes: the view registers each fix it offers in STACK_FIXES; POST /api/stacks/fix runs only one of those.
 const ROLES = require('./lib/roles.js');
-const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
+const KUBE = require('./lib/kube/look.js'), STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
   python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
 let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
 const STACK_FIXES = new Map(); // 'docker:prune-builder' → async () => result
@@ -3688,11 +3688,9 @@ function roomFor() {
   const j = (snap?.jvms || []).filter((x) => x.server).sort((a, b) => b.rss - a.rss)[0], m = snap?.mem; if (!j || !(m?.freePct >= 0)) return null;
   const free = (m.total * m.freePct) / 100, left = (100 * (free - j.rss)) / m.total; return { lv: '', text: left >= config.thresholds.criticalFreePct ? `Another app the size of ${j.name} would likely fit.` : `Another app the size of ${j.name} would likely not fit.`, sub: `It uses ${mbOrGb(j.rss)}, and ${mbOrGb(free)} is available now. A new one can need more while it starts.` };
 }
-async function kubeCard() {
-  const k = bin('kubectl'), context = k ? (await okOut(k, ['config', 'current-context'], 4000) || '').trim() : '';
-  if (!context || !STK.kube.isLocal(context)) return STK.kube.judge({ installed: !!k, context });
-  const [pods, top] = await Promise.all([run(k, ['get', 'pods', '-A', '-o', 'json', '--request-timeout=6s'], 9000), okOut(k, ['top', 'pods', '-A', '--no-headers', '--request-timeout=6s'], 9000)]);
-  return STK.kube.judge({ installed: true, context, pods: pods.ok ? STK.kube.parsePods(pods.out) : null, top: top ? STK.kube.parseTop(top) : null, error: pods.ok ? null : (pods.err.split('\n').find(Boolean) || '').slice(0, 160) });
+async function kubeCard(procs) {
+  await _dbHooks.ports().catch(() => null); const d = await KUBE.look({ home: HOME, vars: process.env, procs, held: (port) => _dbHooks.holders(port) }), card = STK.kube.judge(d);
+  card.guide = goodSettings('kube', { kind: d.at?.ok ? d.at.kind : '', context: d.at?.ok ? d.at.context : '', open: d.at?.ok && d.at.at.how === 'loopback' ? openHere(d.at.at.port) : null, ...card.known }); delete card.known; return card;
 }
 async function mobileCard(procs) {
   const xcode = !IS_LINUX && fs.existsSync('/Applications/Xcode.app'), android = fs.existsSync(path.join(HOME, '.android')) || !!bin('adb');
@@ -3734,7 +3732,7 @@ async function stacksView(force) {
       safe('java', async () => { const more = await javaProjects().catch(() => []), room = roomFor(), builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return { guide: javaGuide(snap?.jvms, builds), ...STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds), [...more, ...(room ? [room] : [])]) }; }),
       safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
       safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
-      safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
+      safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard(procs)), safe('mobile', () => mobileCard(procs)),
       safe('gorust', () => killFixes(STK.gorust.judge({ procs, caches: cachesNow, gopath: fs.existsSync(path.join(HOME, 'go/pkg/mod')), installed: has('go', 'cargo', 'rustc', '~/.cargo') }), procs)),
     ]);
     const prefs = ROLES.stackPrefs(config.roles, config.stacks); // the role's stacks show, unless hidden by hand
@@ -4933,7 +4931,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, containers, doDocker, dockerCard, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, kubeCard, containers, doDocker, dockerCard, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, detectServers, adoptService, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },

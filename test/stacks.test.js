@@ -4,7 +4,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 const C = require('../lib/stacks/common.js');
 const D = require('../lib/stacks/docker.js');
-const K = require('../lib/stacks/kube.js');
 const PY = require('../lib/stacks/python.js');
 const M = require('../lib/stacks/mobile.js');
 const G = require('../lib/stacks/gorust.js');
@@ -49,42 +48,6 @@ test('docker: VM too big, a container out of memory, disk to give back, volumes 
   assert.strictEqual(orb.copy.text, 'orb config set memory_mib 2048'); assert.match(orb.sub, /stops every container/);
   // not running
   assert.match(D.judge(ENG.state('stopped'), { vmRss: 0 }).say, /isn't running/);
-});
-
-const PODS = JSON.stringify({ items: [
-  { metadata: { namespace: 'shop', name: 'api-7c9d8f6b5-x2kq9', ownerReferences: [{ kind: 'ReplicaSet', name: 'api-7c9d8f6b5' }] }, spec: { containers: [{ name: 'api', resources: { limits: { memory: '256Mi' } } }] },
-    status: { containerStatuses: [{ name: 'api', restartCount: 4, lastState: { terminated: { reason: 'OOMKilled' } } }] } },
-  { metadata: { namespace: 'shop', name: 'db-0', ownerReferences: [{ kind: 'StatefulSet', name: 'db' }] }, spec: { containers: [{ name: 'pg', resources: {} }] },
-    status: { containerStatuses: [{ name: 'pg', restartCount: 9, state: { waiting: { reason: 'CrashLoopBackOff' } } }] } },
-  { metadata: { namespace: 'kube-system', name: 'coredns-1', ownerReferences: [] }, spec: { containers: [{ name: 'coredns', resources: { limits: { memory: '170Mi' } } }] }, status: { containerStatuses: [{ name: 'coredns', restartCount: 0 }] } },
-] });
-
-test('kubernetes: local only; OOMKilled and crash loops with commands to copy', () => {
-  assert.strictEqual(K.isLocal('kind-shop'), true);
-  assert.strictEqual(K.isLocal('docker-desktop'), true);
-  assert.strictEqual(K.isLocal('arn:aws:eks:us-east-1:123:cluster/prod'), false);
-  assert.strictEqual(K.isLocal('default'), false);
-  const remote = K.judge({ installed: true, context: 'gke_prod_europe' });
-  assert.match(remote.say, /isn't on this computer, so Brynfort doesn't look at it/);
-  const card = K.judge({ installed: true, context: 'kind-shop', pods: K.parsePods(PODS), top: K.parseTop('shop api-7c9d8f6b5-x2kq9 120m 241Mi\nshop db-0 5m 80Mi') });
-  assert.strictEqual(card.lv, 'bad');
-  assert.match(card.say, /shop\/api-7c9d8f6b5-x2kq9 was killed for running out of memory \(restarted 4 times\)/);
-  const oom = card.items.find((i) => /killed/.test(i.text));
-  assert.strictEqual(oom.copy.text, 'kubectl set resources deployment/api -n shop -c api --limits=memory=512Mi');
-  assert.strictEqual(card.items.find((i) => /crashing/.test(i.text)).copy.text, 'kubectl logs db-0 -n shop -c pg --previous');
-  assert.ok(card.items.some((i) => /241 MB of its 256 MB limit/.test(i.text)));
-  assert.ok(card.items.some((i) => /1 pod has no memory limit/.test(i.text)), 'kube-system pods are not counted');
-  assert.ok(!card.items.some((i) => i.fix), 'a cluster is never changed: commands to copy only');
-  assert.strictEqual(K.ownerOf({ metadata: { ownerReferences: [{ kind: 'ReplicaSet', name: 'web-6b7c8d9f0' }] } }), 'deployment/web');
-  // seen live on kind: a container killed for memory while starting is RunContainerError, not OOMKilled
-  const start = JSON.stringify({ items: [{ metadata: { namespace: 'shop', name: 'hog-5cdb7b9d57-q6jzs', ownerReferences: [{ kind: 'ReplicaSet', name: 'hog-5cdb7b9d57' }] }, spec: { containers: [{ name: 'hog', resources: { limits: { memory: '32Mi' } } }] },
-    status: { containerStatuses: [{ name: 'hog', restartCount: 6, state: { waiting: { reason: 'RunContainerError', message: 'failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: container init was OOM-killed (memory limit too low?)' } }, lastState: { terminated: { reason: 'StartError' } } }] } }] });
-  const s = K.judge({ installed: true, context: 'kind-devmon-test', pods: K.parsePods(start), top: null });
-  assert.strictEqual(s.lv, 'bad');
-  assert.match(s.say, /hog-5cdb7b9d57-q6jzs was killed for running out of memory \(restarted 6 times\)/);
-  assert.strictEqual(s.items[0].copy.text, 'kubectl set resources deployment/hog -n shop -c hog --limits=memory=64Mi');
-  const pull = K.judge({ installed: true, context: 'kind-x', pods: K.parsePods(JSON.stringify({ items: [{ metadata: { namespace: 'default', name: 'web-1' }, spec: { containers: [{ name: 'web', resources: { limits: { memory: '64Mi' } } }] }, status: { containerStatuses: [{ name: 'web', state: { waiting: { reason: 'ImagePullBackOff', message: 'Back-off pulling image "nope:1"' } } }] } }] })), top: null });
-  assert.match(pull.say, /default\/web-1 can't start: its image can't be pulled/);
 });
 
 test('python: kernels, pytest-xdist workers, a big training script, caches', () => {
