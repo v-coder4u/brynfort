@@ -4,7 +4,7 @@
 
 What Brynfort knows about each kind of development. Nothing is set up by hand: it finds what you run.
 
-![The Stacks page: what runs now, the most memory first, and the problem to start with](stacks.png?v=2026-12-29)
+![The Stacks page: what runs now, the most memory first, and the problem to start with](stacks.png?v=2026-12-31)
 
 ## Each stack
 
@@ -42,13 +42,13 @@ It says when an app is running out of heap, when more stays after each clean-up 
 
 It reads the counters most JVMs publish (what `jstat` reads), so it starts no Java tool. The numbers were checked against real files of Java 8 and 26 with every garbage collector they have. When a program doesn't share them, or runs on another kind of JVM such as OpenJ9, Brynfort says that its heap is unknown. For ZGC and Shenandoah it doesn't judge growth, because their counters don't show it reliably. A thread dump, a class histogram or a GC are one click away (they use the `jcmd` of the program's own JDK, never one inside a project), summarised in plain words: threads grouped by name, the classes filling the heap. The app stands still during a histogram or a GC. A coding agent can't press these buttons.
 
-![A Java program: heap in use against its limit, garbage collection, threads and memory outside the heap](java.png?v=2026-12-29)
+![A Java program: heap in use against its limit, garbage collection, threads and memory outside the heap](java.png?v=2026-12-31)
 
 ## Roles
 
 The first time you open the dashboard it asks what you use the computer for: home and everyday (everyday use, a family computer, gaming), work and study, creative work (photo and design, video and music), software (Frontend, Backend, Full stack, Mobile, Systems), data and AI, or IT and security. Pick one or several, or skip it; change it any time under the logo. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
 
-![The role picker: Home and everyday, Work and study, Creative work, Software developer, Data and AI, IT and security](roles.png?v=2026-12-29)
+![The role picker: Home and everyday, Work and study, Creative work, Software developer, Data and AI, IT and security](roles.png?v=2026-12-31)
 
 ## Names it recognises
 

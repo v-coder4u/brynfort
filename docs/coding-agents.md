@@ -51,7 +51,7 @@ Claude Code asks you first, with Brynfort's reason. Codex and Gemini CLI can't a
 
 Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't affected. It's a tripwire for the obvious moves, not a sandbox. You can [turn it off](#turning-protection-off) with your computer password.
 
-![The Coding agents page: sessions with their memory, and the guard with what it checks](claude-guard.png?v=2026-12-29)
+![The Coding agents page: sessions with their memory, and the guard with what it checks](claude-guard.png?v=2026-12-31)
 
 ## Work you could lose
 
@@ -107,7 +107,7 @@ The first time an agent runs a command, Brynfort goes by its name (a Next.js bui
 
 The **What commands cost** card on the History page lists every command Brynfort has measured, and whether each fits right now, next to each server's usual size and the hours your servers run. You can also ask Brynfort (⌘K) *"Can I run npm run build now?"*. The numbers stay in `~/.brynfort/data/command-costs.json` on your computer.
 
-![What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits](learned.png?v=2026-12-29)
+![What commands cost: npx next build needs up to 2.1 GB and won't fit now, while npm run dev fits](learned.png?v=2026-12-31)
 
 ## Any other tool
 
