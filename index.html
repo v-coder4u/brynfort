@@ -1990,9 +1990,10 @@ function memParts(m, os) {
 let TYPED = false;
 function sayTitle(el, text, again) { // again: type every new sentence, not only the first one on the page
   if (el.dataset.full === text) return;
+  const same = (el.dataset.full || '').replace(/[\d.,]+/g, '#') === text.replace(/[\d.,]+/g, '#'); // only a number changed: not typed again
   el.dataset.full = text; el.setAttribute('aria-label', text);
   clearInterval(el._t);
-  if ((TYPED && !again) || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+  if (same || (TYPED && !again) || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
   if (!again) TYPED = true; let n = 0;
   el._t = setInterval(() => { n += 1; el.innerHTML = esc(text.slice(0, n)) + (n < text.length ? '<span class="caret"></span>' : ''); if (n >= text.length) clearInterval(el._t); }, 28);
 }
@@ -2291,6 +2292,17 @@ function orderRows(rows, last, keep) { // keep: someone is reading, so rows don'
   return PARTS.map(([p]) => rows.filter((x) => partOf(x) === p).sort((a, b) => (still ? at.get(a.id) - at.get(b.id) : (b.use || 0) - (a.use || 0) || stackLv(a.lv) - stackLv(b.lv))));
 }
 function toRow(id) { const e = [...document.querySelectorAll('#stackCards .stk')].find((x) => x.dataset.row === id); if (!e) return; const off = e.closest('.stk-off'); if (off) off.open = true; if ('open' in e) e.open = true; e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); e.querySelector('summary')?.focus({ preventScroll: true }); }
+// the line at the top: what matters most right now, and where to go for it. links: text, or a row to open
+function stackLead(rows, mem, tight) {
+  const need = rows.filter((x) => stackLv(x.lv) < 2).sort((a, b) => stackLv(a.lv) - stackLv(b.lv) || (b.use || 0) - (a.use || 0)), on = rows.filter((x) => x.on === true), dark = rows.filter((x) => x.on == null && stackLv(x.lv) === 2);
+  const list = (l) => l.flatMap((x, i) => [...(i ? [i === l.length - 1 ? ' and ' : ', '] : []), x]), big = on.filter((x) => x.real).sort((a, b) => b.use - a.use)[0], share = big && mem?.total ? Math.round(big.use / mem.total * 100) : 0;
+  const more = dark.length ? [' ', ...list(dark), ' couldn\'t be checked.'] : [];
+  if (need.length) return { lv: need[0].lv, say: `${need.length > 1 ? 'Start with ' : ''}${need[0].name}: ${need[0].say}`, links: need.length > 1 ? ['Open ', need[0], '. After that: ', ...list(need.slice(1)), '.', ...more] : ['Open ', need[0], ' to see what helps.', ...more] };
+  if (mem?.freePct >= 0 && mem.freePct < tight && share >= 10) return { lv: 'warn', say: `Memory is tight, and ${big.name} holds the most here: ${big.mem[0]}.`, links: ['Close what you don\'t need in ', big, ' first.', ...more] };
+  if (!on.length) return { lv: '', say: dark.length ? 'Nothing was seen running.' : 'None of your stacks is running.', links: more.length ? more.slice(1) : ['Nothing here takes memory now.'] };
+  const names = on.length > 3 ? `${on.length} of your stacks are` : `${list(on.map((x) => x.name)).join('')} ${on.length > 1 ? 'are' : 'is'}`;
+  return { lv: '', say: `${names} running, and nothing needs a look.`, links: [...(share >= 10 ? [big, ` holds the most: ${big.mem[0]}, ${share}% of this computer's memory.`] : on.every((x) => x.real) ? [on.length > 1 ? 'None of them takes much memory.' : 'It takes very little memory.'] : ['What runs is on top.']), ...more] };
+}
 // the rows this person wants to see. Containers has its own row only without the Docker one
 const shownRows = (l = layout()) => { const st = l.hidden.includes('stacks') ? [] : ROWS.stacks || [], docker = (ROWS.stacks || []).some((x) => x.id === 'docker');
   return [...st, ...(l.hidden.includes('dbs') ? [] : ROWS.dbs || []).filter((x) => x.id !== 'db-docker' || !docker)].map((x) => (x.on === false && stackLv(x.lv) === 2 ? { ...x, lv: 'off' } : x)); };
@@ -2657,7 +2669,7 @@ function showPage(p) {
   if (p === 'disk') { if (first) dmStart(); else { if (DMV) drawDiskMap(); if (!DMV || DMV.cached) loadDiskMap(); } }
   if (p === 'security' && first) { loadSecurity().catch(() => {}); loadFileScan().catch(() => {}); }
   if (p === 'history') { loadRange2(); loadTimeline().catch(() => {}); loadSuggestions().catch(() => {}); }
-  if (p === 'stacks') loadDbs().catch(() => {});
+  if (p === 'stacks') loadDbs().catch(() => { ROWS.dbs ||= []; drawRows(); });
 }
 // show the page in the address; an old #sec-… link also scrolls to its card
 function route() { showPage(pageFromHash()); const m = location.hash.match(/^#\/([a-z]+)/); if (m && Object.hasOwn(MOVED, m[1])) toCard(MOVED[m[1]][1]); const id = location.hash.slice(1); if (/^[\w-]+$/.test(id) && $(id)?.closest('.page')) $(id).scrollIntoView({ block: 'start' }); }
@@ -2668,11 +2680,9 @@ addEventListener('popstate', route);
 // ---------- page briefing: what's going on here, in one sentence, a few readouts, and what the page is for ----------
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const BRIEF = {
-  stacks() {
-    const v = window._stacks, need = shownRows().filter((x) => stackLv(x.lv) < 2).sort((a, b) => stackLv(a.lv) - stackLv(b.lv));
-    return { lv: need.some((c) => c.lv === 'bad') ? 'bad' : need.length ? 'warn' : '', say: !v ? 'Looking at your tools.' : need.length === 1 ? `${need[0].name} needs a look.` : need.length ? `${need.length} of your stacks need a look.` : 'Nothing in your stacks needs a look.',
-      ro: [],
-      what: `${need.length ? need.map((x) => `<button type="button" class="linkish" onclick="toRow('${nq(x.id)}')">${esc(x.name)}</button>`).join(', ') + '.' : 'What runs here is on top, the most memory first.'} <button type="button" class="linkish" onclick="openSettings('stacks')">Choose which ones show</button>` };
+  stacks(d) {
+    const b = window._stacks && (ROWS.dbs || layout().hidden.includes('dbs')) ? stackLead(shownRows(), d?.mem, TH.warnFreePct) : { lv: '', say: 'Looking at your tools.', links: [] };
+    return { lv: b.lv, say: b.say, ro: [], what: `${b.links.map((x) => (typeof x === 'string' ? esc(x) : `<button type="button" class="linkish" onclick="toRow('${nq(x.id)}')">${esc(x.name)}</button>`)).join('')} <button type="button" class="linkish" onclick="openSettings('stacks')">Choose which ones show</button>` };
   },
   network(d) {
     const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;

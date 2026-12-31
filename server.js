@@ -3224,7 +3224,7 @@ async function withUsers(view) {
   const conns = await _dbHooks.conns(); if (!conns) return view;
   const out = { ...view }, who = await whoOf(conns, want.map(([, p]) => p));
   const seen = loadDbSeen(), now = Date.now();
-  for (const [k, port] of want) { out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) }; const u = DBW.unusual(out[k], seen[k], now); if (u.usual != null) out[k].usual = u.usual; if (u.say) out[k].odd = u.say; }
+  for (const [k, port] of want) { out[k] = { ...view[k], users: USERS.users(conns, { port, who, total: view[k].conns ?? null, server: (_dbHooks.holders(port) || []).map((h) => h.pid) }) }; const idle = DBW.idleSay(out[k], DBW.unused(seen[k], now)); if (idle && out[k].brief) out[k].brief = idle; const u = DBW.unusual(out[k], seen[k], now); if (u.usual != null) out[k].usual = u.usual; if (u.say) out[k].odd = u.say; }
   return out;
 }
 // how many connections each had, look by look: numbers only, kept as long as the other history and at most 14 days

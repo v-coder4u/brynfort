@@ -26,3 +26,14 @@ test('each stack says if it runs and what it holds; unknown is never 0', () => {
   assert.deepEqual(at(K.judge({ installed: true })), [false, null]); assert.deepEqual(at(K.judge({ installed: true, context: 'kind-x', pods: null })), [null, null]); assert.deepEqual(at(K.judge({ installed: true, context: 'kind-x', pods: [], top: null })), [true, null]);
   assert.deepEqual(at(D.judge({ state: 'stopped', lv: '', say: '' })), [false, null]); assert.equal(D.judge({ state: 'timeout', lv: '', say: '' }).on, null); assert.deepEqual(at(D.judge({ state: 'stopped', lv: '', say: '' }, { vmRss: 2 * GB })), [true, 2 * GB]);
 });
+
+test('the line at the top names what matters most', () => {
+  const c = page.indexOf('function stackLead('), d = page.indexOf('// the rows this person wants to see.'), lead = new Function(`${lv}\n${page.slice(c, d)}\nreturn stackLead;`)();
+  const mem = { total: 16 * GB, freePct: 40 }, say = (rows, m = mem) => { const r = lead(rows, m, 15); return [r.lv, r.say, r.links.map((x) => x.name || x).join('').trim()]; };
+  const redis = { id: 'r', name: 'Redis', on: true, use: MB, real: true, mem: ['1 MB', 'in use'], lv: 'ok', say: 'Running.' }, docker = { id: 'd', name: 'Docker', on: true, use: 8 * GB, real: true, mem: ['8 GB', 'in use'], lv: 'ok', say: 'Running.' }, pg = { id: 'p', name: 'Postgres', on: null, lv: 'off', say: '' };
+  assert.deepEqual(say([redis]), ['', 'Redis is running, and nothing needs a look.', 'It takes very little memory.']);
+  assert.deepEqual(say([redis, docker, pg]), ['', 'Redis and Docker are running, and nothing needs a look.', "Docker holds the most: 8 GB, 50% of this computer's memory. Postgres couldn't be checked."]);
+  assert.deepEqual(say([redis, docker], { ...mem, freePct: 8 }), ['warn', 'Memory is tight, and Docker holds the most here: 8 GB.', "Close what you don't need in Docker first."]); assert.equal(say([redis], { ...mem, freePct: 8 })[0], '', 'a small one is not to blame');
+  assert.deepEqual(say([{ ...redis, lv: 'bad', say: 'Refusing new data.' }, { ...docker, lv: 'warn' }]), ['bad', 'Start with Redis: Refusing new data.', 'Open Redis. After that: Docker.']);
+  assert.equal(say([pg])[1], 'Nothing was seen running.'); assert.equal(say([{ ...redis, on: false }])[1], 'None of your stacks is running.'); assert.equal(say([{ ...redis, real: undefined }])[2], 'What runs is on top.');
+});

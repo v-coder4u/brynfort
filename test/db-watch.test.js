@@ -49,3 +49,9 @@ test('the background look: off by default, tells once, keeps only numbers, and m
   cfg.watchDatabases = true; cfg.notify = true; const n = S.NOTICES.length; assert.equal((await S.watchDatabases()).told.length, 1); assert.equal((await S.watchDatabases()).told.length, 0); assert.equal(S.NOTICES.length, n + 1);
   const kept = JSON.parse(fs.readFileSync(S.DB_SEEN, 'utf8')); assert.equal(kept.redis.length, 2); assert.ok(kept.redis.every((x) => x.length === 2 && x.every(Number.isFinite))); assert.deepEqual(kept.postgres, []);
 });
+
+test('unused is said only after days of looks without anyone', () => {
+  assert.equal(W.unused(days(5, 0), now), 5); assert.equal(W.unused(days(2, 0), now), null); assert.equal(W.unused(days(5, 1), now), null); assert.equal(W.unused([], now), null);
+  assert.equal(W.unused([...days(5, 0).slice(0, -2), [now - 5 * MIN, 1]], now), null, 'someone just used it'); assert.equal(W.unused(days(5, 0).filter((_, i) => i % 24 === 0), now), null, 'too few looks'); assert.equal(W.unused(days(9, 0).filter((x) => x[0] < now - 2 * DAY), now), null, 'not looked at lately');
+  const v = (o) => W.idleSay({ state: 'ok', conns: 0, ...o }, 5); assert.match(v({ keys: 0 }), /last 5 days\. It also holds no keys, so you probably/); assert.match(v({ keys: 12 }), /still holds 12 keys, so look before/); assert.match(v({}), /data may still matter/); assert.equal(v({ conns: 1 }), ''); assert.equal(W.idleSay({ state: 'ok', conns: 0 }, null), '');
+});

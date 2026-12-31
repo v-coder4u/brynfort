@@ -8,7 +8,7 @@ What Brynfort knows about each kind of development. Nothing is set up by hand: i
 
 ## Each stack
 
-The Stacks page is one list of what is on your computer, databases included. What runs now comes first, with the most memory on top, and what doesn't run is one line below: click it to see those. A line at the top names what needs a look. Choose which ones show in Settings.
+The Stacks page is one list of what is on your computer, databases included. What runs now comes first, with the most memory on top, and what doesn't run is one line below: click it to see those. The line at the top says what matters most: the problem to start with, what holds the most when memory is tight, or that nothing needs you. When database watching is on in Settings, an open Postgres or Redis row also says if no app was connected for days. Choose which ones show in Settings.
 
 Memory can be counted in two rows: a database in a container is also part of what Docker holds. For Postgres the row shows its cache setting, not a measurement.
 
