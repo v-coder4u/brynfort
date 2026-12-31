@@ -79,3 +79,8 @@ test('Java: heaps, build helpers and debug ports', () => {
   const debug = (more) => at(java(base(16, more)), /debug port/).ok, heaps = [{ name: 'a', max: GB }];
   assert.equal(debug({ debugOpen: ['a'] }), false); assert.equal(debug({ debugOpen: [], heaps }), true); assert.equal(debug({ debugOpen: [] }), undefined); assert.equal(debug({ heaps }), undefined);
 });
+
+test('Docker Desktop: one of its modes needs 4 GB, said where less is suggested', () => {
+  const vm = (gb, app) => docker({ total: gb * 2 ** 30, gb, cpus: 8, linux: false, app })[0].sub;
+  assert.match(vm(8, 'Docker Desktop'), /VMM mode needs 4 GB/); assert.doesNotMatch(vm(16, 'Docker Desktop'), /VMM/); assert.doesNotMatch(vm(8, 'Colima'), /VMM/);
+});
