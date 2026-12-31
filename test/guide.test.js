@@ -4,11 +4,11 @@ const test = require('node:test'), assert = require('node:assert/strict'), G = r
 const { loadServer } = require('./helpers.js'), S = loadServer('guide'), GB = 2 ** 30, MB = 2 ** 20, C = (total, x = {}) => ({ total: total * GB, cpus: 8, linux: false, ...x });
 test('the size class: what is sold as 16 GB counts as 16, unknown memory gives nothing', () => {
   for (const [g, t] of [[4, 8], [8, 8], [15.5, 16], [16, 16], [18, 32], [24, 32], [36, 64], [64, 64], [128, 64]]) assert.equal(G.tier(g * GB), t, String(g));
-  for (const x of [0, null, undefined, NaN]) assert.equal(G.guide('docker', { total: x }), null); assert.equal(G.guide('toString', C(8)), null); assert.equal(G.guide('python', C(8)), null);
+  for (const x of [0, null, undefined, NaN]) assert.equal(G.guide('docker', { total: x }), null); assert.equal(G.guide('toString', C(8)), null); assert.equal(G.guide('cobol', C(8)), null);
   assert.equal(G.guide('java', C(8)).title, 'Smart settings for an 8 GB computer'); assert.equal(G.guide('java', C(16)).title, 'Smart settings for a 16 GB computer'); assert.equal(G.guide('java', C(18)).title, 'Smart settings for an 18 GB computer');
 });
-test('all four, on every size: tips with their page, and nothing made up when nothing is known', () => {
-  for (const id of ['postgres', 'redis', 'docker', 'java']) for (const g of [8, 16, 32, 64]) for (const linux of [false, true]) {
+test('every one, on every size: tips with their page, and nothing made up when nothing is known', () => {
+  for (const id of ['postgres', 'redis', 'docker', 'java', 'python', 'localai']) for (const g of [8, 16, 32, 64]) for (const linux of [false, true]) {
     const v = G.guide(id, C(g, { linux })); assert.ok(v.tips.length >= 4, id); assert.match(v.say, /^\d+ tips$/); assert.doesNotMatch(JSON.stringify(v), /undefined|NaN|null|—/);
     for (const t of v.tips) { assert.match(t.from, /^https:\/\//); assert.ok(t.text && t.sub); assert.equal(t.now, undefined); assert.equal(t.ok, undefined); }
   }

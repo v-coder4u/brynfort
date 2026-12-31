@@ -3574,7 +3574,7 @@ async function jvmTool(pid, tool) {
 // Fixes: the view registers each fix it offers in STACK_FIXES; POST /api/stacks/fix runs only one of those.
 const ROLES = require('./lib/roles.js');
 const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
-  python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
+  python: require('./lib/stacks/python.js'), localai: require('./lib/stacks/localai.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
 let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
 const STACK_FIXES = new Map(); // 'docker:prune-builder' → async () => result
 const NEXT_FIXES = new Map(); // the ones a look under way will offer: the old offers hold until it is done
@@ -3694,6 +3694,48 @@ async function kubeCard() {
   const [pods, top] = await Promise.all([run(k, ['get', 'pods', '-A', '-o', 'json', '--request-timeout=6s'], 9000), okOut(k, ['top', 'pods', '-A', '--no-headers', '--request-timeout=6s'], 9000)]);
   return STK.kube.judge({ installed: true, context, pods: pods.ok ? STK.kube.parsePods(pods.out) : null, top: top ? STK.kube.parseTop(top) : null, error: pods.ok ? null : (pods.err.split('\n').find(Boolean) || '').slice(0, 160) });
 }
+// ---------- Python, and AI models on this computer (lib/stacks/python.js, localai.js) ----------
+// Only while the Stacks page is open: "footprint" once for those the sampler didn't ask about, one lsof for folders not known yet,
+// and one GET to an Ollama that runs here. Nothing at all when no such program runs.
+const PYJ = require('./lib/python/jobs.js'), APPLE = process.platform === 'darwin' && process.arch === 'arm64';
+const _pyHooks = { foot: async (pids) => parseFootprints((await run('/usr/bin/footprint', pids.flatMap((pid) => ['-p', String(pid)]), 5000)).out), ollama: getOllama, linux: IS_LINUX };
+// ps leaves out memory macOS squeezed or gave to the graphics chip: the bigger of the two numbers counts
+async function realPy(procs) {
+  const own = procs.filter((p) => p.mine && (PYJ.isPy(p.command) || STK.localai.programOf(p.command))), ids = new Set(own.map((p) => p.pid)), ask = own.length ? procs.filter((p) => p.mine && (ids.has(p.pid) || ids.has(p.ppid)) && !VM_FOOT.has(p.pid)).sort((a, b) => b.rss - a.rss).slice(0, 60) : [];
+  if (_pyHooks.linux || !ask.length) return procs; const got = await _pyHooks.foot(ask.map((p) => p.pid)).catch(() => new Map());
+  return procs.map((p) => (got.get(p.pid) > p.rss ? { ...p, rss: got.get(p.pid) } : p));
+}
+const portsKnown = () => (portCache.held && Object.keys(portCache.held).length ? PYJ.reach(portCache.held) : null);
+const pyQuiet = (pids) => PYJ.quiet(pids, (pid) => LAST_ACTIVE.get(pid) ?? null, (pid) => SEEN_ACTIVE.has(pid), SYS_HIST.map((h) => h.t), Date.now());
+// Looks again right before the stop: work seen now, or not watched long enough, leaves it alone
+async function stopKernel(was) {
+  const list = await _stopHooks.list(), tree = PYJ.jobs(list).find((j) => j.p.pid === was.pid)?.tree; if (!tree) return { ok: false, msg: 'That kernel isn\'t running any more.' };
+  if (list.some((p) => tree.includes(p.pid) && p.cpu > 2) || !(pyQuiet(tree)?.min >= STK.python.QUIET)) return { ok: false, msg: 'It may be working, so it was left alone.' };
+  return (await stopIfSame(was)) ? { ok: true, msg: `Stopped kernel ${was.pid}.` } : { ok: false, msg: 'That kernel isn\'t running any more.' };
+}
+async function pythonCard(procs, caches, installed) {
+  const list = PYJ.jobs(procs).filter((j) => j.kind !== 'mlx'); if (list.length) { await _dbHooks.ports().catch(() => null); await cwds(list.map((j) => j.p.pid)).catch(() => null); } const at = portsKnown();
+  const folder = (pid) => { const d = cwdMap[pid]; return !d || d === '/' || d === HOME ? '' : plain(path.basename(d), 40); }, card = STK.python.judge({ procs: procs.length ? procs : null, caches, installed, total: os.totalmem(), quiet: pyQuiet, folder, at, apple: APPLE });
+  for (const { fix } of card.items) { const p = fix && procs.find((x) => `kill:${x.pid}` === fix.id); if (p) NEXT_FIXES.set(`python:${fix.id}`, () => stopKernel(p)); }
+  const nb = list.filter((j) => j.kind === 'notebook'), dbg = list.filter((j) => j.debug || j.debuggers), open = (l, f) => (at && l.length ? { running: true, open: [...new Set(l.flatMap(f))] } : null);
+  card.guide = goodSettings('python', { kernels: list.filter((j) => j.kind === 'kernel').length, cull: Math.max(0, ...nb.map((j) => +(j.p.command.match(/cull_idle_timeout=(\d+)/) || [])[1] || 0)), tests: Math.max(0, ...list.map((j) => j.tests?.length || 0)),
+    jupyter: nb.every((j) => at?.has(j.p.pid)) ? open(nb, (j) => at.get(j.p.pid).open) : null, debug: open(dbg, (j) => PYJ.debugPorts(j, at)) });
+  return card;
+}
+// GET /api/ps of the Ollama that listens here: read only, 1.5 s, no prompt in it. Always to this computer, never to an address from a setting
+function getOllama(port) {
+  return new Promise((res) => {
+    let out = '', done = false; const end = (v) => { if (done) return; done = true; clearTimeout(t); q.destroy(); res(v); }, t = setTimeout(() => end(null), 1500);
+    const q = http.get({ host: '127.0.0.1', port, path: '/api/ps', agent: false, headers: { accept: 'application/json' } }, (r) => { if (r.statusCode !== 200) return end(null); r.setEncoding('utf8'); r.on('data', (d) => { out += d; if (out.length > 256 * 1024) end(null); }); r.on('end', () => end(out)); r.on('error', () => end(null)); }); q.on('error', () => end(null));
+  });
+}
+async function localaiCard(procs, installed) {
+  const groups = STK.localai.programs(procs), serve = STK.localai.serveOf(procs); if (groups.length) await _dbHooks.ports().catch(() => null); const at = portsKnown();
+  const port = serve && Object.entries(portCache.held || {}).find(([, l]) => l.some((h) => h.pid === serve.pid && /^(127\.0\.0\.1|\*|0\.0\.0\.0|::)$/.test(h.host)))?.[0], hidden = ROLES.stackPrefs(config.roles, config.stacks).localai === 'hide';
+  const text = port && !hidden ? await _pyHooks.ollama(+port).catch(() => null) : null, loaded = text == null ? null : STK.localai.readPs(text); for (const m of loaded || []) m.name = plain(m.name);
+  const card = STK.localai.judge({ procs: procs.length ? procs : null, loaded, total: os.totalmem(), at, apple: APPLE, installed }), pids = groups.flatMap((g) => g.all.map((p) => p.pid)).filter((pid) => at?.has(pid));
+  card.guide = goodSettings('localai', { running: pids, loaded, open: pids.length ? [...new Set(pids.flatMap((pid) => at.get(pid).open))] : null }); return card;
+}
 async function mobileCard(procs) {
   const xcode = !IS_LINUX && fs.existsSync('/Applications/Xcode.app'), android = fs.existsSync(path.join(HOME, '.android')) || !!bin('adb');
   const simRunning = procs.some((p) => p.mine && /CoreSimulator\/Devices\//.test(p.command));
@@ -3728,12 +3770,14 @@ async function stacksView(force) {
     const procs = LAST_PS.length ? LAST_PS : await psList(), cachesNow = cacheCache.list || [];
     if (!cacheCache.t) caches().catch(() => {}); // disk numbers come from the Caches scan: start one for the next look
     const has = (...xs) => xs.some((x) => (x.startsWith('/') || x.startsWith('~') ? fs.existsSync(x.replace(/^~/, HOME)) : bin(x)));
+    const real = realPy(procs); // for the two cards below
     const jdks = ['/Library/Java/JavaVirtualMachines', path.join(HOME, 'Library/Java/JavaVirtualMachines'), '/usr/lib/jvm'].some((d) => { try { return fs.readdirSync(d).length > 0; } catch { return false; } });
     const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'Brynfort couldn\'t read this one.', ro: [], items: [] }; } };
     const cards = await Promise.all([
       safe('java', async () => { const more = await javaProjects().catch(() => []), room = roomFor(), builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return { guide: javaGuide(snap?.jvms, builds), ...STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds), [...more, ...(room ? [room] : [])]) }; }),
       safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
-      safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
+      safe('python', async () => pythonCard(await real, cachesNow, has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip'))),
+      safe('localai', async () => localaiCard(await real, has('ollama', 'llama-server', 'lms', '/Applications/Ollama.app', '/Applications/LM Studio.app', '~/.ollama', '~/.lmstudio'))),
       safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
       safe('gorust', () => killFixes(STK.gorust.judge({ procs, caches: cachesNow, gopath: fs.existsSync(path.join(HOME, 'go/pkg/mod')), installed: has('go', 'cargo', 'rustc', '~/.cargo') }), procs)),
     ]);
@@ -4922,7 +4966,7 @@ module.exports = {
   leftovers,
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
-  stacksView, stackFix, STACK_FIXES, bin,
+  stacksView, stackFix, STACK_FIXES, bin, realPy, stopKernel, pythonCard, localaiCard, getOllama, _pyHooks, _watched: (t) => { SYS_HIST.push({ t }); }, _held: (held) => { portCache = { t: Date.now(), map: {}, held }; },
   jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, _javaReset: () => { JP.t = 0; },
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
