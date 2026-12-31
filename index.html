@@ -708,7 +708,7 @@
   .jvm ul{margin:4px 0 0;padding-left:18px;color:var(--soft-tx)}
   @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   /* Stacks: one list. Every row has the same columns (state, name, what's going on, how much), and opens for details */
-  .stk-h{margin:18px 0 2px 6px;font-size:13px;font-weight:600}.stk-h:first-child{margin-top:4px}.stk-h span{margin-left:6px;font-weight:400;font-size:12px;color:var(--mut)}.stk-off{margin-top:14px;border-top:1px solid var(--sep)}.stk-off>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:12px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-off>summary:hover{background:var(--hover)}.stk-off>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-off>summary span{color:var(--mut)}.stk-off .stk-row{padding:7px 6px}.stk-bar{display:block;height:4px;margin-top:5px;border-radius:3px;background:var(--inset);overflow:hidden}.stk-bar i{display:block;height:100%;border-radius:3px;background:var(--m-app)}
+  .stk-h{margin:18px 0 2px 6px;font-size:13px;font-weight:600}.stk-h:first-child{margin-top:4px}.stk-h span{margin-left:6px;font-weight:400;font-size:12px;color:var(--mut)}.stk-off{margin-top:14px;border-top:1px solid var(--sep)}.stk-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.stk-off>summary::after{content:"";flex:none;align-self:center;width:7px;height:7px;margin-left:auto;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px)}.stk-off[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}.stk-off[open]>summary span{visibility:hidden}.stk-off>summary::-webkit-details-marker{display:none}.stk-off>summary{display:flex;gap:2px 14px;align-items:baseline;list-style:none;padding:12px 9px 12px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-off>summary:hover{background:var(--hover)}.stk-off>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-off>summary b{flex:none}.stk-off>summary span{min-width:0;color:var(--mut)}.stk-off .stk-row{padding:7px 6px}.stk-bar{display:block;height:4px;margin-top:5px;border-radius:3px;background:var(--inset);overflow:hidden}.stk-bar i{display:block;height:100%;border-radius:3px;background:var(--m-app)}
   .stk{border-top:1px solid var(--sep);scroll-margin-top:70px}.stk:first-child{border-top:0}
   .stk-row{display:grid;grid-template-columns:10px 180px minmax(0,1fr) 190px 14px;gap:4px 14px;align-items:center;padding:12px 6px;list-style:none;border-radius:var(--r)}
   .stk-row::-webkit-details-marker{display:none}summary.stk-row{cursor:pointer}summary.stk-row:hover{background:var(--hover)}summary.stk-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
@@ -989,7 +989,7 @@
 <div class="page" data-page="stacks" hidden>
   <div class="blk" data-blk="stacks">
   <section class="card c12" id="sec-stacks">
-    <h2>Your stacks</h2>
+    <h2 class="stk-title">Your stacks</h2>
     <div id="stackCards"><p class="sub">Looking at your tools…</p></div>
     <p class="plain" id="vmNote" style="margin:10px 0 0" hidden></p>
     <p class="sub" id="stackOthers"></p>
