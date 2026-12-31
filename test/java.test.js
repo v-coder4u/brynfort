@@ -159,3 +159,15 @@ test('a build that only waits is busy: the gradle command is known in each of it
   assert.equal(kind('-jar /g/lib/gradle-gradle-cli-main-9.9.4.jar build'), 'gradle-run'); assert.equal(kind('-classpath  -jar /g/lib/gradle-gradle-cli-main-8.14.3.jar build'), 'gradle-run', '8.14 gives an empty class path');
   assert.equal(kind('-classpath /g/lib/gradle-launcher-8.5.jar org.gradle.launcher.GradleMain build'), 'gradle-run'); assert.equal(kind('-jar /p/gradle/wrapper/gradle-wrapper.jar build'), 'gradle-run'); assert.equal(kind('-jar /p/my-gradle-cli-main.jar'), '');
 });
+
+test('Gradle\'s helper: in a project\'s folder it is building, in its own a short wake-up isn\'t work', () => {
+  const run = (cpu, dir, rowOf = {}) => { const seen = new Map(), out = []; for (let t = 0; t <= 60; t++) { const now = T0 + t * 1e4, look = B.toLook(seen, now); B.follow(seen, [row(9, DAEMON, { cpu: cpu(t), ...rowOf })], now, new Map(look.map((p) => [p, dir(t)]))); out.push(B.view(seen, now)[0].state); } return out; };
+  const HOMED = '/u/.gradle/daemon/9.9.4', blip = (t) => (t % 3 ? 0.4 : 6);
+  assert.equal(run(blip, () => HOMED).at(-1), 'quiet', 'an idle one that wakes up now and then'); assert.equal(run(blip, () => '').at(-1), 'busy', 'folder unknown: each sign counts, as before');
+  assert.ok(run(() => 0.1, () => '/work/shop').slice(2).every((s) => s === 'busy'), 'a build that only waits, started by an IDE'); assert.equal(run(() => 30, () => HOMED).at(-1), 'busy', 'it couldn\'t change its folder, but works');
+  assert.equal(run(() => 0.1, (t) => (t < 20 ? '/work/shop' : HOMED))[35], 'unknown', 'right after a build'); assert.equal(run(() => 0.1, (t) => (t < 20 ? '/work/shop' : HOMED)).at(-1), 'quiet');
+});
+test('a stop looks at the folder again: a build that began a moment ago is left alone', async (t) => {
+  const H = S._stopHooks, J = S._jvmHooks, was = [H.list, J.folders]; t.after(() => { [H.list, J.folders] = was; S.BUILD_SEEN.clear(); }); const p = row(99999991, DAEMON, { cpu: 0.1 }), now = Date.now(); let dir = '/u/.gradle/daemon/8.10';
+  H.list = async () => [p]; J.folders = async (l) => new Map(l.map((x) => [x, dir])); S.BUILD_SEEN.clear(); for (let i = 40; i >= 0; i--) await S.followBuilds([p], now - i * 1e4); assert.equal(B.view(S.BUILD_SEEN, now)[0].state, 'quiet'); dir = '/work/shop'; const r = await S.stopHelper(p.pid); assert.equal(r.ok, false); assert.match(r.msg, /working now/);
+});

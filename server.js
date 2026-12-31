@@ -870,7 +870,7 @@ async function sample() {
   };
   snap.patterns = safePatterns(snap, now); // unusual for you, and how many suggestions are waiting
   snap.costs = safeCosts(list, now); // what agents' commands really needed (lib/costs.js)
-  BUILDS.follow(BUILD_SEEN, list, now); snap.builds = BUILDS.view(BUILD_SEEN, now);
+  await followBuilds(list, now); snap.builds = BUILDS.view(BUILD_SEEN, now);
   snap.jvms = await safeJvms(list, [...snap.services, ...snap.detected], now); // heap, GC, threads per JVM (lib/jvm.js)
   try { snap.helped = HELPED.view(loadHelped(), now); } catch { snap.helped = null; } // what Brynfort did for you (lib/helped.js)
   snap.week = safeWeek(snap, now); // the last 7 days next to the 7 before (lib/weekly.js)
@@ -3459,6 +3459,12 @@ function safePatterns(s, now) {
 const JVM = require('./lib/jvm.js');
 const JVM_HIST = new Map(); // pid → { p, hist, points } (JVM.track)
 const BUILD_SEEN = new Map(); // the build helpers, and when each last worked
+// their folders are read fresh, at most once a minute each, and always right before a stop
+async function foldersOf(pids) {
+  const out = new Map(pids.map((p) => [p, ''])); if (!pids.length) return out; if (IS_LINUX) { for (const p of pids) out.set(p, LINUX.cwdOf(p)); return out; }
+  const r = await run('lsof', ['-a', '-p', pids.join(','), '-d', 'cwd', '-Fn'], 4000); let pid = 0; for (const l of String(r.out || '').split('\n')) if (l[0] === 'p') pid = +l.slice(1); else if (l[0] === 'n' && out.has(pid)) out.set(pid, l.slice(1)); return out;
+}
+async function followBuilds(list, now, all = false) { return BUILDS.follow(BUILD_SEEN, list, now, await _jvmHooks.folders(BUILDS.toLook(BUILD_SEEN, now, all)).catch(() => null)); }
 let JVM_DIRS = null;
 function jvmDirs() {
   if (JVM_DIRS) return JVM_DIRS;
@@ -3513,7 +3519,7 @@ async function jvmSample(list, servers, now) {
 // one build helper, after looking again: still the same, and still no sign of a build
 async function stopHelper(pid) {
   const s = BUILD_SEEN.get(+pid); if (!s) return { ok: false, msg: 'That build helper isn\'t running any more.' };
-  const was = s.p; BUILDS.follow(BUILD_SEEN, await _stopHooks.list(), Date.now()); const now = BUILD_SEEN.get(+pid);
+  const was = s.p; await followBuilds(await _stopHooks.list(), Date.now(), true); const now = BUILD_SEEN.get(+pid);
   if (!now || !sameProc(was, now.p)) return { ok: false, msg: 'That build helper isn\'t running any more.' };
   const state = BUILDS.stateOf(now, Date.now()); if (state !== 'quiet') return { ok: false, msg: state === 'busy' ? 'It is working now, so it was left alone: stopping it would break the build.' : 'Brynfort hasn\'t watched it long enough to know whether it is working, so it was left alone.' };
   return (await stopIfSame(now.p)) ? { ok: true, msg: 'Stopped one build helper. The next build starts it again.', rss: now.p.rss } : { ok: false, msg: 'That build helper isn\'t running any more.' };
@@ -3531,7 +3537,7 @@ function jcmdFor(home, places = JDK_PLACES()) {
 }
 const JCMD = { threads: 'Thread.print', histogram: 'GC.class_histogram', gc: 'GC.run' };
 const jcmdEnv = () => ({ PATH: '/usr/bin:/bin', HOME, LC_ALL: 'C', ...(process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {}) }); // JAVA_TOOL_OPTIONS around Brynfort could load code into it
-const _jvmHooks = { read: async (pid) => { for (const d of jvmDirs()) try { const r = JVM.reading(await readJvm(path.join(d, String(pid))), Date.now()); if (r) return r; } catch {} return null; }, run: (file, args) => new Promise((res) => execFile(file, args, { timeout: 60000, killSignal: 'SIGKILL', maxBuffer: 32 * MB, env: jcmdEnv() }, (e, out, err) => res({ ok: !e, out: String(out || ''), err: String(err || '') }))), jcmd: (home) => jcmdFor(home) };
+const _jvmHooks = { folders: foldersOf, read: async (pid) => { for (const d of jvmDirs()) try { const r = JVM.reading(await readJvm(path.join(d, String(pid))), Date.now()); if (r) return r; } catch {} return null; }, run: (file, args) => new Promise((res) => execFile(file, args, { timeout: 60000, killSignal: 'SIGKILL', maxBuffer: 32 * MB, env: jcmdEnv() }, (e, out, err) => res({ ok: !e, out: String(out || ''), err: String(err || '') }))), jcmd: (home) => jcmdFor(home) };
 async function jvmTool(pid, tool) {
   pid = +pid;
   const gone = { ok: false, msg: 'That Java process isn\'t running any more.' }, j = (snap?.jvms || []).find((x) => x.pid === pid), st = JVM_HIST.get(pid);
@@ -4903,7 +4909,7 @@ module.exports = {
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
-  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, _javaReset: () => { JP.t = 0; },
+  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, _javaReset: () => { JP.t = 0; },
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
