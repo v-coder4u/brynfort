@@ -708,7 +708,7 @@
   .jvm ul{margin:4px 0 0;padding-left:18px;color:var(--soft-tx)}
   @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   /* Stacks: one list. Every row has the same columns (state, name, what's going on, how much), and opens for details */
-  .stk-h{margin:18px 0 2px 6px;font-size:13px;font-weight:600}.stk-h:first-child{margin-top:4px}.stk-h span{margin-left:6px;font-weight:400;font-size:12px;color:var(--mut)}.stk-off{margin-top:14px;border-top:1px solid var(--sep)}.stk-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.stk-off>summary::after{content:"";flex:none;align-self:center;width:7px;height:7px;margin-left:auto;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px)}.stk-off[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}.stk-off[open]>summary span{visibility:hidden}.stk-off>summary::-webkit-details-marker{display:none}.stk-off>summary{display:flex;gap:2px 14px;align-items:baseline;list-style:none;padding:12px 13px 12px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-off>summary:hover{background:var(--hover)}.stk-off>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-off>summary b{flex:none}.stk-off>summary span{min-width:0;color:var(--mut)}.stk-off .stk-row{padding:7px 6px}.stk-bar{display:block;height:4px;margin-top:5px;border-radius:3px;background:var(--inset);overflow:hidden}.stk-bar i{display:block;height:100%;border-radius:3px;background:var(--m-app)}
+  .stk-h{margin:18px 0 2px 6px;font-size:12px;font-weight:500;color:var(--mut)}.stk-h:first-child{margin-top:4px}.stk-h span{margin-left:6px;font-weight:400;font-size:12px;color:var(--mut)}.stk-off{margin-top:14px;border-top:1px solid var(--sep)}.stk-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.stk-off>summary::after{content:"";flex:none;align-self:center;width:7px;height:7px;margin-left:auto;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px)}.stk-off[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}.stk-off[open]>summary span{visibility:hidden}.stk-off>summary::-webkit-details-marker{display:none}.stk-off>summary{display:flex;gap:2px 14px;align-items:baseline;list-style:none;padding:12px 13px 12px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-off>summary:hover{background:var(--hover)}.stk-off>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-off>summary b{flex:none;font-size:12px;font-weight:500;color:var(--mut)}.stk-off>summary span{min-width:0;color:var(--mut)}.stk-off .stk-row{padding:7px 6px}.stk-bar{display:block;height:4px;margin-top:5px;border-radius:3px;background:var(--inset);overflow:hidden}.stk-bar i{display:block;height:100%;border-radius:3px;background:var(--m-app)}
   .stk{border-top:1px solid var(--sep);scroll-margin-top:70px}.stk:first-child{border-top:0}
   .stk-row{display:grid;grid-template-columns:10px 180px minmax(0,1fr) 190px 14px;gap:4px 14px;align-items:center;padding:12px 6px;list-style:none;border-radius:var(--r)}
   .stk-row::-webkit-details-marker{display:none}summary.stk-row{cursor:pointer}summary.stk-row:hover{background:var(--hover)}summary.stk-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
@@ -718,7 +718,7 @@
   .stk-row::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
   .stk[open]>.stk-row::after{transform:rotate(-135deg) translate(-2px,-2px)}div.stk>.stk-row::after{visibility:hidden}
   /* an opened row is one card: its name and its tabs are the head, what they show is inside the same frame */
-  .stk[open]{margin:10px 0 14px;border-top-color:transparent;border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--line),0 4px 16px color-mix(in srgb,#000 6%,transparent);overflow:hidden}.stk[open]+.stk{border-top-color:transparent}
+  .stk[open]{margin:10px 0 14px;border-top-color:transparent;border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--line);overflow:hidden}.stk[open]:has(.stk-brief) .stk-say,.stk[open]:has(.stk-brief) .stk-mem{visibility:hidden}.stk[open]+.stk{border-top-color:transparent}
   .stk[open]>.stk-row{padding-top:14px;padding-bottom:10px;border-radius:var(--r-lg) var(--r-lg) 0 0;background:var(--inset)}.stk[open]>.stk-row .stk-name{font-size:15px;font-weight:600;color:var(--tx)}
   .stk-body{padding:14px 34px 16px 30px}.stk-body>.kv{padding:4px 0 6px}
   .stk-facts{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin:0 0 6px;font-size:12.5px;color:var(--mut)}.stk-facts b{color:var(--tx);font-weight:600}
@@ -728,7 +728,7 @@
   .stk-note{margin:2px 0 8px;font-size:13px;line-height:1.5;color:var(--soft-tx);max-width:85ch}.stk-note+.stk-it{border-top:1px solid var(--sep)}
   .stk-g{border-top:1px solid var(--sep)}.stk-g>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:10px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-g>summary:hover{background:var(--hover)}.stk-g>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-g>summary span{color:var(--mut);overflow-wrap:anywhere}.stk-g>.stk-it{margin-left:18px}.stk-foot{margin-top:12px}
   .stk-brief{margin:0 0 14px;max-width:80ch;font-size:15px;line-height:1.5;color:var(--tx)}
-  .nx{margin:4px 0 0;padding:12px 16px 14px;border-radius:var(--r);background:color-mix(in srgb,var(--acc) 7%,transparent);font-size:13px}.nx>span{display:block;font-size:12px;color:var(--mut)}.nx>b{display:block;margin:2px 0;font-size:14px;font-weight:600}.nx p{margin:0 0 10px;max-width:80ch;line-height:1.5;color:var(--soft-tx)}.nx .row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:flex-start}
+  .nx{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--sep);font-size:13px}.nx b{font-weight:600}.nx span{margin-left:10px;color:var(--mut)}
   .stk-tabs{display:flex;flex-wrap:wrap;gap:0 22px;margin:-14px -34px 16px -30px;padding:0 34px 0 30px;border-bottom:1px solid var(--line);background:var(--inset)}.stk-tabs button{margin:0 0 -1px;padding:8px 1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;font-size:13px;font-weight:500;color:var(--mut)}.stk-tabs button:hover{color:var(--tx)}.stk-tabs button[aria-pressed=true]{color:var(--tx);border-bottom-color:var(--acc)}.stk-tabs b{margin-left:4px;padding:0 6px;border-radius:999px;background:var(--card);font-size:11.5px;font-weight:600;color:var(--warn)}.stk-pane[hidden]{display:none}.stk-pane>:first-child{margin-top:0;border-top:0}.gd-say{margin:0 0 6px;font-size:13px;color:var(--mut)}.gd-say+.gd-t{border-top:0}.gd-t{border-top:1px solid var(--sep);font-size:13px}.gd-t>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between;padding:8px 26px 8px 6px;cursor:pointer;border-radius:var(--r);position:relative}.gd-t>summary::after{content:"";position:absolute;right:9px;top:14px;width:6px;height:6px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}.gd-t[open]>summary::after{transform:rotate(225deg)}.gd-t>summary:hover{background:var(--hover)}.gd-t>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.gd-t>summary b{font-weight:500}.gd-t>summary span{color:var(--mut);font-size:12px;overflow-wrap:anywhere}.gd-t.look>summary b{font-weight:600}.gd-t.look>summary span{color:var(--warn)}.gd-why{padding:0 6px 12px}.gd-why p{margin:0 0 8px;max-width:75ch;line-height:1.5;color:var(--soft-tx)}.gd-why .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-start}
   .db-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 24px;margin:4px 0 14px}
   .db-tile{min-width:0}.db-tile span,.db-tile small{display:block;font-size:12px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
@@ -2285,7 +2285,7 @@ function stackRow(x, open) {
 }
 // the whole page is one list: what runs, the biggest first, then what doesn't. ROWS holds both sources, so either can come first
 const ROWS = { stacks: null, dbs: null }; let STK_ORDER = [], STK_SIG = '';
-const PARTS = [['on', 'Running now', 'most memory first'], ['dark', 'Couldn\'t be checked', ''], ['off', 'Not running', '']];
+const PARTS = [['on', 'Running now', ''], ['dark', 'Couldn\'t be checked', ''], ['off', 'Not running', '']];
 const partOf = (x) => (x.on === true ? 'on' : x.on === false ? 'off' : 'dark');
 function orderRows(rows, last, keep) { // keep: someone is reading, so rows don't move under the pointer
   const at = new Map(last.map((id, i) => [id, i])), still = keep && rows.every((x) => at.has(x.id));
@@ -2361,7 +2361,7 @@ function renderStacks(v) {
   drawRows();
   if (list.some((c) => c.id === 'docker')) $('vmNote').hidden = true; // its row says it
   const off = v.others || [];
-  $('stackOthers').innerHTML = off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. <button class="linkish" onclick="openSettings('stacks')">Choose in Settings</button>` : '';
+  $('stackOthers').innerHTML = `${off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. ` : ''}<button class="linkish" onclick="openSettings('stacks')">Choose which ones show</button>`;
 }
 let STK_HTML = '';
 async function stackFix(stack, fix, ask) {
@@ -2682,7 +2682,7 @@ const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const BRIEF = {
   stacks(d) {
     const b = window._stacks && (ROWS.dbs || layout().hidden.includes('dbs')) ? stackLead(shownRows(), d?.mem, TH.warnFreePct) : { lv: '', say: 'Looking at your tools.', links: [] };
-    return { lv: b.lv, say: b.say, ro: [], what: `${b.links.map((x) => (typeof x === 'string' ? esc(x) : `<button type="button" class="linkish" onclick="toRow('${nq(x.id)}')">${esc(x.name)}</button>`)).join('')} <button type="button" class="linkish" onclick="openSettings('stacks')">Choose which ones show</button>` };
+    return { lv: b.lv, say: b.say, ro: [], what: `${b.links.map((x) => (typeof x === 'string' ? esc(x) : `<button type="button" class="linkish" onclick="toRow('${nq(x.id)}')">${esc(x.name)}</button>`)).join('')}` };
   },
   network(d) {
     const n = d.net || { down: 0, up: 0 }, v = window._net, top = v && v.apps.find((a) => a.measured && a.down + a.up > 0), idle = v ? v.servers.filter((x) => !x.visitors).length : 0;
@@ -3981,10 +3981,14 @@ function guideBox(id, g) {
   const by = (v) => g.tips.filter((t) => (t.ok ?? null) === v).map(tip).join('');
   return `<div class="gd"><p class="gd-say">${esc(g.title)}. Brynfort never changes these for you.</p>${by(false)}${by(null)}${by(true)}</div>`;
 }
-// the one tip most worth doing, said in full where a person looks first. Not beside a warning: that comes first
+// the one tip most worth doing, in one line. Its button opens the whole tip: what to watch out for stands beside the copy button there
 function nextStep(id, g) {
-  const t = g?.tips?.find((x) => x.ok === false); if (!t) return ''; const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
-  return `<div class="nx"><span>Good next step</span><b>${esc(t.text)}</b><p>${t.now ? `Now: ${esc(t.now)}. ` : ''}${esc(t.sub)}</p><div class="row">${t.copy ? `<button onclick="copy(${q(t.copy.text)})" title="${esc(t.copy.text)}">${esc(t.copy.label)}</button>` : ''}<button class="linkish" onclick="stackTab('${nq(id)}', 'tips')">See all ${g.tips.length} settings</button></div></div>`;
+  const t = g?.tips?.find((x) => x.ok === false); if (!t) return '';
+  return `<div class="nx"><div><b>Next: ${esc(t.text[0].toLowerCase() + t.text.slice(1))}</b>${t.now ? `<span>Now: ${esc(t.now)}</span>` : ''}</div><button onclick="seeHow('${nq(id)}')">See how</button></div>`;
+}
+function seeHow(id) {
+  stackTab(id, 'tips'); const e = [...document.querySelectorAll('#stackCards .stk')].find((x) => x.dataset.row === id)?.querySelector('.gd-t'); // the first tip is the one meant
+  if (e) { e.open = true; e.querySelector('summary').focus({ preventScroll: true }); }
 }
 const dbBox = (k) => { const b = window._dbs?.boxes?.[k]; return b ? `<div class="db-note"><b>In Docker</b>${esc(b.say)}</div>` : ''; };
 const LOG_FOR = (d) => !['hidden', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'other-account', 'bad-name'].includes(d?.state);
