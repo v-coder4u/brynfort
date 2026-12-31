@@ -515,7 +515,9 @@ function demoStacks() {
     P(7201, '/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java -cp /Users/you/.gradle/wrapper/dists/gradle-8.10-bin/y/gradle-8.10/lib/gradle-launcher-8.10.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10', 0.9 * GB),
     P(7300, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer', 2.1 * GB), P(7301, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer', 1.6 * GB),
     P(7302, '/Users/you/go/bin/gopls', 480 * MB),
-    P(7400, '/Users/you/Library/Developer/CoreSimulator/Devices/AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE/data/Containers/Bundle/Application/x/Shop.app/Shop', 1.2 * GB),
+    P(7400, '/Users/you/Library/Developer/CoreSimulator/Devices/AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE/data/Containers/Bundle/Application/x/Shop.app/Shop', 340 * MB, { ppid: 7401 }),
+    P(7401, 'launchd_sim /Users/you/Library/Developer/CoreSimulator/Devices/AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE/data/var/run/launchd_bootstrap.plist', 12 * MB), P(7402, '/Library/Developer/CoreSimulator/Volumes/iOS_21F79/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard', 860 * MB, { ppid: 7401 }),
+    P(7410, '/Applications/Xcode.app/Contents/MacOS/Xcode', 1.1 * GB), P(7411, '/Applications/Xcode.app/Contents/SharedFrameworks/SourceKit.framework/Versions/A/XPCServices/SourceKitService.xpc/Contents/MacOS/SourceKitService', 920 * MB),
   ];
   const caches = [{ kind: 'Rust build output', project: 'ledger', size: 14.2 * GB }, { kind: 'Rust build output', project: 'cli-tools', size: 6.1 * GB }, { kind: 'Go build cache', size: 3.4 * GB },
     { kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2.2 * GB }, { kind: 'uv cache', size: 1.4 * GB }];
@@ -541,10 +543,11 @@ function demoStacks() {
     S('python').judge({ procs, caches, installed: true }),
     S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
     S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),
-    S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
+    S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, total: 16 * GB, close: new Set([7100]), caches: [{ kind: 'Xcode DerivedData', size: 8.4 * GB }], gone: ['iPhone 14', 'iPhone 14 Pro', 'iPad Air'].map((name) => ({ name })) }),
     S('gorust').judge({ procs, caches, gopath: true, installed: true }),
   ];
   const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
   card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
+  card('mobile').guide = G('mobile', { xcode: true, android: true, emulators: [{ name: 'Pixel_8_API_34', ram: 4 * GB }], on: 2, adb: false, runtimes: [{ size: 7.4 * GB }, { size: 7.9 * GB }] });
   return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
 }
