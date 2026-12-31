@@ -25,7 +25,7 @@ Memory can be counted in two rows: a database in a container is also part of wha
 The rows of Postgres, Redis, Docker and Java each hold a short list, **Good settings for a 16 GB computer** (or 8, 32, 64: yours). It covers memory, speed, safety and your data: how much of the computer to give each one, what to limit, which ports to keep to yourself, what to back up first.
 
 - **It fits your memory.** On 8 GB the numbers are smaller than on 32 GB. The sizes are Brynfort's starting points for a computer you also work on, not measured benchmarks. What a tool does by itself comes from its maker's documentation, and each tip links to that page.
-- **It is short.** What is worth a look comes first, the other tips wait behind one line. Click a tip for the reason, the line to copy and the maker's page.
+- **It is short.** What is worth a look comes first. Click a tip for the reason, the line to copy and the maker's page.
 - **It compares.** When Brynfort has read a setting anyway, the tip says what is set here now. When it hasn't, it says nothing about it.
 - **It only advises.** Brynfort never changes these settings. A button copies the line, and you put it where it belongs.
 
@@ -69,7 +69,7 @@ The Postgres and Redis rows show which of your projects and programs are connect
 
 ## Database logs
 
-**Show log** in the Postgres or Redis row reads the end of that database's own log, newest line first. Problems come first: one that repeats is shown once with how often it happened, and common ones say what they mean. Routine lines, like regular saves, are folded into one. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.
+The **Log** tab in the Postgres or Redis row reads the end of that database's own log, newest line first. Problems come first: one that repeats is shown once with how often it happened, and common ones say what they mean. Routine lines, like regular saves, are folded into one. It works for a server on this computer, for one in a Docker container, and for one that stopped, where the log often says why.
 
 Brynfort reads it only when you click, and stores nothing. It leaves out SQL and the values from your tables, and hides what looks like a key or password. An app's own error text can still hold data, so look before you share it.
 

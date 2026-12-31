@@ -75,7 +75,7 @@ test('with a real, temporary Redis: its log file, its output, and a stopped one'
 test('the panel: problems first, days as headings, markup as text, and nothing found is not "fine"', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), a = page.indexOf('const DBLOG = {};'), b = page.indexOf('// hides what doesn\'t match');
   const { DBLOG, dbLog } = new Function(`${page.match(/^const esc = .*$/m)[0]}\n${page.slice(a, b)}\nreturn { DBLOG, dbLog };`)();
-  assert.match(dbLog('redis'), /Show log/);
+  assert.match(dbLog('redis'), /Reading the log/);
   const view = (text) => ({ ok: true, where: '/x/<b>.log', file: true, ...LOGS.read('redis', text) }), text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   DBLOG.redis = { view: view(['1:M 30 Dec 2026 09:00:00.120 * Ready <img src=x>', '1:M 31 Dec 2026 09:00:00.120 # Background saving error', '1:M 31 Dec 2026 09:05:00.120 # Background saving error'].join('\n')) };
   let h = dbLog('redis'); assert.match(text(h), /1 kind of problem in the last 3 lines/); assert.match(text(h), /31 Dec 2026 09:05:00 Problem Background saving error 2 times It couldn&#39;t save/); assert.doesNotMatch(h, /Ready/);

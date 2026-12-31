@@ -14,7 +14,8 @@ test('all four, on every size: tips with their page, and nothing made up when no
   }
 });
 test('the server adds what it read, and only that', () => {
-  const pg = S.withGuides({ postgres: { state: 'ok', shared_buffers: '128MB', work_mem: '4MB', max_connections: 100, conns: 5 }, redis: { state: 'ok', max: 0, policy: 'noeviction', used: MB } });
+  const pg = S.withGuides({ postgres: { state: 'ok', shared_buffers: '128MB', work_mem: '4MB', max_connections: 100, conns: 5 }, redis: require('../lib/databases/redis.js').judge({ name: 'Redis', version: '8', run: 'x', clients: 1, used: MB, max: 0, policy: 'noeviction', refusedWrites: 0 }).view }); // the view as it really is, not one made for this test
+  assert.deepEqual(pg.redis.guide.tips.filter((t) => ['No limit', 'noeviction'].includes(t.now)).map((t) => t.now), ['No limit', 'noeviction']);
   assert.ok(pg.postgres.guide.tips.some((t) => /128 ?MB/.test(t.now || ''))); assert.ok(pg.redis.guide.tips.some((t) => t.now)); assert.equal(pg.postgres.conns, 5); assert.match(pg.redis.guide.say, /^6 tips.*worth a look/);
   const off = S.withGuides({ postgres: { state: 'hidden' }, redis: null }); assert.equal(off.postgres.guide, undefined); assert.equal(off.redis, null); assert.ok(S.withGuides({ postgres: { state: 'not-running' }, redis: null }).postgres.guide.tips.every((t) => t.now === undefined));
   const d = S.dockerGuide({ state: 'running', info: { mem: 4 * GB, os: 'Docker Desktop', version: '29' }, list: [{ name: 'a', state: 'running', limit: 0, health: null, ports: [] }, { name: 'b', state: 'exited', limit: 0, health: null, ports: [] }] }, []); assert.ok(d.tips.some((t) => t.now)); assert.ok(S.dockerGuide({ state: 'stopped' }, []).tips.every((t) => t.now === undefined));

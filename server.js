@@ -3284,7 +3284,7 @@ async function databaseLog(of) {
 function withGuides(v) {
   const p = v.postgres, r = v.redis, box = (k) => !!v.boxes?.[k];
   return { ...v, ...(p && p.state !== 'hidden' ? { postgres: { ...p, guide: goodSettings('postgres', p.state === 'ok' ? { shared: p.shared_buffers, workMem: p.work_mem, max: p.max_connections, conns: p.conns, container: box('postgres'), open: openHere(+config.postgres?.port || 5432) } : {}) } } : {}),
-    ...(r ? { redis: { ...r, guide: goodSettings('redis', r.state === 'ok' ? { max: r.max, policy: r.policy, used: r.used, container: box('redis'), open: openHere(_dbHooks.redisPort) } : {}) } } : {}) };
+    ...(r ? { redis: { ...r, guide: goodSettings('redis', r.state === 'ok' ? { max: r.limit, policy: r.policy, used: r.used, container: box('redis'), open: openHere(_dbHooks.redisPort) } : {}) } } : {}) };
 }
 async function otherDatabases() {
   const res = { redis: null, docker: null };

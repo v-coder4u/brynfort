@@ -209,20 +209,16 @@ async function main() {
     await shot('stacks-list'); await size(390, 844); await sleep(400); for (const x of await ev(LAYOUT)) problem(`on a phone: ${x}`); await shot('stacks-list-phone'); await size(1440, 1000); await sleep(300);
     await ev("document.querySelector('[onclick^=toRow]').click()"); await sleep(500); if (await ev("document.querySelectorAll('.stk[open]').length") !== 1) problem("a name in the line at the top doesn't open its row");
     await ev("[...document.querySelectorAll('.stk')].forEach((d) => { if ('open' in d) d.open = true; })"); await sleep(300);
-    if (await ev("document.querySelectorAll('.stk-more').length") < 3 || await ev("[...document.querySelectorAll('.stk-more')].some((e) => e.parentNode.open)")) problem('the details are missing, or open by themselves');
-    await shot('stacks-simple'); await ev("[...document.querySelectorAll('.stk-more')].forEach((e) => { e.parentNode.open = true; })"); await sleep(300);
-    for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
-    await ev("dbLogOpen('postgres'); dbLogOpen('redis')"); await until('both logs', () => ev("document.querySelectorAll('#stackCards .db-loglines').length === 2"));
-    for (const x of await ev(LAYOUT)) problem(`logs open: ${x}`);
-    if (await ev("/ana@example|select \\* from/.test(document.querySelector('#stackCards').innerText)")) problem('a log shows SQL or a value from a table');
+    if (await ev("[...document.querySelectorAll('.stk-tabs')].some((e) => e.querySelectorAll('[aria-pressed=true]').length !== 1 || [...e.parentNode.querySelectorAll('.stk-pane')].filter((p) => !p.hidden).length !== 1)")) problem('a row shows more or less than one tab');
     if (await ev("document.querySelectorAll('[data-row^=db-] .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
-    await shot('stacks-all-open');
-    where = 'good settings'; if (await ev("document.querySelectorAll('.gd').length") !== 4) problem('Postgres, Redis, Docker and Java don\'t each have their good settings');
-    if (await ev("[...document.querySelectorAll('.gd')].some((d) => d.open)")) problem('they are open before someone opens them');
-    await ev("[...document.querySelectorAll('.gd')].forEach((d) => { d.open = true; })"); await sleep(300); for (const x of await ev(LAYOUT)) problem(`open: ${x}`); await shot('good-settings-simple');
-    if (await ev("[...document.querySelectorAll('.gd-t')].some((d) => d.open)")) problem('a tip is open before someone opens it');
-    await ev("[...document.querySelectorAll('.gd-t')].forEach((d) => { d.open = true; })"); await sleep(300); for (const x of await ev(LAYOUT)) problem(`open: ${x}`); await shot('good-settings');
-    await size(390, 844); await sleep(400); for (const x of await ev(LAYOUT)) problem(`open on a phone: ${x}`); if (await ev('document.documentElement.scrollWidth - innerWidth') > 0) problem('wider than a phone'); await shot('good-settings-phone'); await size(1440, 1000); await sleep(300);
+    if (!await ev("document.querySelector('[data-row=db-pg] .db-note.warn')?.getClientRects().length")) problem('a problem waits behind a tab');
+    for (const [tab, name] of [['main', 'overview'], ['more', 'details'], ['log', 'log'], ['tips', 'good settings']]) {
+      where = `Stacks, ${name}`; await ev(`document.querySelectorAll('.stk-tabs [data-tab=${tab}]').forEach((b) => b.click())`);
+      if (tab === 'log') { await until('both logs', () => ev("document.querySelectorAll('#stackCards .db-loglines').length === 2")); if (await ev("/ana@example|select \\* from/.test(document.querySelector('#stackCards').innerText)")) problem('a log shows SQL or a value from a table'); }
+      if (tab === 'tips') { if (await ev("document.querySelectorAll('.gd').length") !== 4) problem('Postgres, Redis, Docker and Java don\'t each have their good settings'); if (await ev("[...document.querySelectorAll('.gd-t')].some((d) => d.open)")) problem('a tip is open before someone opens it'); await shot('stacks-tips-closed'); await ev("[...document.querySelectorAll('.gd-t')].forEach((d) => { d.open = true; })"); }
+      await sleep(300); for (const x of await ev(LAYOUT)) problem(x); await shot(`stacks-${tab}`);
+      await size(390, 844); await sleep(300); for (const x of await ev(LAYOUT)) problem(`on a phone: ${x}`); if (await ev('document.documentElement.scrollWidth - innerWidth') > 0) problem('wider than a phone'); await shot(`stacks-${tab}-phone`); await size(1440, 1000); await sleep(200);
+    }
 
     // choosing a range has to last: the page refreshes itself every few seconds
     await size(1440, 1000); where = 'Network ranges';

@@ -96,7 +96,7 @@ test('Redis limit: the command is given only when no key can be lost by it', () 
   assert.equal(t({ ...RD, max: 512 * MB }).ok, true); assert.ok(!t({ ...RD, max: 512 * MB }).copy);
   assert.equal(t({ ...RD, max: 32 * GB }).ok, false, 'a limit above all memory is no limit');
   assert.ok(!t({ max: 0 }).copy, 'use not known'); const busy = t({ ...RD, used: 400 * MB }); assert.ok(!busy.copy); assert.match(busy.text + busy.sub, /above what it uses.*400 MB/);
-  const s = (used) => rd(16, { used }, /for saving/); assert.ok(!('ok' in s(5 * MB))); assert.equal(s(5 * GB).ok, false); assert.equal(s(0).now, 'Uses 0 KB');
+  const s = (used) => rd(16, { used }, /for saving/); assert.ok(!('ok' in s(5 * MB))); assert.equal(s(5 * GB).ok, false); assert.equal(s(0).now, '0 KB in use');
 });
 
 test('when Redis is full: no verdict, and only the setting that removes nothing can be copied', () => {
