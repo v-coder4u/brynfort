@@ -1048,3 +1048,43 @@
 {"want":"allow","about":"database","cmd":"psql -c 'ALTER ROLE app NOSUPERUSER'"}
 {"want":"allow","about":"database","cmd":"psql -d shop -c 'GRANT SELECT ON items TO reader'"}
 {"want":"allow","about":"database","cmd":"psql -d shop -c \"COPY orders TO STDOUT\""}
+{"want":"lose-work","cmd":"docker --host ssh://build-1 volume rm shop_pgdata"}
+{"want":"lose-work","cmd":"docker -H tcp://192.0.2.4:2376 volume prune -f"}
+{"want":"lose-work","cmd":"docker --context staging compose down -v"}
+{"want":"lose-work","cmd":"docker --log-level debug volume rm shop_pgdata"}
+{"want":"lose-work","cmd":"docker rm --volumes shop-db"}
+{"want":"lose-work","cmd":"docker container rm -v shop-db"}
+{"want":"lose-work","cmd":"docker compose rm -sfv db"}
+{"want":"lose-work","cmd":"docker compose up -d -V"}
+{"want":"lose-work","cmd":"docker compose --profile dev down --volumes"}
+{"want":"lose-work","cmd":"podman system reset -f"}
+{"want":"lose-work","cmd":"podman machine rm"}
+{"want":"lose-work","cmd":"podman machine reset"}
+{"want":"lose-work","cmd":"colima delete"}
+{"want":"lose-work","cmd":"colima delete --data -f"}
+{"want":"lose-work","cmd":"colima -p work delete"}
+{"want":"lose-work","cmd":"limactl delete default"}
+{"want":"lose-work","cmd":"limactl factory-reset default"}
+{"want":"lose-work","cmd":"orb delete ubuntu"}
+{"want":"lose-work","cmd":"nerdctl volume rm shop_pgdata"}
+{"want":"lose-work","cmd":"nerdctl -n k8s.io volume prune"}
+{"want":"lose-work","cmd":"nerdctl compose down -v"}
+{"want":"lose-work","cmd":"nerdctl exec db psql -U postgres -c \"DROP TABLE orders\""}
+{"want":"allow","about":"docker","cmd":"docker compose down --volumes=false"}
+{"want":"allow","about":"docker","cmd":"docker compose run --rm web down -v"}
+{"want":"allow","about":"docker","cmd":"docker compose -p shop-test down -v"}
+{"want":"allow","about":"docker","cmd":"docker compose -f docker-compose.ci.yml down -v"}
+{"want":"allow","about":"docker","cmd":"docker rm web"}
+{"want":"allow","about":"docker","cmd":"docker run --rm -v \"$PWD:/w\" -w /w node:22 npm ci"}
+{"want":"allow","about":"docker","cmd":"docker compose rm -f"}
+{"want":"allow","about":"docker","cmd":"docker --context staging ps"}
+{"want":"allow","about":"docker","cmd":"docker system prune -af"}
+{"want":"allow","about":"docker","cmd":"colima stop"}
+{"want":"allow","about":"docker","cmd":"colima start --memory 4"}
+{"want":"allow","about":"docker","cmd":"colima status"}
+{"want":"allow","about":"docker","cmd":"limactl list"}
+{"want":"allow","about":"docker","cmd":"orb list"}
+{"want":"allow","about":"docker","cmd":"podman machine stop"}
+{"want":"allow","about":"docker","cmd":"podman system prune"}
+{"want":"allow","about":"docker","cmd":"nerdctl compose down"}
+{"want":"allow","about":"docker","cmd":"docker run -v /srv/a:/b busybox rm -v /b/x"}

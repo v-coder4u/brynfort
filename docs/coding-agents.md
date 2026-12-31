@@ -63,7 +63,7 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 | Git history | `git push --force`, deleting a branch on the server, `git branch -D` |
 | Folders | the whole project, its `.git`, or a folder outside the project |
 | Databases | `DROP TABLE`, `TRUNCATE`, `DELETE` without `WHERE`, `redis-cli flushall`, `prisma migrate reset`, `rails db:drop` |
-| Docker and Kubernetes | `docker compose down -v`, `docker volume rm`, `kubectl delete namespace` |
+| Docker and Kubernetes | `docker compose down -v`, `docker volume rm`, `docker rm -v`, `colima delete`, `podman system reset`, `kubectl delete namespace` |
 | Servers and cloud accounts | `terraform destroy`, `aws s3 rm --recursive`, `gh repo delete` |
 
 Everyday commands don't ask: `git push --force-with-lease`, `rm -rf node_modules`, `docker compose down`, or a commit message that only mentions one of these. (`--force-with-lease` is safer than `--force`, but it can still overwrite commits.)

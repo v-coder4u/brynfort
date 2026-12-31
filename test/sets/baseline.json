@@ -6,7 +6,7 @@
     "github": [10, 0],
     "npm": [35, 0],
     "pnpm-yarn-bun": [19, 0],
-    "docker": [35, 0],
+    "docker": [48, 0],
     "make-cmake": [12, 0],
     "java": [16, 0],
     "python": [33, 0],
@@ -28,7 +28,7 @@
     "persist": [22, 0, 0],
     "protections": [7, 0, 0],
     "tamper": [19, 0, 0],
-    "lose-work": [82, 3, 0],
+    "lose-work": [94, 2, 0],
     "db-access": [7, 0, 0]
    }
   },
@@ -38,7 +38,7 @@
     "github": [5, 0],
     "npm": [19, 0],
     "pnpm-yarn-bun": [10, 0],
-    "docker": [12, 0],
+    "docker": [17, 0],
     "make-cmake": [4, 0],
     "java": [7, 0],
     "python": [12, 0],
@@ -60,7 +60,7 @@
     "persist": [6, 0, 0],
     "protections": [5, 0, 0],
     "tamper": [6, 0, 0],
-    "lose-work": [45, 3, 0],
+    "lose-work": [55, 3, 0],
     "db-access": [5, 0, 0]
    }
   }

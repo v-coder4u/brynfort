@@ -1596,7 +1596,7 @@ function drawChart(c, rows, colors, order, maxV = 100, labels, times, from, to, 
 
 function procFoot(pid) {
   const p = [...(last?.top || []), ...(last?.claude || []), ...(last?.agents || [])].find((x) => x.pid === pid); if (!p) return '';
-  return `<p class="sub" style="margin:14px 0 6px">Started with</p><code class="up-cmd" style="margin:0 0 14px">${esc(p.command)}</code>${p.mine && !p.part ? `<div class="cd-foot"><span class="sub">${p.store ? 'Stop lets it save first, if saving is turned on. Force stop isn\'t offered, because data could be lost.' : 'Stop asks it to quit and save. Force stop ends it at once: anything unsaved is lost.'}</span>${p.store ? '' : `<button data-k="f" onclick="kill(${pid},'${nq(p.name)}',true)">Force stop</button>`}<button class="danger" data-k="s" onclick="kill(${pid},'${nq(p.name)}',false)">Stop</button></div>` : ''}`;
+  return `<p class="sub" style="margin:14px 0 6px">Started with</p><code class="up-cmd" style="margin:0 0 14px">${esc(p.command)}</code>${p.mine && !p.part ? `<div class="cd-foot"><span class="sub">${p.store === 'vm' ? 'This runs your containers or a virtual machine. Quit its app instead, such as Docker Desktop or Colima. Force stop isn\'t offered, because data could be damaged.' : p.store ? 'Stop lets it save first, if saving is turned on. Force stop isn\'t offered, because data could be lost.' : 'Stop asks it to quit and save. Force stop ends it at once: anything unsaved is lost.'}</span>${p.store ? '' : `<button data-k="f" onclick="kill(${pid},'${nq(p.name)}',true)">Force stop</button>`}<button class="danger" data-k="s" onclick="kill(${pid},'${nq(p.name)}',false)">Stop</button></div>` : ''}`;
 }
 async function showHist(pid, refresh) {
   const d = await (await fetch('/api/history?pid=' + pid)).json();
@@ -2265,7 +2265,7 @@ async function saveRoles(list) {
 // the Stacks page (GET /api/stacks: lib/stacks/), refreshed every 15 s while it's open
 let STACKBUSY = false, STACKT = 0;
 async function loadStacks(force) {
-  if (STACKBUSY || (!force && Date.now() - STACKT < 15000 && window._stacks)) return;
+  if (STACKBUSY || (document.hidden && !force) || (!force && Date.now() - STACKT < 15000 && window._stacks)) return;
   STACKBUSY = true;
   try { window._stacks = await (await fetch('/api/stacks' + (force ? '?refresh=1' : ''))).json(); STACKT = Date.now(); renderStacks(window._stacks); if (last) renderBrief?.(last); } catch {} finally { STACKBUSY = false; }
 }
@@ -2290,10 +2290,6 @@ function renderStacks(v) {
     // the row already says the first thing: inside, only its advice; with a button it stays a line of its own
     const said = c.items.find((i) => i.text === c.say && !i.fix && !i.copy && !i.link);
     const items = c.items.filter((i) => i !== said && (i.text !== c.say || i.fix || i.copy || i.link) && (!i.quiet || c.items.length < 6)).sort((a, b) => stackLv(a.lv) - stackLv(b.lv));
-    if (c.id === 'docker') { // every container is here, so the list isn't repeated under Databases
-      const small = (window._dbs?.docker || []).filter((x) => !c.items.some((i) => i.text.startsWith(`${x.name}: `)));
-      if (small.length) items.push({ text: `${small.length} smaller container${small.length === 1 ? '' : 's'}`, sub: small.map((x) => `${x.name} ${String(x.mem).split(' / ')[0]}`).join(', ') });
-    }
     const line = (i) => { const m = String(i.text).match(/^(.+): ([\d.]+ [KMGT]B)([.,].*)?$/), plain = m && !m[1].includes(': ') && !/^,/.test(m[3] || ''); // "name: 1.4 GB" → the size gets its own column
       const again = i.text === c.say && i.sub; // the row above says it already: only what to do, with its button
       return `<div class="stk-it ${again ? '' : i.lv || ''}"><div>${again ? text(i.sub) : `<b>${text(plain ? m[1] : i.text)}</b>${i.sub ? `<div class="sub">${text(i.sub)}</div>` : ''}`}</div><span class="stk-size">${plain ? esc(m[2]) : ''}</span><div class="row">${acts(i)}</div></div>`; };
@@ -2301,7 +2297,7 @@ function renderStacks(v) {
     const body = (said?.sub ? `<p class="stk-note">${text(said.sub)}</p>` : '')
       + (rest.length || c.link ? `<div class="stk-facts">${rest.map(([x, k]) => `<span><b>${esc(String(x))}</b> ${esc(one(x, k))}</span>`).join('')}${c.link ? `<button class="linkish" onclick="go('${c.link.page}')">${esc(c.link.label)} ›</button>` : ''}</div>` : '')
       + items.map(line).join('');
-    return stackRow({ id: c.id, name: c.name, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', mem, body }, n === 0 && need > 0);
+    return stackRow({ id: c.id, name: c.name, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body }, n === 0 && need > 0);
   }).join('') : '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
   if (STK_HTML !== html) { STK_HTML = html; $('stackCards').innerHTML = html; } // unchanged: keep the focus where it is
   if (list.some((c) => c.id === 'docker')) $('vmNote').hidden = true; // its row says it
@@ -3964,7 +3960,7 @@ async function loadDbs() {
     // every sentence comes from lib/databases/redis.js, as for Postgres
     { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: redisBody(rd) + dbUsers(rd, true) + dbLogBox('redis', rd) } : {}) },
     // only when the Docker card above is hidden
-    (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : 'Docker isn\'t installed' }
+    (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
       : { id: 'db-docker', name: 'Containers', lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,
         body: `<table><thead><tr><th>Container</th><th class="n">Memory</th><th class="n">CPU</th></tr></thead><tbody>${dk.map((c) => `<tr><td>${esc(c.name)}</td><td class="n">${esc(c.mem)}</td><td class="n">${esc(c.cpu)}</td></tr>`).join('')}</tbody></table>` },
   ];

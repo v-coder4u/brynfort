@@ -15,7 +15,9 @@ const RD = require('./lib/databases/redis.js');
 const LOGS = require('./lib/databases/logs.js');
 const USERS = require('./lib/databases/users.js');
 const DBW = require('./lib/databases/watch.js');
-const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command); // never ended by force: what it hasn't saved is lost
+const ENG = require('./lib/containers/engine.js');
+const DOC = require('./lib/containers/doctor.js');
+const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command) || ENG.isMachine(p.command); // never ended by force: what it (or a container in it) hasn't saved is lost
 const { cacheInfo } = require('./lib/cache-info.js');
 const ADVICE = require('./lib/cache-advice.js');
 const TREND = require('./lib/trend.js');
@@ -808,7 +810,7 @@ async function sample() {
     const xmx = p.command.match(/-Xmx(\S+)/), heap = p.command.match(/max-old-space-size=(\d+)/);
     return {
       pid: p.pid, ppid: p.ppid, name: p.name, group: p.group, rss: p.rss, cpu: p.cpu, etime: p.etime, mine: p.mine,
-      command: shownCommand(h, p.command), ...(PG.isPart(p.command) ? { part: 'Postgres' } : RD.isHelper(p.command) ? { part: 'Redis' } : RD.isServer(p.command) ? { store: true } : {}), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
+      command: shownCommand(h, p.command), ...(PG.isPart(p.command) ? { part: 'Postgres' } : RD.isHelper(p.command) ? { part: 'Redis' } : RD.isServer(p.command) ? { store: true } : ENG.isMachine(p.command) ? { store: 'vm' } : {}), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
       trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: isJava(p) }) : null,
@@ -993,6 +995,7 @@ async function kill(pid, force, seen) {
   // a forced end of one makes Postgres close every connection and repair itself
   if (PG.isPart(p.command)) return { ok: false, msg: 'Nothing was stopped: this is one connection or helper of Postgres. Close the app that uses it, or stop Postgres itself.' };
   if (RD.isHelper(p.command)) return { ok: false, msg: 'Nothing was stopped: this is Redis saving its data to disk. If it is ended, Redis may refuse new data. Let it finish.' };
+  if (force && ENG.isMachine(p.command)) return { ok: false, msg: 'Nothing was stopped: a forced end is like pulling the plug on every container and virtual machine in it, and can damage their data. Quit the app that runs it, such as Docker Desktop or Colima.' };
   if (force && RD.isServer(p.command)) return { ok: false, msg: 'Nothing was stopped: a forced end would lose what Redis hasn\'t saved. Use Stop, which lets it save first. If it keeps running, its last save probably failed: its log says why.' };
   recentKills.set(pid, Date.now());
   helpedStop(`Stopped ${NET.appName(p, p.name)}`, [pid]);
@@ -3255,9 +3258,9 @@ async function databaseLog(of) {
   const held = PG.holderOf(_dbHooks.holders(port)), p = held && list.find((x) => x.pid === held.pid), what = p ? (redis ? PG.holderKind(p, RD.isServer, 'redis') : PG.holderKind(p)) : null;
   const show = (text, where, more = {}) => { const v = LOGS.read(kind, text), utc = !more.file; v.faults = DBW.joinSaves(v.faults, utc).map((f) => { const c = DBW.cause(f, (t) => OBSERVED.around(t), utc); return c ? { ...f, cause: c } : f; }); return v.lines.length || !text.trim() ? { ok: true, where, ...more, ...v } : no('form'); };
   if (what === 'container') {
-    const ps = await run('docker', ['ps', '--filter', `publish=${port}`, '--format', '{{.ID}}|{{.Names}}'], 5000), all = ps.out.trim().split('\n').filter(Boolean).map((l) => l.split('|'));
-    if (!ps.ok || !all.length || !/^[0-9a-f]{6,64}$/.test(all[0][0])) return no('docker'); if (all.length > 1) return no('many');
-    const r = await run('docker', ['logs', '--tail', '1000', all[0][0]], 8000); return r.ok ? show(`${r.out}\n${r.err}`, `the container ${plain(all[0][1], 60)}`) : no('docker');
+    const v = await containers({}), hit = v.state === 'running' ? v.list.filter((c) => c.state === 'running' && c.ports.some((x) => x.port === port)) : []; if (!hit.length) return no('docker'); if (hit.length > 1) return no('many');
+    const at = await dockerAt(); if (at.no || at.sock !== v.sock) return no('docker');
+    const r = await askDocker(at, ['logs', '--tail', '1000', hit[0].id], 8000); return r.ok ? show(`${r.out}\n${r.err}`, `the container ${hit[0].name}`) : no('docker');
   }
   if (p && what !== kind) return no('foreign');
   let file, last = false;
@@ -3270,9 +3273,9 @@ async function databaseLog(of) {
 }
 async function otherDatabases() {
   const res = { redis: null, docker: null };
-  const [rd, dk] = await Promise.all([redisView().catch(() => null), run('docker', ['stats', '--no-stream', '--format', '{{.Name}}|{{.MemUsage}}|{{.CPUPerc}}'], 8000)]);
-  res.redis = rd;
-  res.docker = dk.ok ? dk.out.trim().split('\n').filter(Boolean).map((l) => { const [name, mem, cpu] = l.split('|'); return { name, mem, cpu }; }) : null;
+  const [rd, v] = await Promise.all([redisView().catch(() => null), containers().catch(() => null)]), size = (b) => (b == null ? 'unknown' : mbOrGb(b));
+  res.redis = rd; res.dockerSay = v?.say || '';
+  if (v?.state === 'running') res.docker = v.list.filter((c) => c.state === 'running').map((c) => { const m = v.stats?.get(c.id); return { name: c.name, mem: `${size(m?.mem)}${c.limit ? ` / ${size(c.limit)}` : ''}`, cpu: m?.cpu == null ? 'unknown' : `${m.cpu}%` }; });
   return res;
 }
 
@@ -3373,7 +3376,8 @@ function watchCommand(body, pid, cmd, heavy) {
 }
 function costOf(body, cmd) {
   const k = COSTS.keyOf(cmd); if (!k) return null;
-  return COSTS.estimate(loadCosts(), projectOfCmd(body, cmd), k.key);
+  const est = COSTS.estimate(loadCosts(), projectOfCmd(body, cmd), k.key), hit = est && COSTS.elsewhere(k.word) && HEAVY.find(([re]) => re.test(cmd));
+  return hit && est.mb < hit[2] * 1024 ? null : est; // only its small client was measured: the work happens in a helper or a virtual machine
 }
 // for the sampler: never stops it. Returns the heaviest commands for the page.
 function safeCosts(list, now) {
@@ -3514,6 +3518,7 @@ const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stac
   python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
 let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
 const STACK_FIXES = new Map(); // 'docker:prune-builder' → async () => result
+const NEXT_FIXES = new Map(); // the ones a look under way will offer: the old offers hold until it is done
 // a CLI by name: PATH (launchd's), then where the usual apps install it
 function bin(name) {
   if (Date.now() - BINS.t > 10 * 60000) BINS = { t: Date.now(), found: {} };
@@ -3530,21 +3535,68 @@ async function stopIfSame(was) {
   if (!p || !p.mine || p.command !== was.command || !sameProc(was, p) || PROTECTED.has(pid)) return false;
   try { process.kill(pid, 'SIGTERM'); recentKills.set(pid, Date.now()); return true; } catch { return false; }
 }
+// ---------- Docker: one look for everything here that needs it (lib/containers/) ----------
+// Only an engine on this computer, always by its socket's own path. Containers are read by fixed fields, without their
+// environment. Kept 30 s; how much disk it uses 10 min, because Docker has to add that up.
+const CT = { t: 0, view: null, busy: null, seen: new Map(), df: null, dfAt: 0, info: null, infoAt: 0, of: '' };
+const DOCKER_APPS = ['/Applications/Docker.app', '/Applications/OrbStack.app', '/Applications/Rancher Desktop.app', '/Applications/Podman Desktop.app'];
+// the usual homes first, PATH last: a project can put its own folder there
+function findDocker() {
+  const dirs = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/Applications/Docker.app/Contents/Resources/bin', path.join(HOME, '.orbstack/bin'), path.join(HOME, '.rd/bin'), path.join(HOME, '.docker/bin'), ...String(process.env.PATH || '').split(':').filter((d) => path.isAbsolute(d))];
+  const file = dirs.map((d) => path.join(d, 'docker')).find((f) => { try { return fs.statSync(f).isFile(); } catch { return false; } });
+  return file ? { file, bad: !!PG.fileProblem(file, undefined, /^docker$/) } : null;
+}
+// open | stopped | no-permission | no-answer | unsure: a connection that is closed at once, nothing is asked
+function probeSocket(sock) {
+  try { const s = fs.statSync(sock); if (!s.isSocket() || ![0, process.getuid?.()].includes(s.uid)) return Promise.resolve('unsure'); } catch (e) { return Promise.resolve(e.code === 'EACCES' ? 'no-permission' : 'stopped'); }
+  return new Promise((res) => {
+    const c = require('net').connect({ path: sock }), done = (v) => { clearTimeout(t); c.destroy(); res(v); }, t = setTimeout(() => done('no-answer'), 1500);
+    c.once('connect', () => done('open')); c.once('error', (e) => done(e.code === 'EACCES' || e.code === 'EPERM' ? 'no-permission' : 'stopped'));
+  });
+}
+const _ctHooks = { find: findDocker, app: () => DOCKER_APPS.some((a) => fs.existsSync(a)), probe: probeSocket, run: (file, a, env, ms) => runPsql(file, a, env, ms) };
+// → { file, sock } or { no: a state }
+async function dockerAt() {
+  const d = _ctHooks.find(); if (!d) return { no: ENG.state(_ctHooks.app() ? 'no-cli' : 'not-installed') }; if (d.bad) return { no: ENG.state('unsafe') };
+  const w = await _ctHooks.run(d.file, ENG.WHERE, ENG.lookEnv(process.env, HOME), 4000), at = w.ok ? ENG.place(w.out) : null; if (!at) return { no: ENG.state('unsure') }; if (!at.local) return { no: ENG.state('remote', at) };
+  const p = await _ctHooks.probe(at.sock); return p === 'open' ? { file: d.file, sock: at.sock } : { no: ENG.state(p) };
+}
+const askDocker = (at, a, ms) => _ctHooks.run(at.file, ENG.args(at.sock, ...a), ENG.env(), ms);
+async function lookContainers(need) {
+  const at = await dockerAt(); if (at.no) { CT.seen.clear(); return at.no; }
+  if (CT.of !== at.sock) { CT.of = at.sock; CT.info = CT.df = null; CT.seen.clear(); }
+  if (!CT.info || Date.now() - CT.infoAt > 60e3) { const r = await askDocker(at, ENG.INFO, 6000), was = CT.info?.id; CT.info = r.ok ? ENG.readInfo(r.out) : null; CT.infoAt = Date.now(); if (!CT.info) return ENG.state(r.ok ? 'bad-reply' : 'no-answer'); if (was !== CT.info.id) CT.df = null; }
+  const ids = await askDocker(at, ENG.LIST, 6000); if (!ids.ok) { CT.info = null; return ENG.state('no-answer'); }
+  const all = ids.out.split('\n').map((x) => x.trim()).filter(ENG.isId).slice(0, 300), got = all.length ? await askDocker(at, ENG.inspect(all), 8000) : { out: '' }, list = ENG.readList(got.out);
+  if (all.length && !list.length) return ENG.state(got.late ? 'no-answer' : 'bad-reply');
+  const stats = list.some((c) => c.state === 'running') ? (need.stats ? await askDocker(at, ENG.STATS, 8000).then((r) => (r.ok ? ENG.readStats(r.out) : null)) : null) : new Map();
+  if (need.df && (!CT.df || Date.now() - CT.dfAt > 10 * 60e3)) { const r = await askDocker(at, ENG.DF, 15000); CT.df = r.ok ? ENG.readDf(r.out, CT.info.version) : null; CT.dfAt = Date.now(); }
+  if (need.stats) DOC.remember(CT.seen, list, stats, Date.now());
+  return { state: 'running', lv: 'ok', say: '', info: CT.info, sock: at.sock, list, stats, df: CT.df, seen: CT.seen };
+}
+async function containers(need = { stats: true }) {
+  const has = (v) => v && (v.state !== 'running' || ((!need.df || CT.dfAt) && (!need.stats || v.full)));
+  if (has(CT.view) && Date.now() - CT.t < 30e3) return CT.view;
+  if (CT.busy) { await CT.busy; if (has(CT.view) && Date.now() - CT.t < 30e3) return CT.view; }
+  CT.busy = lookContainers(need).then((v) => { v.full = !!need.stats; CT.view = v; CT.t = Date.now(); return v; }).finally(() => { CT.busy = null; });
+  return CT.busy;
+}
+// One thing the person chose, after looking again: still the same engine and, for a stop, the same container in the same run
+async function doDocker(what, was, c, made) {
+  const no = (msg) => ({ ok: false, msg }), gone = no('Docker now points to another engine, so nothing was done.'); if (Date.now() - made > 10 * 60e3) return no('This page is older than 10 minutes, so nothing was done. It will refresh.');
+  const at = await dockerAt(); if (at.no) return no(`Nothing was done. ${at.no.say}`); if (at.sock !== was.sock) return gone;
+  const id = async () => { const r = await askDocker(at, ENG.INFO, 6000); return r.ok ? ENG.readInfo(r.out)?.id || '' : ''; }, now = await id();
+  // Podman gives another id each time: a container's own id still says which one it is, but for the rest that isn't enough
+  if (!now || now !== was.info.id) { if (!c || !now || now === await id()) return now ? gone : no('Docker didn\'t answer, so nothing was done.'); }
+  if (c) { const r = ENG.readList((await askDocker(at, ENG.inspect([c.id]), 6000)).out)[0]; if (!r) return no('That container isn\'t there any more.'); if (r.start !== c.start || !['running', 'paused', 'restarting'].includes(r.state)) return no(`${c.name} was stopped or started again meanwhile, so nothing was done.`); }
+  const r = await askDocker(at, ENG.DO[what](c?.id), c ? 40000 : 120000); CT.t = 0; if (!c) CT.df = null;
+  if (!r.ok) return no(r.late ? 'Docker is taking long. Look again in a minute.' : `Docker refused: ${plain(r.err.split('\n').find((l) => l.trim()) || 'no reason given', 200)}`);
+  const m = r.out.match(/Total(?: reclaimed space)?:\s*([\d.]+\s*[kKMGT]?i?B)/); return { ok: true, msg: `${c ? `Stopped ${c.name}` : what === 'prune-builder' ? 'Cleared the unused build cache' : 'Removed unnamed images'}${m ? `: ${m[1]} freed` : ''}.` };
+}
 async function dockerCard(procs) {
-  const d = bin('docker'), vmRss = procs.filter((p) => p.mine && p.group === 'Docker / VMs').reduce((a, p) => a + p.rss, 0);
-  const installed = !!d || ['/Applications/Docker.app', '/Applications/OrbStack.app', '/Applications/Rancher Desktop.app', '/Applications/Podman Desktop.app'].some((a) => fs.existsSync(a));
-  const info = d ? STK.docker.parseInfo(await okOut(d, ['info', '--format', '{{json .}}'], 6000)) : null;
-  let stats = [], df = {}, exited = 0;
-  if (info && info.ServerVersion) {
-    const [st, sd, ex] = await Promise.all([okOut(d, ['stats', '--no-stream', '--format', '{{json .}}'], 10000), okOut(d, ['system', 'df', '--format', '{{json .}}'], 15000), okOut(d, ['ps', '-a', '-q', '-f', 'status=exited'], 6000)]);
-    stats = STK.docker.parseStats(st); df = STK.docker.parseDf(sd); exited = (ex || '').split('\n').filter(Boolean).length;
-  }
-  const card = STK.docker.judge({ installed, info: info && info.ServerVersion ? info : null, stats, df, exited, vmRss, procs: procs.filter((p) => p.group === 'Docker / VMs') });
-  for (const s of stats) STACK_FIXES.set(`docker:stop:${s.id}`, async () => { const r = await run(d, ['stop', s.id], 30000); return r.ok ? { ok: true, msg: `Stopped ${s.name}.` } : { ok: false, msg: r.err.split('\n')[0] }; });
-  const prune = (args, what) => async () => { const r = await run(d, args, 120000); const m = r.out.match(/Total reclaimed space:\s*(.+)/); return r.ok ? { ok: true, msg: `${what}${m ? `: ${m[1].trim()} freed` : ''}.` } : { ok: false, msg: r.err.split('\n')[0] }; };
-  STACK_FIXES.set('docker:prune-builder', prune(['builder', 'prune', '-f'], 'Cleared the build cache'));
-  STACK_FIXES.set('docker:prune-images', prune(['image', 'prune', '-f'], 'Removed dangling images'));
-  STACK_FIXES.set('docker:prune-containers', prune(['container', 'prune', '-f'], 'Removed stopped containers'));
+  const vmProcs = procs.filter((p) => p.mine && p.group === 'Docker / VMs'), vms = vmProcs.filter((p) => /(^|\/)(com\.apple\.Virtualization\.VirtualMachine|qemu-system-\S+|krunkit|vfkit)(\s|$)/.test(p.command)).length;
+  const v = await containers({ stats: true, df: true }), card = STK.docker.judge(v, { vmRss: vmProcs.reduce((a, p) => a + p.rss, 0), vms: Math.max(1, vms), linux: IS_LINUX, procs: vmProcs }), made = Date.now();
+  for (const { fix } of card.items) if (fix) { const c = fix.id.startsWith('stop:') ? v.list.find((x) => `stop:${x.id}` === fix.id) : null; NEXT_FIXES.set(`docker:${fix.id}`, () => doDocker(c ? 'stop' : fix.id, v, c, made)); }
   return card;
 }
 async function kubeCard() {
@@ -3565,19 +3617,19 @@ async function mobileCard(procs) {
   }
   const card = STK.mobile.judge({ procs, booted: STK.mobile.parseBooted(booted), runtimes: STK.mobile.parseRuntimes(runtimes), avdRam, xcode, android, unavailable: STK.mobile.countUnavailable(gone) });
   const sim = (args, msg) => async () => { const r = await run('xcrun', ['simctl', ...args], 60000); return r.ok ? { ok: true, msg } : { ok: false, msg: r.err.split('\n')[0] }; };
-  for (const d of STK.mobile.parseBooted(booted)) STACK_FIXES.set(`mobile:sim-shutdown:${d.udid}`, sim(['shutdown', d.udid], `Shut down ${d.name}.`));
-  if (xcode) { STACK_FIXES.set('mobile:sim-shutdown-all', sim(['shutdown', 'all'], 'Shut down all simulators.')); STACK_FIXES.set('mobile:sim-delete-unavailable', sim(['delete', 'unavailable'], 'Removed simulators for iOS versions that are gone.')); }
+  for (const d of STK.mobile.parseBooted(booted)) NEXT_FIXES.set(`mobile:sim-shutdown:${d.udid}`, sim(['shutdown', d.udid], `Shut down ${d.name}.`));
+  if (xcode) { NEXT_FIXES.set('mobile:sim-shutdown-all', sim(['shutdown', 'all'], 'Shut down all simulators.')); NEXT_FIXES.set('mobile:sim-delete-unavailable', sim(['delete', 'unavailable'], 'Removed simulators for iOS versions that are gone.')); }
   for (const p of procs.filter((p) => p.mine && STK.mobile.avdOf(p.command) && /qemu-system|emulator/.test(p.command)))
-    STACK_FIXES.set(`mobile:kill:${p.pid}`, async () => (await stopIfSame(p)) ? { ok: true, msg: 'Closing the emulator.' } : { ok: false, msg: 'That emulator isn\'t running any more.' });
+    NEXT_FIXES.set(`mobile:kill:${p.pid}`, async () => (await stopIfSame(p)) ? { ok: true, msg: 'Closing the emulator.' } : { ok: false, msg: 'That emulator isn\'t running any more.' });
   const daemons = procs.filter((p) => p.mine && /GradleDaemon|KotlinCompileDaemon|kotlin-daemon/.test(p.command));
-  STACK_FIXES.set('mobile:stop-daemons', async () => { let n = 0; for (const p of daemons) if (await stopIfSame(p)) n++; return { ok: n > 0, msg: n ? `Stopped ${n} daemon${n > 1 ? 's' : ''}.` : 'They had already stopped.' }; });
+  NEXT_FIXES.set('mobile:stop-daemons', async () => { let n = 0; for (const p of daemons) if (await stopIfSame(p)) n++; return { ok: n > 0, msg: n ? `Stopped ${n} daemon${n > 1 ? 's' : ''}.` : 'They had already stopped.' }; });
   return card;
 }
 function killFixes(card, procs) {
   for (const it of card.items) {
     const m = it.fix && it.fix.id.match(/^kill:(\d+)$/);
     const p = m && procs.find((x) => x.pid === +m[1]);
-    if (p) STACK_FIXES.set(`${card.id}:${it.fix.id}`, async () => (await stopIfSame(p)) ? { ok: true, msg: `Stopped ${p.pid}.` } : { ok: false, msg: 'That process isn\'t running any more.' });
+    if (p) NEXT_FIXES.set(`${card.id}:${it.fix.id}`, async () => (await stopIfSame(p)) ? { ok: true, msg: `Stopped ${p.pid}.` } : { ok: false, msg: 'That process isn\'t running any more.' });
   }
   return card;
 }
@@ -3585,7 +3637,7 @@ async function stacksView(force) {
   if (!force && STACKS.view && Date.now() - STACKS.t < 15000) return STACKS.view;
   if (STACKS.busy) return STACKS.busy;
   STACKS.busy = (async () => {
-    STACK_FIXES.clear();
+    NEXT_FIXES.clear();
     const procs = LAST_PS.length ? LAST_PS : await psList(), cachesNow = cacheCache.list || [];
     if (!cacheCache.t) caches().catch(() => {}); // disk numbers come from the Caches scan: start one for the next look
     const has = (...xs) => xs.some((x) => (x.startsWith('/') || x.startsWith('~') ? fs.existsSync(x.replace(/^~/, HOME)) : bin(x)));
@@ -3600,6 +3652,7 @@ async function stacksView(force) {
     ]);
     const prefs = ROLES.stackPrefs(config.roles, config.stacks); // the role's stacks show, unless hidden by hand
     const view = { t: Date.now(), prefs, cachesMeasured: cacheCache.t > 0, cards: cards.filter((c) => STK.idx.shown(c, prefs)), others: cards.filter((c) => !STK.idx.shown(c, prefs)).map((c) => ({ id: c.id, name: c.name, found: c.found })) };
+    STACK_FIXES.clear(); for (const [k, fn] of NEXT_FIXES) STACK_FIXES.set(k, fn);
     STACKS = { t: Date.now(), view, busy: null };
     return view;
   })().finally(() => { STACKS.busy = null; });
@@ -4051,6 +4104,9 @@ function statusLineText(pid) {
   if (run.length) out += `${ESC(2)} · ${run.map((x) => plain(x.label, 30)).join('+')} ${mbOrGb(run.reduce((a, x) => a + x.rss, 0))}${ESC(0)}`;
   return out;
 }
+// building or starting containers. Not down, stop, ps or logs: the first two give memory back
+const DF_FLAGS = '(?:\\s+-[^\\s=]+(?:=\\S+|\\s+(?!(?:build|bake|up|run|create|compose|buildx|image|builder)\\s)[^\\s-]\\S*)?){0,6}';
+const HEAVY_DOCKER = new RegExp(`\\b(?:docker|podman|nerdctl)${DF_FLAGS}\\s+(?:(?:image|buildx|builder)\\s+)?(?:build|bake)(?=\\s|$)|\\b(?:(?:docker|podman|nerdctl)${DF_FLAGS}\\s+compose|(?:docker|podman)-compose)${DF_FLAGS}\\s+(?:build|up|run|create)(?=\\s|$)`);
 const HEAVY = [
   [/\bmvnw?\b[^|;&]*\b(test|verify|package|install)\b/, 'a Maven build/test run', 2.0],
   [/\bmvnw?\b[^|;&]*spring-boot:run/, 'a Spring Boot app', 1.3],
@@ -4062,7 +4118,7 @@ const HEAVY = [
   [/\b(npm|pnpm|yarn|bun) (run )?(dev|start)\b/, 'a dev server', 1.2],
   [/playwright test|test:e2e/, 'a Playwright test run', 1.5],
   [/\b(vitest|jest)\b|\b(npm|pnpm|yarn) (run )?test\b/, 'a JS test run', 1.2],
-  [/\bdocker (build|compose)\b/, 'a Docker build', 2.0],
+  [HEAVY_DOCKER, 'a Docker build or start', 2.0],
   [/\bcargo (build|test|run)\b/, 'a Rust build', 2.0],
   [/\bxcodebuild\b/, 'an Xcode build', 3.0],
   [/\b(pytest|tox)\b/, 'a Python test run', 1.0],
@@ -4479,6 +4535,7 @@ const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
   '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update', '/api/observe/clear']);
+const ONLY_PERSON = new Set(['/api/stacks/fix']); // what an agent is told to leave to the person: no attack on Brynfort, so no alert
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -4490,6 +4547,7 @@ async function whoAsks(req) {
 }
 // → null (go ahead) or why not
 async function agentRefusal(req, pathname, b) {
+  if (ONLY_PERSON.has(pathname)) { const who = await whoAsks(req); return who.agent ? `Refused: ${who.agent} sent this. Only the person at the computer can do this in Brynfort.` : null; }
   const removes = pathname === '/api/claude/install' && !!b.remove;
   if (!removes && !NOT_FOR_AGENTS.has(pathname)) return null;
   const who = await whoAsks(req);
@@ -4779,7 +4837,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, containers, doDocker, dockerCard, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, detectServers, adoptService, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },

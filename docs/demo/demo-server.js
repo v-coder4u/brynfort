@@ -512,8 +512,11 @@ function demoStacks() {
   ];
   const caches = [{ kind: 'Rust build output', project: 'ledger', size: 14.2 * GB }, { kind: 'Rust build output', project: 'cli-tools', size: 6.1 * GB }, { kind: 'Go build cache', size: 3.4 * GB },
     { kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2.2 * GB }, { kind: 'uv cache', size: 1.4 * GB }];
-  const dockerStats = ['{"ID":"a1b2c3","Name":"shop-postgres","MemUsage":"312MiB / 7.66GiB","MemPerc":"3.98%","CPUPerc":"0.40%"}', '{"ID":"d4e5f6","Name":"shop-redis","MemUsage":"38MiB / 7.66GiB","MemPerc":"0.48%","CPUPerc":"0.20%"}',
-    '{"ID":"0a9b8c","Name":"search-es","MemUsage":"470MiB / 512MiB","MemPerc":"91.8%","CPUPerc":"4.10%"}', '{"ID":"7f7f7f","Name":"kind-control-plane","MemUsage":"1.42GiB / 7.66GiB","MemPerc":"18.5%","CPUPerc":"6.00%"}'].join('\n');
+  const E = require('../../lib/containers/engine.js'), cid = (n) => String(n).repeat(64).slice(0, 64), hours = (h) => new Date(Date.now() - h * 36e5).toISOString();
+  const box = (n, name, image, more = {}) => JSON.stringify({ id: cid(n), name: `/${name}`, state: 'running', start: hours(5), code: 0, image, limit: 0, ...more });
+  const dockerList = [box('a', 'shop-postgres', 'postgres:16', { health: 'healthy' }), box('b', 'shop-redis', 'redis:7'), box('c', 'search-es', 'elasticsearch:8.15.0', { limit: 512 * MB }), box('d', 'kind-control-plane', 'kindest/node:v1.31.0'),
+    box('e', 'shop-worker', 'shop-worker:dev', { state: 'exited', oom: true, code: 137, start: hours(1), end: hours(0.4), limit: 256 * MB }), ...[1, 2, 3, 4, 5, 6].map((n) => box(n, `old-${n}`, 'node:22', { state: 'exited', end: hours(200) }))].join('\n');
+  const dockerStats = [['a', '312MiB', '0.40%'], ['b', '38MiB', '0.20%'], ['c', '470MiB', '4.10%'], ['d', '1.42GiB', '6.00%']].map(([n, m, c]) => `{"id":"${cid(n)}","mem":"${m} / 7.66GiB","cpu":"${c}"}`).join('\n');
   const dockerDf = ['{"Type":"Images","TotalCount":"31","Active":"6","Size":"14.8GB","Reclaimable":"9.1GB (61%)"}', '{"Type":"Containers","TotalCount":"11","Active":"4","Size":"412MB","Reclaimable":"380MB (92%)"}',
     '{"Type":"Local Volumes","TotalCount":"9","Active":"3","Size":"6.2GB","Reclaimable":"2.4GB (38%)"}', '{"Type":"Build Cache","TotalCount":"212","Active":"0","Size":"7.3GB","Reclaimable":"7.3GB"}'].join('\n');
   const pod = (name, owner, c, limit, extra = {}) => ({ metadata: { namespace: 'shop', name, ownerReferences: [{ kind: 'ReplicaSet', name: owner }] }, spec: { containers: [{ name: c, resources: limit ? { limits: { memory: limit } } : {} }] },
@@ -527,7 +530,7 @@ function demoStacks() {
   const cards = [
     S('index').javaCard(st.jvms, true), S('index').nodeCard([...st.services, ...st.detected], procs, true),
     S('python').judge({ procs, caches, installed: true }),
-    S('docker').judge({ installed: true, info: { ServerVersion: '27.3.1', MemTotal: 7.66 * GB, OperatingSystem: 'Docker Desktop' }, stats: S('docker').parseStats(dockerStats), df: S('docker').parseDf(dockerDf), exited: 7, vmRss: 7.1 * GB, procs: [] }),
+    S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
     S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),
     S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
     S('gorust').judge({ procs, caches, gopath: true, installed: true }),
