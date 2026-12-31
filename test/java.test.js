@@ -154,3 +154,8 @@ test('would another app fit: from what it uses and what is available now', () =>
 test('a Java server is never restarted by itself; another one well over its limit is', () => {
   const s = { id: 'a', running: true, rss: 2 * GB, capMb: 1024, growth: 30 }; assert.equal(S.restartWorthy(s, { kind: 'node' }, []), true); assert.equal(S.restartWorthy(s, { kind: 'java' }, []), false); assert.equal(S.restartWorthy(s, { kind: 'other' }, [{ server: 'a' }]), false, 'started another way, but Java'); assert.equal(S.restartWorthy({ ...s, growth: null }, { kind: 'node' }), false);
 });
+test('a build that only waits is busy: the gradle command is known in each of its forms', () => {
+  const j = '/j/bin/java -Xmx64m -Xms64m -javaagent:/g/lib/agents/gradle-instrumentation-agent-9.9.4.jar', kind = (rest) => K.kindOfLine(`${j} ${rest}`).kind;
+  assert.equal(kind('-jar /g/lib/gradle-gradle-cli-main-9.9.4.jar build'), 'gradle-run'); assert.equal(kind('-classpath  -jar /g/lib/gradle-gradle-cli-main-8.14.3.jar build'), 'gradle-run', '8.14 gives an empty class path');
+  assert.equal(kind('-classpath /g/lib/gradle-launcher-8.5.jar org.gradle.launcher.GradleMain build'), 'gradle-run'); assert.equal(kind('-jar /p/gradle/wrapper/gradle-wrapper.jar build'), 'gradle-run'); assert.equal(kind('-jar /p/my-gradle-cli-main.jar'), '');
+});
