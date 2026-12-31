@@ -163,7 +163,7 @@ async function main() {
 
     where = 'servers, one Java server'; await ev("go('servers')"); await sleep(300); // its heap is in its own row, the Java card has only the others
     const jv = await ev("(() => { const row = document.querySelector('[data-k=\"sv-api\"]'); row.open = true; const t = row.innerText; row.open = false; return { heap: /Java inside it/.test(t) && /Heap/.test(t) && /Thread dump/.test(t), others: [...document.querySelectorAll('#jvms details b:first-child')].map((b) => b.textContent).join(), act: document.getElementById('briefAct').innerText.trim() }; })()");
-    if (!jv.heap || /shop-api/.test(jv.others) || !/GradleDaemon/.test(jv.others) || jv.act !== 'Restart it') problem(`shows ${JSON.stringify(jv)}`);
+    if (!jv.heap || /shop-api/.test(jv.others) || !/Gradle build helper/.test(jv.others) || jv.act !== 'Restart it') problem(`shows ${JSON.stringify(jv)}`);
     where = 'disk, cache cards'; await ev("go('disk')"); await until('the caches', () => ev("!!document.querySelector('#caches .cg')"));
     const cg = await ev(`(() => { const n = _caches.length, all = () => [...document.querySelectorAll('#caches .cg')], at = () => all().filter((b) => !b.classList.contains('cg-small')).length;
       const few = at(), small = document.querySelector('.cg-small'); small && small.click(); const every = at(); document.querySelector('.cg-small')?.click();
