@@ -26,3 +26,14 @@ test('asking for advice gives it; asking how something is doing doesn\'t', () =>
   for (const q of ['How much memory should Docker get?', 'best practices for docker on 8gb', 'good settings for docker', 'smart settings for docker']) { const r = Ask.answer(q, ctx); assert.match(r.say, /Smart settings for an 8 GB computer: Docker/, q); assert.ok(r.lines.length > 2); }
   assert.match(Ask.answer('What are smart settings for Postgres?', ctx).say, /Postgres/); for (const q of ['How is Docker doing?', 'why is docker using 8 GB']) assert.equal(Ask.answer(q, ctx).say, 'Fine.', q); assert.match(Ask.answer('best settings for redis', ctx).say, /in its row on Stacks/);
 });
+
+test('Docker with a kind cluster in it: the same number as in the Kubernetes row', () => {
+  for (const g of [16, 32, 64]) { const n = (id, x) => G.guide(id, C(g, x)).tips[0].text.match(/about (\d+) GB/)[1]; assert.equal(n('docker', { kind: true }), n('kube', { kind: 'kind' }), `${g} GB`); }
+  assert.match(G.guide('docker', C(16)).tips[0].text, /about 4 GB/); assert.match(G.guide('docker', C(8, { kind: true })).tips[0].text, /about 2 GB/, 'on 8 GB the Kubernetes row advises a lighter one');
+});
+
+test('Ask knows the smart settings of every row', () => {
+  const card = (id) => ({ id, name: id, found: true, say: 'Fine.', items: [], guide: G.guide(id, C(16)) });
+  const ctx = { d: { mem: { total: 16 * GB, freePct: 40, used: 4 * GB }, services: [], detected: [] }, stacks: { cards: ['kube', 'node', 'python', 'localai', 'mobile', 'gorust'].map(card) }, dbs: { more: Object.fromEntries(['mysql', 'mariadb', 'mongodb'].map((id) => [id, { guide: G.guide(id, C(16)) }])) } };
+  for (const w of ['Kubernetes', 'Node', 'Python', 'Ollama', 'Android', 'Rust', 'MySQL', 'MariaDB', 'MongoDB']) { const r = Ask.answer(`smart settings for ${w}`, ctx); assert.match(r.say, /Smart settings for a 16 GB computer/, w); assert.ok(r.lines.length > 2, w); }
+});

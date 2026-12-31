@@ -152,7 +152,7 @@ test('would another app fit: from what it uses and what is available now', () =>
 });
 
 test('a Java server is never restarted by itself; another one well over its limit is', () => {
-  const s = { id: 'a', running: true, rss: 2 * GB, capMb: 1024, growth: 30 }; assert.equal(S.restartWorthy(s, { kind: 'node' }, []), true); assert.equal(S.restartWorthy(s, { kind: 'java' }, []), false); assert.equal(S.restartWorthy(s, { kind: 'other' }, [{ server: 'a' }]), false, 'started another way, but Java'); assert.equal(S.restartWorthy({ ...s, growth: null }, { kind: 'node' }), false);
+  const s = { id: 'a', running: true, rss: 2 * GB, capMb: 1024, growth: 30 }; assert.equal(S.restartWorthy({ ...s, top: 0.6 * GB }, { kind: 'node' }, []), false, 'the limit is for each process: four small ones are not over it'); assert.equal(S.restartWorthy({ ...s, top: 1.5 * GB }, { kind: 'node' }, []), true); assert.equal(S.restartWorthy(s, { kind: 'node' }, []), true); assert.equal(S.restartWorthy(s, { kind: 'java' }, []), false); assert.equal(S.restartWorthy(s, { kind: 'other' }, [{ server: 'a' }]), false, 'started another way, but Java'); assert.equal(S.restartWorthy({ ...s, growth: null }, { kind: 'node' }), false);
 });
 test('a build that only waits is busy: the gradle command is known in each of its forms', () => {
   const j = '/j/bin/java -Xmx64m -Xms64m -javaagent:/g/lib/agents/gradle-instrumentation-agent-9.9.4.jar', kind = (rest) => K.kindOfLine(`${j} ${rest}`).kind;

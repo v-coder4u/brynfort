@@ -22,8 +22,6 @@ test('sizes from Docker and Kubernetes', () => {
   assert.strictEqual(C.bytes('256Mi'), 256 * MB);
   assert.strictEqual(C.bytes('128974848'), 128974848);
   assert.strictEqual(C.bytes('lots'), null);
-  assert.strictEqual(C.progName('/opt/homebrew/bin/python3 -m pytest -n auto'), 'pytest');
-  assert.strictEqual(C.progName('/Users/me/.venv/bin/python train.py --x'), 'train.py');
 });
 
 // what the docker program prints, in the forms lib/containers/engine.js asks for

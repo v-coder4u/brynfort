@@ -406,7 +406,7 @@ async function detectServers(list, pm, known) {
       id: 'auto-' + root.pid, name: `${projectName(project)} (${fw})`, label: projectName(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
       cwd: cwdMap[root.pid] || project, project, cmd: SECRETS.redact(root.command), kind: kindOf(listener.group), fw, etime: root.etime, detected: true,
       exists: true, running: true, starting: false, managed: false, capMb: null,
-      rss: tree.reduce((a, t) => a + t.rss, 0), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
+      rss: tree.reduce((a, t) => a + t.rss, 0), top: Math.max(0, ...tree.map((t) => t.rss)), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
     };
   });
 }
@@ -3684,7 +3684,7 @@ const hostHas = (procs) => (port) => { const h = PG.holderOf(_dbHooks.holders(po
 const goodSettings = (id, known = {}) => { try { return GUIDE.guide(id, { total: os.totalmem(), cpus: os.cpus().length, linux: IS_LINUX, ...known }); } catch (e) { console.error('guide', id, e.message); return null; } };
 function dockerGuide(v, procs) {
   if (v.state !== 'running') return goodSettings('docker'); const run = v.list.filter((c) => c.state === 'running'), native = IS_LINUX && !/docker desktop/i.test(v.info.os);
-  return goodSettings('docker', { linux: native, vm: native ? null : v.info.mem, app: native ? '' : STK.docker.vmApp(v.info, procs)?.app || '', running: run.length, bare: run.filter((c) => !c.limit).length, noCheck: run.filter((c) => !c.health).length,
+  return goodSettings('docker', { kind: run.some((c) => /^kindest\/node[:@]/.test(c.image || '')), linux: native, vm: native ? null : v.info.mem, app: native ? '' : STK.docker.vmApp(v.info, procs)?.app || '', running: run.length, bare: run.filter((c) => !c.limit).length, noCheck: run.filter((c) => !c.health).length,
     open: run.filter((c) => c.ports.some((p) => (native ? /^(0\.0\.0\.0|::)$/.test(p.host) : openHere(p.port)))).map((c) => c.name) });
 }
 const javaGuide = (jvms, builds) => goodSettings('java', { heaps: (jvms || []).filter((j) => !j.unread && j.heap?.max > 0 && !/^(gradle|kotlin|maven|mvnd|ide|java-ls)/.test(j.kind || '')).map((j) => ({ name: j.name, max: j.heap.max })), helpers: (builds || []).map((b) => ({ name: b.name, xmx: b.xmx || '' })), debugOpen: (jvms || []).filter((j) => j.debugOpen).map((j) => j.name) });
@@ -4161,7 +4161,7 @@ async function checkOomKiller(ev) {
 // ---------- restart a dev server that is over its limit and still growing ----------
 const overCount = {}, lastRestart = {};
 // Java is left out: it fills its heap on purpose and keeps memory outside it, so its size says little about a fault
-const restartWorthy = (svc, cfg, jvms) => !!(cfg.kind !== 'java' && !(jvms || []).some((j) => j.server === svc.id) && svc.running && svc.rss > svc.capMb * MB * 1.3 && svc.growth != null && svc.growth > 10);
+const restartWorthy = (svc, cfg, jvms) => !!(cfg.kind !== 'java' && !(jvms || []).some((j) => j.server === svc.id) && svc.running && (svc.top ?? svc.rss) > svc.capMb * MB * 1.3 && svc.growth != null && svc.growth > 10);
 async function autoRestartCheck(s) {
   if (!config.autoRestart) return;
   for (const svc of s.services) {

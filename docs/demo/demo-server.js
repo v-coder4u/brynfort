@@ -235,9 +235,9 @@ function stats() {
     p(1022, 'postgres', 'Postgres', 160, 0.2, { mine: false, command: '/opt/homebrew/opt/postgresql@16/bin/postgres -D /opt/homebrew/var/postgresql@16', ports: ['5432'] }),
   ];
   const services = [
-    { id: 'api', name: 'shop-api (Spring Boot)', label: 'api', port: 8080, capMb: 1024, cwd: '~/code/shop/api', exists: true, running: true, starting: false, managed: true, rss: 1480 * MB, cpu: 12.5, pids: [52001], growth: 6, trend: T.api },
-    { id: 'web', name: 'shop-web (Next.js)', label: 'web', kind: 'node', port: 3000, capMb: 2048, cwd: '~/code/shop/web', exists: true, running: true, starting: false, managed: true, rss: 1310 * MB, cpu: 18.2, pids: [53110], growth: 31, trend: T.web },
-    { id: 'admin', name: 'admin (Next.js)', label: 'admin', kind: 'node', port: 3001, capMb: 1536, cwd: '~/code/shop/admin', exists: true, running: false, starting: false, managed: false, rss: 0, cpu: 0, pids: [], growth: null, trend: null },
+    { id: 'api', name: 'shop-api (Spring Boot)', label: 'api', port: 8080, capMb: 1024, cwd: '~/code/shop/api', exists: true, running: true, starting: false, managed: true, rss: 1480 * MB, top: 1480 * MB, cpu: 12.5, pids: [52001], growth: 6, trend: T.api },
+    { id: 'web', name: 'shop-web (Next.js)', label: 'web', kind: 'node', port: 3000, capMb: 2048, cwd: '~/code/shop/web', exists: true, running: true, starting: false, managed: true, rss: 1310 * MB, top: 1310 * MB, cpu: 18.2, pids: [53110], growth: 31, trend: T.web },
+    { id: 'admin', name: 'admin (Next.js)', label: 'admin', kind: 'node', port: 3001, capMb: 1536, cwd: '~/code/shop/admin', exists: true, running: false, starting: false, managed: false, rss: 0, top: 0, cpu: 0, pids: [], growth: null, trend: null },
   ];
   const detected = [
     { id: 'auto-57001', name: 'docs-site (Node)', label: 'docs-site', port: 4321, ports: [4321], cwd: `${H}/code/docs-site`, project: `${H}/code/docs-site`, cmd: 'npm run dev', kind: 'node', detected: true, exists: true, running: true, starting: false, managed: false, capMb: null, rss: 290 * MB, cpu: 1.4, pids: [57001], growth: 0.4, trend: T.docs },
@@ -568,7 +568,7 @@ function demoStacks() {
     S('gorust').judge({ procs, caches, gopath: true, installed: true, go: true, mods: 5.2 * GB, dirs: { 7300: '/Users/you/code/ledger', 7301: '/Users/you/code/cli-tools' }, opens: { 7308: ['2345'] }, total: 16 * GB }),
   ];
   const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
-  card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
+  card('docker').guide = G('docker', { kind: true, vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
   card('kube').guide = G('kube', { kind: 'kind', context: 'kind-shop', open: false, ...card('kube').known }); delete card('kube').known;
   card('gorust').guide = G('gorust', { gopls: 1, debugOpen: ['2345'] });
   card('mobile').guide = G('mobile', { xcode: true, android: true, emulators: [{ name: 'Pixel_8_API_34', ram: 4 * GB }], on: 2, adb: false, runtimes: [{ size: 7.4 * GB }, { size: 7.9 * GB }] });
