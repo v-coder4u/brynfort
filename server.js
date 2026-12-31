@@ -3575,6 +3575,7 @@ async function jvmTool(pid, tool) {
 const ROLES = require('./lib/roles.js');
 const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
   python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
+const MACT = require('./lib/mobile/act.js');
 let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
 const STACK_FIXES = new Map(); // 'docker:prune-builder' → async () => result
 const NEXT_FIXES = new Map(); // the ones a look under way will offer: the old offers hold until it is done
@@ -3583,7 +3584,7 @@ function bin(name) {
   if (Date.now() - BINS.t > 10 * 60000) BINS = { t: Date.now(), found: {} };
   if (name in BINS.found) return BINS.found[name];
   const extra = { docker: [path.join(HOME, '.orbstack/bin'), '/Applications/Docker.app/Contents/Resources/bin', path.join(HOME, '.rd/bin')], kubectl: [path.join(HOME, '.orbstack/bin'), '/Applications/Docker.app/Contents/Resources/bin', path.join(HOME, '.rd/bin')],
-    adb: [path.join(HOME, 'Library/Android/sdk/platform-tools')] }[name] || [];
+    adb: [path.join(HOME, 'Library/Android/sdk/platform-tools'), path.join(HOME, 'Android/Sdk/platform-tools')] }[name] || [];
   const dirs = [...String(process.env.PATH || '').split(':'), '/opt/homebrew/bin', '/usr/local/bin', ...extra];
   return (BINS.found[name] = dirs.map((d) => path.join(d, name)).find((f) => { try { return fs.statSync(f).isFile(); } catch { return false; } }) || null);
 }
@@ -3694,22 +3695,19 @@ async function kubeCard() {
   const [pods, top] = await Promise.all([run(k, ['get', 'pods', '-A', '-o', 'json', '--request-timeout=6s'], 9000), okOut(k, ['top', 'pods', '-A', '--no-headers', '--request-timeout=6s'], 9000)]);
   return STK.kube.judge({ installed: true, context, pods: pods.ok ? STK.kube.parsePods(pods.out) : null, top: top ? STK.kube.parseTop(top) : null, error: pods.ok ? null : (pods.err.split('\n').find(Boolean) || '').slice(0, 160) });
 }
+const MOB = { t: 0, runtimes: null, gone: null }, _mobHooks = { run: (c, a, ms) => run(c, a, ms), adb: () => { const f = bin('adb'); return f && !PG.fileProblem(f, undefined, /^adb$/) ? f : null; }, list: () => psList().catch(() => []), held: async (now) => { await ports(now).catch(() => null); return portCache.held || {}; }, alive, xcode: () => xcodeHere() };
+const xcodeHere = () => { try { return !IS_LINUX && fs.readdirSync('/Applications').some((n) => /^Xcode([-_ ]?(\d[\w.-]*|beta[\w.-]*))?\.app$/i.test(n)); } catch { return false; } };
 async function mobileCard(procs) {
-  const xcode = !IS_LINUX && fs.existsSync('/Applications/Xcode.app'), android = fs.existsSync(path.join(HOME, '.android')) || !!bin('adb');
-  const simRunning = procs.some((p) => p.mine && /CoreSimulator\/Devices\//.test(p.command));
-  // xcrun without Xcode can open an install dialog: only ask when Xcode is there
-  const [booted, runtimes, gone] = xcode ? await Promise.all([simRunning ? okOut('xcrun', ['simctl', 'list', 'devices', 'booted', '-j'], 6000) : null, okOut('xcrun', ['simctl', 'runtime', 'list', '-j'], 10000), okOut('xcrun', ['simctl', 'list', 'devices', 'unavailable', '-j'], 6000)]) : [null, null, null];
-  const avdRam = {};
-  for (const p of procs.filter((p) => p.mine)) {
-    const name = STK.mobile.avdOf(p.command);
-    if (name && /qemu-system|emulator/.test(p.command)) try { const m = fs.readFileSync(path.join(HOME, '.android/avd', name + '.avd', 'config.ini'), 'utf8').match(/^hw\.ramSize\s*=\s*(\d+)\s*([MG]?)/mi); if (m) avdRam[name] = +m[1] * (m[2].toUpperCase() === 'G' ? GB : MB); } catch {}
-  }
-  const card = STK.mobile.judge({ procs, booted: STK.mobile.parseBooted(booted), runtimes: STK.mobile.parseRuntimes(runtimes), avdRam, xcode, android, unavailable: STK.mobile.countUnavailable(gone) });
-  const sim = (args, msg) => async () => { const r = await run('xcrun', ['simctl', ...args], 60000); return r.ok ? { ok: true, msg } : { ok: false, msg: r.err.split('\n')[0] }; };
-  for (const d of STK.mobile.parseBooted(booted)) NEXT_FIXES.set(`mobile:sim-shutdown:${d.udid}`, sim(['shutdown', d.udid], `Shut down ${d.name}.`));
-  if (xcode) { NEXT_FIXES.set('mobile:sim-shutdown-all', sim(['shutdown', 'all'], 'Shut down all simulators.')); NEXT_FIXES.set('mobile:sim-delete-unavailable', sim(['delete', 'unavailable'], 'Removed simulators for iOS versions that are gone.')); }
-  for (const p of procs.filter((p) => p.mine && STK.mobile.avdOf(p.command) && /qemu-system|emulator/.test(p.command)))
-    NEXT_FIXES.set(`mobile:kill:${p.pid}`, async () => (await stopIfSame(p)) ? { ok: true, msg: 'Closing the emulator.' } : { ok: false, msg: 'That emulator isn\'t running any more.' });
+  const M = STK.mobile, xcode = _mobHooks.xcode(), adb = !!bin('adb'), android = fs.existsSync(path.join(HOME, '.android')) || adb, ask = async (a, ms) => { const r = await _mobHooks.run('xcrun', a, ms); return r.ok ? r.out : null; };
+  // xcrun without Xcode can open an install dialog: only ask when Xcode is there. What is installed is kept 10 minutes
+  const booted = !procs.some((p) => p.mine && /CoreSimulator\/Devices\//.test(p.command)) ? [] : xcode ? M.parseBooted(await ask(MACT.BOOTED, 6000)) : null;
+  if (xcode && Date.now() - MOB.t > 10 * 60e3) { const [r, g] = await Promise.all([ask(MACT.RUNTIMES, 10000), ask(MACT.GONE, 6000)]); Object.assign(MOB, { t: Date.now() - (r && g ? 0 : 9 * 60e3), runtimes: M.parseRuntimes(r), gone: M.parseGone(g) }); }
+  const emus = procs.filter((p) => p.mine).map((p) => ({ p, e: M.emulatorOf(p.command) })).filter((x) => x.e), avdRam = {}, held = await _mobHooks.held(), reach = emus.length > 0 && !!_mobHooks.adb();
+  for (const { e } of emus) try { avdRam[e.name] = M.ramOf(fs.readFileSync(path.join(HOME, '.android/avd', e.name + '.avd', 'config.ini'), 'utf8')); } catch {}
+  const jvms = snap?.jvms || [], open = M.adbOpen(procs, held), card = M.judge({ procs, booted, runtimes: xcode ? MOB.runtimes : [], gone: xcode ? MOB.gone : [], avdRam, xcode, android, adbOpen: open, total: os.totalmem(), caches: cacheCache.list || [], elsewhere: new Set(jvms.map((j) => j.pid)), close: new Set(reach ? emus.filter((x) => M.consolePort(x.p.pid, held)).map((x) => x.p.pid) : []) });
+  card.guide = goodSettings('mobile', { ...(xcode || android ? { xcode, android } : {}), emulators: emus.map(({ e }) => ({ ...e, ram: e.ram || avdRam[e.name] })), on: booted ? booted.length + emus.length : null, adb: open, runtimes: xcode ? MOB.runtimes : null, studioHeap: jvms.find((j) => !j.unread && procs.some((p) => p.pid === j.pid && M.isStudio(p.command)))?.heap?.max });
+  for (const { fix } of card.items) if (fix) { const [what, id] = fix.id.split(':'), e = what === 'emu-close' && emus.find((x) => x.p.pid === +id), on = (booted || []).map((d) => d.udid), gone = (MOB.gone || []).map((d) => d.udid);
+    NEXT_FIXES.set(`mobile:${fix.id}`, e ? () => MACT.closeEmulator(_mobHooks, e.p) : what === 'sim-delete-unavailable' ? () => { MOB.t = 0; return MACT.removeGone(_mobHooks, gone); } : () => MACT.shutdown(_mobHooks, what === 'sim-shutdown-all' ? on : [id])); }
   return card;
 }
 function killFixes(card, procs) {
@@ -4933,7 +4931,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, containers, doDocker, dockerCard, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, containers, doDocker, dockerCard, mobileCard, _mobHooks, MOB, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, detectServers, adoptService, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },
