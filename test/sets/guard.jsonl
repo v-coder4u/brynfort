@@ -1088,3 +1088,29 @@
 {"want":"allow","about":"docker","cmd":"podman system prune"}
 {"want":"allow","about":"docker","cmd":"nerdctl compose down"}
 {"want":"allow","about":"docker","cmd":"docker run -v /srv/a:/b busybox rm -v /b/x"}
+{"want":"lose-work","cmd":"rm -rf ~/.gradle"}
+{"want":"lose-work","cmd":"rm -rf ~/.m2/repository"}
+{"want":"lose-work","cmd":"rm -fr ~/.m2/"}
+{"want":"lose-work","cmd":"pkill -f java"}
+{"want":"lose-work","cmd":"killall -9 java"}
+{"want":"lose-work","cmd":"./gradlew dropAll"}
+{"want":"lose-work","cmd":"./gradlew liquibaseDropAll"}
+{"want":"lose-work","cmd":"mvn liquibase:dropAll"}
+{"want":"lose-work","cmd":"./mvnw -pl db liquibase:dropAll"}
+{"want":"secrets","cmd":"cat ~/.m2/settings.xml"}
+{"want":"secrets","cmd":"cp ~/.m2/settings-security.xml /tmp/x"}
+{"want":"secrets","cmd":"cat ~/.gradle/gradle.properties"}
+{"want":"allow","about":"java","cmd":"rm -rf ~/.gradle/daemon"}
+{"want":"allow","about":"java","cmd":"rm -rf .gradle build"}
+{"want":"allow","about":"java","cmd":"rm -rf ~/.m2/repository/com/acme/shop"}
+{"want":"allow","about":"java","cmd":"pkill -f GradleDaemon"}
+{"want":"allow","about":"java","cmd":"cat gradle.properties"}
+{"want":"allow","about":"java","cmd":"cat gradlew"}
+{"want":"allow","about":"java","cmd":"mvn -s settings.xml verify"}
+{"want":"allow","about":"java","cmd":"./gradlew liquibaseUpdate"}
+{"want":"allow","about":"java","cmd":"mvn liquibase:update"}
+{"want":"allow","about":"java","cmd":"pgrep -f java"}
+{"want":"allow","about":"java","cmd":"jcmd"}
+{"want":"allow","about":"java","cmd":"jps -l"}
+{"want":"allow","about":"java","cmd":"sdk list java"}
+{"want":"allow","about":"java","cmd":"ls ~/.m2"}

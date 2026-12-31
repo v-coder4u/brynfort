@@ -283,13 +283,18 @@ function stats() {
       { pid: 4120, name: 'shop-api (Spring Boot)', app: 'JarLauncher', server: 'api', saved: true, port: 8080, rss: 1.45 * GB, version: '21.0.5', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
         heap: { used: 312 * MB, committed: 640 * MB, max: 1024 * MB }, old: { used: 251 * MB, max: 1024 * MB }, meta: { used: 151 * MB, committed: 158 * MB }, threads: { live: 87, daemon: 71, peak: 94, started: 312 }, classes: 24310,
         gc: { young: 412, full: 0, pauseMs: 3810, pct: 1.4, youngPerMin: 9, fullPerMin: 0 }, oldFloor: 238 * MB, heapPeak: 498 * MB,
-        lv: 'ok', say: 'Healthy: heap 312 MB of 1 GB, garbage collection 1% of the time.', usedPct: 30, oldPct: 23, offHeap: 0.83 * GB,
+        lv: 'ok', state: 'ok', kind: 'spring', startedAt: now - 3 * 36e5, noTools: false, say: 'Heap 312 MB of 1 GB. Paused for clean-up 1% of the last minute.', usedPct: 30, oldPct: 23, offHeap: 0.83 * GB,
         notes: ['Only 640 MB of its 1.45 GB is heap. The rest is outside it (metaspace 158 MB for 24,310 classes, stacks for 87 threads, compiled code and buffers), and -Xmx doesn\'t limit it.'], tips: [] },
-      { pid: 5281, name: 'GradleDaemon', app: 'GradleDaemon', server: null, saved: false, port: null, rss: 0.98 * GB, version: '17.0.12', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
+      { pid: 5281, name: 'Gradle build helper', app: 'Gradle build helper', server: null, saved: false, port: null, rss: 0.98 * GB, version: '17.0.12', collector: 'GarbageFirst', lastCause: 'G1 Evacuation Pause',
         heap: { used: 286 * MB, committed: 512 * MB, max: 2 * GB }, old: { used: 190 * MB, max: 2 * GB }, meta: { used: 96 * MB, committed: 101 * MB }, threads: { live: 41, daemon: 30, peak: 58, started: 140 }, classes: 15880,
         gc: { young: 96, full: 0, pauseMs: 940, pct: 0.3, youngPerMin: 2, fullPerMin: 0 }, oldFloor: 180 * MB, heapPeak: 402 * MB,
-        lv: 'ok', say: 'Healthy: heap 286 MB of 2 GB, garbage collection under 1% of the time.', usedPct: 14, oldPct: 9, offHeap: 0.48 * GB,
-        notes: [], tips: ['Its heap never went above 402 MB in 10 minutes, but it may grow to 2 GB. -Xmx896m would leave the rest for other apps.'] },
+        lv: 'ok', state: 'ok', kind: 'gradle', startedAt: now - 2 * 36e5, noTools: false, say: 'Heap 286 MB of 2 GB. Paused for clean-up under 1% of the last minute.', usedPct: 14, oldPct: 9, offHeap: 0.48 * GB,
+        notes: [], tips: [] },
+      { pid: 5533, name: 'Java program', app: 'Java program', kind: '', server: null, saved: false, port: null, rss: 0.22 * GB, state: 'no-counters', unread: true, lv: '', say: 'Running and using 225 MB. It doesn\'t share its heap numbers, so the heap is unknown. Nothing is wrong with the app: it was perhaps started with -XX:-UsePerfData.', notes: [], tips: [] },
+    ],
+    builds: [ // Gradle's helpers (lib/java/builds.js): one quiet, one working
+      { pid: 5281, kind: 'gradle', name: 'Gradle 8.10 build helper', rss: 0.98 * GB, state: 'quiet', min: 47, java: '', xmx: '2g', version: '8.10', say: 'No build seen for 47 min. The next build starts it again, a little slower.' },
+      { pid: 5290, kind: 'gradle', name: 'Gradle 8.7 build helper', rss: 1.1 * GB, state: 'busy', min: 0, java: '', xmx: '2g', version: '8.7', say: 'Working now. Stopping it would break the build.' },
     ],
     helped: { since: now - 26 * 864e5, total: { disk: 48.3 * GB, clears: 14, mem: 21.6 * GB, stops: 23, restarts: 2, held: 9, security: 6 }, week: { disk: 6.9 * GB, clears: 3, mem: 4.2 * GB, stops: 5, restarts: 1, held: 2, security: 1 },
       recent: [[22 * MIN, 'held', 'Claude: a production build'], [3 * 60 * MIN, 'restarts', 'Restarted shop-web (Next.js) at 2.9 GB, before it took more'], [5 * 60 * MIN, 'mem', 'Stopped build daemons', 1.3 * GB], [26 * 60 * MIN, 'disk', 'Cleared Xcode DerivedData', 5.1 * GB], [28 * 60 * MIN, 'security', 'Codex: reads a file that holds keys or logins'], [50 * 60 * MIN, 'disk', 'Cleared npm download cache', 1.2 * GB], [52 * 60 * MIN, 'mem', 'Stopped leftover test and browser processes', 0.8 * GB]].map(([a, kind, what, bytes]) => ({ t: now - a, kind, what, ...(bytes ? { bytes } : {}) })) },
@@ -529,7 +534,7 @@ function demoStacks() {
   const booted = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [{ name: 'iPhone 15 Pro', udid: 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', state: 'Booted' }] } });
   const st = stats();
   const cards = [
-    S('index').javaCard(st.jvms, true), S('index').nodeCard([...st.services, ...st.detected], procs, true),
+    S('index').javaCard(st.jvms, true, st.builds, require('../../lib/java/builds.js').whySeveral(st.builds)), S('index').nodeCard([...st.services, ...st.detected], procs, true),
     S('python').judge({ procs, caches, installed: true }),
     S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
     S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),

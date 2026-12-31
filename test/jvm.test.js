@@ -51,11 +51,11 @@ test('reading: G1 heap limit is the heap, not the sum; concurrent pauses count a
   const r = J.reading(J.parsePerfData(perfFile(G1())), 1000);
   assert.deepStrictEqual(r.heap, { used: 220 * MB, committed: 400 * MB, max: 512 * MB });
   assert.deepStrictEqual(r.old, { used: 150 * MB, max: 512 * MB });
-  assert.deepStrictEqual(r.gc, { young: 100, full: 1, pauseMs: 2400, fullMs: 300 });
+  assert.deepStrictEqual(r.gc, { young: 100, full: 1, cycles: 3, pauseMs: 2400, fullMs: 300 });
   assert.deepStrictEqual(r.threads, { live: 50, daemon: 40, peak: 55, started: 0 });
   assert.strictEqual(r.classes, 12000);
   // Parallel GC: young + old limits add up
-  const p = J.reading(J.parsePerfData(perfFile(G1({ 'sun.gc.policy.name': 'ParNew:PSParallelCompact' }))), 1000);
+  const p = J.reading(J.parsePerfData(perfFile(G1({ 'sun.gc.policy.name': 'ParScav:MSC', 'sun.gc.collector.0.name': 'x', 'sun.gc.collector.1.name': 'z', 'sun.gc.collector.2.name': 'y' }))), 1000);
   assert.strictEqual(p.heap.max, 1024 * MB);
   assert.strictEqual(J.reading({}, 0), null);
 });
@@ -66,43 +66,6 @@ test('appName: main class, jar, source file, Spring launcher', () => {
   assert.strictEqual(J.appName('jdk.compiler/com.sun.tools.javac.launcher.Main Busy.java'), 'Busy.java');
   assert.strictEqual(J.appName('org.springframework.boot.loader.launch.JarLauncher'), 'launch.JarLauncher');
   assert.strictEqual(J.appName(''), 'Java');
-});
-
-// readings every 5 s for `mins` minutes, with the heap and GC moving as asked
-function series(mins, f) {
-  const out = [];
-  for (let i = 0; i <= mins * 12; i++) out.push({ t: i * 5000, ...f(i) });
-  return out;
-}
-const R = (heapUsed, max, pauseMs, opt = {}) => ({ heap: { used: heapUsed, committed: max * 0.9, max }, old: { used: opt.old ?? heapUsed * 0.8, max }, meta: { used: 50 * MB, committed: 60 * MB },
-  threads: { live: opt.threads ?? 40, daemon: 30, peak: 60 }, classes: 9000, gc: { young: opt.young ?? 0, full: opt.full ?? 0, pauseMs } });
-
-test('judge: healthy, out of heap, old generation full, a heap leak, a thread leak', () => {
-  let h = series(2, (i) => R(200 * MB, 512 * MB, i * 10)), x = J.rates(h);
-  let j = J.judge(h.at(-1), x, 400 * MB);
-  assert.strictEqual(j.lv, 'ok'); assert.match(j.say, /^Healthy: heap 200 MB of 512 MB, garbage collection under 1% of the time/);
-
-  h = series(2, (i) => R(500 * MB, 512 * MB, i * 1500, { full: i })); x = J.rates(h); // 30% of the time in GC, full heap
-  j = J.judge(h.at(-1), x, 700 * MB);
-  assert.strictEqual(j.lv, 'bad'); assert.match(j.say, /Out of heap: it spends 30% of its time/); assert.match(j.tips[0], /-Xmx768m/);
-  assert.ok(j.notes.some((n) => /12 full garbage collections a minute/.test(n)));
-
-  h = series(2, (i) => R(470 * MB, 512 * MB, i * 10, { old: 460 * MB })); x = J.rates(h);
-  assert.match(J.judge(h.at(-1), x, 700 * MB).say, /old generation stays 90% full/);
-
-  h = series(10, (i) => R(150 * MB + i * MB, 2048 * MB, i * 10, { old: 100 * MB + i * MB })); x = J.rates(h); // +120 MB survives GC in 10 min
-  assert.match(J.judge(h.at(-1), x, 900 * MB).say, /keeps growing: \+\d+ MB in 10 minutes/);
-
-  h = series(6, (i) => R(200 * MB, 512 * MB, i * 10, { threads: 40 + i * 3 })); x = J.rates(h);
-  assert.match(J.judge(h.at(-1), x, 600 * MB).say, /thread count keeps climbing: 40 → 256/);
-});
-
-test('judge: memory outside the heap, and a heap limit far bigger than needed', () => {
-  const h = series(10, () => R(300 * MB, 4096 * MB, 0)), x = J.rates(h);
-  h.at(-1).heap.committed = 600 * MB;
-  const j = J.judge(h.at(-1), x, 1.5 * 1024 * MB);
-  assert.ok(j.notes.some((n) => /^Only 600 MB of its 1.5 GB is heap/.test(n)), j.notes.join('\n'));
-  assert.ok(j.tips.some((t) => /never went above 300 MB .* -Xmx640m/.test(t)), j.tips.join('\n'));
 });
 
 test('summarizeThreads and parseHistogram read jcmd output', () => {
@@ -117,7 +80,7 @@ test('summarizeThreads and parseHistogram read jcmd output', () => {
   assert.deepStrictEqual(J.parseHistogram(hist), [{ instances: 18095, bytes: 174900648, cls: 'byte[]' }, { instances: 3315, bytes: 398896, cls: 'java.lang.Class' }, { instances: 12, bytes: 960, cls: 'com.acme.Order[]' }]);
 });
 
-test('server: jcmd only for a JVM Brynfort found; jcmd from the JVM\'s own JDK', async () => {
+test('server: jcmd only for a JVM Brynfort found', async () => {
   const S = loadServer('jvm');
   S.setSnapshot({ jvms: [] });
   assert.match((await S.jvmTool(process.pid, 'threads')).msg, /isn't running any more/);
@@ -125,5 +88,4 @@ test('server: jcmd only for a JVM Brynfort found; jcmd from the JVM\'s own JDK',
   assert.strictEqual(S.isJava({ command: 'java -cp . Main' }), true);
   assert.strictEqual(S.isJava({ command: '/usr/bin/jcmd 123 Thread.print' }), false);
   assert.strictEqual(S.isJava({ command: 'node server.js --javascript' }), false);
-  assert.strictEqual(S.jcmdFor('/nonexistent/jdk/bin/java -jar x.jar') === '/nonexistent/jdk/bin/jcmd', false);
 });

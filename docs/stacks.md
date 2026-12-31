@@ -13,17 +13,18 @@ The Stacks page has a card for each kind of development on your computer. Choose
 - **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers that ran out of memory, keep starting again, fail their health check or are close to their own limit; build cache and unnamed images to clear with a button. Stopped containers and volumes can hold data, so Brynfort only shows the command. What it can't read is shown as unknown, never as 0. Containers of one Compose project stand together, with who waits for whom. It says when another program has the port a container wants, when a database in a container takes connections from other devices, and when a container can control Docker. It only talks to Docker on this computer: when Docker is set to another one, Brynfort says so and doesn't contact it. It never starts Docker, and it doesn't read a container's environment, where passwords often are.
 - **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop): pods killed for running out of memory with the `kubectl` command that raises the limit, crash loops with the command for their last log, pods near or without a limit. Read-only, and only local clusters: Brynfort never looks at a remote one.
 - **Python & ML**: Jupyter kernels that hold gigabytes after you closed the tab (stop the idle ones), pytest-xdist starting a worker per core, big training scripts, pip/uv/Hugging Face caches.
-- **iOS & Android**: booted simulators and what they use, Android emulators and the RAM they were given, Gradle and Kotlin daemons left from builds, simulator runtimes you haven't used in 90 days.
+- **iOS & Android**: booted simulators and what they use, Android emulators and the RAM they were given, simulator runtimes you haven't used in 90 days.
 - **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
-- **Java and Node**: a summary that points to their detail on the Servers page.
+- **Java**: which Java programs run and what they use, and the Gradle and Kotlin build helpers that stay after a build. A helper gets a Stop button only after 5 minutes without any sign of work, because ending one in the middle of a build breaks that build.
+- **Node**: a summary that points to its detail on the Servers page.
 
 ## Java apps
 
 For every JVM you run (Spring Boot, Gradle, Maven, IntelliJ…), the Servers page shows the heap in use against its limit, what survives garbage collection, how much of the time the app is paused for GC, and its threads.
 
-It says when an app is running out of heap, when what survives several clean-ups keeps growing (likely a leak) or the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs.
+It says when an app is running out of heap, when more stays after each clean-up for 45 minutes or longer (a filling cache or a possible leak: Brynfort can't tell which), when the thread count keeps climbing, why the process uses more than its `-Xmx` (metaspace, thread stacks and compiled code live outside the heap), and when `-Xmx` is far bigger than the app ever needs.
 
-It reads the counters every JVM already publishes (what `jstat` reads), so it starts no Java tool. A thread dump, a class histogram or a GC are one click away (they use your JDK's `jcmd`), summarised in plain words: threads grouped by name, the classes filling the heap.
+It reads the counters most JVMs publish (what `jstat` reads), so it starts no Java tool. The numbers were checked against real files of Java 8 and 26 with every garbage collector they have. When a program doesn't share them, or runs on another kind of JVM such as OpenJ9, Brynfort says that its heap is unknown. For ZGC and Shenandoah it doesn't judge growth, because their counters don't show it reliably. A thread dump, a class histogram or a GC are one click away (they use the `jcmd` of the program's own JDK, never one inside a project), summarised in plain words: threads grouped by name, the classes filling the heap. The app stands still during a histogram or a GC. A coding agent can't press these buttons.
 
 ![A Gradle daemon: heap in use against its limit, garbage collection, threads and memory outside the heap](java.png?v=2026-12-29)
 

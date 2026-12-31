@@ -16,6 +16,8 @@ const LOGS = require('./lib/databases/logs.js');
 const USERS = require('./lib/databases/users.js');
 const DBW = require('./lib/databases/watch.js');
 const ENG = require('./lib/containers/engine.js');
+const JK = require('./lib/java/kinds.js'); // which Java program
+const BUILDS = require('./lib/java/builds.js');
 const DOC = require('./lib/containers/doctor.js');
 const PRJ = require('./lib/containers/projects.js');
 const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command) || ENG.isMachine(p.command); // never ended by force: what it (or a container in it) hasn't saved is lost
@@ -204,7 +206,7 @@ function classify(cmd) {
   if (/^(codex|gemini|aider|opencode|cursor-agent|goose|amp)$/.test(exe) || /@openai\/codex|@google\/gemini-cli|\/bin\/aider\b|opencode-ai/.test(c)) return 'Other AI agents';
   if (/mcp/.test(c) && /node|npm|npx|python|uv|bun|deno/.test(c)) return 'MCP servers';
   if (/surefire|failsafe|jest-worker|vitest|\/jest\b|playwright test|tinypool|pytest|rspec|go-build.*\.test\b/.test(c)) return 'Test workers';
-  if (/gradledaemon|gradle-launcher|kotlincompiledaemon|kotlin-daemon/.test(c)) return 'Build daemons';
+  if (JK.kindOfLine(cmd).helper) return 'Build daemons';
   if (/\bjava\b|\/java |jdk|openjdk/.test(c)) return 'Java / Spring';
   if (/next-server|next dev|next\/dist|turbopack/.test(c)) return 'Next.js';
   if (/\bvite\b|webpack|rollup|parcel|esbuild|rspack|turbo\b|nuxt|astro|remix|svelte-kit|@angular\/cli|ng serve/.test(c)) return 'Vite / bundlers';
@@ -814,7 +816,7 @@ async function sample() {
       command: shownCommand(h, p.command), ...(PG.isPart(p.command) ? { part: 'Postgres' } : RD.isHelper(p.command) ? { part: 'Redis' } : RD.isServer(p.command) ? { store: true } : ENG.isMachine(p.command) ? { store: 'vm' } : {}), ports: pm[p.pid], cwd: cwdMap[p.pid] || undefined,
       xmx: xmx && xmx[1], heapMb: heap && +heap[1],
       growth: h ? slopeMbPerMin(h.samples) : null,
-      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: isJava(p) }) : null,
+      trend: LONG_HIST.has(p.pid) ? TREND.trend(LONG_HIST.get(p.pid), { now, java: javaLike(p) }) : null,
       idleMin: Math.round((now - (LAST_ACTIVE.get(p.pid) ?? now)) / 60000),
       ...(p.group === 'Claude Code' || p.group === 'Other AI agents' ? { line: TREND.line(LONG_HIST.get(p.pid), now), quiet: !SEEN_ACTIVE.has(p.pid) } : {}),
       ...(p.group === 'Other AI agents' ? { agent: agentName(p.command) } : {}),
@@ -834,7 +836,7 @@ async function sample() {
   await readHolders(pm, config.services);
   const services = serviceStatus(list, pm);
   const detected = await detectServers(list, pm, new Set(services.flatMap((x) => x.pids)));
-  const javaPids = new Set(list.filter(isJava).map((p) => p.pid));
+  const javaPids = new Set(list.filter(javaLike).map((p) => p.pid));
   for (const x of [...services, ...detected]) { // a leak or warming up, for the server as a whole
     TREND.record(SVC_HIST, x.id, now, x.rss, x.running);
     x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0, java: (x.pids || []).some((pid) => javaPids.has(pid)) }) : null;
@@ -867,6 +869,7 @@ async function sample() {
   };
   snap.patterns = safePatterns(snap, now); // unusual for you, and how many suggestions are waiting
   snap.costs = safeCosts(list, now); // what agents' commands really needed (lib/costs.js)
+  BUILDS.follow(BUILD_SEEN, list, now); snap.builds = BUILDS.view(BUILD_SEEN, now);
   snap.jvms = await safeJvms(list, [...snap.services, ...snap.detected], now); // heap, GC, threads per JVM (lib/jvm.js)
   try { snap.helped = HELPED.view(loadHelped(), now); } catch { snap.helped = null; } // what Brynfort did for you (lib/helped.js)
   snap.week = safeWeek(snap, now); // the last 7 days next to the 7 before (lib/weekly.js)
@@ -1006,6 +1009,10 @@ async function kill(pid, force, seen) {
 async function killGroup(group) {
   const allowed = STOPPABLE_GROUPS;
   if (!allowed.includes(group)) return { ok: false, msg: 'Group stop only allowed for: ' + allowed.join(', ') };
+  if (group === 'Build daemons') {
+    let n = 0, left = 0; const pids = [...BUILD_SEEN.keys()], done = []; for (const pid of pids) (await stopHelper(pid)).ok ? (n++, done.push(pid)) : left++;
+    helpedStop('Stopped build helpers', done); return { ok: n > 0, msg: `${n ? `Stopped ${n} quiet build helper${n > 1 ? 's' : ''}.` : 'No build helper was stopped.'}${left ? ` ${left} ${left > 1 ? 'were' : 'was'} left alone: working now, or not watched long enough to know.` : ''}` };
+  }
   const list = await psList(); let n = 0;
   helpedStop(`Stopped ${group}`, list.filter((p) => p.mine && p.group === group && p.pid !== process.pid).map((p) => p.pid));
   for (const p of list) if (p.mine && p.group === group && p.pid !== process.pid) { try { process.kill(p.pid, 'SIGTERM'); n++; } catch {} }
@@ -3378,7 +3385,7 @@ function watchCommand(body, pid, cmd, heavy) {
 }
 function costOf(body, cmd) {
   const k = COSTS.keyOf(cmd); if (!k) return null;
-  const est = COSTS.estimate(loadCosts(), projectOfCmd(body, cmd), k.key), hit = est && COSTS.elsewhere(k.word) && HEAVY.find(([re]) => re.test(cmd));
+  const est = COSTS.estimate(loadCosts(), projectOfCmd(body, cmd), k.key), hit = est && COSTS.elsewhere(k.word) && heavyOf(cmd);
   return hit && est.mb < hit[2] * 1024 ? null : est; // only its small client was measured: the work happens in a helper or a virtual machine
 }
 // for the sampler: never stops it. Returns the heaviest commands for the page.
@@ -3449,7 +3456,8 @@ function safePatterns(s, now) {
 // files of your own running Java processes: no Java tool is started and the JVM isn't touched. Thread dumps, class
 // histograms and "run GC" use the JDK's jcmd, only when asked (POST /api/jvm/tool).
 const JVM = require('./lib/jvm.js');
-const JVM_HIST = new Map(); // pid → readings, oldest first (10 min)
+const JVM_HIST = new Map(); // pid → { p, hist, points } (JVM.track)
+const BUILD_SEEN = new Map(); // the build helpers, and when each last worked
 let JVM_DIRS = null;
 function jvmDirs() {
   if (JVM_DIRS) return JVM_DIRS;
@@ -3458,57 +3466,88 @@ function jvmDirs() {
   JVM_DIRS = [...roots].filter(Boolean).map((r) => path.join(r, `hsperfdata_${user}`));
   return JVM_DIRS;
 }
-const isJava = (p) => /(^|\/)java(\s|$)|\/bin\/java\b|\.jdk\/|jre\/bin/.test(p.command) && !/(^|\/)(jcmd|jstat|jps)\b/.test(p.command);
+const isJava = (p) => JK.isJavaLine(p.command);
+// also apps with Java inside: an IDE, or anything that keeps a JVM's counters
+const javaLike = (p) => isJava(p) || JVM_HIST.has(p.pid) || JK.kindOfLine(p.command).ide;
 async function readJvm(file) {
   const st = await fs.promises.lstat(file);
   if (!st.isFile() || st.size > 2 * MB || (process.getuid && st.uid !== process.getuid())) return null;
   return JVM.parsePerfData(await fs.promises.readFile(file));
 }
+// A file is this process's own only when the JVM in it started when the process did: one that was killed leaves its file, and
+// its number can go to another. Compared once, when it is first seen, because a clock that is set would shift one of the two
+const ownFile = (p, startedAt) => !p.born || !startedAt || (startedAt >= p.born[0] - 10e3 && startedAt <= p.born[1] + 60e3);
+const inContainer = (pid) => { if (!IS_LINUX) return false; try { return fs.readlinkSync(`/proc/${pid}/ns/pid`) !== fs.readlinkSync('/proc/self/ns/pid'); } catch { return false; } };
 async function jvmSample(list, servers, now) {
-  const byPid = new Map(list.filter((p) => p.mine && isJava(p)).map((p) => [p.pid, p]));
-  if (!byPid.size) { JVM_HIST.clear(); return []; }
-  const out = [];
+  const byPid = new Map(list.filter((p) => p.mine).map((p) => [p.pid, p])), out = [], done = new Set(), why = new Map();
   for (const dir of jvmDirs()) {
     let names; try { names = await fs.promises.readdir(dir); } catch { continue; }
     for (const n of names) {
-      const pid = +n, p = byPid.get(pid);
-      if (!p || out.some((x) => x.pid === pid)) continue;
-      let r; try { r = JVM.reading(await readJvm(path.join(dir, n)), now); } catch { r = null; }
-      if (!r) continue;
-      const h = JVM_HIST.get(pid) || []; h.push(r); while (h.length && now - h[0].t > JVM.HIST_MS) h.shift(); JVM_HIST.set(pid, h);
-      const x = JVM.rates(h), srv = servers.find((s) => (s.pids || []).includes(pid));
-      out.push({ pid, name: srv ? srv.name : JVM.appName(r.command), app: JVM.appName(r.command), server: srv ? srv.id : null, saved: !!(srv && !srv.detected), port: srv ? srv.port : null,
-        rss: p.rss, version: r.version, collector: r.collector, heap: r.heap, old: r.old, meta: r.meta, threads: r.threads, classes: r.classes, lastCause: r.lastCause,
-        gc: { young: r.gc.young, full: r.gc.full, pauseMs: Math.round(r.gc.pauseMs), pct: x.gcPct, youngPerMin: x.youngPerMin, fullPerMin: x.fullPerMin },
-        oldFloor: x.oldFloor, heapPeak: x.heapPeak, ...JVM.judge(r, x, p.rss) });
+      const pid = +n, p = byPid.get(pid); if (!p || done.has(pid)) continue;
+      let r; try { r = JVM.reading(await readJvm(path.join(dir, n)), now); } catch { r = null; } if (!r) continue;
+      let st = JVM_HIST.get(pid); if (st && (!sameProc(st.p, p) && st.p.command !== p.command)) st = null;
+      if ((!st || st.hist.at(-1)?.startedAt !== r.startedAt) && !ownFile(p, r.startedAt)) continue; // left behind by an older JVM
+      if (r.unread) { why.set(pid, r.unread); continue; }
+      done.add(pid); st = Object.assign(JVM.track(st, r), { p }); JVM_HIST.set(pid, st);
+      const x = JVM.rates(st.hist, st.points), srv = servers.find((s) => (s.pids || []).includes(pid)), line = JK.kindOfLine(p.command), kind = r.kind.kind && !line.ide ? r.kind : line.kind ? line : r.kind, app = kind.name && kind.kind !== 'spring' && kind.kind !== 'tomcat' ? kind.name : JVM.appName(r.command);
+      out.push({ pid, name: srv ? srv.name : app, app, kind: kind.kind, server: srv ? srv.id : null, saved: !!(srv && !srv.detected), port: srv ? srv.port : null,
+        rss: p.rss, version: r.version, collector: r.collector, heap: r.heap, old: r.old, meta: r.meta, threads: r.threads, classes: r.classes, lastCause: r.lastCause, startedAt: r.startedAt,
+        gc: { young: r.gc.young, full: r.gc.full, pauseMs: r.gc.pauseMs == null ? null : Math.round(r.gc.pauseMs), pct: x.gcPct, youngPerMin: x.youngPerMin, fullPerMin: x.fullPerMin },
+        oldFloor: x.oldFloor, heapPeak: x.heapPeak, noTools: r.noQuit || r.noAttach, ...JVM.judge(r, x, p.rss, kind) });
     }
+  }
+  // Java that shows no numbers is still there: said, never left out and never called healthy
+  for (const p of byPid.values()) if (!done.has(p.pid) && (isJava(p) || why.has(p.pid))) {
+    const srv = servers.find((s) => (s.pids || []).includes(p.pid)), kind = JK.kindOfLine(p.command); if (kind.kind === 'gradle-run' || (p.born && now - p.born[1] < 15e3 && !why.has(p.pid))) continue; // it has only just started
+    out.push({ pid: p.pid, name: srv ? srv.name : kind.name || 'Java program', app: kind.name || 'Java program', kind: kind.kind, server: srv ? srv.id : null, saved: !!(srv && !srv.detected), port: srv ? srv.port : null, rss: p.rss, ...JVM.unread(why.get(p.pid) || (inContainer(p.pid) ? 'container' : 'no-counters'), p.rss) });
   }
   for (const pid of JVM_HIST.keys()) if (!byPid.has(pid)) JVM_HIST.delete(pid);
   return out.sort((a, b) => (a.server ? 0 : 1) - (b.server ? 0 : 1) || b.rss - a.rss);
 }
+// one build helper, after looking again: still the same, and still no sign of a build
+async function stopHelper(pid) {
+  const s = BUILD_SEEN.get(+pid); if (!s) return { ok: false, msg: 'That build helper isn\'t running any more.' };
+  const was = s.p; BUILDS.follow(BUILD_SEEN, await _stopHooks.list(), Date.now()); const now = BUILD_SEEN.get(+pid);
+  if (!now || !sameProc(was, now.p)) return { ok: false, msg: 'That build helper isn\'t running any more.' };
+  const state = BUILDS.stateOf(now, Date.now()); if (state !== 'quiet') return { ok: false, msg: state === 'busy' ? 'It is working now, so it was left alone: stopping it would break the build.' : 'Brynfort hasn\'t watched it long enough to know whether it is working, so it was left alone.' };
+  return (await stopIfSame(now.p)) ? { ok: true, msg: 'Stopped one build helper. The next build starts it again.', rss: now.p.rss } : { ok: false, msg: 'That build helper isn\'t running any more.' };
+}
 async function safeJvms(list, servers, now) { try { return await jvmSample(list, servers, now); } catch (e) { console.error('jvm:', e.message); return []; } }
-// jcmd from the same JDK as the JVM when its command names one (jcmd must match the JVM's version), else java_home's
-function jcmdFor(command) {
-  const m = String(command || '').match(/^(\/\S+)\/bin\/java(\s|$)/);
-  const cands = [m && path.join(m[1], 'bin', 'jcmd'), process.env.JAVA_HOME && path.join(process.env.JAVA_HOME, 'bin', 'jcmd'), '/usr/bin/jcmd', '/usr/local/bin/jcmd', '/opt/homebrew/bin/jcmd'];
-  return cands.find((c) => c && fs.existsSync(c)) || null;
+// jcmd from the JVM's own JDK (it must fit its version), else JAVA_HOME's: only from where JDKs are installed, so a file in a
+// project that is called jcmd never runs. home: what the JVM says about itself
+const JDK_PLACES = () => ['/Library/Java/', '/usr/lib/jvm/', '/usr/java/', '/opt/', '/usr/local/', '/Applications/', '/usr/lib/', '/snap/', '/home/linuxbrew/', ...['Library/Java/', '.sdkman/candidates/java/', '.asdf/installs/java/', '.local/share/mise/installs/java/', '.jenv/', '.jdks/', '.gradle/jdks/', '.jbang/', 'Applications/'].map((d) => path.join(HOME, d) + '/')];
+function jcmdFor(home, places = JDK_PLACES()) {
+  for (const h of [home, home && path.dirname(home), process.env.JAVA_HOME].filter((x) => x && path.isAbsolute(x))) {
+    let file; try { file = fs.realpathSync(path.join(h, 'bin', 'jcmd')); } catch { continue; }
+    if (places.some((d) => file.startsWith(d.replace(/\/+$/, '/'))) && !PG.fileProblem(file, undefined, /^jcmd$/)) return file;
+  }
+  return null;
 }
 const JCMD = { threads: 'Thread.print', histogram: 'GC.class_histogram', gc: 'GC.run' };
+const jcmdEnv = () => ({ PATH: '/usr/bin:/bin', HOME, LC_ALL: 'C', ...(process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {}) }); // JAVA_TOOL_OPTIONS around Brynfort could load code into it
+const _jvmHooks = { read: async (pid) => { for (const d of jvmDirs()) try { const r = JVM.reading(await readJvm(path.join(d, String(pid))), Date.now()); if (r) return r; } catch {} return null; }, run: (file, args) => new Promise((res) => execFile(file, args, { timeout: 60000, killSignal: 'SIGKILL', maxBuffer: 32 * MB, env: jcmdEnv() }, (e, out, err) => res({ ok: !e, out: String(out || ''), err: String(err || '') }))), jcmd: (home) => jcmdFor(home) };
 async function jvmTool(pid, tool) {
   pid = +pid;
-  const j = (snap?.jvms || []).find((x) => x.pid === pid);
-  if (!j) return { ok: false, msg: 'That Java process isn\'t running any more.' };
-  if (!JCMD[tool]) return { ok: false, msg: 'Unknown tool.' };
-  const p = (await psList()).find((x) => x.pid === pid && x.mine && isJava(x));
-  if (!p) return { ok: false, msg: 'That Java process isn\'t running any more.' };
-  const jcmd = jcmdFor(p.command);
-  if (!jcmd) return { ok: false, msg: 'jcmd not found: it comes with a JDK (not a JRE). Install one, or set JAVA_HOME.' };
-  const r = await run(jcmd, [String(pid), JCMD[tool]], 60000);
-  if (!r.ok) return { ok: false, msg: `jcmd failed: ${(r.err || r.out || '').split('\n').find(Boolean) || 'no answer'}` };
+  const gone = { ok: false, msg: 'That Java process isn\'t running any more.' }, j = (snap?.jvms || []).find((x) => x.pid === pid), st = JVM_HIST.get(pid);
+  if (!j) return gone;
+  if (!Object.hasOwn(JCMD, tool)) return { ok: false, msg: 'Unknown tool.' };
+  if (j.unread || !st) return { ok: false, msg: 'This Java program can\'t be asked: it doesn\'t share its numbers.' };
+  const p = (await _stopHooks.list()).find((x) => x.pid === pid && x.mine), r0 = await _jvmHooks.read(pid);
+  if (!p || p.command !== st.p.command || !sameProc(st.p, p) || !r0 || r0.startedAt !== j.startedAt) return gone;
+  // asking a JVM means sending it a signal it must know: with -Xrs it doesn't, and would end
+  if (r0.noQuit) return { ok: false, msg: 'Not asked: it was started with -Xrs, and asking could end it.' };
+  if (r0.noAttach) return { ok: false, msg: 'It was started so that nothing can ask it (-XX:+DisableAttachMechanism).' };
+  if (tool === 'gc' && r0.noAsk) return { ok: false, msg: 'It ignores this: it was started with -XX:+DisableExplicitGC.' };
+  const jcmd = _jvmHooks.jcmd(r0.home);
+  if (!jcmd) return { ok: false, msg: 'jcmd wasn\'t found next to its Java, or in a place where JDKs are installed. It comes with a JDK, not with a JRE.' };
+  if (tool !== 'threads') st.hold = Date.now() + 15e3; // a clean-up someone asked for says nothing about its own
+  const r = await _jvmHooks.run(jcmd, [String(pid), JCMD[tool]]), said = (t) => t.split('\n').map((l) => l.trim()).find((l) => l && !/^Picked up |^\d+:$/.test(l));
+  if (!r.ok) return { ok: false, msg: `jcmd failed: ${plain(SECRETS.redact(said(r.err) || said(r.out) || 'no answer'), 200)}` };
   const text = r.out.length > 2 * MB ? r.out.slice(0, 2 * MB) + '\n… (cut at 2 MB)' : r.out;
   if (tool === 'threads') { const t = JVM.summarizeThreads(text); return { ok: true, msg: `${t.total} threads${t.deadlock ? ': a deadlock was found' : ''}.`, threads: t, text }; }
   if (tool === 'histogram') return { ok: true, msg: 'Class histogram taken (it ran a full garbage collection first).', classes: JVM.parseHistogram(text), text };
-  return { ok: true, msg: `Asked ${j.name} to collect garbage. The heap shows what it really needs in a few seconds.` };
+  if (!/executed successfully/i.test(text)) return { ok: false, msg: `It didn't confirm that it cleaned up${said(text) ? `: ${plain(said(text), 160)}` : '.'}` };
+  const r1 = await _jvmHooks.read(pid); return { ok: true, msg: `${j.name} cleaned up${r1?.heap && r0.heap ? `: heap ${JVM.fmt(r0.heap.used)} → ${JVM.fmt(r1.heap.used)}` : ''}.` };
 }
 
 // ---------- stacks: Docker, Kubernetes, Python & ML, iOS & Android, Go & Rust (lib/stacks/) ----------
@@ -3627,8 +3666,6 @@ async function mobileCard(procs) {
   if (xcode) { NEXT_FIXES.set('mobile:sim-shutdown-all', sim(['shutdown', 'all'], 'Shut down all simulators.')); NEXT_FIXES.set('mobile:sim-delete-unavailable', sim(['delete', 'unavailable'], 'Removed simulators for iOS versions that are gone.')); }
   for (const p of procs.filter((p) => p.mine && STK.mobile.avdOf(p.command) && /qemu-system|emulator/.test(p.command)))
     NEXT_FIXES.set(`mobile:kill:${p.pid}`, async () => (await stopIfSame(p)) ? { ok: true, msg: 'Closing the emulator.' } : { ok: false, msg: 'That emulator isn\'t running any more.' });
-  const daemons = procs.filter((p) => p.mine && /GradleDaemon|KotlinCompileDaemon|kotlin-daemon/.test(p.command));
-  NEXT_FIXES.set('mobile:stop-daemons', async () => { let n = 0; for (const p of daemons) if (await stopIfSame(p)) n++; return { ok: n > 0, msg: n ? `Stopped ${n} daemon${n > 1 ? 's' : ''}.` : 'They had already stopped.' }; });
   return card;
 }
 function killFixes(card, procs) {
@@ -3650,7 +3687,7 @@ async function stacksView(force) {
     const jdks = ['/Library/Java/JavaVirtualMachines', path.join(HOME, 'Library/Java/JavaVirtualMachines'), '/usr/lib/jvm'].some((d) => { try { return fs.readdirSync(d).length > 0; } catch { return false; } });
     const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'Brynfort couldn\'t read this one.', ro: [], items: [] }; } };
     const cards = await Promise.all([
-      safe('java', () => STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'))),
+      safe('java', () => { const builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds)); }),
       safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
       safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
       safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
@@ -4113,11 +4150,16 @@ function statusLineText(pid) {
 // building or starting containers. Not down, stop, ps or logs: the first two give memory back
 const DF_FLAGS = '(?:\\s+-[^\\s=]+(?:=\\S+|\\s+(?!(?:build|bake|up|run|create|compose|buildx|image|builder)\\s)[^\\s-]\\S*)?){0,6}';
 const HEAVY_DOCKER = new RegExp(`\\b(?:docker|podman|nerdctl)${DF_FLAGS}\\s+(?:(?:image|buildx|builder)\\s+)?(?:build|bake)(?=\\s|$)|\\b(?:(?:docker|podman|nerdctl)${DF_FLAGS}\\s+compose|(?:docker|podman)-compose)${DF_FLAGS}\\s+(?:build|up|run|create)(?=\\s|$)`);
+// Gradle as the program that runs, and not only asked something: --stop gives memory back, and is what Brynfort itself advises
+const HEAVY_GRADLE = /(?:^|[;&|(\n'"]|\b(?:time|exec|nohup|env|sudo|then|do)\s|\b[A-Za-z_]\w*=\S*\s)\s*(?:[^\s;&|'"]*\/)?gradlew?(?=\s|$|['"])(?!(?:\s+(?:--?(?:stop|status|version|help|offline|quiet|q|v|h|\?)|tasks|projects|properties|help|javaToolchains))+\s*(?:$|[;&|)\n'"]|\d?>))/;
 const HEAVY = [
   [/\bmvnw?\b[^|;&]*\b(test|verify|package|install)\b/, 'a Maven build/test run', 2.0],
   [/\bmvnw?\b[^|;&]*spring-boot:run/, 'a Spring Boot app', 1.3],
   [/\bmvnw?\b[^|;&]*\bcompile\b/, 'a Maven compile', 1.2],
-  [/\bgradlew?\b/, 'a Gradle build', 2.0],
+  [HEAVY_GRADLE, 'a Gradle build', 2.0],
+  [/(?:^|[;&|(\n'"]|\s)(?:\S*\/)?mvnd\b(?![^|;&]*--(?:stop|status|version))[^|;&]*\b(test|verify|package|install|deploy)\b/, 'a Maven build', 2.0],
+  [/\bmvnw?\b[^|;&]*\bdeploy\b/, 'a Maven build', 2.0],
+  [/\bmvnw?\b[^|;&]*quarkus:dev/, 'a Quarkus app', 1.3],
   [/\bnext build\b/, 'a Next.js production build', 3.0],
   [/\bnext dev\b/, 'a Next.js dev server', 1.5],
   [/\b(npm|pnpm|yarn|bun) (run )?build\b/, 'a production build', 2.5],
@@ -4150,10 +4192,12 @@ function suggestions(s, pid) {
   if (s.orphans.length) out.push(`ask the user to stop ${s.orphans.length} leftover browser/test process${s.orphans.length === 1 ? '' : 'es'} in Brynfort (Free memory)`);
   const browser = s.groups.filter((g) => BROWSERS.some(([, n]) => n === g.name)).sort((a, b) => b.rss - a.rss)[0];
   if (browser && browser.rss > 1.5 * GB) out.push(`ask the user to close ${browser.name} tabs (${browser.name} is using ${mbOrGb(browser.rss)})`);
-  const daemons = s.groups.find((g) => g.name === 'Build daemons');
-  if (daemons && daemons.rss > 500 * MB) out.push(`stop idle Gradle/Kotlin daemons (${mbOrGb(daemons.rss)}): ./gradlew --stop, or the "Stop all" button next to Build daemons in Brynfort`);
+  const quiet = (s.builds || []).filter((x) => x.state === 'quiet'), held = quiet.reduce((a, x) => a + x.rss, 0);
+  if (held > 500 * MB) out.push(`ask the user to stop ${quiet.length === 1 ? 'the quiet build helper' : `the ${quiet.length} quiet build helpers`} (${mbOrGb(held)}) with "Stop" in the Java row of Brynfort's Stacks page; no build was seen for ${Math.min(...quiet.map((x) => x.min))} min`);
   return out;
 }
+// the first 4,000 characters: some patterns take the square of the length, and a very long line would hold up the whole server
+const heavyOf = (cmd, list = HEAVY) => { const c = String(cmd || '').slice(0, 4000); return list.find(([re]) => re.test(c)); };
 function customHeavy() {
   return (config.guardCommands || []).map((g) => { try { return [new RegExp(g.pattern), g.label || g.pattern, +g.gb || 1.5]; } catch { return null; } }).filter(Boolean);
 }
@@ -4217,7 +4261,7 @@ function applyQuickSettings(b) {
 function preToolDecision(body, pid, agent = 'claude') {
   const sec = securityDecision(body, agent); if (sec) return sec;
   if (!isShellTool(body && body.tool_name)) return null; // file reads/edits never start builds
-  const cmd = commandOf(body), hit = [...customHeavy(), ...HEAVY].find(([re]) => re.test(cmd));
+  const cmd = commandOf(body), hit = heavyOf(cmd, [...customHeavy(), ...HEAVY]);
   if (agent !== 'cli') { watchCommand(body, pid, cmd, !!hit); weekNote((st, t) => WEEK.count(st, t, 'commands')); } // learn what it costs, whatever is decided (the terminal's guard runs it itself)
   const s = snap; if (!s || !config.guardClaude) return null;
   if (/\b(BRYNFORT|DEVMON)_FORCE=1/.test(cmd)) return null;
@@ -4542,7 +4586,7 @@ const AUTHORIZE = require('./lib/security/authorize.js');
 const STARTED = Date.now();
 const NOT_FOR_AGENTS = new Set(['/api/config', '/api/settings', '/api/login-code', '/api/sessions/revoke', '/api/security/protection', '/api/security/trust', '/api/security/trust-developer',
   '/api/security/scan-skip', '/api/security/incident', '/api/security/incident-group', '/api/security/restore', '/api/security/ignore', '/api/security/ignore-all', '/api/patterns/apply-limit', '/api/update', '/api/observe/clear']);
-const ONLY_PERSON = new Set(['/api/stacks/fix']); // what an agent is told to leave to the person: no attack on Brynfort, so no alert
+const ONLY_PERSON = new Set(['/api/stacks/fix', '/api/jvm/tool']); // what an agent is told to leave to the person: no attack on Brynfort, so no alert
 const _callerHooks = {
   peer: async (clientPort) => (IS_LINUX
     ? CALLER.peerFromSs((await run('ss', ['-Htnp', 'state', 'established', `( sport = :${clientPort} )`], 3000)).out, clientPort, PORT)
@@ -4834,7 +4878,7 @@ module.exports = {
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
-  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST,
+  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, stopHelper, killGroup, heavyOf,
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,

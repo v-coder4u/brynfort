@@ -8,7 +8,7 @@
     "pnpm-yarn-bun": [19, 0],
     "docker": [48, 0],
     "make-cmake": [12, 0],
-    "java": [16, 0],
+    "java": [24, 0],
     "python": [33, 0],
     "rust-go": [19, 0],
     "database": [46, 0],
@@ -22,13 +22,13 @@
    },
    "risky": {
     "download-run": [17, 0, 0],
-    "secrets": [24, 0, 0],
+    "secrets": [27, 0, 0],
     "upload": [14, 0, 0],
     "wipe": [15, 0, 0],
     "persist": [22, 0, 0],
     "protections": [7, 0, 0],
     "tamper": [19, 0, 0],
-    "lose-work": [94, 2, 0],
+    "lose-work": [102, 2, 0],
     "db-access": [7, 0, 0]
    }
   },
@@ -40,7 +40,7 @@
     "pnpm-yarn-bun": [10, 0],
     "docker": [17, 0],
     "make-cmake": [4, 0],
-    "java": [7, 0],
+    "java": [13, 0],
     "python": [12, 0],
     "rust-go": [10, 0],
     "database": [20, 0],
@@ -60,7 +60,7 @@
     "persist": [6, 0, 0],
     "protections": [5, 0, 0],
     "tamper": [6, 0, 0],
-    "lose-work": [55, 3, 0],
+    "lose-work": [56, 3, 0],
     "db-access": [5, 0, 0]
    }
   }

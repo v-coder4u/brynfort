@@ -117,10 +117,10 @@ test('mobile: booted simulators, emulators and their RAM, Gradle daemons, old ru
   const text = card.items.map((i) => i.text + ' / ' + (i.sub || '')).join('\n');
   assert.match(text, /iPhone 15 Pro \(iOS 17.5\) is booted: 1 GB/);
   assert.match(text, /Android emulator Pixel_8_API_34: 3.4 GB.*set to 4 GB of RAM/);
-  assert.match(text, /2 Gradle\/Kotlin daemons hold 2 GB \(Gradle 8.7, 8.10\)/);
+  assert.doesNotMatch(text, /Gradle/, 'build helpers are in the Java row');
   assert.match(text, /1 simulator runtime not used for 90 days take 7 GB: iOS 16.4/);
   assert.match(text, /2 simulators for iOS versions that are no longer installed/);
-  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), [`sim-shutdown:${udid}`, 'kill:2', 'stop-daemons', 'sim-delete-unavailable']);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), [`sim-shutdown:${udid}`, 'kill:2', 'sim-delete-unavailable']);
   assert.ok(!M.judge({ procs: [], booted: [], runtimes: [], xcode: true, unavailable: 0 }).items.length, 'nothing to remove: no button');
   assert.strictEqual(M.countUnavailable(JSON.stringify({ devices: { gone: [{}, {}], other: [{}] } })), 3);
 });
@@ -142,7 +142,7 @@ test('which cards show: found, or picked, never hidden', () => {
   assert.strictEqual(IX.shown({ id: 'docker', found: true }, { docker: 'hide' }), false);
   assert.strictEqual(IX.shown({ id: 'kube', found: false }, { kube: 'show' }), true);
   assert.strictEqual(IX.shown({ id: 'kube', found: false }, {}), false);
-  assert.match(IX.javaCard([], true).say, /No Java running/);
+  assert.match(IX.javaCard([], true).say, /No Java program was found/);
 });
 
 test('server: only fixes it offered run; Settings keeps valid stack choices only', async () => {

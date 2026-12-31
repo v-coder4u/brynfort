@@ -1546,7 +1546,7 @@ function drawServers(d) {
   const q = (x) => esc(JSON.stringify(String(x)));
   const same = {}; for (const s of [...d.services, ...(d.detected || [])]) same[s.name] = (same[s.name] || 0) + 1; // the same name twice: the folder and process tell them apart
   const row = (s, saved) => { let [say, lv] = serverSay(s), brief = serverShort(s); const on = s.running || s.starting, java = on && (d.jvms || []).find((j) => j.server === s.id);
-    if (java && java.lv !== 'ok' && lv === 'ok') { say = brief = java.say; lv = java.lv; } // its heap is in trouble while its memory looks calm
+    if (java && (java.lv === 'warn' || java.lv === 'bad') && lv === 'ok') { say = brief = java.say; lv = java.lv; } // its heap is in trouble while its memory looks calm
     const ports = s.ports || (on && s.port ? [s.port] : []), pct = saved && s.capMb ? Math.min(100, 100 * s.rss / (s.capMb * MB)) : null, call = `${q(s.id)},${q(s.name)}`;
     const act = (k, cls, title, label, run, off) => `<button type="button" class="${cls}" data-k="${k}-${esc(s.id)}" title="${title}" ${off ? 'disabled' : ''} onclick="${run}">${label}</button>`, fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const stop = act('stop', 'danger', "Asks it to quit; forced after 8 s if it doesn't", 'Stop', `svc('stop',${call})`);
@@ -2068,8 +2068,8 @@ function doList(d, lv) {
       btn: j.saved ? 'Restart' : 'Show', run: () => (j.saved ? svc('restart', j.server, j.name) : go('servers')) });
   const orphanMb = d.orphans.reduce((a, p) => a + p.rss, 0), n = d.orphans.length;
   if (orphanMb > 150 * MB) add({ key: 'orphans', mb: orphanMb, rss: orphanMb, do: `Stop ${n} leftover test or browser process${n > 1 ? 'es' : ''}`, why: `What started ${n > 1 ? 'them' : 'it'} has ended, so nothing uses ${n > 1 ? 'them' : 'it'} any more.`, btn: 'Stop leftovers', run: freeMem });
-  const daemons = d.groups.find((g) => g.name === 'Build daemons');
-  if (daemons && daemons.rss > 400 * MB && (tight || daemons.rss > GB)) add({ key: 'daemons', mb: daemons.rss, rss: daemons.rss, icon: 'Gradle', do: 'Stop the Gradle/Kotlin build helpers', why: 'They wait in the background. The next build starts them again, a little slower.', btn: 'Stop them', run: () => killGroup('Build daemons') });
+  const quiet = (d.builds || []).filter((x) => x.state === 'quiet'), daemons = { rss: quiet.reduce((a, x) => a + x.rss, 0) }; // only those without any sign of a build
+  if (daemons.rss > 400 * MB && (tight || daemons.rss > GB)) add({ key: 'daemons', mb: daemons.rss, rss: daemons.rss, icon: 'Gradle', do: `Stop the quiet build helper${quiet.length > 1 ? 's' : ''}`, why: `No build was seen for ${Math.min(...quiet.map((x) => x.min))} min. The next build starts them again, a little slower.`, btn: 'Stop them', run: () => killGroup('Build daemons') });
   for (const c of sessions.filter((c) => c.idleMin >= 20 && c.rss > 300 * MB))
     add({ key: `pid:${c.pid}`, mb: c.rss, rss: c.rss, icon: agent(c), do: `Close the ${esc(agent(c))} ${at(c)}`, why: `Nothing has happened in it for ${c.idleMin} min.${c.agent ? '' : ' You can go back to it later from Coding agents.'}`, btn: 'Stop', danger: true, run: () => kill(c.pid, `${agent(c)} session in ${home(c.cwd)}`, false) });
   const big = d.claude.filter((c) => c.idleMin < 20).sort((x, y) => y.rss - x.rss)[0];
@@ -2473,6 +2473,7 @@ function renderTimeline(d) {
 // Java apps (snap.jvms, lib/jvm.js): heap, garbage collection, threads, and jcmd tools on demand
 // heap, garbage collection and threads of one JVM; a dev server shows them in its own row
 function jvmIn(j, inRow) {
+  if (j.unread) return `<p class="sub">PID ${j.pid}. Its thread dump, class histogram and Run GC aren't offered: they work only when it shares its numbers.</p>`;
   const per = (j, w) => j.heap.max ? Math.min(100, (100 * w) / j.heap.max).toFixed(1) : 0;
   const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
   return `<div class="jvm-head"><span class="sub">Java ${esc(j.version || '?')}${j.collector ? ` · ${esc(j.collector.replace('GarbageFirst', 'G1'))}` : ''} · PID ${j.pid}</span><span class="sp"></span>
@@ -2483,7 +2484,7 @@ function jvmIn(j, inRow) {
     <div class="jvm-grid">
       <div><div class="k" title="Where Java keeps your app's objects: in use now, and the most it may take (-Xmx)">Heap</div><div class="v mono">${fmt(j.heap.used)} <span class="sub">/ ${fmt(j.heap.max)}</span></div>
         <div class="heapbar" title="In use ${fmt(j.heap.used)} · taken from macOS ${fmt(j.heap.committed)} · limit ${fmt(j.heap.max)}${j.oldFloor != null ? ` · after GC ${fmt(j.oldFloor)}` : ''}"><i class="com" style="width:${per(j, j.heap.committed)}%"></i><i class="use" style="width:${per(j, j.heap.used)}%"></i>${j.oldFloor != null ? `<i class="flr" style="width:${per(j, j.oldFloor)}%"></i>` : ''}</div></div>
-      <div><div class="k" title="Share of the last minute the app was paused for garbage collection. Above about 10% it needs more heap or has a leak">GC time</div><div class="v mono">${j.gc.pct == null ? '…' : j.gc.pct < 1 ? '&lt;1%' : Math.round(j.gc.pct) + '%'}</div><div class="sub">${j.gc.youngPerMin == null ? 'measuring' : `${Math.round(j.gc.youngPerMin)} young${j.gc.fullPerMin ? `, ${Math.round(j.gc.fullPerMin)} full` : ''} a minute`}</div></div>
+      <div><div class="k" title="Share of the last minute the app was paused for garbage collection. Above about 10% it needs more heap or has a leak">GC time</div><div class="v mono">${j.gc.pct == null ? (j.state === 'starting' ? '…' : 'unknown') : j.gc.pct < 1 ? '&lt;1%' : Math.round(j.gc.pct) + '%'}</div><div class="sub">${j.gc.youngPerMin == null ? (j.state === 'starting' ? 'measuring' : 'of the last minute') : `${Math.round(j.gc.youngPerMin)} young${j.gc.fullPerMin ? `, ${Math.round(j.gc.fullPerMin)} full` : ''} a minute`}</div></div>
       <div><div class="k">Threads</div><div class="v mono">${j.threads.live}</div><div class="sub">peak ${j.threads.peak}</div></div>
       <div><div class="k" title="The heap plus classes, thread stacks, compiled code and buffers, which -Xmx does not limit">Whole process</div><div class="v mono">${fmt(j.rss)}</div><div class="sub">${j.offHeap != null ? `${fmt(j.offHeap)} outside the heap` : ''}</div></div>
     </div>
@@ -2491,15 +2492,15 @@ function jvmIn(j, inRow) {
 }
 function renderJvms(d) {
   const up = new Set([...d.services, ...(d.detected || [])].filter((s) => s.running || s.starting).map((s) => s.id)), list = (d.jvms || []).filter((j) => !up.has(j.server)); $('sec-jvm').hidden = !list.length;
-  $('jvmSub').textContent = list.length ? `${list.length} running${list.some((j) => j.lv !== 'ok') ? ` · ${list.filter((j) => j.lv !== 'ok').length} need a look` : ''}` : '';
+  $('jvmSub').textContent = list.length ? `${list.length} running${list.some((j) => j.lv === 'warn' || j.lv === 'bad') ? ` · ${list.filter((j) => j.lv === 'warn' || j.lv === 'bad').length} need a look` : ''}${list.some((j) => j.unread) ? ` · ${list.filter((j) => j.unread).length} not readable` : ''}` : '';
   if (!list.length) return;
   putHtml($('jvms'), list.map((j) => `<details class="sr sv jv ${j.lv === 'ok' ? '' : j.lv}" data-k="jv-${esc(j.name)}-${j.port || ''}"><summary>${tile('code', '', brands()?.of('java'))}<span class="sv-id"><b>${esc(j.name)}</b></span><span class="sr-why">${esc(j.say)}</span><span class="sv-mem"><b>${fmt(j.rss)}</b></span></summary><div class="sr-in jvm"><p>${esc(j.say)}</p>
     ${jvmIn(j)}
   </div></details>`).join(''));
 }
 async function jvmTool(pid, tool, name) {
-  if (tool === 'histogram' && !confirm(`Take a class histogram of ${name}? It runs a full garbage collection first, which pauses the app for a moment.`)) return;
-  if (tool === 'gc' && !confirm(`Ask ${name} to collect garbage now? It pauses briefly.`)) return;
+  if (tool === 'histogram' && !confirm(`Take a class histogram of ${name}? It runs a full garbage collection first: the app stands still while it does, usually under a second, longer with a big heap.`)) return;
+  if (tool === 'gc' && !confirm(`Ask ${name} to collect garbage now? The app stands still while it does, usually under a second, longer with a big heap.`)) return;
   toast(tool === 'threads' ? 'Taking a thread dump…' : tool === 'histogram' ? 'Taking a class histogram…' : 'Collecting garbage…', true);
   const j = await post('/api/jvm/tool', { pid, tool });
   if (!j.ok || tool === 'gc') return;
@@ -2513,7 +2514,7 @@ async function jvmTool(pid, tool, name) {
       <p class="sub">Grouped by name (numbers replaced by N). A big group that keeps growing between dumps is usually a pool or client created again and again.</p>
       <table>${t.groups.map((g) => `<tr><td><code>${esc(g.name)}</code></td><td class="n mono">${g.n}</td></tr>`).join('')}</table>${raw}`;
   } else {
-    $('mBody').innerHTML = `<p class="sub">The classes holding the most heap right now. Take another in a few minutes: a class that keeps growing is the leak.</p>
+    $('mBody').innerHTML = `<p class="sub">The classes holding the most heap right now. Take another in a few minutes: a class that keeps growing is the first one to look at.</p>
       <table><tr><th>Class</th><th class="n">Objects</th><th class="n">Size</th></tr>${j.classes.map((c) => `<tr><td><code>${esc(c.cls)}</code></td><td class="n mono">${c.instances.toLocaleString()}</td><td class="n mono">${fmt(c.bytes)}</td></tr>`).join('')}</table>${raw}`;
   }
 }
@@ -2744,8 +2745,8 @@ async function clearPicked() {
 function freePlan(d) {
   const out = [], n = d.orphans.length, names = [...new Set(d.orphans.map((p) => p.name))];
   if (n) out.push({ key: 'orphans', on: true, name: `${n} leftover test or browser process${n > 1 ? 'es' : ''}`, icon: null, rss: d.orphans.reduce((a, p) => a + p.rss, 0), why: `What started ${n > 1 ? 'them' : 'it'} has ended (${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''}).`, url: '/api/free-memory', body: { pids: d.orphans.map((p) => p.pid) } });
-  const g = d.groups.find((x) => x.name === 'Build daemons'), busy = g && g.cpu >= 5;
-  if (g && g.rss > 100 * MB) out.push({ key: 'daemons', on: !busy, name: 'Gradle and Kotlin build helpers', icon: 'Gradle', rss: g.rss, why: busy ? 'Busy right now, so a build is probably running. Stopping them would break it.' : 'Waiting for the next build, which starts them again, a little slower.', url: '/api/kill-group', body: { group: g.name } });
+  const g = d.groups.find((x) => x.name === 'Build daemons'), calm = (d.builds || []).filter((x) => x.state === 'quiet'), busy = calm.length < (d.builds || []).length;
+  if (g && calm.length && calm.reduce((a, x) => a + x.rss, 0) > 100 * MB) out.push({ key: 'daemons', on: true, name: 'Gradle and Kotlin build helpers', icon: 'Gradle', rss: calm.reduce((a, x) => a + x.rss, 0), why: busy ? 'Only the quiet ones are stopped. Another is working, or wasn\'t watched long enough.' : 'Waiting for the next build, which starts them again, a little slower.', url: '/api/kill-group', body: { group: g.name } });
   const mine = [...d.services.map((s) => [s, true]), ...(d.detected || []).map((s) => [s, false])].filter(([s]) => s.running).map(([s, saved]) => ({ key: `svc:${s.id}`, on: false, server: true, name: s.name, kind: s.kind, fw: s.fw, rss: s.rss, why: (s.port ? `Port ${s.port}. ` : '') + (saved ? 'Dev server. You can start it again from Servers & ports.' : 'Dev server you started yourself, so you would start it again yourself.'), url: '/api/service/stop', body: { id: s.id } }));
   for (const c of [...d.claude, ...(d.agents || [])]) if (c.idleMin >= 20) mine.push({ key: `pid:${c.pid}`, on: false, pid: c.pid, name: `${c.agent || 'Claude'} session in ${home(c.cwd)}`, icon: c.agent || 'Claude', rss: c.rss, why: `Nothing has happened in it for ${c.idleMin} min.${c.agent ? '' : ' You can go back to it later from Coding agents.'}`, url: '/api/kill', body: { pid: c.pid, seen: d.psAt || d.t } });
   return [...out.sort((a, b) => b.on - a.on), ...mine.sort((a, b) => b.rss - a.rss)];
@@ -2991,7 +2992,7 @@ const GROUP_INFO = {
   'Other AI agents': 'Codex, Gemini CLI, Aider and other coding agents running in terminals.',
   'MCP servers': 'Helpers that AI agents start to reach tools (browser, files, databases). Each session starts its own; they end with it.',
   'Test workers': 'Processes running your tests (Jest, Vitest, pytest, Maven…). Ones left over after a test run can be stopped.',
-  'Build daemons': 'Gradle and Kotlin keep these running after a build so the next one starts faster. Safe to stop.',
+  'Build daemons': 'Gradle and Kotlin keep these running after a build so the next one starts faster. Brynfort stops only the quiet ones: ending one in the middle of a build breaks that build.',
   'Java / Spring': 'Java programs: Spring Boot backends, Maven, sbt and Java tools.',
   'Next.js': 'Next.js dev servers and builds.',
   'Vite / bundlers': 'Frontend dev servers and bundlers: Vite, webpack, Nuxt, Astro, Angular…',
@@ -3013,7 +3014,7 @@ const GROUP_INFO = {
 const STOP_INFO = {
   'Playwright browsers': 'Quit every browser started by Playwright/Puppeteer. Tests or agents using one will need to start it again.',
   'Test workers': 'Stop all test processes. A test run in progress fails.',
-  'Build daemons': 'Stop Gradle/Kotlin daemons (like ./gradlew --stop). The next build starts them again, a little slower.',
+  'Build daemons': 'Stop the quiet Gradle and Kotlin build helpers. One that is working is left alone. The next build starts them again, a little slower.',
 };
 function groupInfo(name, d) {
   if (GROUP_INFO[name]) return GROUP_INFO[name];
