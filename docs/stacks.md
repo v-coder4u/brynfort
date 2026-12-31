@@ -8,7 +8,9 @@ What Brynfort knows about each kind of development. Nothing is set up by hand: i
 
 ## Each stack
 
-The Stacks page has a card for each kind of development on your computer. Choose which ones show in Settings.
+The Stacks page is one list of what is on your computer, databases included. What runs now comes first, with the most memory on top, and what doesn't run is below. A line at the top names what needs a look. Choose which ones show in Settings.
+
+Memory can be counted in two rows: a database in a container is also part of what Docker holds. For Postgres the row shows its cache setting, not a measurement.
 
 - **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers that ran out of memory, keep starting again, fail their health check or are close to their own limit; build cache and unnamed images to clear with a button. Stopped containers and volumes can hold data, so Brynfort only shows the command. What it can't read is shown as unknown, never as 0. Containers of one Compose project stand together, with who waits for whom. It says when another program has the port a container wants, when a database in a container takes connections from other devices, and when a container can control Docker. It only talks to Docker on this computer: when Docker is set to another one, Brynfort says so and doesn't contact it. It never starts Docker, and it doesn't read a container's environment, where passwords often are.
 - **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop): pods killed for running out of memory with the `kubectl` command that raises the limit, crash loops with the command for their last log, pods near or without a limit. Read-only, and only local clusters: Brynfort never looks at a remote one.

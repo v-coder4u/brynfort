@@ -708,7 +708,8 @@
   .jvm ul{margin:4px 0 0;padding-left:18px;color:var(--soft-tx)}
   @media (max-width:820px){.jvm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   /* Stacks: one list. Every row has the same columns (state, name, what's going on, how much), and opens for details */
-  .stk{border-top:1px solid var(--sep)}.stk:first-child{border-top:0}
+  .stk-h{margin:18px 0 2px 6px;font-size:13px;font-weight:600}.stk-h:first-child{margin-top:4px}.stk-h span{margin-left:6px;font-weight:400;font-size:12px;color:var(--mut)}.stk-top{margin:0 0 10px;padding:9px 14px;border-radius:var(--r);background:var(--inset);box-shadow:inset 3px 0 0 var(--warn);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.stk-top[hidden]{display:none}.stk-part.off .stk-row{padding:7px 6px}.stk-bar{display:block;height:4px;margin-top:5px;border-radius:3px;background:var(--inset);overflow:hidden}.stk-bar i{display:block;height:100%;border-radius:3px;background:var(--m-app)}
+  .stk{border-top:1px solid var(--sep);scroll-margin-top:70px}.stk:first-child{border-top:0}
   .stk-row{display:grid;grid-template-columns:10px 180px minmax(0,1fr) 190px 14px;gap:4px 14px;align-items:center;padding:12px 6px;list-style:none;border-radius:var(--r)}
   .stk-row::-webkit-details-marker{display:none}summary.stk-row{cursor:pointer}summary.stk-row:hover{background:var(--hover)}summary.stk-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
   .stk-dot{width:9px;height:9px;border-radius:50%;background:var(--off-dot)}.stk.ok .stk-dot{background:var(--ok)}.stk.warn .stk-dot{background:var(--warn)}.stk.bad .stk-dot{background:var(--bad)}
@@ -988,17 +989,14 @@
 <div class="page" data-page="stacks" hidden>
   <div class="blk" data-blk="stacks">
   <section class="card c12" id="sec-stacks">
-    <h2>Your stacks <span class="sp"></span><span class="sub" id="stackSub"></span></h2>
+    <h2>Your stacks</h2>
+    <p class="stk-top" id="stackSub" hidden></p>
     <div id="stackCards"><p class="sub">Looking at your tools…</p></div>
+    <p class="plain" id="vmNote" style="margin:10px 0 0" hidden></p>
     <p class="sub" id="stackOthers"></p>
   </section>
   </div>
   <div class="blk" data-blk="dbs">
-  <section class="card c12" id="sec-dbs">
-    <h2>Databases</h2>
-    <p class="plain" id="vmNote" style="margin:0 0 10px" hidden></p>
-    <div id="dbs"><p class="sub">Loading…</p></div>
-  </section>
   </div>
 </div>
 <div class="page" data-page="history" hidden>
@@ -2275,18 +2273,40 @@ async function loadStacks(force) {
 // opens; what the person opened or closed stays that way while the page refreshes.
 const STK_OPEN = {};
 function stackRow(x, open) {
-  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}</span>`;
+  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}${x.bar ? `<i class="stk-bar" aria-hidden="true"><i style="width:${x.bar.toFixed(1)}%"></i></i>` : ''}</span>`;
   const state = x.unread ? 'not read' : { warn: 'needs a look', bad: 'has a problem', off: 'not in use' }[x.lv] || 'fine';
-  return x.body ? `<details class="stk ${x.lv}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
-    : `<div class="stk ${x.lv}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
+  return x.body ? `<details class="stk ${x.lv}" data-row="${esc(x.id)}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
+    : `<div class="stk ${x.lv}" data-row="${esc(x.id)}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
+}
+// the whole page is one list: what runs, the biggest first, then what doesn't. ROWS holds both sources, so either can come first
+const ROWS = { stacks: null, dbs: null }; let STK_ORDER = [], STK_SIG = '';
+const PARTS = [['on', 'Running now', 'most memory first'], ['dark', 'Couldn\'t be checked', ''], ['off', 'Not running', '']];
+const partOf = (x) => (x.on === true ? 'on' : x.on === false ? 'off' : 'dark');
+function orderRows(rows, last, keep) { // keep: someone is reading, so rows don't move under the pointer
+  const at = new Map(last.map((id, i) => [id, i])), still = keep && rows.every((x) => at.has(x.id));
+  return PARTS.map(([p]) => rows.filter((x) => partOf(x) === p).sort((a, b) => (still ? at.get(a.id) - at.get(b.id) : (b.use || 0) - (a.use || 0) || stackLv(a.lv) - stackLv(b.lv))));
+}
+function toRow(id) { const e = [...document.querySelectorAll('#stackCards .stk')].find((x) => x.dataset.row === id); if (!e) return; if ('open' in e) e.open = true; e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); e.querySelector('summary')?.focus({ preventScroll: true }); }
+function drawRows(l = layout()) {
+  if (!ROWS.stacks) return; const el = $('stackCards'); if (document.activeElement?.matches?.('#stackCards input')) return; // someone is typing in a log's field: next time
+  const rows = [...(l.hidden.includes('stacks') ? [] : ROWS.stacks), ...(l.hidden.includes('dbs') ? [] : ROWS.dbs || [])], total = last?.mem?.total, sig = rows.map((x) => x.id + partOf(x)).sort().join();
+  const parts = orderRows(rows, STK_ORDER, sig === STK_SIG && !!(el.querySelector('.stk[open]') || el.matches(':hover'))); STK_SIG = sig; STK_ORDER = parts.flat().map((x) => x.id);
+  const html = parts.map((l, i) => (l.length ? `<h3 class="stk-h">${PARTS[i][1]}${PARTS[i][2] && l.length > 1 ? ` <span>${PARTS[i][2]}</span>` : ''}</h3><div class="stk-part ${PARTS[i][0]}">${l.map((x) => stackRow({ ...x, bar: x.real && total ? Math.min(100, Math.max(1, x.use / total * 100)) : 0 }, false)).join('')}</div>` : '')).join('')
+    || '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
+  if (STK_HTML !== html) { // unchanged: keep the focus where it is
+    STK_HTML = html; const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]), on = document.activeElement?.closest?.('#stackCards .stk')?.dataset.row; // reading a log goes on where it was
+    el.innerHTML = html; if (on && !document.activeElement?.closest?.('#stackCards')) [...el.querySelectorAll('.stk')].find((x) => x.dataset.row === on)?.querySelector('summary')?.focus({ preventScroll: true });
+    for (const [k, y] of at) { if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find); const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
+  }
+  const need = rows.filter((x) => stackLv(x.lv) < 2).sort((a, b) => stackLv(a.lv) - stackLv(b.lv)), top = $('stackSub'), say = need.length ? `<b>Needs a look:</b> ${need.map((x) => `<button class="linkish" onclick="toRow('${nq(x.id)}')">${esc(x.name)}</button>`).join(' ')}` : '';
+  if (top.innerHTML !== say) top.innerHTML = say; top.hidden = !say;
 }
 const stackLv = (l) => (l === 'bad' ? 0 : l === 'warn' ? 1 : 2);
 function renderStacks(v) {
-  const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;'), need = v.cards.filter((c) => stackLv(c.lv) < 2).length;
-  const list = [...v.cards].sort((a, b) => stackLv(a.lv) - stackLv(b.lv)); // what needs a look first, else the usual order
-  const html = list.length ? list.map((c, n) => {
+  const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;'), list = v.cards;
+  ROWS.stacks = list.map((c) => {
     // the size goes in the row; the other numbers are the first line inside
-    const mem = c.ro.find(([x]) => /[\d.]+ [KMGT]B$/.test(String(x))), rest = c.ro.filter((x) => x !== mem);
+    const first = c.ro.find(([x]) => /[\d.]+ [KMGT]B$/.test(String(x))), mem = c.on && c.use ? [fmt(c.use), 'in use'] : null, rest = c.ro.filter((x) => x !== first);
     const text = (t) => esc(String(t).replace(/\b(?:\d+-)?\d\d:\d\d:\d\d\b/g, (e) => upFor(e))); // 02:14:09 → 2 h 14 min
     const acts = (i) => `${i.link ? `<button class="linkish" onclick="go('${i.link}')">Open ${esc(PAGES[i.link] || i.link[0].toUpperCase() + i.link.slice(1))}</button>` : ''}${i.copy ? `<button onclick="copy(${q(i.copy.text)})" title="${esc(i.copy.text)}">${esc(i.copy.label)}</button>` : ''}${i.fix ? `<button class="${/^(Stop|Close|Remove|Clear)/.test(i.fix.label) ? 'danger' : ''}" onclick="stackFix(${q(c.id)}, ${q(i.fix.id)}, ${q(i.fix.confirm || '')})">${esc(i.fix.label)}</button>` : ''}`;
     // the row already says the first thing: inside, only its advice; with a button it stays a line of its own
@@ -2303,11 +2323,10 @@ function renderStacks(v) {
       + top.map(line).join('')
       + (c.groups || []).map((g) => `<details class="stk-g"${STK_OPEN[`${c.id}/${g.name}`] ?? (g.open || (c.groups.length === 1 && !c.tiles)) ? ' open' : ''} ontoggle="STK_OPEN['${nq(`${c.id}/${g.name}`)}'] = this.open"><summary><b>${esc(g.name)}</b><span>${esc(g.say)}</span></summary>${items.filter((i) => i.g === g.id).map(line).join('')}</details>`).join('')
       + moreBox(c.id, calm.map(line).join('') + (c.foot ? `<div class="sub stk-foot">${esc(c.foot)}</div>` : '')) + guideBox(c.id, c.guide);
-    return stackRow({ id: c.id, name: c.name, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body }, n === 0 && need > 0);
-  }).join('') : '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
-  if (STK_HTML !== html) { STK_HTML = html; $('stackCards').innerHTML = html; } // unchanged: keep the focus where it is
+    return { id: c.id, name: c.name, on: c.on, use: c.use, real: !!mem, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body };
+  });
+  drawRows();
   if (list.some((c) => c.id === 'docker')) $('vmNote').hidden = true; // its row says it
-  $('stackSub').textContent = need ? 'most urgent first' : list.length && !v.cards.some((c) => c.unread) ? 'all fine' : ''; // how many need a look is in the line at the top
   const off = v.others || [];
   $('stackOthers').innerHTML = off.length ? `Not shown: ${off.map((o) => esc(o.name) + (o.found ? ' (hidden)' : '')).join(', ')}. <button class="linkish" onclick="openSettings('stacks')">Choose in Settings</button>` : '';
 }
@@ -2596,7 +2615,7 @@ const PAGES = { overview: 'Overview', servers: 'Servers & ports', network: 'Netw
 const svg = (k) => `<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 let PAGE = 'overview';
 // pages that became part of another one in 0.10, and the card to show there: old links, and Ask Brynfort, still use the names
-const MOVED = { learned: ['history', 'sec-costs'], helped: ['history', 'sec-helped'], data: ['stacks', 'sec-dbs'], ports: ['servers', 'sec-ports'], caches: ['disk', 'sec-caches'] };
+const MOVED = { learned: ['history', 'sec-costs'], helped: ['history', 'sec-helped'], data: ['stacks', 'sec-stacks'], ports: ['servers', 'sec-ports'], caches: ['disk', 'sec-caches'] };
 const toCard = (id) => { if ($(id)?.dataset.fold) unfold(id); $(id)?.scrollIntoView({ block: 'start' }); }; // a folded card opens when a link leads to it
 const pageFromHash = () => {
   const m = location.hash.match(/^#\/([a-z]+)/); if (m && Object.hasOwn(PAGES, m[1])) return m[1];
@@ -2879,7 +2898,7 @@ const BLOCKS = { // [name, what it holds, page]
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
   netuse: ['Apps', 'What each app downloaded and uploaded, how fast now, and what it is connected to', 'network'],
   netapps: ['Dev server visitors', 'Which dev servers have someone connected, and which may be forgotten', 'network'],
-  dbs: ['Databases', 'Postgres and Redis (and containers, when the Docker stack is hidden)', 'stacks'],
+  dbs: ['Databases', 'Postgres and Redis, in the same list as your stacks (and containers, when the Docker stack is hidden)', 'stacks'],
   helped: ['What Brynfort did for you', 'Disk space cleared, memory given back, heavy commands caught: only what really happened', 'history'],
   events: ['What happened', 'Memory and processor up to 24 hours, with the slowdowns, crashes, guard stops and notifications under it', 'history'],
   week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
@@ -2917,6 +2936,7 @@ function applyLayout(l = layout()) {
       const [a, c] = ['0', '1'].map((o) => el.querySelector(`:scope > [data-ord="${o}"]`));
       l.swapped.includes(b) ? el.append(c, a) : el.append(a, c); }
   }
+  blk('stacks').hidden = ['stacks', 'dbs'].every((b) => l.hidden.includes(b)); drawRows(l); // both are in one list
   if (last) { renderSide(last); renderTiles(last); renderBrief(last); }
   for (const pg of document.querySelectorAll('.page')) { // every card here hidden: say so instead of a blank page
     const blks = [...pg.querySelectorAll(':scope>.blk')], empty = blks.length && blks.every((b) => b.hidden);
@@ -2966,7 +2986,7 @@ function layMove(b, how) {
 }
 
 // ---------- folding sections (Databases, Browser tabs): remembered per browser ----------
-const FOLD_DEFAULT = { dbs: true, tabs: true, costs: true, usual: true, hours: true };
+const FOLD_DEFAULT = { tabs: true, costs: true, usual: true, hours: true };
 const foldState = () => { try { return { ...FOLD_DEFAULT, ...JSON.parse(localStorage['devmon-folded'] || '{}') }; } catch { return { ...FOLD_DEFAULT }; } };
 function setFold(card, folded) {
   card.classList.toggle('folded', folded);
@@ -3970,27 +3990,26 @@ async function dbLogOpen(of) {
   l.busy = false; l.view = v || { ok: false, say: 'Brynfort couldn\'t read it.' }; dbLogDraw(of);
 }
 const dbLogBox = (of, d) => (LOG_FOR(d) ? `<div class="db-log" id="dblog-${of}">${dbLog(of)}</div>` : '');
+// these answers only come from a server that runs
+const DB_UP = new Set(['ok', 'starting', 'busy', 'full', 'needs-password', 'wrong-password', 'weak-login', 'not-allowed', 'no-user', 'no-database']);
+const pgBytes = (v) => { const m = /^(\d+)(kB|MB|GB)$/.exec(v || ''); return m ? m[1] * { kB: 1024, MB, GB }[m[2]] : null; };
 async function loadDbs() {
   const d = await (await fetch('/api/databases')).json(); window._dbs = d;
   const pg = d.postgres, rd = d.redis;
   const dk = d.docker;
+  const on = (x) => (!x ? null : DB_UP.has(x.state) ? true : x.state === 'not-running' ? false : null);
   const rows = [
     // every sentence comes from lib/databases/postgres.js: what couldn't be read is said, never shown as 0 or as fine
-    pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say ? withUse(pg) : 'Brynfort couldn\'t check.',
+    pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', on: on(pg), use: pg?.state === 'ok' ? pgBytes(pg.shared_buffers) : null, /* a setting, not a measurement: no bar */ lv: pg?.lv || 'off', say: pg?.say ? withUse(pg) : 'Brynfort couldn\'t check.',
       ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: dbNotes(pg) + pgBody(pg, dbBox('postgres') + dbUsers(pg)) + (pg.state === 'ok' ? '' : dbBox('postgres')) + dbLogBox('postgres', pg) + guideBox('db-pg', pg.guide) } : {}) },
     // every sentence comes from lib/databases/redis.js, as for Postgres
-    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: dbNotes(rd, true) + redisBody(rd, dbBox('redis') + dbUsers(rd)) + (rd.state === 'ok' ? '' : dbBox('redis')) + dbLogBox('redis', rd) + guideBox('db-redis', rd.guide) } : {}) },
+    { id: 'db-redis', name: rd?.name || 'Redis', on: on(rd), use: rd?.state === 'ok' ? rd.used : null, real: rd?.state === 'ok', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'in use'] } : {}), ...(rd ? { body: dbNotes(rd, true) + redisBody(rd, dbBox('redis') + dbUsers(rd)) + (rd.state === 'ok' ? '' : dbBox('redis')) + dbLogBox('redis', rd) + guideBox('db-redis', rd.guide) } : {}) },
     // only when the Docker card above is hidden
-    (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
-      : { id: 'db-docker', name: 'Containers', lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,
+    (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', on: dk ? false : null, lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
+      : { id: 'db-docker', name: 'Containers', on: true, lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,
         body: `<table><thead><tr><th>Container</th><th class="n">Memory</th><th class="n">CPU</th></tr></thead><tbody>${dk.map((c) => `<tr><td>${esc(c.name)}</td><td class="n">${esc(c.mem)}</td><td class="n">${esc(c.cpu)}</td></tr>`).join('')}</tbody></table>` },
   ];
-  const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]); // reading a log goes on where it was
-  if (document.activeElement?.matches?.('#dbs input')) return; // someone is typing in a log's field: next time
-  $('dbs').innerHTML = rows.filter(Boolean).map((x) => stackRow(x, false)).join('');
-  for (const k of ['postgres', 'redis']) if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find);
-  for (const [k, y] of at) { const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
-  if (window._stacks) renderStacks(window._stacks);
+  ROWS.dbs = rows.filter(Boolean); if (window._stacks) renderStacks(window._stacks);
 }
 
 // the memory status, in the sidebar and in the top bar (which shows it when the sidebar is too narrow for it)

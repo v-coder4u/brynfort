@@ -185,7 +185,7 @@ async function main() {
     if (cards !== 'true,true,false,false') problem(`empty cards still show: ${cards}`);
 
     where = 'links to cards';
-    for (const [name, page, card] of [['ports', 'servers', 'sec-ports'], ['caches', 'disk', 'sec-caches'], ['data', 'stacks', 'sec-dbs'], ['learned', 'history', 'sec-costs']]) {
+    for (const [name, page, card] of [['ports', 'servers', 'sec-ports'], ['caches', 'disk', 'sec-caches'], ['data', 'stacks', 'sec-stacks'], ['learned', 'history', 'sec-costs']]) {
       await ev("go('overview')"); await ev(`go('${name}')`); await sleep(900);
       const top = await ev(`document.getElementById('${card}').getBoundingClientRect().top`);
       if (await ev('PAGE') !== page || top < -5 || top > 900) problem(`"${name}" doesn't show its card (${Math.round(top)}px from the top)`);
@@ -199,17 +199,20 @@ async function main() {
     for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
 
     where = 'Stacks list';
-    await ev("go('stacks')"); await until('the stacks', () => ev("document.querySelectorAll('#stackCards .stk').length > 3 && document.querySelectorAll('#dbs .stk').length === 2"));
+    await ev("go('stacks')"); await until('the stacks', () => ev("document.querySelectorAll('#stackCards .stk').length > 3 && document.querySelectorAll('[data-row^=db-]').length === 2"));
     for (const part of ['.stk-dot', '.stk-name', '.stk-say']) if (await ev(`new Set([...document.querySelectorAll('.stk-row > ${part}')].map((e) => Math.round(e.getBoundingClientRect().left))).size`) !== 1) problem(`${part} isn't in one column`);
-    if (!await ev("document.querySelector('#stackCards details').open")) problem("the first stack that needs a look isn't open");
+    if (!await ev("(() => { const p = document.querySelector('.stk-part.on'), at = [...p.querySelectorAll('.stk')].map((e) => STK_ORDER.indexOf(e.dataset.row)), use = at.map((i) => [...ROWS.stacks, ...ROWS.dbs].find((x) => x.id === STK_ORDER[i]).use || 0); return use.length > 2 && use.every((u, i) => !i || u <= use[i - 1]); })()")) problem("what runs isn't first, with the most memory on top");
+    if (await ev("document.querySelectorAll('#stackSub button').length !== document.querySelectorAll('.stk.warn, .stk.bad').length")) problem("the line at the top doesn't name everything that needs a look");
+    await shot('stacks-list'); await size(390, 844); await sleep(400); for (const x of await ev(LAYOUT)) problem(`on a phone: ${x}`); await shot('stacks-list-phone'); await size(1440, 1000); await sleep(300);
+    await ev("document.querySelector('#stackSub button').click()"); await sleep(500); if (await ev("document.querySelectorAll('.stk[open]').length") !== 1) problem("a name in the line at the top doesn't open its row");
     await ev("[...document.querySelectorAll('.stk')].forEach((d) => { if ('open' in d) d.open = true; })"); await sleep(300);
     if (await ev("document.querySelectorAll('.stk-more').length") < 3 || await ev("[...document.querySelectorAll('.stk-more')].some((e) => e.parentNode.open)")) problem('the details are missing, or open by themselves');
     await shot('stacks-simple'); await ev("[...document.querySelectorAll('.stk-more')].forEach((e) => { e.parentNode.open = true; })"); await sleep(300);
     for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
-    await ev("dbLogOpen('postgres'); dbLogOpen('redis')"); await until('both logs', () => ev("document.querySelectorAll('#dbs .db-loglines').length === 2"));
+    await ev("dbLogOpen('postgres'); dbLogOpen('redis')"); await until('both logs', () => ev("document.querySelectorAll('#stackCards .db-loglines').length === 2"));
     for (const x of await ev(LAYOUT)) problem(`logs open: ${x}`);
-    if (await ev("/ana@example|select \\* from/.test(document.querySelector('#dbs').innerText)")) problem('a log shows SQL or a value from a table');
-    if (await ev("document.querySelectorAll('#dbs .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
+    if (await ev("/ana@example|select \\* from/.test(document.querySelector('#stackCards').innerText)")) problem('a log shows SQL or a value from a table');
+    if (await ev("document.querySelectorAll('[data-row^=db-] .db-tile').length") !== 8) problem("the Postgres and Redis rows don't show their four numbers each");
     await shot('stacks-all-open');
     where = 'good settings'; if (await ev("document.querySelectorAll('.gd').length") !== 4) problem('Postgres, Redis, Docker and Java don\'t each have their good settings');
     if (await ev("[...document.querySelectorAll('.gd')].some((d) => d.open)")) problem('they are open before someone opens them');
