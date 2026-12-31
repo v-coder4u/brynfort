@@ -228,7 +228,7 @@ function classify(cmd) {
   if (/(^|\/)(sbt|bloop|metals)(\s|$)|sbt-launch/.test(c)) return 'Java / Spring';
   if (/sourcekit-lsp|swift-frontend|(^|\/)swift-build(\s|$)/.test(c)) return 'Swift';
   if (/dart(aotruntime)?\b.*(flutter|analysis_server|frontend_server)|flutter_tools/.test(c)) return 'Flutter / Dart';
-  if (/\bgo-build|gopls|\/go\/bin\/|\bair\b/.test(c)) return 'Go';
+  if (/\bgo-build|gopls|\/go\/bin\/|\/pkg\/tool\/[a-z0-9]+_[a-z0-9]+\/|(^|\/)air(\s|$)/.test(c)) return 'Go';
   if (/rust-analyzer|cargo|rustc/.test(c)) return 'Rust';
   if (/postgres/.test(c)) return 'Postgres';
   if (/redis-server|valkey-server/.test(c)) return 'Redis';
@@ -3574,7 +3574,7 @@ async function jvmTool(pid, tool) {
 // Fixes: the view registers each fix it offers in STACK_FIXES; POST /api/stacks/fix runs only one of those.
 const ROLES = require('./lib/roles.js');
 const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
-  python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
+  python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') }, GOP = require('./lib/gorust/procs.js');
 let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
 const STACK_FIXES = new Map(); // 'docker:prune-builder' → async () => result
 const NEXT_FIXES = new Map(); // the ones a look under way will offer: the old offers hold until it is done
@@ -3720,6 +3720,21 @@ function killFixes(card, procs) {
   }
   return card;
 }
+// Go, Rust and C++: which folder a language server works in (one lsof for each new one), where a Delve debugger listens, and how
+// big Go's downloaded modules are (one du an hour, in the background: the number is there at the next look)
+const MODS = { t: 0, size: null };
+function goModules(dir) {
+  if (Date.now() - MODS.t > 3600e3) { MODS.t = Date.now(); run('du', ['-sk', dir], 60000).then((r) => { const k = +(r.out.split(/\s/)[0] || 0); MODS.size = r.ok && k > 0 ? k * 1024 : null; }).catch(() => { MODS.size = null; }); }
+  return MODS.size;
+}
+async function gorustCard(procs, cachesNow, has) {
+  const { servers, builds, debuggers } = GOP.look(procs), pids = servers.flatMap((s) => s.main.map((p) => p.pid)), opens = {}, dirs = {}, dir = process.env.GOMODCACHE || path.join((process.env.GOPATH || '').split(':')[0] || path.join(HOME, 'go'), 'pkg/mod'), gopath = fs.existsSync(dir);
+  if (pids.length) { await cwds(pids).catch(() => {}); for (const p of pids) if (cwdMap[p] && cwdMap[p] !== '/' && cwdMap[p] !== HOME) dirs[p] = cwdMap[p]; }
+  if (debuggers.length) { const map = await _dbHooks.ports().catch(() => ({})); for (const p of debuggers) if (map[p.pid]) opens[p.pid] = map[p.pid].filter((port) => _dbHooks.holders(port).some((h) => h.pid === p.pid && !GOP.isPrivate(h.host))); }
+  const card = STK.gorust.judge({ procs: procs.length ? procs : null, caches: cachesNow, measured: cacheCache.t > 0, gopath, mods: gopath ? goModules(dir) : null, go: !!has('go'), installed: has('go', 'cargo', 'rustc', '~/.cargo'), dirs, opens, total: os.totalmem() });
+  card.guide = goodSettings('gorust', { ...(procs.length ? { gopls: servers.find((s) => s.name === 'gopls')?.main.length || 0 } : {}), debugOpen: debuggers.length && debuggers.every((p) => opens[p.pid]) ? debuggers.flatMap((p) => opens[p.pid]) : null, cpp: builds.some((b) => b.lang === 'C') || servers.some((s) => s.name === 'clangd') });
+  return card;
+}
 async function stacksView(force) {
   if (!force && STACKS.view && Date.now() - STACKS.t < 15000) return STACKS.view;
   if (STACKS.busy) return STACKS.busy;
@@ -3735,7 +3750,7 @@ async function stacksView(force) {
       safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
       safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
       safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
-      safe('gorust', () => killFixes(STK.gorust.judge({ procs, caches: cachesNow, gopath: fs.existsSync(path.join(HOME, 'go/pkg/mod')), installed: has('go', 'cargo', 'rustc', '~/.cargo') }), procs)),
+      safe('gorust', async () => killFixes(await gorustCard(procs, cachesNow, has), procs)),
     ]);
     const prefs = ROLES.stackPrefs(config.roles, config.stacks); // the role's stacks show, unless hidden by hand
     const view = { t: Date.now(), prefs, cachesMeasured: cacheCache.t > 0, cards: cards.filter((c) => STK.idx.shown(c, prefs)), others: cards.filter((c) => !STK.idx.shown(c, prefs)).map((c) => ({ id: c.id, name: c.name, found: c.found })) };
@@ -4197,6 +4212,7 @@ const DF_FLAGS = '(?:\\s+-[^\\s=]+(?:=\\S+|\\s+(?!(?:build|bake|up|run|create|co
 const HEAVY_DOCKER = new RegExp(`\\b(?:docker|podman|nerdctl)${DF_FLAGS}\\s+(?:(?:image|buildx|builder)\\s+)?(?:build|bake)(?=\\s|$)|\\b(?:(?:docker|podman|nerdctl)${DF_FLAGS}\\s+compose|(?:docker|podman)-compose)${DF_FLAGS}\\s+(?:build|up|run|create)(?=\\s|$)`);
 // Gradle as the program that runs, and not only asked something: --stop gives memory back, and is what Brynfort itself advises
 const HEAVY_GRADLE = /(?:^|[;&|(\n'"]|\b(?:time|exec|nohup|env|sudo|then|do)\s|\b[A-Za-z_]\w*=\S*\s)\s*(?:[^\s;&|'"=]*\/)?gradlew?(?=\s|$|['"])(?!(?:\s+(?:--?(?:stop|status|version|help|offline|quiet|q|v|h|\?)|tasks|projects|properties|help|javaToolchains))+\s*(?:$|[;&|)\n'"]|\d?>))/;
+const { HEAVY_CARGO, HEAVY_CHECK, HEAVY_GO } = require('./lib/gorust/heavy.js');
 const HEAVY = [
   [/\bmvnw?\b[^|;&]*\b(test|verify|package|install)\b/, 'a Maven build/test run', 2.0],
   [/\bmvnw?\b[^|;&]*spring-boot:run/, 'a Spring Boot app', 1.3],
@@ -4212,19 +4228,19 @@ const HEAVY = [
   [/playwright test|test:e2e/, 'a Playwright test run', 1.5],
   [/\b(vitest|jest)\b|\b(npm|pnpm|yarn) (run )?test\b/, 'a JS test run', 1.2],
   [HEAVY_DOCKER, 'a Docker build or start', 2.0],
-  [/\bcargo (build|test|run)\b/, 'a Rust build', 2.0],
+  [HEAVY_CARGO, 'a Rust build', 2.0],
   [/\bxcodebuild\b/, 'an Xcode build', 3.0],
   [/\b(pytest|tox)\b/, 'a Python test run', 1.0],
   [/\b(vite|webpack|rspack|parcel|turbo|nx) (build|run build)\b|\bng build\b|\bnuxt (build|generate)\b|\bastro build\b/, 'a frontend production build', 2.5],
   [/\b(bun|deno) (run )?(build|test)\b/, 'a Bun/Deno build or test run', 1.2],
-  [/\bgo (build|test)\b/, 'a Go build/test run', 1.5],
+  [HEAVY_GO, 'a Go build/test run', 1.5],
   [/\b(rspec|rails test)\b/, 'a Ruby test run', 1.0],
   [/\bflutter (build|run)\b|\bpod install\b|\bexpo (run|prebuild)\b|\bassemble(Debug|Release)\b/, 'a mobile build', 3.0],
   [/\bdotnet (build|test|publish|run|watch)\b/, 'a .NET build/run', 2.0],
   [/\b(sbt|mill)\b[^|;&]*\b(compile|test|run|assembly|package)\b/, 'a Scala build', 2.5],
   [/\bswift (build|test|run)\b/, 'a Swift build', 2.0],
   [/\b(bazel|bazelisk|buck2?)\b[^|;&]*\b(build|test|run)\b/, 'a Bazel/Buck build', 3.0],
-  [/\bcargo (check|clippy)\b/, 'a Rust check', 1.5],
+  [HEAVY_CHECK, 'a Rust check', 1.5],
   [/\bmix (compile|test|phx\.server)\b/, 'an Elixir build/test run', 1.2],
   [/\b(phpunit|pest)\b|\bartisan test\b/, 'a PHP test run', 0.8],
   [/\b(vue-)?tsc\b(?![^|;&]*--version)/, 'a TypeScript type check', 1.5],
@@ -4923,7 +4939,7 @@ module.exports = {
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
-  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, _javaReset: () => { JP.t = 0; },
+  gorustCard, jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, _javaReset: () => { JP.t = 0; },
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,

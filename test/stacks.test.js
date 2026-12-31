@@ -126,13 +126,13 @@ test('mobile: booted simulators, emulators and their RAM, Gradle daemons, old ru
 });
 
 test('go & rust: language servers per window, target/ folders, the read-only module cache', () => {
-  const procs = [P(1, '/u/.rustup/toolchains/stable/bin/rust-analyzer', 2 * GB), P(2, '/u/.rustup/toolchains/stable/bin/rust-analyzer', 1.7 * GB), P(3, '/u/go/bin/gopls', 400 * MB)];
-  const card = G.judge({ procs, caches: [{ kind: 'Rust build output', project: 'ledger', size: 14 * GB }], gopath: true, installed: true });
+  const procs = [P(11, '/u/.rustup/toolchains/stable/bin/rust-analyzer', 2 * GB), P(12, '/u/.rustup/toolchains/stable/bin/rust-analyzer', 1.7 * GB), P(13, '/u/go/bin/gopls', 400 * MB)];
+  const card = G.judge({ procs, caches: [{ kind: 'Rust build output', project: 'ledger', size: 14 * GB }], gopath: true, go: true, mods: 3 * GB, installed: true });
   const text = card.items.map((i) => i.text).join('\n');
-  assert.match(text, /2 rust-analyzer instances use 3.7 GB/);
-  assert.match(text, /1 gopls instance use 400 MB/);
+  assert.match(text, /2 copies of rust-analyzer: 3.7 GB/);
+  assert.match(text, /^gopls: 400 MB$/m);
   assert.match(text, /Rust build output \(target\/\) in 1 project: 14 GB/);
-  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), ['kill:1', 'kill:2']);
+  assert.deepStrictEqual(card.items.filter((i) => i.fix).map((i) => i.fix.id), ['kill:11', 'kill:12']);
   assert.strictEqual(card.items.find((i) => i.copy).copy.text, 'go clean -modcache');
   assert.strictEqual(card.lv, 'warn');
 });
