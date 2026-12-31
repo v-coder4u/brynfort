@@ -15,7 +15,7 @@ The Stacks page has a card for each kind of development on your computer. Choose
 - **Python & ML**: Jupyter kernels that hold gigabytes after you closed the tab (stop the idle ones), pytest-xdist starting a worker per core, big training scripts, pip/uv/Hugging Face caches.
 - **iOS & Android**: booted simulators and what they use, Android emulators and the RAM they were given, simulator runtimes you haven't used in 90 days.
 - **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
-- **Java**: which Java programs run and what they use, and the Gradle and Kotlin build helpers that stay after a build. A helper gets a Stop button only after 5 minutes without any sign of work, because ending one in the middle of a build breaks that build.
+- **Java**: which Java programs run and what they use, and the Gradle and Kotlin build helpers that stay after a build. A helper gets a Stop button only after 5 minutes without any sign of work, because ending one in the middle of a build breaks that build. It also lists the Java versions on this computer and which one each project asks for, and says when an app is compiled for a newer Java than it runs on, when its debug port takes connections from other devices, when a heap dump lies in a project and git doesn't ignore it, and whether another app of the same size would likely fit in memory.
 - **Node**: a summary that points to its detail on the Servers page.
 
 ## Java apps

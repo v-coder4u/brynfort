@@ -534,7 +534,8 @@ function demoStacks() {
   const booted = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [{ name: 'iPhone 15 Pro', udid: 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', state: 'Booted' }] } });
   const st = stats();
   const cards = [
-    S('index').javaCard(st.jvms, true, st.builds, require('../../lib/java/builds.js').whySeveral(st.builds)), S('index').nodeCard([...st.services, ...st.detected], procs, true),
+    S('index').javaCard(st.jvms, true, st.builds, require('../../lib/java/builds.js').whySeveral(st.builds), [...require('../../lib/java/jdks.js').judge([{ version: '21.0.9', major: 21, vendor: 'Eclipse Adoptium', from: 'SDKMAN', arch: 'aarch64' }, { version: '17.0.17', major: 17, vendor: 'Homebrew', from: 'Homebrew', arch: 'aarch64' }],
+      [{ name: 'shop-api', wants: { major: 21, file: '.sdkmanrc' }, runs: 21, compiled: 21, dumps: [] }, { name: 'billing', wants: { major: 25, file: 'pom.xml' }, runs: null, compiled: null, dumps: [] }], String), { lv: '', text: 'Another app the size of shop-api would likely fit.', sub: 'It uses 1.4 GB, and 6.1 GB is available now. A new one can need more while it starts.' }]), S('index').nodeCard([...st.services, ...st.detected], procs, true),
     S('python').judge({ procs, caches, installed: true }),
     S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
     S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),

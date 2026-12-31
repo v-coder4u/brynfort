@@ -30,7 +30,7 @@ A trend only counts once free memory is already getting low, so a short spike wh
 
 ## Dev servers with a memory limit
 
-Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a memory limit (automatic for Node; for Java, write `-Xmx{cap}m` in its command), can restart it if it keeps growing well past the limit (off until you turn it on in Settings), and switches between sets of servers with profiles. A server with a password or key in its command isn't saved: put it in an environment variable or a settings file first.
+Servers you start yourself are found automatically, whatever the stack. Save one, and Brynfort starts it with a memory limit (automatic for Node; for Java, write `-Xmx{cap}m` in its command), can restart it if it keeps growing well past the limit (off until you turn it on in Settings, and never for Java, which fills its heap on purpose), and switches between sets of servers with profiles. A server with a password or key in its command isn't saved: put it in an environment variable or a settings file first.
 
 ## A leak, or just a warm-up?
 

@@ -118,3 +118,39 @@ test('a dead JVM\'s file is not taken for a new process', async () => {
   const dir = path.join(os.tmpdir(), `hsperfdata_${os.userInfo().username}`); let made = false; try { fs.mkdirSync(dir, { mode: 0o700 }); made = true; } catch {} const pid = 2 ** 31 - 5, f = path.join(dir, String(pid)); fs.copyFileSync(path.join(__dirname, 'java/jdk26-g1.hsperf'), f); const began = J.reading(real('jdk26-g1'), 1).startedAt;
   try { const p = (born) => [{ ...row(pid, '/j/bin/java -jar shop.jar'), born: [born, born] }], now = Date.now(); S.JVM_HIST.clear(); const old = await S.jvmSample(p(began + 9e5), [], now); assert.equal(old[0].unread, true); assert.equal(old[0].state, 'no-counters'); const ok = await S.jvmSample(p(began - 500), [], now); assert.equal(ok[0].heap.max, 64 * MB); assert.equal(ok[0].state, 'starting'); } finally { fs.rmSync(f, { force: true }); if (made) try { fs.rmdirSync(dir); } catch {} }
 });
+
+// ---------- which Java, and what a project asks for ----------
+const JD = require('../lib/java/jdks.js');
+test('the Java versions here: read from their own file, each once, by any name', (t) => {
+  const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bf-jdk-'))); t.after(() => fs.rmSync(D, { recursive: true, force: true }));
+  const put = (d, text) => { fs.mkdirSync(path.join(D, d), { recursive: true }); fs.writeFileSync(path.join(D, d, 'release'), text); };
+  put('.sdkman/candidates/java/21.0.9-tem', 'IMPLEMENTOR="Eclipse Adoptium"\nJAVA_VERSION="21.0.9"\nJAVA_VERSION_DATE="2025-10-21"\nOS_ARCH="aarch64"\n'); fs.symlinkSync(path.join(D, '.sdkman/candidates/java/21.0.9-tem'), path.join(D, '.sdkman/candidates/java/current')); put('.gradle/jdks/temurin-8/jdk8/Contents/Home', 'JAVA_VERSION="1.8.0_292"\n'); put('.jdks/odd', 'nothing');
+  const l = JD.installed(JD.places(D, true).filter(([, d]) => d.startsWith(D))); assert.deepEqual(l.map((j) => [j.major, j.from]), [[21, 'SDKMAN'], [8, 'Gradle']]); for (const [v, m] of [['1.8.0_292', 8], ['21.0.9+10-LTS', 21], ['26', 26], ['', null], ['latest', null], ['210', null]]) assert.equal(JD.major(v), m, v);
+});
+test('what a project asks for, and what it was compiled for', (t) => {
+  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-jp-')); t.after(() => fs.rmSync(D, { recursive: true, force: true })); const w = (f, text) => { fs.mkdirSync(path.dirname(path.join(D, f)), { recursive: true }); fs.writeFileSync(path.join(D, f), text); return JD.wanted(D); };
+  assert.equal(JD.wanted(D), null); assert.equal(JD.isJavaProject(D), false); assert.deepEqual(w('pom.xml', '<properties><java.version>17</java.version></properties>'), { major: 17, file: 'pom.xml' }); assert.equal(w('pom.xml', '<java.version>${jv}</java.version>'), null, 'a variable is unknown'); assert.equal(JD.isJavaProject(D), true);
+  assert.equal(w('build.gradle.kts', 'java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }').major, 21); assert.equal(w('.tool-versions', 'nodejs 22\njava temurin-25.0.1+8\n').major, 25); assert.equal(w('.sdkmanrc', '# x\njava=17.0.9-tem\n').major, 17); assert.equal(w('.java-version', '1.8\n').major, 8);
+  const cls = (m) => Buffer.from([0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, m]); assert.equal(JD.classVersion(cls(65)), 21); assert.equal(JD.classVersion(Buffer.from('not a class')), null); assert.equal(JD.compiled(D), null); w('target/classes/META-INF/versions/25/A.class', cls(69)); w('target/classes/com/acme/App.class', cls(65)); assert.equal(JD.compiled(D), 21, 'not the ones made for newer Javas');
+});
+test('compiled for a newer Java than it runs on is a fault; the other way round is normal', () => {
+  const j = [{ version: '17.0.9', major: 17, vendor: '', from: 'Homebrew', arch: '' }], say = (p) => JD.judge(j, [{ name: 'shop', dumps: [], ...p }], (b) => `${b} B`);
+  assert.match(say({ compiled: 21, runs: 17 })[0].text, /compiled for Java 21, but runs on Java 17/); assert.equal(say({ compiled: 21, runs: 17 })[0].lv, 'warn'); assert.equal(say({ compiled: 17, runs: 21 }).length, 1); assert.match(say({ wants: { major: 21, file: 'pom.xml' } })[0].text, /asks for Java 21, which wasn't found/); assert.equal(say({ wants: { major: 21, file: 'pom.xml' } })[0].lv, '');
+  assert.deepEqual(JD.judge([], [{ name: 'shop', wants: { major: 21, file: 'x' }, dumps: [] }], String), [], 'no list: nothing is said to be missing'); const d = say({ dumps: [{ name: 'java_pid9.hprof', size: 5, open: true }, { name: 'b.hprof', size: 6, open: false }] }).filter((i) => /heap dump/.test(i.text)); assert.equal(d.length, 1); assert.match(d[0].sub, /passwords too/);
+});
+test('a debug port counts only when this JVM really listens for other devices there', (t) => {
+  const H = S._dbHooks, was = H.holders; t.after(() => { H.holders = was; }); const v = { lv: 'ok', say: 'Heap 1 MB.', notes: [], tips: [] }, at = (host, pid = 7) => { H.holders = () => [{ pid, host }]; return S.withDebug(v, 7, '5005'); };
+  assert.equal(at('*').lv, 'warn'); assert.match(at('*').say, /debug port 5005 takes connections from other devices/); assert.match(at('0.0.0.0').tips[0], /127\.0\.0\.1:5005/); assert.equal(at('127.0.0.1').lv, 'ok'); assert.equal(at('*', 8).lv, 'ok'); assert.equal(S.withDebug(v, 7, null), v);
+});
+test('a heap dump that git ignores isn\'t mentioned; another one is', async (t) => {
+  const { execFileSync } = require('child_process'), D = fs.mkdtempSync(path.join(process.env.HOME && fs.existsSync(process.env.HOME) ? os.tmpdir() : os.tmpdir(), 'bf-hp-')); t.after(() => fs.rmSync(D, { recursive: true, force: true }));
+  try { execFileSync('git', ['init', '-q', D], { stdio: 'ignore' }); } catch { return t.skip('git isn\'t here'); } fs.writeFileSync(path.join(D, '.gitignore'), 'old.hprof\n'); for (const f of ['old.hprof', 'java_pid4.hprof']) fs.writeFileSync(path.join(D, f), 'x');
+  assert.deepEqual(JD.dumps(D).map((x) => x.name).sort(), ['java_pid4.hprof', 'old.hprof']); const ok = async (n) => (await S.repoGit(D, ['check-ignore', '-q', '--', n], 5000)).ok; assert.equal(await ok('old.hprof'), true); assert.equal(await ok('java_pid4.hprof'), false);
+});
+test('would another app fit: from what it uses and what is available now', () => {
+  const s = (freePct) => { S.setSnapshot({ mem: { total: 8 * GB, freePct }, jvms: [{ server: 'a', name: 'shop', rss: GB }] }); return S.roomFor()?.text; }; assert.match(s(60), /would likely fit/); assert.match(s(15), /would likely not fit/); S.setSnapshot({ mem: { total: 8 * GB, freePct: -1 }, jvms: [{ server: 'a', name: 'shop', rss: GB }] }); assert.equal(S.roomFor(), null); S.setSnapshot({ jvms: [] }); assert.equal(S.roomFor(), null);
+});
+
+test('a Java server is never restarted by itself; another one well over its limit is', () => {
+  const s = { id: 'a', running: true, rss: 2 * GB, capMb: 1024, growth: 30 }; assert.equal(S.restartWorthy(s, { kind: 'node' }, []), true); assert.equal(S.restartWorthy(s, { kind: 'java' }, []), false); assert.equal(S.restartWorthy(s, { kind: 'other' }, [{ server: 'a' }]), false, 'started another way, but Java'); assert.equal(S.restartWorthy({ ...s, growth: null }, { kind: 'node' }), false);
+});

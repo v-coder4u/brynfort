@@ -897,7 +897,7 @@
       <div><dt>Memory leak</dt><dd>Memory climbs in a steady line and isn't slowing down. Restarting the server gives it back.</dd></div>
       <div><dt>Work profile</dt><dd>A named set of servers. Picking one stops the others, then starts these one at a time.</dd></div>
     </dl></details>
-    <label class="sw" id="autoRow" title="If a server is 30% over its limit (50% for Java) and still growing for 30 s, Brynfort restarts it. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label>
+    <label class="sw" id="autoRow" title="If a server is 30% over its limit and still growing for 30 s, Brynfort restarts it. Java servers are left out: they fill their heap on purpose. At most once per 15 min per server."><input type="checkbox" id="autoRestart"> Restart a server that keeps growing past its limit</label>
     </div>
   </section>
   </div>
@@ -3197,7 +3197,7 @@ function drawSettings() {
       ${opt('guardSecurity', 'Ask before risky actions', 'Running downloaded code, reading keys, sending files away, wiping folders, adding startup items, turning off protections. Turning this off asks for your password: run npx brynfort protection off in your own terminal.')}
       ${opt('guardWork', 'Ask before work is lost', 'Throwing away git changes, force pushes, deleting the project, emptying a database, deleting volumes or cloud resources. Works while "Ask before risky actions" is on.')}
       <div class="opt-h">Fixes Brynfort makes on its own</div>
-      ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers Brynfort started, when they are well over their limit and still growing.')}
+      ${opt('autoRestart', 'Restart a server that keeps growing past its limit', 'Only servers Brynfort started, when they are well over their limit and still growing. Not Java ones: they fill their heap on purpose.')}
       ${opt('autoCleanup', 'Stop leftovers when memory is critical', 'Test browsers and test workers whose parent has ended. Never your servers or agents.')}
       <div class="opt-h">Privacy</div>
       ${opt('checkUpdates', 'Check for updates once a day', 'Asks GitHub for a newer release. Nothing about you or your computer is sent, and nothing installs until you click.')}

@@ -18,6 +18,7 @@ const DBW = require('./lib/databases/watch.js');
 const ENG = require('./lib/containers/engine.js');
 const JK = require('./lib/java/kinds.js'); // which Java program
 const BUILDS = require('./lib/java/builds.js');
+const JDKS = require('./lib/java/jdks.js');
 const DOC = require('./lib/containers/doctor.js');
 const PRJ = require('./lib/containers/projects.js');
 const keepsData = (p) => RD.isServer(p.command) || RD.isHelper(p.command) || ENG.isMachine(p.command); // never ended by force: what it (or a container in it) hasn't saved is lost
@@ -3478,6 +3479,11 @@ async function readJvm(file) {
 // its number can go to another. Compared once, when it is first seen, because a clock that is set would shift one of the two
 const ownFile = (p, startedAt) => !p.born || !startedAt || (startedAt >= p.born[0] - 10e3 && startedAt <= p.born[1] + 60e3);
 const inContainer = (pid) => { if (!IS_LINUX) return false; try { return fs.readlinkSync(`/proc/${pid}/ns/pid`) !== fs.readlinkSync('/proc/self/ns/pid'); } catch { return false; } };
+// a debug port lets whoever reaches it run anything as you, without a password. What counts is where it really listens: Java 8 and newer ones differ
+function withDebug(v, pid, port) {
+  if (!port || !_dbHooks.holders(port).some((h) => h.pid === pid && /^(\*|0\.0\.0\.0|\[?::\]?)$/.test(h.host))) return v;
+  const say = `Its debug port ${port} takes connections from other devices. Whoever reaches it can run any program as you.`; return { ...v, lv: v.lv === 'bad' ? 'bad' : 'warn', say: v.lv === 'ok' ? say : v.say, notes: v.lv === 'ok' ? v.notes : [say, ...v.notes], tips: [`Start it with address=127.0.0.1:${port} instead, unless you debug it from another computer.`, ...v.tips], debugOpen: +port };
+}
 async function jvmSample(list, servers, now) {
   const byPid = new Map(list.filter((p) => p.mine).map((p) => [p.pid, p])), out = [], done = new Set(), why = new Map();
   for (const dir of jvmDirs()) {
@@ -3493,7 +3499,7 @@ async function jvmSample(list, servers, now) {
       out.push({ pid, name: srv ? srv.name : app, app, kind: kind.kind, server: srv ? srv.id : null, saved: !!(srv && !srv.detected), port: srv ? srv.port : null,
         rss: p.rss, version: r.version, collector: r.collector, heap: r.heap, old: r.old, meta: r.meta, threads: r.threads, classes: r.classes, lastCause: r.lastCause, startedAt: r.startedAt,
         gc: { young: r.gc.young, full: r.gc.full, pauseMs: r.gc.pauseMs == null ? null : Math.round(r.gc.pauseMs), pct: x.gcPct, youngPerMin: x.youngPerMin, fullPerMin: x.fullPerMin },
-        oldFloor: x.oldFloor, heapPeak: x.heapPeak, noTools: r.noQuit || r.noAttach, ...JVM.judge(r, x, p.rss, kind) });
+        oldFloor: x.oldFloor, heapPeak: x.heapPeak, noTools: r.noQuit || r.noAttach, ...withDebug(JVM.judge(r, x, p.rss, kind), pid, r.debug) });
     }
   }
   // Java that shows no numbers is still there: said, never left out and never called healthy
@@ -3644,6 +3650,24 @@ async function dockerCard(procs) {
   for (const { fix } of card.items) if (fix) { const c = fix.id.startsWith('stop:') ? v.list.find((x) => `stop:${x.id}` === fix.id) : null; NEXT_FIXES.set(`docker:${fix.id}`, () => doDocker(c ? 'stop' : fix.id, v, c, made)); }
   return card;
 }
+// the Java versions here and what the projects at hand ask for. A few small files; kept a minute
+const JP = { t: 0, items: [] };
+async function javaProjects() {
+  if (Date.now() - JP.t < 60e3) return JP.items;
+  const on = [...(snap?.services || []), ...(snap?.detected || [])], roots = new Map(); for (const d of [...on.map((s) => s.project || svcDir(s)), ...(snap?.claude || []).map((c) => c.cwd), ...(snap?.agents || []).map((c) => c.cwd)]) { const r = d && projectRoot(d); if (r && !roots.has(r) && roots.size < 20 && JDKS.isJavaProject(r)) roots.set(r, null); }
+  const list = []; let git = null;
+  for (const r of roots.keys()) {
+    const j = (snap?.jvms || []).find((x) => x.server && on.some((s) => s.id === x.server && projectRoot(s.project || svcDir(s)) === r)), dumps = JDKS.dumps(r);
+    if (dumps.length && (git ??= await defaultHasGit())) for (const d of dumps) { const x = await repoGit(r, ['check-ignore', '-q', '--', d.name], 5000), inside = x.ok || (await repoGit(r, ['rev-parse', '--is-inside-work-tree'], 5000)).ok; d.open = inside && !x.ok; }
+    list.push({ name: plain(projectName(r)), wants: JDKS.wanted(r), compiled: j ? JDKS.compiled(r) : null, runs: j ? JDKS.major(j.version) : null, dumps });
+  }
+  JP.items = JDKS.judge(JDKS.installed(JDKS.places(HOME, IS_LINUX)), list, mbOrGb); JP.t = Date.now(); return JP.items;
+}
+// would one more of the biggest app fit? From what it really uses now, and only up to the level Brynfort calls critical
+function roomFor() {
+  const j = (snap?.jvms || []).filter((x) => x.server).sort((a, b) => b.rss - a.rss)[0], m = snap?.mem; if (!j || !(m?.freePct >= 0)) return null;
+  const free = (m.total * m.freePct) / 100, left = (100 * (free - j.rss)) / m.total; return { lv: '', text: left >= config.thresholds.criticalFreePct ? `Another app the size of ${j.name} would likely fit.` : `Another app the size of ${j.name} would likely not fit.`, sub: `It uses ${mbOrGb(j.rss)}, and ${mbOrGb(free)} is available now. A new one can need more while it starts.` };
+}
 async function kubeCard() {
   const k = bin('kubectl'), context = k ? (await okOut(k, ['config', 'current-context'], 4000) || '').trim() : '';
   if (!context || !STK.kube.isLocal(context)) return STK.kube.judge({ installed: !!k, context });
@@ -3687,7 +3711,7 @@ async function stacksView(force) {
     const jdks = ['/Library/Java/JavaVirtualMachines', path.join(HOME, 'Library/Java/JavaVirtualMachines'), '/usr/lib/jvm'].some((d) => { try { return fs.readdirSync(d).length > 0; } catch { return false; } });
     const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'Brynfort couldn\'t read this one.', ro: [], items: [] }; } };
     const cards = await Promise.all([
-      safe('java', () => { const builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds)); }),
+      safe('java', async () => { const more = await javaProjects().catch(() => []), room = roomFor(), builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds), [...more, ...(room ? [room] : [])]); }),
       safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
       safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
       safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
@@ -4017,13 +4041,14 @@ async function checkOomKiller(ev) {
 
 // ---------- restart a dev server that is over its limit and still growing ----------
 const overCount = {}, lastRestart = {};
+// Java is left out: it fills its heap on purpose and keeps memory outside it, so its size says little about a fault
+const restartWorthy = (svc, cfg, jvms) => !!(cfg.kind !== 'java' && !(jvms || []).some((j) => j.server === svc.id) && svc.running && svc.rss > svc.capMb * MB * 1.3 && svc.growth != null && svc.growth > 10);
 async function autoRestartCheck(s) {
   if (!config.autoRestart) return;
   for (const svc of s.services) {
     const cfg = config.services.find((x) => x.id === svc.id);
     if (!cfg) continue;
-    const factor = cfg.kind === 'java' ? 1.5 : 1.3;
-    const over = svc.running && svc.rss > svc.capMb * MB * factor && svc.growth != null && svc.growth > 10;
+    const over = restartWorthy(svc, cfg, s.jvms || snap?.jvms);
     overCount[svc.id] = over ? (overCount[svc.id] || 0) + 1 : 0;
     if (overCount[svc.id] >= 6 && Date.now() - (lastRestart[svc.id] || 0) > 15 * 60000) {
       lastRestart[svc.id] = Date.now(); overCount[svc.id] = 0;
@@ -4878,7 +4903,7 @@ module.exports = {
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
   stacksView, stackFix, STACK_FIXES, bin,
-  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, stopHelper, killGroup, heavyOf,
+  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, _javaReset: () => { JP.t = 0; },
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
