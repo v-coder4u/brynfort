@@ -232,7 +232,7 @@ function classify(cmd) {
   if (/rust-analyzer|cargo|rustc/.test(c)) return 'Rust';
   if (/postgres/.test(c)) return 'Postgres';
   if (/redis-server|valkey-server/.test(c)) return 'Redis';
-  if (/mysqld|mongod|mariadbd/.test(c)) return 'Other databases';
+  if (/^((\S|application support\/)*\/)?(mysqld|mongod|mariadbd)(\s|$)/.test(c)) return 'Other databases';
   if (/simulator\.app|launchd_sim|qemu-system.*android|emulator64|\bemulator\b.*-avd/.test(c)) return 'Simulators / emulators';
   if (/visual studio code|code helper|cursor|windsurf|zed\.app|intellij|idea|webstorm|pycharm|goland|rider|android studio|xcode\.app|sublime/.test(c)) return 'Editors / IDE';
   if (/docker|qemu|colima|orbstack|podman|com\.apple\.virtualization/.test(c)) return 'Docker / VMs';
