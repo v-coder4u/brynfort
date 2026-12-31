@@ -71,8 +71,8 @@ test('Postgres memory: true, false and not said', () => {
 });
 
 test('connections are mentioned only when they are nearly used up', () => {
-  assert.ok(!('now' in pg(16, PG, /small pool/)));
-  const t = pg(16, { ...PG, container: true, conns: 85 }, /small pool/); assert.equal(t.ok, false); assert.equal(t.now, '85 of 100 connections open');
+  assert.ok(!('now' in pg(16, PG, /pools small/)));
+  const t = pg(16, { ...PG, container: true, conns: 85 }, /pools small/); assert.equal(t.ok, false); assert.equal(t.now, '85 of 100 connections open');
 });
 
 test('Postgres without Docker is suggested only on a Mac where it runs in a container', () => {
@@ -82,7 +82,7 @@ test('Postgres without Docker is suggested only on a Mac where it runs in a cont
 
 test('open to other devices: said only when known, and a container gets the port line', () => {
   for (const [f, word] of [[pg, /'localhost'/], [rd, /^bind 127\.0\.0\.1$/]]) {
-    const t = (o) => f(16, o, /only this computer/);
+    const t = (o) => f(16, o, /private/);
     assert.equal(t({ open: true, container: false }).ok, false); assert.match(t({ open: true, container: false }).copy.text, word);
     assert.equal(t({ open: false, container: false }).ok, true); assert.ok(!t({ open: false, container: false }).copy);
     assert.ok(!('ok' in t({ container: false }))); assert.ok(!t({ open: true }).copy, 'not known where it runs: no command');
@@ -96,7 +96,7 @@ test('Redis limit: the command is given only when no key can be lost by it', () 
   assert.equal(t({ ...RD, max: 512 * MB }).ok, true); assert.ok(!t({ ...RD, max: 512 * MB }).copy);
   assert.equal(t({ ...RD, max: 32 * GB }).ok, false, 'a limit above all memory is no limit');
   assert.ok(!t({ max: 0 }).copy, 'use not known'); const busy = t({ ...RD, used: 400 * MB }); assert.ok(!busy.copy); assert.match(busy.text + busy.sub, /above what it uses.*400 MB/);
-  const s = (used) => rd(16, { used }, /saving to disk/); assert.ok(!('ok' in s(5 * MB))); assert.equal(s(5 * GB).ok, false); assert.equal(s(0).now, 'Uses 0 KB');
+  const s = (used) => rd(16, { used }, /for saving/); assert.ok(!('ok' in s(5 * MB))); assert.equal(s(5 * GB).ok, false); assert.equal(s(0).now, 'Uses 0 KB');
 });
 
 test('when Redis is full: no verdict, and only the setting that removes nothing can be copied', () => {

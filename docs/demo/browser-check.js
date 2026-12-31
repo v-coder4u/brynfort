@@ -203,6 +203,8 @@ async function main() {
     for (const part of ['.stk-dot', '.stk-name', '.stk-say']) if (await ev(`new Set([...document.querySelectorAll('.stk-row > ${part}')].map((e) => Math.round(e.getBoundingClientRect().left))).size`) !== 1) problem(`${part} isn't in one column`);
     if (!await ev("document.querySelector('#stackCards details').open")) problem("the first stack that needs a look isn't open");
     await ev("[...document.querySelectorAll('.stk')].forEach((d) => { if ('open' in d) d.open = true; })"); await sleep(300);
+    if (await ev("document.querySelectorAll('.stk-more').length") < 3 || await ev("[...document.querySelectorAll('.stk-more')].some((e) => e.parentNode.open)")) problem('the details are missing, or open by themselves');
+    await shot('stacks-simple'); await ev("[...document.querySelectorAll('.stk-more')].forEach((e) => { e.parentNode.open = true; })"); await sleep(300);
     for (const x of await ev(LAYOUT)) problem(`all open: ${x}`);
     await ev("dbLogOpen('postgres'); dbLogOpen('redis')"); await until('both logs', () => ev("document.querySelectorAll('#dbs .db-loglines').length === 2"));
     for (const x of await ev(LAYOUT)) problem(`logs open: ${x}`);

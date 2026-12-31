@@ -128,7 +128,7 @@ test('with a real, temporary Redis: fine, a failed save, refused data, stopped, 
 test('the opened row: keys and speed from INFO, unknown stays unknown, and only a failed save is coloured', () => {
   const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), MB = 2 ** 20, GB = 2 ** 30;
   const line = (n) => page.match(new RegExp(`^const ${n} = .*$`, 'm'))[0], a = page.indexOf('function redisBody('), b = page.indexOf('async function loadDbs()');
-  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'dbTile', 'dbWhen', 'dbHelp'].map(line).join('\n')}\n${page.slice(a, b)}\nreturn redisBody;`)(MB, GB, () => true);
+  const body = new Function('MB', 'GB', 'IS_MAC', `${['trim0', 'fmt', 'esc', 'dbMem', 'moreBox', 'dbTile', 'dbWhen', 'dbHelp'].map(line).join('\n')}\nconst STK_OPEN = {};\n${page.slice(a, b)}\nreturn redisBody;`)(MB, GB, () => true);
   const info = (keyspace) => `redis_version:8.4.0\r\nrun_id:a\r\ninstantaneous_ops_per_sec:18\r\n${keyspace}`;
   const k = (t) => { const p = RD.parse(info(t)); return [p.keys, p.expires, p.ops]; };
   assert.deepEqual(k('# Keyspace\r\ndb0:keys=12,expires=3,avg_ttl=0,subexpiry=0\r\ndb2:keys=5,expires=0\r\n'), [17, 3, 18]);

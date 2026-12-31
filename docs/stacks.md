@@ -23,7 +23,7 @@ The Stacks page has a card for each kind of development on your computer. Choose
 The rows of Postgres, Redis, Docker and Java each hold a short list, **Good settings for a 16 GB computer** (or 8, 32, 64: yours). It covers memory, speed, safety and your data: how much of the computer to give each one, what to limit, which ports to keep to yourself, what to back up first.
 
 - **It fits your memory.** On 8 GB the numbers are smaller than on 32 GB. The sizes are Brynfort's starting points for a computer you also work on, not measured benchmarks. What a tool does by itself comes from its maker's documentation, and each tip links to that page.
-- **It is short.** What is worth a look comes first. Every tip is one line: click it for the reason, the line to copy and the maker's page.
+- **It is short.** What is worth a look comes first, the other tips wait behind one line. Click a tip for the reason, the line to copy and the maker's page.
 - **It compares.** When Brynfort has read a setting anyway, the tip says what is set here now. When it hasn't, it says nothing about it.
 - **It only advises.** Brynfort never changes these settings. A button copies the line, and you put it where it belongs.
 

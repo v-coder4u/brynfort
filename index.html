@@ -723,7 +723,7 @@
   .stk-it .row{flex-wrap:wrap}.stk-size{text-align:right;font:600 12.5px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
   .stk-note{margin:2px 0 8px;font-size:13px;line-height:1.5;color:var(--soft-tx);max-width:85ch}.stk-note+.stk-it{border-top:1px solid var(--sep)}
   .stk-g{border-top:1px solid var(--sep)}.stk-g>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:10px 6px;cursor:pointer;border-radius:var(--r);font-size:13px}.stk-g>summary:hover{background:var(--hover)}.stk-g>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.stk-g>summary span{color:var(--mut);overflow-wrap:anywhere}.stk-g>.stk-it{margin-left:18px}.stk-foot{margin-top:12px}
-  .gd{margin-top:10px}.gd h4{margin:10px 0 2px 18px;font-size:12px;font-weight:600;color:var(--mut)}.gd-t{margin-left:18px;border-top:1px solid var(--sep);font-size:13px}.gd h4+.gd-t{border-top:0}.gd-t>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between;padding:8px 26px 8px 6px;cursor:pointer;border-radius:var(--r);position:relative}.gd-t>summary::after{content:"";position:absolute;right:9px;top:14px;width:6px;height:6px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}.gd-t[open]>summary::after{transform:rotate(225deg)}.gd-t>summary:hover{background:var(--hover)}.gd-t>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.gd-t>summary b{font-weight:500}.gd-t>summary span{color:var(--mut);font-size:12px;overflow-wrap:anywhere}.gd-t.look>summary b{font-weight:600}.gd-t.look>summary span{color:var(--warn)}.gd-why{padding:0 6px 12px}.gd-why p{margin:0 0 8px;max-width:75ch;line-height:1.5;color:var(--soft-tx)}.gd-why .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-start}.gd-foot{margin:10px 0 0 24px;font-size:12px;color:var(--mut)}
+  .gd{margin-top:0}.stk-more{margin:4px 0 10px 18px}.gd>summary+.gd-t{border-top:0}.gd-t{margin-left:18px;border-top:1px solid var(--sep);font-size:13px}.gd-t>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between;padding:8px 26px 8px 6px;cursor:pointer;border-radius:var(--r);position:relative}.gd-t>summary::after{content:"";position:absolute;right:9px;top:14px;width:6px;height:6px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}.gd-t[open]>summary::after{transform:rotate(225deg)}.gd-t>summary:hover{background:var(--hover)}.gd-t>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.gd-t>summary b{font-weight:500}.gd-t>summary span{color:var(--mut);font-size:12px;overflow-wrap:anywhere}.gd-t.look>summary b{font-weight:600}.gd-t.look>summary span{color:var(--warn)}.gd-why{padding:0 6px 12px}.gd-why p{margin:0 0 8px;max-width:75ch;line-height:1.5;color:var(--soft-tx)}.gd-why .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-start}.gd-foot{margin:10px 0 0 24px;font-size:12px;color:var(--mut)}
   .db-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 12px}
   .db-tile{background:var(--inset);border-radius:var(--r);padding:10px 14px 11px;min-width:0}.db-tile span,.db-tile small{display:block;font-size:12px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
   .db-tile b{display:block;margin:2px 0 1px;font:600 18px/1.3 var(--mono);font-variant-numeric:tabular-nums;color:var(--tx);overflow-wrap:anywhere}.db-tile.bad b{color:var(--bad-tx)}
@@ -2296,12 +2296,13 @@ function renderStacks(v) {
       const again = i.text === c.say && i.sub; // the row above says it already: only what to do, with its button
       return `<div class="stk-it ${again ? '' : i.lv || ''}"><div>${again ? text(i.sub) : `<b>${text(plain ? m[1] : i.text)}</b>${i.sub ? `<div class="sub">${text(i.sub)}</div>` : ''}`}</div><span class="stk-size">${plain ? esc(m[2]) : ''}</span><div class="row">${acts(i)}</div></div>`; };
     const one = (x, k) => (Number(x) === 1 ? k.replace('processes', 'process').replace(/\b(simulator|emulator|kernel|server|daemon|pod|JVM|restart|container)s\b/g, '$1') : k); // 1 pods → 1 pod
+    const loose = items.filter((i) => !i.g), calm = c.tiles || loose.some((i) => stackLv(i.lv) < 2) ? loose.filter((i) => stackLv(i.lv) === 2 && !i.fix) : [], top = loose.filter((i) => !calm.includes(i));
     const body = (said?.sub ? `<p class="stk-note">${text(said.sub)}</p>` : '')
       + (c.tiles ? `<div class="db-tiles">${c.tiles.map(([k, x, s]) => dbTile(esc(k), x, s)).join('')}</div>` : '')
       + ((rest.length && !c.tiles) || c.link ? `<div class="stk-facts">${(c.tiles ? [] : rest).map(([x, k]) => `<span><b>${esc(String(x))}</b> ${esc(one(x, k))}</span>`).join('')}${c.link ? `<button class="linkish" onclick="go('${c.link.page}')">${esc(c.link.label)} ›</button>` : ''}</div>` : '')
-      + items.filter((i) => !i.g).map(line).join('')
-      + (c.groups || []).map((g) => `<details class="stk-g"${STK_OPEN[`${c.id}/${g.name}`] ?? (g.open || c.groups.length === 1) ? ' open' : ''} ontoggle="STK_OPEN['${nq(`${c.id}/${g.name}`)}'] = this.open"><summary><b>${esc(g.name)}</b><span>${esc(g.say)}</span></summary>${items.filter((i) => i.g === g.id).map(line).join('')}</details>`).join('')
-      + (c.foot ? `<div class="sub stk-foot">${esc(c.foot)}</div>` : '') + guideBox(c.id, c.guide);
+      + top.map(line).join('')
+      + (c.groups || []).map((g) => `<details class="stk-g"${STK_OPEN[`${c.id}/${g.name}`] ?? (g.open || (c.groups.length === 1 && !c.tiles)) ? ' open' : ''} ontoggle="STK_OPEN['${nq(`${c.id}/${g.name}`)}'] = this.open"><summary><b>${esc(g.name)}</b><span>${esc(g.say)}</span></summary>${items.filter((i) => i.g === g.id).map(line).join('')}</details>`).join('')
+      + moreBox(c.id, calm.map(line).join('') + (c.foot ? `<div class="sub stk-foot">${esc(c.foot)}</div>` : '')) + guideBox(c.id, c.guide);
     return stackRow({ id: c.id, name: c.name, lv: c.lv === 'bad' || c.lv === 'warn' ? c.lv : c.found && !c.unread ? 'ok' : 'off', say: c.found ? c.say : 'Not found on this computer', unread: c.unread, mem, body }, n === 0 && need > 0);
   }).join('') : '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
   if (STK_HTML !== html) { STK_HTML = html; $('stackCards').innerHTML = html; } // unchanged: keep the focus where it is
@@ -3866,12 +3867,14 @@ async function pkgDuplicates() {
 }
 async function loadSessions() { window._sess = await (await fetch('/api/sessions')).json(); drawSessions(); }
 // what both database rows share: a box with one number, and the help for a row whose numbers couldn't be read
+// everything that isn't a main number or a problem waits behind one line
+const moreBox = (id, html) => (html ? `<details class="stk-g"${STK_OPEN[`${id}/more`] ? ' open' : ''} ontoggle="STK_OPEN['${id}/more'] = this.open"><summary><b>More details</b></summary><div class="stk-more">${html}</div></details>` : '');
 const dbTile = (k, v, s, lv = '', title = '') => `<div class="db-tile ${lv}"${title ? ` title="${esc(title)}"` : ''}><span>${k}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`;
 const dbWhen = (t) => new Date(t * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const dbHelp = (d, brew, words, settings) => (d.help || d.detail ? `<div class="db-note">${esc(d.help || '')}${brew && IS_MAC() ? ` <button onclick="copy('${brew}')" title="${brew}">Copy the command</button>` : ''}${settings ? ' <button onclick="openSettings(\'databases\')">Open Settings</button>' : ''}${d.detail ? `<div class="sub">${words}: ${esc(d.detail)}</div>` : ''}</div>` : '');
 const pgUnit = (v) => String(v).replace(/^(\d+)([kMGT]?B)$/, '$1 $2').replace(' kB', ' KB'); // Postgres writes 128MB
 // the Postgres row, opened: four numbers, the connections as a bar, then each database. What wasn't read is said, never shown as 0
-function pgBody(pg) {
+function pgBody(pg, users = '') {
   if (pg.state !== 'ok') return dbHelp(pg, pg.state === 'no-psql' ? 'brew install libpq' : '', 'Postgres said', ['other-port', 'other-account', 'not-postgres', 'bad-name', 'needs-password', 'wrong-password', 'no-user', 'no-database'].includes(pg.state));
   const m = pg.more, n = (v) => (v == null ? '<span class="sub">unknown</span>' : v ? esc(v.toLocaleString('en-US')) : '<span class="sub">0</span>');
   const dbs = m ? m.dbs.slice(0, 8) : [], left = m ? m.count - dbs.length : 0, sizes = m ? m.dbs.map((d) => d.bytes).filter((b) => b != null) : [];
@@ -3885,17 +3888,17 @@ function pgBody(pg) {
       ${dbTile('Longest query', q ? q.lasts : m ? (m.hidden ? 'None seen' : 'None') : 'unknown', q ? `${q.who}${q.db ? ` in ${q.db}` : ''}${q.lock ? ', waiting for a lock' : ''}` : m ? 'running right now' : '')}
       ${dbTile('Data on disk', sizes.length ? dbMem(total) : 'unknown', !m ? '' : sizes.length && some ? `in the ${sizes.length} of ${m.count} databases it could measure` : `in ${m.count} database${m.count === 1 ? '' : 's'}`, '', 'Measured every 10 minutes')}
     </div>
-    <div class="db-limit"><div><span>Connections in use</span><span>${esc(pg.used)}</span></div><div class="heapbar" role="img" aria-label="${esc(pg.used)} connections are in use">${bar}</div>
+    ${moreBox('db-pg', `${users}<div class="db-limit"><div><span>Connections in use</span><span>${esc(pg.used)}</span></div><div class="heapbar" role="img" aria-label="${esc(pg.used)} connections are in use">${bar}</div>
       <div class="legend">${parts.map(([c, t, k]) => `<span><b class="${k}"></b>${c} ${t}</span>`).join('') || '<span>No app is connected</span>'}<span>${pg.conns > pg.room ? `the last ${pg.reserved} are` : `${pg.reserved} more`} kept for the administrator</span></div></div>
     ${!m ? '<div class="sub">The other details couldn\'t be read this time.</div>' : dbs.length ? `<div class="scroll"><table class="db-list"><thead><tr><th>Database</th><th class="n">Size</th><th class="n">Connections</th><th class="n" title="Two jobs blocked each other, and Postgres cancelled one">Deadlocks</th><th class="n" title="Queries that needed more than work_mem and used the disk">Temp files</th></tr></thead><tbody>${dbs.map((d) => `<tr><td>${esc(d.name)}${d.bytes == null ? '' : `<div class="db-size" aria-hidden="true"><i style="width:${(d.bytes / big * 100).toFixed(1)}%"></i></div>`}</td><td class="n">${d.bytes == null ? n(null) : dbMem(d.bytes)}</td><td class="n">${n(d.conns)}</td><td class="n">${n(d.deadlocks)}</td><td class="n">${n(d.temp_files)}${d.temp_files && d.temp_bytes != null ? ` (${dbMem(d.temp_bytes)})` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="stk-facts"><span><b>${esc(`Postgres ${pg.version}`)}</b></span>${m ? `<span>running since <b>${esc(dbWhen(m.up))}</b></span>` : ''}<span title="shared_buffers">cache <b>${esc(pgUnit(pg.shared_buffers))}</b></span><span title="work_mem">memory for each sort in a query <b>${esc(pgUnit(pg.work_mem))}</b></span></div>
-    <div class="sub">${left > 0 ? `And ${left} more database${left === 1 ? '' : 's'}. ` : ''}${dbs.length ? 'Deadlocks and temp files are totals since Postgres last reset its counters. Apps choose their own names. ' : ''}Brynfort doesn't read your SQL or your tables.</div>`;
+    <div class="sub">${left > 0 ? `And ${left} more database${left === 1 ? '' : 's'}. ` : ''}${dbs.length ? 'Deadlocks and temp files are totals since Postgres last reset its counters. Apps choose their own names. ' : ''}Brynfort doesn't read your SQL or your tables.</div>`)}`;
 }
 // a small Redis uses 1 to 5 MB, where whole MB say too little
 const dbMem = (b) => (b >= 10 * MB ? fmt(b) : b >= MB ? `${trim0((b / MB).toFixed(1))} MB` : `${Math.round(b / 1024)} KB`);
 // the Redis row, opened: four numbers, the memory limit, and the rest in one line. Only a failed save is coloured:
 // no limit, few keys and an old snapshot can all be normal
-function redisBody(r) {
+function redisBody(r, users = '') {
   if (r.state !== 'ok') return dbHelp(r, r.state === 'no-cli' ? 'brew install redis' : '');
   const num = (v) => v.toLocaleString('en-US'), many = (v, one) => `${num(v)} ${one}${v === 1 ? '' : 's'}`, now = r.now * 1000;
   const ago = (t) => { const m = Math.max(0, Math.round((now - t * 1000) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -3903,36 +3906,35 @@ function redisBody(r) {
   const pct = r.limit ? Math.min(100, r.used / r.limit * 100) : 0;
   return `${r.look ? `<div class="db-note ${r.lv}"><b>Needs a look</b>${esc(r.look)} <button onclick="dbLogOpen('redis')">Show log</button></div>` : ''}
     <div class="db-tiles">
-      ${dbTile('Memory', dbMem(r.used), r.peak == null ? '' : `most so far ${dbMem(r.peak)}`)}
+      ${dbTile('Memory', dbMem(r.used), r.limit ? `of ${dbMem(r.limit)}` : r.peak == null ? '' : `most so far ${dbMem(r.peak)}`)}
       ${dbTile('Connections', num(r.conns), r.ops == null ? 'open right now' : `${many(r.ops, 'command')} a second`)}
       ${dbTile('Keys', r.keys == null ? 'unknown' : num(r.keys), r.expires == null || !r.keys ? '' : r.expires ? `${num(r.expires)} with an end date` : 'none with an end date')}
       ${dbTile('Last save', r.saveFailed ? 'Failed' : good ? ago(r.saved) : r.saved ? 'unknown' : 'None yet', r.saveFailed ? (good ? `last good one ${ago(r.saved)}` : 'no good one since it started') : good ? since : r.saved ? '' : 'since it started', r.saveFailed ? 'bad' : '', good ? dbWhen(r.saved) : '')}
     </div>
-    ${r.limit ? `<div class="db-limit"><div><span>Memory limit</span><span>${dbMem(r.used)} of ${dbMem(r.limit)}</span></div><div class="heapbar" role="img" aria-label="${pct.toFixed(0)}% of the memory limit is used"><i class="use" style="width:${pct.toFixed(1)}%"></i></div>${r.whenFull ? `<small>${esc(r.whenFull[0].toUpperCase() + r.whenFull.slice(1))}.</small>` : ''}</div>` : ''}
+    ${moreBox('db-redis', `${users}${r.limit ? `<div class="db-limit"><div><span>Memory limit</span><span>${dbMem(r.used)} of ${dbMem(r.limit)}</span></div><div class="heapbar" role="img" aria-label="${pct.toFixed(0)}% of the memory limit is used"><i class="use" style="width:${pct.toFixed(1)}%"></i></div>${r.whenFull ? `<small>${esc(r.whenFull[0].toUpperCase() + r.whenFull.slice(1))}.</small>` : ''}</div>` : ''}
     <div class="stk-facts"><span><b>${esc(`${r.name} ${r.version}`)}</b></span><span>port <b>${esc(String(r.port))}</b>${r.container ? ', in a container' : ''}</span>${r.since == null ? '' : `<span>running since <b>${esc(dbWhen(r.since))}</b></span>`}<span>${r.limit === 0 ? '<b>no memory limit</b>, the usual setting' : r.limit == null ? 'memory limit unknown' : ''}</span></div>
-    <div class="sub">Brynfort reads only counters: no keys and no values.</div>`;
+    <div class="sub">Brynfort reads only counters: no keys and no values.</div>`)}`;
 }
 // which programs here are connected right now: a fact about this moment, not about whose data it is
-function dbUsers(d, redis) {
-  const u = d.users; if (!u) return d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : '';
+const dbNotes = (d, redis) => `${d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : ''}${redis && d.users?.both ? `<div class="db-note">${esc(d.users.both)} use the same Redis. Emptying it (FLUSHALL) empties it for all of them.</div>` : ''}`;
+function dbUsers(d) {
+  const u = d.users; if (!u) return '';
   const n = (c) => `${c} connection${c === 1 ? '' : 's'}`;
-  return `${d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : ''}<div class="db-users"><span>Connected now</span>${u.list.map((x) => `<span class="db-user${x.project ? ' on' : ''}" title="${esc(`${x.project ? 'Project' : 'Program'}: ${x.name}, ${n(x.conns)}`)}"><b>${esc(x.name)}</b> ${x.conns}${x.programs.length ? ` <small>${esc(x.programs.join(', '))}</small>` : ''}</span>`).join('')}${u.more ? `<span>and ${u.more} more</span>` : ''}${!u.list.length && !u.others ? '<span>No program on this computer. An app that is stopped may still need its data.</span>' : ''}${u.others ? `<span title="Through a socket file, from a container, or from another account">${n(u.others)} Brynfort can't tie to a program</span>` : ''}</div>
-    ${redis && u.both ? `<div class="db-note">${esc(u.both)} use the same Redis. Emptying it (FLUSHALL) empties it for all of them.</div>` : ''}`;
+  return `<div class="db-users"><span>Connected now</span>${u.list.map((x) => `<span class="db-user${x.project ? ' on' : ''}" title="${esc(`${x.project ? 'Project' : 'Program'}: ${x.name}, ${n(x.conns)}`)}"><b>${esc(x.name)}</b> ${x.conns}${x.programs.length ? ` <small>${esc(x.programs.join(', '))}</small>` : ''}</span>`).join('')}${u.more ? `<span>and ${u.more} more</span>` : ''}${!u.list.length && !u.others ? '<span>No program on this computer. An app that is stopped may still need its data.</span>' : ''}${u.others ? `<span title="Through a socket file, from a container, or from another account">${n(u.others)} Brynfort can't tie to a program</span>` : ''}</div>`;
 }
 // the end of a database's own log, read when asked for. Kept only while it is open
 const withUse = (d) => `${d.say}${d.lv !== 'warn' && d.lv !== 'bad' && (d.odd || d.users?.say) ? ` ${d.odd ? 'More connections than usual.' : d.users.say}` : ''}`; // a warning stays short
 const DBLOG = {};
 // good settings for this computer (lib/guide/): closed until someone opens it. What is set here now is only shown when it was read
-// first what is worth changing, then the other tips, one line each; what is fine already is one line together
-const GUIDE_ANGLES = { memory: 'Memory', speed: 'Speed', safety: 'Safety', data: 'Your data' };
+// first what is worth changing; all other tips wait behind one line
 function guideBox(id, g) {
   if (!g?.tips?.length) return ''; const q = (x) => JSON.stringify(x).replace(/"/g, '&quot;');
   const fold = (cls, key, sum, body, open) => `<details class="${cls}"${STK_OPEN[key] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(key)}'] = this.open"><summary>${sum}</summary>${body}</details>`;
   const why = (t) => `<div class="gd-why"><p>${esc(t.sub)}</p><div class="row">${t.copy ? `<button onclick="copy(${q(t.copy.text)})" title="${esc(t.copy.text)}">${esc(t.copy.label)}</button>` : ''}<a href="${esc(t.from)}" target="_blank" rel="noopener noreferrer" aria-label="Official page: ${esc(t.text)}">Official page</a></div></div>`;
-  const tip = (t) => fold(`gd-t${t.ok === false ? ' look' : ''}`, `${id}/tip/${t.text}`, `<b>${esc(t.text)}</b><span>${t.now ? `Now: ${esc(t.now)}` : GUIDE_ANGLES[t.angle]}</span>`, why(t));
-  const look = g.tips.filter((t) => t.ok === false), more = g.tips.filter((t) => t.ok == null), fine = g.tips.filter((t) => t.ok === true), part = (name, l) => (l.length ? `<h4>${name}</h4>${l.map(tip).join('')}` : '');
+  const tip = (t) => fold(`gd-t${t.ok === false ? ' look' : ''}`, `${id}/tip/${t.text}`, `<b>${esc(t.text)}</b>${t.now ? `<span>${t.ok ? '✓ ' : ''}Now: ${esc(t.now)}</span>` : ''}`, why(t));
+  const look = g.tips.filter((t) => t.ok === false), rest = [...g.tips.filter((t) => t.ok == null), ...g.tips.filter((t) => t.ok === true)];
   return fold('stk-g gd', `${id}/guide`, `<b>${esc(g.title)}</b><span>${look.length ? `${look.length} worth a look` : `${g.tips.length} tips`}</span>`,
-    `${part('Worth a look', look)}${part(look.length ? 'Other tips' : 'Tips', more)}${fine.length ? fold('gd-t gd-fine', `${id}/fine`, `<b>✓ ${fine.length} already fine</b><span>${esc(fine.map((t) => GUIDE_ANGLES[t.angle].toLowerCase()).filter((x, i, l) => l.indexOf(x) === i).join(', '))}</span>`, fine.map(tip).join('')) : ''}<p class="gd-foot">Starting points from Brynfort. It never changes these for you.</p>`);
+    `${look.map(tip).join('')}${look.length && rest.length ? fold('gd-t gd-rest', `${id}/rest`, `<b>${rest.length} more tip${rest.length === 1 ? '' : 's'}</b>`, rest.map(tip).join('')) : rest.map(tip).join('')}<p class="gd-foot">Brynfort never changes these for you.</p>`);
 }
 const dbBox = (k) => { const b = window._dbs?.boxes?.[k]; return b ? `<div class="db-note"><b>In Docker</b>${esc(b.say)}</div>` : ''; };
 const LOG_FOR = (d) => !['hidden', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'other-account', 'bad-name'].includes(d?.state);
@@ -3975,9 +3977,9 @@ async function loadDbs() {
   const rows = [
     // every sentence comes from lib/databases/postgres.js: what couldn't be read is said, never shown as 0 or as fine
     pg?.state === 'hidden' ? null : { id: 'db-pg', name: 'Postgres', lv: pg?.lv || 'off', say: pg?.say ? withUse(pg) : 'Brynfort couldn\'t check.',
-      ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: pgBody(pg) + dbBox('postgres') + dbUsers(pg) + dbLogBox('postgres', pg) + guideBox('db-pg', pg.guide) } : {}) },
+      ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: dbNotes(pg) + pgBody(pg, dbBox('postgres') + dbUsers(pg)) + (pg.state === 'ok' ? '' : dbBox('postgres')) + dbLogBox('postgres', pg) + guideBox('db-pg', pg.guide) } : {}) },
     // every sentence comes from lib/databases/redis.js, as for Postgres
-    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: redisBody(rd) + dbBox('redis') + dbUsers(rd, true) + dbLogBox('redis', rd) + guideBox('db-redis', rd.guide) } : {}) },
+    { id: 'db-redis', name: rd?.name || 'Redis', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'used'] } : {}), ...(rd ? { body: dbNotes(rd, true) + redisBody(rd, dbBox('redis') + dbUsers(rd)) + (rd.state === 'ok' ? '' : dbBox('redis')) + dbLogBox('redis', rd) + guideBox('db-redis', rd.guide) } : {}) },
     // only when the Docker card above is hidden
     (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
       : { id: 'db-docker', name: 'Containers', lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,
