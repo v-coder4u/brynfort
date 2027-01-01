@@ -89,7 +89,7 @@
 </script>
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<style data-from="site home light checkup hero-split dash film donate who drd netsec net memory agents stack problem blog header footer">
+<style data-from="site home light checkup hero-split dash film donate who drd netsec net memory simple agents stack problem blog header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
 --white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
@@ -1531,11 +1531,17 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .mm .nw-q i { position: relative; z-index: 1; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 2px #C9D6EA, 0 0 0 7px var(--canvas); font-size: .95rem; font-style: normal; letter-spacing: 0; color: var(--rampart); transition: background .25s, color .25s; } .mm .nw-q .on i { background: var(--link); box-shadow: 0 0 0 2px var(--link), 0 0 0 7px var(--canvas); color: #fff; }
 .mm .nw-q li { position: relative; } .mm .nw-q li:not(:last-child)::before, .mm .nw-q li:not(:last-child)::after { content: ""; position: absolute; top: .83rem; left: calc(50% + 1.5rem); width: calc(100% - 3rem); height: 4px; border-radius: 2px; background: #D5DFEE; } .mm .nw-q li:not(:last-child)::after { background: var(--link); transform: scaleX(0); transform-origin: 0 50%; } .mm .nw-q li:has(~ .on)::after { transform: none; }
 @media (prefers-reduced-motion: no-preference) { .mm .nw-box:has(.sx-pp[data-on="1"]) .nw-q .on::after { transform: none; transition: transform 5.5s linear; } }
-.mm .nw-p { grid-template-columns: minmax(0, 1fr) 20rem; padding: 0 2rem 0 0; background: linear-gradient(200deg, #FFFFFF 30%, #D6E3F6); } .mm .nw-a { order: 1; } .mm .nw-w { margin: 0 0 0 1.8rem; }
+.mm .nw-p { grid-template-columns: minmax(0, 1fr) 20rem; padding: 0 2rem 0 0; background: linear-gradient(200deg, #FFFFFF 30%, #D6E3F6); } .mm .nw-a { order: 1; } .mm .nw-a h3 { font-size: 1.7rem; } .mm .nw-n span { font-variant-numeric: normal; } .mm .nw-w { margin: 0 0 0 1.8rem; }
 .mm .nw-box > .sx-pp { left: auto; right: calc(2rem + 20rem); transform: translateX(100%); }
 .mm .dr-v[data-pic="mem-back"] { display: grid; align-items: center; }
 @media (max-width: 1040px) { .mm .nw-p { grid-template-columns: minmax(0, 1fr); padding: 1.6rem 1.6rem 0; } .mm .nw-a { order: 0; } .mm .nw-w { margin: 0; } .mm .nw-box > .sx-pp { top: 5.9rem; right: 1.3rem; transform: none; } }
 @media (max-width: 640px) { .mm .nw-q button { padding: 0 .15rem; font-size: .9rem; } .mm .nw-p { padding: 1.3rem 1rem 0; } .mm .nw-box > .sx-pp { top: 6rem; right: 1rem; } }
+.sm .nw-q { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .6rem; } .sm .nw-q button { display: grid; justify-items: center; align-content: center; gap: .3rem; min-height: 4.9rem; padding: .5rem .3rem; font-size: 1.05rem; background: var(--white); box-shadow: inset 0 0 0 1px #D3DDEC; } .sm .nw-q button:hover { background: #EEF3FB; } .sm .nw-q .on button { background: var(--rampart); box-shadow: none; }
+.sm .nw-q svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: var(--link); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .sm .nw-q .on svg { stroke: #fff; }
+.sm .nw-p { height: clamp(23.5rem, 100svh - 21.8rem, 36rem); } .sm .nw-a h3 { font-size: 2.7rem; font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; } .sm .nw-a p { margin-top: .8rem; }
+.sm .nw-a .sm-r { display: inline-block; margin: 0 0 .8rem; padding: .25rem .8rem; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px #CFDBEE; font-size: .92rem; } .sm-r b { color: var(--link); }
+@media (max-width: 1040px) { .sm .nw-p { height: auto; } .sm .nw-box > .sx-pp { top: 6.9rem; } }
+@media (max-width: 640px) { .sm .nw-q { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; } .sm .nw-q button { min-height: 4.3rem; font-size: .95rem; } .sm .nw-a h3 { font-size: 2.3rem; } .sm .nw-w { height: 23rem; } .sm .nw-box > .sx-pp { top: 10.6rem; } .sm .nw-a .sm-r { margin-right: 4rem; } }
 .ag { --v: #2F7150; --v-bg: #E8F3EC; --v-line: #A9D3BA; } .ag .ask { --v: #8F5600; --v-dot: #E09A1F; --v-bg: #FDF4E3; --v-line: #E9CF9F; } .ag .deny { --v: #B0322A; --v-dot: #E0584E; --v-bg: #FCEDEB; --v-line: #EDB9B4; } .ag .pass { --v: #2F7150; --v-dot: #4FAE7C; --v-bg: #E8F3EC; --v-line: #A9D3BA; }
 .ag h2 { font-size: clamp(1.95rem, 3.7vw, 2.8rem); line-height: 1.08 !important; } .ag h2 span { display: block; }
 .ag-box { position: relative; margin-top: 1rem; }
@@ -2279,7 +2285,7 @@ Swap: 2097148kB total, 1180kB free
       <div class="nw-ps">
         <div class="nw-p on">
           <div class="nw-a"><h3><b class="nw-n"><span>14</span> min</b> of warning.</h3><p>Brynfort works out when memory runs out, and lists what helps most. Each step has its own button.</p><a href="#heroVisual" data-open-page="overview">Open Overview in the demo ›</a></div>
-          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-warn"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-warn-phone.webp?v=0.17" width="684" height="924"><img src="img/who/mem-warn.webp?v=0.17" alt="Brynfort’s Overview: a gauge of available memory, “At this rate memory runs out in about 14 min”, and three things to do now" width="1200" height="816" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-warn"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-warn-phone.webp?v=0.17" width="684" height="1306"><img src="img/who/mem-warn.webp?v=0.17" alt="Brynfort’s Overview: a gauge of available memory, “At this rate memory runs out in about 14 min”, and three things to do now" width="1440" height="980" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
         </div>
         <div class="nw-p">
           <div class="nw-a"><h3><b class="nw-n"><span>+29</span> MB</b> a minute. Likely a leak.</h3><p>shop-web keeps climbing, so it needs a restart. docs-site only grew while starting, so it’s left alone.</p><a href="#heroVisual" data-open-page="servers">Open Servers in the demo ›</a></div>
@@ -2291,7 +2297,7 @@ Swap: 2097148kB total, 1180kB free
         </div>
         <div class="nw-p">
           <div class="nw-a"><h3><b class="nw-n"><span>1</span> click</b> to carry on.</h3><p>If macOS ends a Claude Code session to free memory, the command that brings it back is ready to copy.</p><a href="#heroVisual" data-open-page="agents">Open Coding agents in the demo ›</a></div>
-          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-back"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-back-phone.webp?v=0.17" width="684" height="924"><img src="img/who/mem-back.webp?v=0.17" alt="Brynfort says a session was cut off because memory ran out, and offers the command to resume it" width="1200" height="816" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-back"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-back-phone.webp?v=0.17" width="684" height="924"><img src="img/who/mem-back.webp?v=0.17" alt="Brynfort says a session was cut off because memory ran out, and offers the command to resume it" width="920" height="626" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
         </div>
       </div>
       <button type="button" class="sx-pp" hidden><span>Play</span></button>
@@ -2300,29 +2306,52 @@ Swap: 2097148kB total, 1180kB free
   </div>
 </section>
 
+<section class="nw sm" id="simpler" aria-labelledby="simpler-h">
+  <div class="nw-in">
+    <h2 id="simpler-h" class="rv">Simple, <span>whoever you are.</span></h2>
+    <p class="nw-lede rv">Say what you use your computer for. Brynfort puts what matters to you first, in plain words.</p>
+    <div class="nw-box" data-hold="1300">
+      <ol class="nw-q">
+        <li class="on"><button type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>Home</button></li>
+        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/></svg>Work &amp; study</button></li>
+        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 10h16M8 6v4M12 6v4M16 6v4M10.5 12.5v3.5l3-1.75z"/></svg>Creative</button></li>
+        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></svg>Developer</button></li>
+        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>Data &amp; AI</button></li>
+        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 6v5.5c0 4.4-3 7.3-7 9-4-1.7-7-4.6-7-9V6z"/></svg>IT &amp; security</button></li>
+      </ol>
+      <div class="nw-ps">
+        <div class="nw-p on">
+          <div class="nw-a"><p class="sm-r">Set up for <b>Everyday use</b></p><h3>Fast and tidy.</h3><p>Your apps, your disk and your security come first. No developer pages in the way.</p><a href="#heroVisual" data-open-page="overview">Look around in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="role-home"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/role-home-phone.webp?v=0.17" width="684" height="924"><img src="img/who/role-home.webp?v=0.17" alt="Brynfort set up for Everyday use: its pages come first in the menu, and its numbers lead the Overview" width="1440" height="980" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="sm-r">Set up for <b>Office work</b></p><h3>Ready for the next call.</h3><p>See what slows you down with many tabs open, and which app is using the internet.</p><a href="#heroVisual" data-open-page="overview">Look around in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="role-work"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/role-work-phone.webp?v=0.17" width="684" height="924"><img src="img/who/role-work.webp?v=0.17" alt="Brynfort set up for Office work: its pages come first in the menu, and its numbers lead the Overview" width="1440" height="980" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="sm-r">Set up for <b>Video &amp; music</b></p><h3>Room for the export.</h3><p>Big projects fill a disk quietly. Free space comes first, then the heavy apps.</p><a href="#heroVisual" data-open-page="overview">Look around in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="role-creative"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/role-creative-phone.webp?v=0.17" width="684" height="924"><img src="img/who/role-creative.webp?v=0.17" alt="Brynfort set up for Video &amp; music: its pages come first in the menu, and its numbers lead the Overview" width="1440" height="980" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="sm-r">Set up for <b>Full stack</b></p><h3>Your whole setup.</h3><p>Servers, Docker, databases and AI agents come first, with what needs you on top.</p><a href="#heroVisual" data-open-page="overview">Look around in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="role-code"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/role-code-phone.webp?v=0.17" width="684" height="924"><img src="img/who/role-code.webp?v=0.17" alt="Brynfort set up for Full stack: its pages come first in the menu, and its numbers lead the Overview" width="1440" height="980" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="sm-r">Set up for <b>Data &amp; ML</b></p><h3>Models and notebooks.</h3><p>What Python, your local models and your coding agents hold, before it gets tight.</p><a href="#heroVisual" data-open-page="overview">Look around in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="role-data"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/role-data-phone.webp?v=0.17" width="684" height="924"><img src="img/who/role-data.webp?v=0.17" alt="Brynfort set up for Data &amp; ML: its pages come first in the menu, and its numbers lead the Overview" width="1440" height="980" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="sm-r">Set up for <b>Security</b></p><h3>What’s open, what’s new.</h3><p>Startup items, open ports and exposed keys come first. Everything else is a click away.</p><a href="#heroVisual" data-open-page="overview">Look around in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="role-sec"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/role-sec-phone.webp?v=0.17" width="684" height="924"><img src="img/who/role-sec.webp?v=0.17" alt="Brynfort set up for Security: its pages come first in the menu, and its numbers lead the Overview" width="1440" height="980" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+      </div>
+      <button type="button" class="sx-pp" hidden><span>Play</span></button>
+    </div>
+    <p class="nw-note">Pick more than one, or change it any time. Every cache says whether it’s safe to clear, and “Free memory now” shows what would stop before anything does.</p>
+  </div>
+</section>
+
   <div class="panels" id="guards">
-    <section class="netsec" id="simpler" aria-labelledby="simpler-h">
-      <div class="netsec-in">
-      <h2 id="simpler-h" class="rv">Simple, whoever you are.</h2>
-      <p class="netsec-lede rv">You don’t have to be a developer. The most important thing comes first, in plain words, and the technical part is one click away.</p>
-      <div class="netsec-panel">
-      <div class="who-side">
-      <ul class="who-list netsec-list">
-        <li data-ref="role"><h3>Set up for you</h3><p>Say what you use the computer for, and the pages you need come first.</p></li>
-        <li data-ref="cache"><h3>Advice on every cache</h3><p>Safe to clear, costs a little, or better to keep, and why.</p></li>
-        <li data-ref="did"><h3>See what changed</h3><p>Apps, servers, updates and sleep over the last 14 days, and what Brynfort did for you. It stays on this computer.</p></li>
-        <li class="nolink"><h3>You choose, every time</h3><p>“Free memory now” shows what would stop first. Updates take one click, when you decide.</p></li>
-      </ul>
-      <p class="panel-go"><a class="who-go" href="#heroVisual" data-open-page="disk">Open Disk &amp; caches in the demo ›</a><a class="who-go enlarge" href="img/caches-2000.webp?v=0.16" data-alt="Brynfort's Disk and caches page: 1.02 GB is safe to clear, other caches cost a little, some need a program closed first, and some are better to keep" data-cap="Brynfort · Disk &amp; caches, with simulated data">See the whole page</a></p>
-      </div>
-      <div class="dw netsec-shot" aria-label="Pieces of Brynfort's dashboard, with simulated data"><p class="who-stage-h"><span>From the dashboard</span><em>Simulated</em></p>
-      <div class="dw-card" data-k="role"><h4>What do you use this computer for?</h4><ul class="dw-roles"><li class="on">Home &amp; everyday</li><li>Work &amp; study</li><li>Creative work</li><li>Software developer</li><li>Data &amp; AI</li><li>IT &amp; security</li></ul></div>
-      <div class="dw-card" data-k="cache"><h4>Caches</h4><ul class="dw-who"><li><span><b>Chrome cache</b> 1.02 GB<small>Comes back on its own</small></span><em>safe to clear</em></li><li><span><b>Gradle caches</b> 2.3 GB<small>Downloads again when needed</small></span><em class="mid">costs a little</em></li><li><span><b>Maven repository</b> 740 MB<small>It can hold libraries you built yourself</small></span><em class="no">better to keep</em></li></ul></div>
-      <div class="dw-card dw-did" data-k="did"><h4>What Brynfort did for you</h4><dl><div><dt>48.3 GB</dt><dd>disk space cleared</dd></div><div><dt>21.6 GB</dt><dd>memory given back</dd></div><div><dt>2</dt><dd>runaway servers restarted</dd></div><div><dt>15</dt><dd>heavy or risky commands caught</dd></div></dl></div>
-      </div>
-      </div>
-      </div>
-    </section>
     <section class="netsec" id="finds" aria-labelledby="finds-h">
       <div class="netsec-in">
       <h2 id="finds-h" class="rv">Finds what shouldn’t be there.</h2>
