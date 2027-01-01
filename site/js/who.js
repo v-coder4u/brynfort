@@ -1,4 +1,4 @@
-// "Built for everyone": tabs for three kinds of people, each with a computer. A point on the left shows its real screen.
+// "Built for everyone": tabs for three kinds of people, developers first. A point on the left shows its real screen in the window.
 // It plays like a live demo with a pointer until someone picks something.
 (() => {
   // pointing at a point lights up its card in the picture beside it (the sections after this one)
