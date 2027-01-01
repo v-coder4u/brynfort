@@ -2,7 +2,7 @@
 
 # AI coding agents
 
-How to connect Claude Code, Codex and Gemini CLI, what the guard checks, and where it stops.
+How to connect Claude Code, Codex, Gemini CLI and Cursor, what the guard checks, and where it stops.
 
 ![How the guard works: your agent is about to run a command, Brynfort checks it, and it runs, is stopped, or waits](how-the-guard-works.png)
 
@@ -13,6 +13,7 @@ npx brynfort hooks all        # every agent installed here
 npx brynfort hooks            # just Claude Code
 npx brynfort hooks codex      # just Codex
 npx brynfort hooks gemini     # just Gemini CLI
+npx brynfort hooks cursor     # just Cursor (new in 0.18.0)
 npx brynfort hooks codex --remove
 ```
 
@@ -23,20 +24,22 @@ You can also connect and disconnect them from the dashboard.
 | Claude Code | `~/.claude/settings.json` | `PreToolUse` (Bash) | `UserPromptSubmit` | yes |
 | Codex | `~/.codex/hooks.json` | `PreToolUse` (Bash) | `UserPromptSubmit` | — |
 | Gemini CLI | `~/.gemini/settings.json` | `BeforeTool` (`run_shell_command`) | `BeforeAgent` | — |
+| Cursor | `~/.cursor/hooks.json` | `beforeShellExecution` | — | — |
 
 - Each file is backed up first, and everything else in it is kept, including a Claude status line you already have.
 - **Codex** only runs new hooks after you trust them: open Codex and run `/hooks` once.
+- **Cursor** (now called Grok Build, new in 0.18.0): this is for its app, not its terminal version, its cloud agents or Tab completions. It asks you about a risky command. A risky file read, search, write or delete is stopped, because Cursor doesn't ask there yet. Cursor also runs Claude Code's hooks unless you switched that off; Brynfort notices, so you aren't asked twice.
 - **It reads scripts before they run.** `bash setup.sh`, `npm run setup`, `npm install` (your project's own install scripts) and `make install` are judged by what's in them, including scripts they call, and the question names the file and the line number (never the line itself, which could hold a password). It doesn't look into the packages npm downloads, or into compiled programs, and well-disguised code can still get past it: it's a safety net, not a sandbox.
 - When Brynfort isn't running, the hooks check the security rules by themselves, so a wipe or a downloaded script still needs your OK. Only the low-memory check stops, and Claude Code tells you so once an hour. What they catch meanwhile is added to the incident log when Brynfort is back.
 - To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `BRYNFORT_FORCE=1`.
 
 ## Heavy commands wait
 
-With the optional hooks, Claude Code, Codex and Gemini CLI can't start builds, test suites or dev servers while memory is low. The agent is told why and what to free first. It still runs the command if you tell it to. Claude Code also gets a status line with memory and the chat's size.
+With the optional hooks, Claude Code, Codex, Gemini CLI and Cursor can't start builds, test suites or dev servers while memory is low. The agent is told why and what to free first. It still runs the command if you tell it to. Claude Code also gets a status line with memory and the chat's size.
 
 ## Risky commands
 
-Instructions hidden in a web page, an issue or a package can talk an agent into something harmful. With the hooks connected, Brynfort checks each shell command (and each file read or edit) before Claude Code, Codex or Gemini CLI runs it.
+Instructions hidden in a web page, an issue or a package can talk an agent into something harmful. With the hooks connected, Brynfort checks each shell command (and each file read or edit) before Claude Code, Codex, Gemini CLI or Cursor runs it.
 
 It looks for:
 - running code downloaded on the spot
@@ -47,7 +50,7 @@ It looks for:
 - turning off Gatekeeper, SIP or the firewall
 - changing Brynfort's own settings or the agent's hooks
 
-Claude Code asks you first, with Brynfort's reason. Codex and Gemini CLI can't ask from a hook, so they're stopped and told to leave it to you.
+Claude Code asks you first, with Brynfort's reason, and so does Cursor for commands. Codex and Gemini CLI can't ask from a hook, so they're stopped and told to leave it to you.
 
 Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't affected. It's a tripwire for the obvious moves, not a sandbox. You can [turn it off](#turning-protection-off) with your computer password.
 
@@ -55,7 +58,7 @@ Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't
 
 ## Work you could lose
 
-*New in 0.15.0.* An agent can also do damage by an honest mistake. Before a command deletes work or data that is hard or impossible to get back, Claude Code asks you first. It says what you would lose, and often gives a safer way. Codex and Gemini CLI can't ask, so the command is blocked and the agent is told to ask you.
+*New in 0.15.0.* An agent can also do damage by an honest mistake. Before a command deletes work or data that is hard or impossible to get back, Claude Code and Cursor ask you first. It says what you would lose, and often gives a safer way. Codex and Gemini CLI can't ask, so the command is blocked and the agent is told to ask you.
 
 | Kind | Examples |
 |---|---|
@@ -111,7 +114,7 @@ The **What commands cost** card on the History page lists every command Brynfort
 
 ## Any other tool
 
-For tools without hooks (Cursor, Aider, Makefiles, git hooks, your own scripts), put `brynfort guard` in front of the command:
+For tools without hooks (Aider, Makefiles, git hooks, your own scripts), put `brynfort guard` in front of the command:
 
 ```sh
 brynfort guard -- npm run build             # runs it, or stops with the reason when it's risky or memory is too low
@@ -131,6 +134,6 @@ Uninstalling, disconnecting an agent (`brynfort hooks claude --remove`) and `bry
 
 If that doesn't work for you (an account without a password, say), do it by hand. `npx brynfort uninstall --manual` prints these steps:
 
-1. Remove the entries that name `claude/pretool.sh`, `claude/prompt.sh` and `claude/statusline.sh` from `~/.claude/settings.json`, `~/.codex/hooks.json` and `~/.gemini/settings.json`.
+1. Remove the entries that name `claude/pretool.sh`, `claude/prompt.sh` and `claude/statusline.sh` from `~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.gemini/settings.json` and `~/.cursor/hooks.json`.
 2. macOS: `launchctl bootout gui/$(id -u)/local.devmon.server; launchctl bootout gui/$(id -u)/local.devmon.bar`, then delete those two files from `~/Library/LaunchAgents`.
 3. Linux: `systemctl --user disable --now devmon.service`, then delete `~/.config/systemd/user/devmon.service`.

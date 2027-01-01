@@ -269,7 +269,7 @@ function stats() {
     ],
     roles: DEMO_ROLES, notices: [], quietUntil: 0, notifyVia: 'menu-bar app',
     claudeHooks: { statusLine: true, guard: true, prompt: true },
-    agentHooks: { claude: { name: 'Claude Code', present: true, guard: true, files: true, prompt: true, statusLine: true }, codex: { name: 'Codex', present: true, guard: true, files: true, prompt: true }, gemini: { name: 'Gemini CLI', present: true, guard: false, prompt: false } },
+    agentHooks: { claude: { name: 'Claude Code', present: true, guard: true, files: true, prompt: true, statusLine: true }, codex: { name: 'Codex', present: true, guard: true, files: true, prompt: true }, gemini: { name: 'Gemini CLI', present: true, guard: false, prompt: false }, cursor: { name: 'Cursor', present: false, guard: false, files: false, prompt: null } },
     agents: [p(60211, 'codex', 'Other AI agents', 310, 1.2, { cwd: `${H}/code/shop/web`, line: demoLine((a) => 310 - 90 * Math.max(0, (a - 12) / 18) + wob(a) / 2), idleMin: 3, etime: '00:41:12', command: 'codex', agent: 'Codex' })],
     hookCalls: { pretool: 214, prompt: 37, lastPretool: now - 40000, lastPrompt: now - 95000 },
     // traffic (server.js netSample): bytes per second now and the last 10 minutes

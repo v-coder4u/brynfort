@@ -1530,7 +1530,7 @@ async function revealDiskItem(p) {
 // them (lib/security/persistence.js), and can quarantine (never delete), restore or trust one. Runs only when asked.
 const SEC = require('./lib/security/persistence.js');
 const HOOK = require('./lib/security/hook.js'); // the agent guard's rules, shared with the hooks
-const { AGENT_NAMES, isShellTool, shellLine, forAgent } = HOOK;
+const { AGENT_NAMES, isShellTool, shellLine, forAgent, canAsk } = HOOK;
 const SEC_HOME = process.env.DEVMON_SEC_HOME || HOME;
 const QUARANTINE = path.join(STATE_DIR, 'quarantine');
 const SHELL_FILES = ['.zshrc', '.zprofile', '.zshenv', '.zlogin', '.bash_profile', '.bashrc', '.profile'];
@@ -4259,7 +4259,7 @@ async function closeTabs(ids, app) {
 // ---------- Claude Code integration (status line + hooks) ----------
 const BLOCKED = [];
 const HOOK_CALLS = { pretool: 0, prompt: 0, lastPretool: 0, lastPrompt: 0 };
-// Brynfort's hooks per agent (claude, codex, gemini): { name, present, guard, prompt, statusLine? }
+// Brynfort's hooks per agent (claude, codex, gemini, cursor): { name, present, guard, prompt, statusLine? }
 const hookInstaller = () => require('./claude/install-hooks.js');
 function agentHooks() { try { return hookInstaller().status(); } catch { return {}; } }
 function claudeHooksInstalled() { const c = agentHooks().claude || {}; return { statusLine: !!c.statusLine, guard: !!c.guard, prompt: !!c.prompt }; }
@@ -4387,7 +4387,7 @@ function absorbOffline() {
     for (const l of lines) {
       let e; try { e = JSON.parse(l); } catch { continue; }
       if (!e || !HOOK.GROUPS.includes(e.group) || typeof e.tried !== 'string' || !(e.t > 0 && e.t <= Date.now())) continue;
-      recordCatch({ group: e.group, reason: String(e.reason || '').slice(0, 200), ask: e.agent === 'claude', tried: e.tried }, e.agent, e.t, true); n++;
+      recordCatch({ group: e.group, reason: String(e.reason || '').slice(0, 200), ask: e.ask === true || (e.ask == null && e.agent === 'claude'), tried: e.tried }, e.agent, e.t, true); n++;
     }
     return n;
   } catch (e) { console.error('offline catches:', e.message); return 0; }
@@ -4434,7 +4434,7 @@ function learnedDecision(s, body, cmd, est, agent, pid) {
   const T = config.thresholds, freePct = s.mem.freePct, availB = freePct >= 0 ? s.mem.total * freePct / 100 : s.mem.total - s.mem.used;
   const j = COSTS.judge(est, { availMb: availB / MB, totalMb: s.mem.total / MB, criticalFreePct: T.criticalFreePct });
   if (j.fits) return null;
-  const low = freePct >= 0 ? freePct < T.warnFreePct : availB < s.mem.total * T.warnFreePct / 100, ask = agent === 'claude' && !low;
+  const low = freePct >= 0 ? freePct < T.warnFreePct : availB < s.mem.total * T.warnFreePct / 100, ask = canAsk(agent, body) && !low;
   const cwd = typeof body?.cwd === 'string' ? body.cwd : '', key = `${cwd}|${est.key}`;
   if (ask) { if (Date.now() - (ASKED.get(key) || 0) < 15 * 60000) return null; ASKED.set(key, Date.now()); }
   const left = Math.max(0, Math.round(j.afterPct)), where = est.project ? ` in ${plain(short(est.project), 60)}` : '';
@@ -4454,7 +4454,7 @@ function learnedDecision(s, body, cmd, est, agent, pid) {
 const ASKED = new Map(); // `${folder}|${what}` → when Claude last asked: not again for 15 minutes
 const resetAsked = () => ASKED.clear();
 function beforeTrouble(s, body, cmd, what, needGb, availB, agent, pid) {
-  if (agent !== 'claude') return null;
+  if (!canAsk(agent, body)) return null;
   const cwd = typeof body?.cwd === 'string' ? body.cwd : null, inside = (a, b) => a === b || a.startsWith(b + path.sep);
   // the learned size of the server whose folder this runs in, when Brynfort knows one
   let learned = 0;
@@ -4916,8 +4916,8 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/security/protection') return send(res, 200, setProtection(b.on, req));
       if (url.pathname === '/api/sessions/revoke') return send(res, 200, revokeSessions());
       if (url.pathname === '/api/login-code') return send(res, 200, loginCode());
-      if (url.pathname === '/api/claude/pretool') { HOOK_CALLS.pretool++; HOOK_CALLS.lastPretool = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'guard', await preToolAnswer(b, +url.searchParams.get('pid'), ag)), 'application/json'); }
-      if (url.pathname === '/api/claude/prompt') { HOOK_CALLS.prompt++; HOOK_CALLS.lastPrompt = Date.now(); const ag = url.searchParams.get('agent') || 'claude'; return send(res, 200, forAgent(ag, 'prompt', promptContext(+url.searchParams.get('pid'))), 'application/json'); }
+      if (url.pathname === '/api/claude/pretool') { HOOK_CALLS.pretool++; HOOK_CALLS.lastPretool = Date.now(); const from = HOOK.incoming(url.searchParams.get('agent') || 'claude', b, () => !!agentHooks().cursor?.guard); return send(res, 200, forAgent(from.agent, 'guard', from.skip ? null : await preToolAnswer(from.body, +url.searchParams.get('pid'), from.agent)), 'application/json'); }
+      if (url.pathname === '/api/claude/prompt') { HOOK_CALLS.prompt++; HOOK_CALLS.lastPrompt = Date.now(); const ag = HOOK.incoming(url.searchParams.get('agent') || 'claude', b).agent; return send(res, 200, forAgent(ag, 'prompt', promptContext(+url.searchParams.get('pid'))), 'application/json'); }
       const routes = {
         '/api/kill': () => kill(b.pid, b.force, b.seen),
         '/api/kill-group': () => killGroup(b.group),

@@ -2213,7 +2213,7 @@ function setupSteps(d) {
   const agentOn = !!(d.claudeHooks?.guard || Object.values(d.agentHooks || {}).some((a) => a.guard));
   const linux = d.platform === 'linux';
   return [
-    { id: 'agent', done: agentOn, title: 'Connect your coding agent', why: 'Claude Code, Codex or Gemini CLI then wait before heavy commands when memory is low, and ask before risky ones.', btn: 'Connect', run: () => { closeModal(); go('agents'); } },
+    { id: 'agent', done: agentOn, title: 'Connect your coding agent', why: 'Claude Code, Codex, Gemini CLI or Cursor then wait before heavy commands when memory is low, and ask before risky ones.', btn: 'Connect', run: () => { closeModal(); go('agents'); } },
     { id: 'bar', done: linux || d.notifyVia === 'menu-bar app', title: 'Install the menu-bar icon', why: 'Memory at a glance, and alerts with a button that fixes the problem.', how: 'Run this in a terminal:', code: 'npx brynfort install', btn: 'Copy command', run: () => copy('npx brynfort install') },
     { id: 'server', done: (d.services || []).length > 0, title: 'Save a dev server with a memory limit', why: 'Brynfort starts it capped, restarts it if it leaks, and warns before it won\'t fit.', btn: 'Open Servers', run: () => { closeModal(); go('servers'); } },
     { id: 'scan', done: SEC_TOTAL != null, title: 'Run a security scan', why: 'What starts by itself, odd programs, exposed keys. Read-only; nothing leaves your computer.', btn: 'Open Security', run: () => { closeModal(); go('security'); } },
@@ -3079,8 +3079,8 @@ function groupInfo(name, d) {
   return 'Your own group (Settings → Your own app groups).';
 }
 
-// ---------- other coding agents (Codex, Gemini CLI) ----------
-const AGENT_FILES = { codex: '~/.codex/hooks.json', gemini: '~/.gemini/settings.json' };
+// ---------- other coding agents (Codex, Gemini CLI, Cursor) ----------
+const AGENT_FILES = { codex: '~/.codex/hooks.json', gemini: '~/.gemini/settings.json', cursor: '~/.cursor/hooks.json' };
 // ---------- the Coding agents page: every list is rows (.ag-row) that wrap on a phone ----------
 // Redrawn every 5 s: untouched when nothing changed; otherwise what was open and focused stays so (data-k).
 function putHtml(el, html) {
@@ -3142,8 +3142,8 @@ function drawGuard(d) {
   const claude = row('Claude Code', !has.length ? 'Not checked: Brynfort can\'t see what it is about to do.'
     : `${filesOld ? 'Connected before Brynfort checked file reads and edits. Connect again to add that.' : `${cap(words(has))}${not.length ? `. Missing: ${words(not)}` : ''}.`} ${hc.lastPretool ? `${Number(hc.pretool)} checks since Brynfort started, the last ${ago(hc.lastPretool)}.` : 'No checks yet since Brynfort started.'}`,
     full ? '<span class="ag-on">Connected</span>' : `<button type="button" class="primary" data-k="con-claude" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${has.length ? 'Connect again' : 'Connect'}</button>`, 'term', 'Claude Code');
-  const others = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt)).map(([id, a]) => (a.guard && a.prompt
-    ? row(esc(a.name), `Guard and low-memory note.${id === 'codex' ? ' Codex asks you to trust them once: type /hooks in it.' : ''}`, `<span class="ag-on">Connected</span>`, 'chat', a.name)
+  const others = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt)).map(([id, a]) => (a.guard && a.prompt !== false
+    ? row(esc(a.name), `${a.prompt == null ? 'Guard.' : 'Guard and low-memory note.'}${id === 'codex' ? ' Codex asks you to trust them once: type /hooks in it.' : ''}`, `<span class="ag-on">Connected</span>`, 'chat', a.name)
     : row(esc(a.name), "Not checked: Brynfort can't see what it is about to do.", `<button type="button" class="primary" data-k="con-${id}" onclick="connectAgent('${id}','${nq(a.name)}','${AGENT_FILES[id]}')">Connect</button>`, 'chat', a.name))).join('');
   const linked = Object.entries({ ...all, claude: { ...all.claude, guard: h.guard, name: 'Claude Code' } }).filter(([, a]) => a.guard);
   const gs = guardState(d);
@@ -3164,7 +3164,7 @@ function drawGuard(d) {
     <h3 class="ag-h">Recently stopped or asked about</h3>${log || '<p class="ag-none">Nothing yet. Commands the guard stops or asks you about show up here.</p>'}${agMoreBtn('log', d.blocked, 3)}
       <details class="ag-how" data-k="how"><summary>How it works, and how to turn it off</summary>
         <ul class="plain-list">
-          <li><b>Risky action:</b> Claude Code asks you first. Codex and Gemini CLI can't ask, so the action is stopped and left to you.</li>
+          <li><b>Risky action:</b> Claude Code asks you first. So does Cursor for commands; a risky file read or edit is stopped there. Codex and Gemini CLI can't ask, so the action is stopped and left to you.</li>
           <li><b>Too little memory:</b> the command waits. Brynfort goes by what it needed here before (History, "What commands cost").</li>
           <li><b>To run it anyway,</b> tell the agent so. That skips the memory check, never the security one.</li>
         </ul>

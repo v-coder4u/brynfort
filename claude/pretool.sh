@@ -1,8 +1,9 @@
 #!/bin/sh
-# Before a shell command or file read/edit (Claude Code PreToolUse, Codex PreToolUse, Gemini CLI BeforeTool):
+# Before a shell command or file read/edit (Claude Code PreToolUse, Codex PreToolUse, Gemini CLI BeforeTool,
+# Cursor beforeShellExecution and preToolUse):
 # Brynfort asks about or refuses risky actions (downloaded code, keys, uploads, wipes…), and heavy commands
 # (builds, test suites) when memory is low.
-# $1 = agent (claude, codex or gemini; default claude). If Brynfort can't be reached (or something else answers on
+# $1 = agent (claude, codex, gemini or cursor; default claude). If Brynfort can't be reached (or something else answers on
 # its port), the security rules are checked here, without it; only the memory check needs it.
 . "$(dirname "$0")/common.sh"
 AGENT=${1:-claude}

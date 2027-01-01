@@ -78,7 +78,7 @@ test('Brynfort off: a risky action still needs the OK, in each agent\'s own form
 
 test('Brynfort off: the same answer as with it running', async () => {
   const dir = offHome();
-  for (const a of ['claude', 'codex', 'gemini']) assert.equal((await run('pretool.sh', risky, offEnv(dir), [a])).out, (await run('pretool.sh', risky, real(), [a])).out, a);
+  for (const a of ['claude', 'codex', 'gemini', 'cursor']) assert.equal((await run('pretool.sh', risky, offEnv(dir), [a])).out, (await run('pretool.sh', risky, real(), [a])).out, a);
 });
 
 test('a script is read before it runs, with Brynfort on or off, and the question shows the line', async () => {

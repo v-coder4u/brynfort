@@ -10,6 +10,7 @@ const file = path.join(dir, 'settings.json');
 process.env.CLAUDE_SETTINGS = file;
 process.env.CODEX_HOOKS = path.join(dir, 'codex', 'hooks.json');
 process.env.GEMINI_SETTINGS = path.join(dir, 'gemini', 'settings.json');
+process.env.CURSOR_HOOKS = path.join(dir, 'cursor', 'hooks.json');
 const install = require('../claude/install-hooks.js');
 test.beforeEach(() => { assert.equal(process.env.CLAUDE_SETTINGS, file); assert.ok(process.env.CODEX_HOOKS.startsWith(dir) && process.env.GEMINI_SETTINGS.startsWith(dir)); });
 const read = () => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -114,12 +115,29 @@ test('installs into Gemini CLI settings with its own event names and millisecond
   assert.deepEqual(JSON.parse(fs.readFileSync(f, 'utf8')), { theme: 'Dracula', hooks: { BeforeTool: [{ matcher: 'write_file', hooks: [{ type: 'command', command: 'my-check.sh' }] }] } });
 });
 
+test('installs into Cursor: two hooks without a group around them, yours kept, connecting twice adds nothing, and removed cleanly', () => {
+  const f = process.env.CURSOR_HOOKS, yours = { version: 1, hooks: { beforeShellExecution: [{ command: './hooks/audit.sh' }], afterFileEdit: [{ command: './hooks/format.sh' }] } };
+  fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(yours));
+  assert.equal(install.status().cursor.guard, false);
+  install(false, 8123, 'cursor'); install(false, 8123, 'cursor');
+  const s = JSON.parse(fs.readFileSync(f, 'utf8')), [mine, ours] = s.hooks.beforeShellExecution;
+  assert.equal(s.version, 1); assert.equal(s.hooks.beforeShellExecution.length, 2); assert.equal(mine.command, './hooks/audit.sh'); assert.deepEqual(s.hooks.afterFileEdit, yours.hooks.afterFileEdit);
+  assert.match(ours.command, /^DEVMON=http:\/\/127\.0\.0\.1:8123 ".*pretool\.sh" cursor$/); assert.equal(ours.timeout, 5); assert.ok(!('failClosed' in ours));
+  assert.deepEqual(s.hooks.preToolUse.map((h) => h.matcher), ['Read|Write|Delete|Grep']); assert.equal(s.hooks.preToolUse[0].command, ours.command);
+  const st = install.status().cursor; assert.deepEqual([st.guard, st.files, st.prompt, st.missing], [true, true, null, []]);
+  s.hooks.preToolUse[0].matcher = 'Read|Write|Delete|Grep|Task'; fs.writeFileSync(f, JSON.stringify(s, null, 2)); install(false, 8123, 'cursor');
+  assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).hooks.preToolUse[0].matcher, 'Read|Write|Delete|Grep|Task', 'a matcher you widened stays');
+  install(true, 7777, 'cursor'); assert.deepEqual(JSON.parse(fs.readFileSync(f, 'utf8')), yours);
+  fs.rmSync(path.dirname(f), { recursive: true }); fs.mkdirSync(path.dirname(f)); install(false, 7777, 'cursor'); assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).version, 1, 'Cursor needs it in a new file');
+  install(true, 7777, 'cursor');
+});
+
 test('refuses an unknown agent', () => {
   assert.equal(install(false, 7777, 'nope').ok, false);
 });
 
 test('"all" connects only the agents installed here, and removes from every connected one', () => {
-  for (const f of [process.env.CODEX_HOOKS, process.env.GEMINI_SETTINGS]) fs.rmSync(path.dirname(f), { recursive: true, force: true });
+  for (const f of [process.env.CODEX_HOOKS, process.env.GEMINI_SETTINGS, process.env.CURSOR_HOOKS]) fs.rmSync(path.dirname(f), { recursive: true, force: true });
   fs.rmSync(file, { force: true });
   fs.mkdirSync(path.dirname(process.env.GEMINI_SETTINGS), { recursive: true }); // only Gemini CLI (and Claude, whose folder exists) are "installed"
   install.all(false, 7777);

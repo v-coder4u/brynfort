@@ -3,8 +3,9 @@
 //   claude  ~/.claude/settings.json   heavy-command guard, low-memory note, status line
 //   codex   ~/.codex/hooks.json       heavy-command guard, low-memory note (Codex asks you to trust new hooks in /hooks)
 //   gemini  ~/.gemini/settings.json   heavy-command guard, low-memory note
+//   cursor  ~/.cursor/hooks.json      heavy-command guard (the Cursor app, now called Grok Build; its hooks can't add a note)
 // Keeps everything else in the file, writes a .bak copy first, and is safe to run more than once.
-// Usage: node install-hooks.js [claude|codex|gemini|all] [--remove]
+// Usage: node install-hooks.js [claude|codex|gemini|cursor|all] [--remove]
 //   all = every agent installed on this machine (remove: every agent Brynfort is connected to)
 const fs = require('fs');
 const path = require('path');
@@ -40,6 +41,18 @@ const AGENTS = {
     entry: (command, kind) => ({ name: `brynfort-${kind}`, type: 'command', command, timeout: 5000 }), // milliseconds
     done: 'They apply to new Gemini CLI sessions (see /hooks panel).',
   },
+  // cursor.com/docs/hooks, read 1 January 2027. Its hooks stand in the list directly, without a group around them.
+  // beforeShellExecution can ask the person; preToolUse takes "ask" but doesn't act on it, so file tools can only be refused.
+  // beforeReadFile isn't used: it would hand over the whole file, and the path is enough
+  cursor: {
+    name: 'Cursor',
+    file: () => process.env.CURSOR_HOOKS || path.join(home, '.cursor', 'hooks.json'),
+    guard: { event: 'beforeShellExecution' },
+    files: { event: 'preToolUse', matcher: 'Read|Write|Delete|Grep' },
+    flat: true,
+    entry: (command) => ({ command, timeout: 5 }), // seconds
+    done: 'Cursor loads them by itself; Customize → Hooks shows them.',
+  },
 };
 
 let PORT = 7777;
@@ -55,8 +68,9 @@ const ours = (cmd) => typeof cmd === 'string' && /claude\/(statusline|pretool|pr
 
 // a matcher covers ours when it is '*' or empty (every tool), or lists at least every tool ours does
 const covers = (m, ours) => m === '*' || m === '' || m == null || ours.split('|').every((t) => String(m).split('|').includes(t));
+const entriesOf = (m) => (m?.hooks ? m.hooks : m?.command ? [m] : []); // a group's hooks, or Cursor's hook itself
 // the matcher of our current guard entry, if the user widened it by hand (kept when reconnecting)
-const ourMatcher = (s, A) => ((s.hooks && s.hooks[A.guard.event]) || []).find((m) => (m.hooks || []).some((h) => ours(h.command)))?.matcher;
+const ourMatcher = (s, A) => ((s.hooks && s.hooks[(A.files || A.guard).event]) || []).find((m) => entriesOf(m).some((h) => ours(h?.command)))?.matcher;
 function install(remove, port, agent = 'claude') {
   const A = AGENTS[agent];
   if (!A) return { ok: false, msg: `Unknown agent "${agent}". Use one of: ${Object.keys(AGENTS).join(', ')}` };
@@ -70,15 +84,20 @@ function install(remove, port, agent = 'claude') {
     if (!fs.existsSync(FILE + '.bak') || !text.split('\n').some((l) => /claude\/(statusline|pretool|prompt)\.sh/.test(l) && (l.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\//.test(l)))) fs.writeFileSync(FILE + '.bak', text, { mode: fs.statSync(FILE).mode & 0o777 });
   }
   s.hooks ||= {};
-  const keep = ourMatcher(s, A), matcher = keep != null && covers(keep, A.guard.matcher) ? keep : A.guard.matcher;
-  const events = [A.guard.event, A.prompt.event];
+  if (A.flat) s.version ||= 1;
+  const on = A.files || A.guard; // the entry with a matcher
+  const keep = ourMatcher(s, A), matcher = keep != null && covers(keep, on.matcher) ? keep : on.matcher;
+  const events = [A.guard, A.files, A.prompt].filter(Boolean).map((x) => x.event);
   // drop our old entries (wherever this folder was), then add the current ones
   for (const ev of events) {
-    s.hooks[ev] = (s.hooks[ev] || []).map((m) => ({ ...m, hooks: (m.hooks || []).filter((h) => !ours(h.command)) }))
+    s.hooks[ev] = A.flat ? (s.hooks[ev] || []).filter((m) => !ours(m?.command)) : (s.hooks[ev] || []).map((m) => ({ ...m, hooks: (m.hooks || []).filter((h) => !ours(h.command)) }))
       .filter((m) => m.hooks.length);
   }
   const otherStatus = A.statusLine && s.statusLine && !ours(s.statusLine.command);
-  if (!remove) {
+  if (!remove && A.flat) {
+    s.hooks[A.guard.event].push(A.entry(q('pretool.sh', agent)));
+    s.hooks[A.files.event].push({ ...A.entry(q('pretool.sh', agent)), matcher });
+  } else if (!remove) {
     s.hooks[A.guard.event].push({ matcher, hooks: [A.entry(q('pretool.sh', agent), 'guard')] });
     s.hooks[A.prompt.event].push({ hooks: [A.entry(q('prompt.sh', agent), 'prompt')] });
     if (A.statusLine && !otherStatus) s.statusLine = { type: 'command', command: q('statusline.sh'), refreshInterval: 10 };
@@ -98,14 +117,15 @@ function install(remove, port, agent = 'claude') {
 function status() {
   const out = {};
   for (const [id, A] of Object.entries(AGENTS)) {
-    const file = A.file();
+    const file = A.file(), on = A.files || A.guard;
     let t = ''; try { t = fs.readFileSync(file, 'utf8'); } catch {}
     const has = (f) => t.split('\n').some((line) => line.includes(`claude/${f}`) && (line.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\//.test(line)));
     // Brynfort scripts this agent runs that no longer exist (e.g. the folder was moved or an npx copy was cleaned up)
     let cmds = [], files = false;
-    try { const j = JSON.parse(t); files = (j.hooks?.[A.guard.event] || []).some((m) => covers(m.matcher, A.guard.matcher) && (m.hooks || []).some((h) => ours(h.command))); cmds = [...Object.values(j.hooks || {}).flat().flatMap((m) => (m.hooks || []).map((h) => h.command)), j.statusLine && j.statusLine.command]; } catch {}
+    try { const j = JSON.parse(t); files = (j.hooks?.[on.event] || []).some((m) => covers(m.matcher, on.matcher) && entriesOf(m).some((h) => ours(h.command))); cmds = [...Object.values(j.hooks || {}).flat().flatMap((m) => entriesOf(m).map((h) => h.command)), j.statusLine && j.statusLine.command]; } catch {}
     const missing = [...new Set(cmds.filter(ours).map((c) => (c.match(/"([^"]+\.sh)"/) || [])[1]).filter(Boolean))].filter((p) => !fs.existsSync(p));
-    out[id] = { name: A.name, present: fs.existsSync(path.dirname(file)), guard: has('pretool.sh'), files, prompt: has('prompt.sh'), ...(A.statusLine ? { statusLine: has('statusline.sh') } : {}), missing };
+    out[id] = { name: A.name, present: fs.existsSync(path.dirname(file)), guard: has('pretool.sh'), files, prompt: A.prompt ? has('prompt.sh') : null, // null: its hooks can't do this
+      ...(A.statusLine ? { statusLine: has('statusline.sh') } : {}), missing };
   }
   return out;
 }
@@ -120,7 +140,7 @@ function portFromConfig() {
 // every agent that is installed here (has a settings folder); on remove, every agent Brynfort is connected to
 function installAll(remove, port) {
   const msgs = Object.entries(status()).filter(([, a]) => (remove ? a.guard || a.prompt || a.statusLine : a.present)).map(([id]) => install(remove, port, id));
-  if (!msgs.length) return { ok: true, msg: remove ? 'Brynfort was not connected to any coding agent.' : 'No supported coding agent found (Claude Code, Codex, Gemini CLI).' };
+  if (!msgs.length) return { ok: true, msg: remove ? 'Brynfort was not connected to any coding agent.' : 'No supported coding agent found (Claude Code, Codex, Gemini CLI, Cursor).' };
   return { ok: msgs.every((r) => r.ok), msg: msgs.map((r) => r.msg).join('\n') };
 }
 
@@ -128,7 +148,7 @@ module.exports = install;
 module.exports.all = installAll;
 module.exports.status = status;
 // exactly the commands install() writes, for the check that must not take a look-alike for Brynfort (lib/security/starts.js)
-module.exports.commands = (port) => { const was = PORT; PORT = +port || 7777; try { return [q('statusline.sh'), ...Object.keys(AGENTS).flatMap((a) => [q('pretool.sh', a), q('prompt.sh', a)])]; } finally { PORT = was; } };
+module.exports.commands = (port) => { const was = PORT; PORT = +port || 7777; try { return [q('statusline.sh'), ...Object.entries(AGENTS).flatMap(([a, A]) => [q('pretool.sh', a), ...(A.prompt ? [q('prompt.sh', a)] : [])])]; } finally { PORT = was; } };
 module.exports.AGENTS = Object.keys(AGENTS);
 module.exports.files = () => Object.fromEntries(Object.entries(AGENTS).map(([id, A]) => [id, A.file()]));
 if (require.main === module) {
