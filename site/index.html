@@ -1485,44 +1485,34 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .who-go { display: inline-block; margin-top: 1.6rem; font-weight: 600; color: var(--rampart); text-decoration: none; } .who-go:hover { text-decoration: underline; } .who-side { min-width: 0; } .who-side .who-go { margin-top: 1.6rem !important; } .who .who-side .who-go { margin-top: .8rem !important; }
 .who-stage-h { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 2px !important; font-size: 12px; color: var(--fg-2); } .who-stage-h span { font-weight: 600; } .who-stage-h em { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border); background: #fff; }
 .who-note { margin: 1.2rem 0 0 !important; color: var(--fg-2); font-size: .85rem; }
-.drd { padding: clamp(4rem, 9vw, 7rem) 0; }
-.drd-in { width: min(76rem, 100% - 3rem); margin: 0 auto; }
-.drd h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; color: var(--rampart); }
-.drd-lede { margin: 1rem 0 0; color: var(--fg-2); font-size: 1.15rem; max-width: 40rem; }
-.drd-steps { list-style: none; margin: 2.8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.2rem, 2.5vw, 2rem); counter-reset: none; }
-.drd-steps > li { display: flex; flex-direction: column; gap: .7rem; }
-.drd-steps h3 { display: flex; align-items: center; gap: .65rem; margin: 0; font-size: 1.45rem; letter-spacing: -.015em; }
-.drd-steps h3 span { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; font: 600 .95rem/1 var(--font-sans); background: var(--rampart); color: #fff; }
-.drd-steps > li > p { margin: 0; color: var(--fg-2); line-height: 1.55; min-height: 4.65em; }
-.dw.drd-shot { overflow: visible; background: none; box-shadow: none; border-radius: 0; margin-top: .4rem; flex: 1; display: flex; font-size: 12.5px; }
-.drd-shot .dw-card { flex: 1; box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -18px rgba(15, 23, 42, .25); padding: 14px 16px; }
-.drd-ep { font-weight: 600; } .drd-ep em { background: var(--d-warn-bg); color: var(--d-warn); margin-right: 4px; }
-.drd-why { margin: 8px 0 0 !important; display: grid; gap: 5px; border-left: 2px solid var(--d-line); padding-left: 10px !important; }
-.drd-why li { color: #3A3F47; } .drd-why b { font-family: var(--d-mono); font-size: 11.5px; font-weight: 600; color: var(--d-tx); margin-left: 4px; }
-.drd-next { margin-top: 10px !important; padding: 7px 10px; border-radius: 8px; background: #EEF3FB; color: #23497F; font-size: 12px; }
-.drd-do li { max-height: none; font-size: 12px; } .drd-shot h4 ~ h4 { margin-top: 12px !important; }
-.drd-shot .dw-ev small { white-space: normal; word-break: break-all; }
-@media (max-width: 980px) { .drd-steps { grid-template-columns: minmax(0, 1fr); max-width: 38rem; } .drd-steps > li > p { min-height: 0; } }
-.drd-do li > span:first-child { flex: 1; } .drd-do .dw-b { flex: none; }
-.dw .drd-next { padding: 7px 10px; }
-.drd h2, .drd-lede { text-align: center; margin-inline: auto !important; }
-.drd-steps { margin-top: 3rem !important; }
-@media (min-width: 981px) {
-.drd-steps > li:not(:last-child) h3::after { content: ""; flex: 1; height: 2px; margin: 0 -1.2rem 0 .6rem; background: linear-gradient(90deg, var(--rampart) 0 40%, var(--border) 40%); border-radius: 2px; opacity: .55; }
-.drd-steps h3 { width: 100%; }
+.drd { padding: 3rem 0 clamp(3rem, 6vw, 5rem); scroll-margin-top: -2rem; } .drd-in { width: min(76rem, 100% - 3rem); margin: 0 auto; }
+.drd h2 { margin: 0; text-align: center; font-size: clamp(2.1rem, 4.4vw, 3.3rem); font-weight: 700 !important; line-height: 1.04 !important; letter-spacing: -.035em !important; color: var(--ink-brand); } .drd h2 span { color: var(--link); }
+.drd-lede { margin: .5rem auto 0; text-align: center; color: var(--fg-2); font-size: 1.1rem; font-weight: 500; line-height: 1.4; text-wrap: balance; }
+.drd-steps { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 22px; overflow: hidden; background: var(--white); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
+.drd-steps > li { --c: var(--stopped); margin: 0; padding: 0; } .drd-steps > .dr2 { --c: var(--link); } .drd-steps > .dr3 { --c: var(--passed); }
+.dr-v { position: relative; height: clamp(14rem, 100svh - 27rem, 21rem); background: linear-gradient(var(--canvas), var(--white)); border-bottom: 1px solid var(--border); } .dr-v p { margin: 0; }
+.dr2 .dr-v, .dr3 .dr-v { box-shadow: inset 1px 0 0 var(--border); } .dr-v svg { display: block; width: 100%; height: 100%; }
+.dr-v .ln { fill: none; stroke: var(--c); stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .dr-v .fill { fill: var(--c); opacity: .09; }
+.dr-v .gh { fill: none; stroke: var(--stopped); stroke-width: 2.5; stroke-dasharray: 3 7; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .6; }
+.dr-v .dr-t { position: absolute; top: .9rem; left: 1.5rem; font-size: .9rem; font-weight: 600; color: var(--ink-brand); } .dr-t span { font-weight: 400; color: var(--fg-2); }
+.dr-v .dr-g { position: absolute; top: 9%; left: 24%; font-size: .86rem; font-weight: 600; color: var(--stopped-text); transform: rotate(-4deg); }
+.dr-v .dr-d { position: absolute; z-index: 1; width: 1.1rem; height: 1.1rem; margin: -.55rem 0 0 -.55rem; box-sizing: border-box; border-radius: 50%; background: var(--white); border: 4px solid var(--c); } .dr-d b { position: absolute; right: .3rem; bottom: 1.1rem; font-size: 1.15rem; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; color: var(--stopped-text); }
+.dr-c { position: absolute; z-index: 1; display: grid; gap: .35rem; justify-items: start; margin: 0; padding: .8rem 1rem; max-width: 14rem; box-sizing: border-box; border-radius: 14px; background: var(--white); box-shadow: 0 0 0 1px var(--border), 0 18px 34px -20px rgba(15, 23, 42, .45); list-style: none; }
+.dr-c small { font-size: .84rem; font-weight: 700; color: var(--c); } .dr1 .dr-c { max-width: 12.5rem; } .dr1 .dr-c small { color: var(--stopped-text); } .dr-c strong { font-size: 1.02rem; font-weight: 650; line-height: 1.25; letter-spacing: -.01em; color: var(--ink-brand); } .dr-b { padding: .5rem 1rem; border-radius: 9px; background: var(--link); color: #fff; font-size: 1rem; font-weight: 600; }
+ul.dr-c { max-width: 19rem; gap: .55rem; padding: 1rem 1.15rem; } .dr-c li { position: relative; margin: 0; padding-left: 1.75rem; font-size: .98rem; font-weight: 600; line-height: 1.3; color: var(--ink-brand); } .dr-c li::before { content: ""; position: absolute; left: 0; top: .05rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--passed) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.5 3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / .95rem no-repeat; }
+.dr-x { padding: 1.1rem 1.5rem 1.3rem; } .dr-x h3 { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: 1.9rem; font-weight: 700 !important; line-height: 1.1 !important; letter-spacing: -.035em !important; color: var(--ink-brand); }
+.dr-x h3 span { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--rampart); color: #fff; font-size: 1rem; letter-spacing: 0; }
+.dr-x p { margin: .35rem 0 0; font-size: .97rem; line-height: 1.45; color: var(--fg-2); text-wrap: pretty; } .dr-x .dr-l { margin-top: .5rem; font-size: 1.12rem; font-weight: 650; letter-spacing: -.015em; color: var(--ink-brand); }
+.dr-x a { display: inline-block; margin-top: .6rem; font-weight: 600; color: var(--rampart); text-decoration: none; } .dr-x a:hover { text-decoration: underline; }
+.dr2 .dr-x, .dr3 .dr-x { box-shadow: inset 1px 0 0 var(--border); }
+@media (prefers-reduced-motion: no-preference) {
+.wait .dr-v svg { clip-path: inset(0 100% 0 0); } .wait .dr-c, .wait .dr-d, .wait .dr-g { opacity: 0; } .dr2 { --s: 1.6s; } .dr3 { --s: 3.1s; }
+.go .dr-v svg { animation: dr-line 1.3s var(--s, 0s) cubic-bezier(.5, 0, .4, 1) forwards; } .go .dr-c, .go .dr-d, .go .dr-g { animation: dr-in .45s calc(var(--s, 0s) + 1s) cubic-bezier(.2, .7, .2, 1) forwards; }
+.go.dr2 .dr-c { animation-delay: var(--s); } .go .dr-b { animation: dr-press .35s calc(var(--s, 0s) + .35s) ease-in-out; }
+@keyframes dr-line { to { clip-path: inset(0); } } @keyframes dr-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } } @keyframes dr-press { 50% { transform: scale(.92); background: var(--rampart); } }
 }
-.dw.drd-shot { display: grid !important; gap: 10px; background: var(--canvas) !important; border-radius: 18px !important; padding: 12px !important; box-shadow: inset 0 0 0 1px var(--border) !important; align-content: start; }
-.drd-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important; }
-.drd-chart { margin: 4px 0 10px; } .drd-chart p { display: flex; justify-content: space-between; margin: 0 !important; font-size: 11px; color: var(--d-soft); }
-.drd-chart .t { color: #9A5B07; } .drd-chart svg { display: block; width: 100%; height: 64px; margin: 4px 0 2px; }
-.drd-chart .area { fill: rgba(229, 72, 77, .08); } .drd-chart .line { fill: none; stroke: #E5484D; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.drd-chart .lim { stroke: #C98A1B; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; } .drd-chart .spell { fill: rgba(201, 138, 27, .12); }
-.drd-chart .ax span { font-size: 10px; }
-.drd-go { margin-top: .9rem; font-weight: 600; color: var(--rampart); text-decoration: none; align-self: flex-start; } .drd-go:hover { text-decoration: underline; }
-.drd .drd-go { text-decoration: none !important; margin-top: .75rem; } .drd .drd-go:hover { text-decoration: underline !important; }
-@media (min-width: 981px) { .drd-steps > li > p { min-height: 4.7em; } }
-.dw.drd-shot { grid-template-rows: auto 1fr; } .drd-shot > .dw-card { height: auto; align-self: stretch; }
-@media (max-width: 980px) { .drd-steps { gap: 3rem !important; } }
+@media (max-width: 980px) { .drd-steps { grid-template-columns: minmax(0, 1fr); max-width: 36rem; margin-inline: auto; } .dr-v { height: 16rem; } .drd-steps > li + li { border-top: 1px solid var(--border); } .drd-steps > li { --s: 0s; } .dr2 .dr-v, .dr3 .dr-v, .dr2 .dr-x, .dr3 .dr-x { box-shadow: none; } .dr-v .dr-d[style*="left:100%"] { left: 97% !important; top: 29% !important; } .dr-x { padding: 1.2rem 1.3rem 1.6rem; } .dr-x p { font-size: 1.02rem; } }
+@media (max-width: 640px) { .drd-in { width: calc(100% - 2rem); } .dr-c { padding: .7rem .85rem; } .dr-c strong, .dr-c li { font-size: .95rem; } ul.dr-c { left: 5% !important; } }
 .netsec { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-block: 1px solid var(--border); }
 .netsec-in { width: min(76rem, 100% - 3rem); margin: 0 auto; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
 .netsec h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
@@ -2101,26 +2091,29 @@ Swap: 2097148kB total, 1180kB free
 
 <section class="drd" id="drd" aria-labelledby="drd-h">
   <div class="drd-in">
-    <h2 id="drd-h" class="rv">Diagnose. Repair. Defend.</h2>
+    <h2 id="drd-h" class="rv">Diagnose. Repair. <span>Defend.</span></h2>
     <p class="drd-lede rv">What a good doctor does, for your computer: find the cause, put it right, and keep it from coming back.</p>
     <ol class="drd-steps">
-      <li class="rv">
-        <h3><span>1</span>Diagnose</h3>
+      <li class="dr1">
+        <div class="dr-v"><svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0 222 C60 216 90 226 140 205 S230 178 270 150 S350 92 400 84 L470 81 C486 81 492 250 520 250 S600 246 660 249 S760 245 800 247 S900 242 960 246 S1080 241 1200 244 V300 H0 Z"/><path class="ln" d="M0 222 C60 216 90 226 140 205 S230 178 270 150 S350 92 400 84 L470 81 C486 81 492 250 520 250 S600 246 660 249 S760 245 800 247 S900 242 960 246 S1080 241 1200 244"/></svg><p class="dr-t">shop-web’s memory <span>· example data</span></p><p class="dr-d" style="left:100%;top:28%"><b>1.28 GB</b></p><div class="dr-c" style="left:7%;top:16%"><small>Likely cause</small><strong>shop-web grew by 812 MB in 30 min</strong></div></div>
+        <div class="dr-x"><h3><span>1</span>Diagnose</h3>
+        <p class="dr-l">Find what did it.</p>
         <p>Brynfort doesn’t just say memory is low. It says what used it, when, and how that compares with normal.</p>
-        <div class="dw drd-shot" aria-label="From Brynfort's History page, with simulated data"><p class="who-stage-h"><span>Brynfort · History</span><em>Simulated</em></p><div class="dw-card"><p class="drd-ep"><em class="w">Memory tight</em> Down to 6% available until 17:13</p><div class="drd-chart"><p><span>Memory in use, last 24 hours</span><span class="t">tight</span></p><svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"><rect x="195.7" y="0" width="65.2" height="64" class="spell"/><line x1="0" x2="300" y1="28.5" y2="28.5" class="lim"/><polygon points="0,64 0.0,49.2 13.0,47.4 26.1,50.1 39.1,45.6 52.2,43.8 65.2,46.5 78.3,42.0 91.3,44.7 104.3,42.9 117.4,40.2 130.4,42.0 143.5,38.4 156.5,39.3 169.6,36.6 182.6,33.0 195.7,25.8 208.7,16.8 221.7,11.4 234.8,14.1 247.8,24.0 260.9,34.8 273.9,40.2 287.0,42.0 300.0,43.8 300,64" class="area"/><polyline points="0.0,49.2 13.0,47.4 26.1,50.1 39.1,45.6 52.2,43.8 65.2,46.5 78.3,42.0 91.3,44.7 104.3,42.9 117.4,40.2 130.4,42.0 143.5,38.4 156.5,39.3 169.6,36.6 182.6,33.0 195.7,25.8 208.7,16.8 221.7,11.4 234.8,14.1 247.8,24.0 260.9,34.8 273.9,40.2 287.0,42.0 300.0,43.8" class="line"/></svg><p class="ax"><span>yesterday</span><span>17:13</span><span>now</span></p></div><ul class="drd-why"><li>shop-api started <b>+1.4 GB</b></li><li>admin (Next.js) started <b>+1.1 GB, 3.1× its normal</b></li><li>Claude Code grew <b>+1 GB (to 2.5 GB)</b></li><li>Google Chrome grew <b>+900 MB</b></li></ul><p class="drd-next">Next time: Restart admin (Next.js): it was 3.1× its normal.</p></div></div>
-      <a class="drd-go" href="#heroVisual" data-open-page="history">See it in History ›</a>
+        <a href="#heroVisual" data-open-page="history">See it in History ›</a></div>
       </li>
-      <li class="rv">
-        <h3><span>2</span>Repair</h3>
-        <p>Each fix is one button, and nothing runs by itself unless you turn that on. Quarantine can be undone, and your own files only go to the Trash.</p>
-        <div class="dw drd-shot" aria-label="From Brynfort's Overview, with simulated data"><p class="who-stage-h"><span>Brynfort · Overview</span><em>Simulated</em></p><div class="dw-card"><h4>Do this now</h4><ul class="dw-do drd-do"><li><span><b>shop-web (Next.js)</b> is leaking memory (+29 MB/min, now 1.28 GB)</span><span class="dw-b">Restart</span></li><li><span>Stop <b>shop-api (Spring Boot)</b> if you aren't using it (1.45 GB)</span><span class="dw-b bad">Stop</span></li></ul><h4>After a bad link</h4><ul class="dw-do drd-do"><li><span><b>Flash-Player-Update.command</b> · a script downloaded from cdn-update-player.example</span><span class="dw-b bad">Move to Trash</span></li></ul></div></div>
-      <a class="drd-go" href="#heroVisual" data-open-page="overview">See it on the Overview ›</a>
+      <li class="dr2">
+        <div class="dr-v"><svg viewBox="400 0 400 300" preserveAspectRatio="none" aria-hidden="true"><path class="gh" d="M470 81 C560 72 680 40 800 14"/><path class="fill" d="M0 222 C60 216 90 226 140 205 S230 178 270 150 S350 92 400 84 L470 81 C486 81 492 250 520 250 S600 246 660 249 S760 245 800 247 S900 242 960 246 S1080 241 1200 244 V300 H0 Z"/><path class="ln" d="M0 222 C60 216 90 226 140 205 S230 178 270 150 S350 92 400 84 L470 81 C486 81 492 250 520 250 S600 246 660 249 S760 245 800 247 S900 242 960 246 S1080 241 1200 244"/></svg><p class="dr-g">if nobody notices</p><p class="dr-d lo" style="left:31%;top:83.3%"></p><div class="dr-c" style="left:33%;top:34%"><span class="dr-b">Restart shop-web</span><strong>Gives back up to about 1.3 GB</strong></div></div>
+        <div class="dr-x"><h3><span>2</span>Repair</h3>
+        <p class="dr-l">Fix it with one button.</p>
+        <p>Nothing runs by itself unless you turn that on. Quarantine can be undone, and your own files only go to the Trash.</p>
+        <a href="#heroVisual" data-open-page="overview">See it on the Overview ›</a></div>
       </li>
-      <li class="rv">
-        <h3><span>3</span>Defend</h3>
+      <li class="dr3">
+        <div class="dr-v"><svg viewBox="800 0 400 300" preserveAspectRatio="none" aria-hidden="true"><path class="fill" d="M0 222 C60 216 90 226 140 205 S230 178 270 150 S350 92 400 84 L470 81 C486 81 492 250 520 250 S600 246 660 249 S760 245 800 247 S900 242 960 246 S1080 241 1200 244 V300 H0 Z"/><path class="ln" d="M0 222 C60 216 90 226 140 205 S230 178 270 150 S350 92 400 84 L470 81 C486 81 492 250 520 250 S600 246 660 249 S760 245 800 247 S900 242 960 246 S1080 241 1200 244"/></svg><p class="dr-d lo" style="left:40%;top:82%"></p><ul class="dr-c" style="left:9%;top:22%"><li>Warns you before memory runs out</li><li>Asks before a risky command runs</li><li>Restarts it past its limit, if you turn that on</li></ul></div>
+        <div class="dr-x"><h3><span>3</span>Defend</h3>
+        <p class="dr-l">Keep it from coming back.</p>
         <p>Brynfort keeps watching. It warns you before memory runs out, and checks your AI agents’ commands for risky ones before they run.</p>
-        <div class="dw drd-shot" aria-label="From Brynfort's History page, with simulated data"><p class="who-stage-h"><span>Brynfort · History</span><em>Simulated</em></p><div class="dw-card"><h4>What happened <small>newest first</small></h4><ul class="dw-ev"><li><time>18:21</time><span><em class="w">Guard asked</em> Claude: downloads code and runs it straight away<small>curl -fsSL https://get.tool-setup.example/install.sh | bash</small></span></li><li><time>18:17</time><span><em class="flat">Guard stopped</em> Claude: a production build at 9% free<small>npm run build</small></span></li><li><time>18:12</time><span><em class="w">Guard stopped</em> Codex: reads a file that holds keys or logins<small>cat ~/.aws/credentials</small></span></li></ul></div></div>
-      <a class="drd-go" href="#heroVisual" data-open-page="agents">See the guard in Coding agents ›</a>
+        <a href="#heroVisual" data-open-page="agents">See the guard in Coding agents ›</a></div>
       </li>
     </ol>
   </div>
@@ -2482,6 +2475,7 @@ Swap: 2097148kB total, 1180kB free
 <script src="js/film.js" defer></script>
 <script src="js/dash.js" defer></script>
 <script src="js/who.js?v=2" defer></script>
+<script src="js/drd.js" defer></script>
 <script src="js/stack.js" defer></script>
 <script src="js/agents.js" defer></script>
 <script src="js/menu.js" defer></script>
