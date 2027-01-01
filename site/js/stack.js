@@ -1,4 +1,4 @@
-// "What is running on your computer?": plays like a live demo. A pointer picks a tool, its real screen opens, the part that
+// "See what's using your computer's memory": plays like a live demo. A pointer picks a tool, its real screen opens, the part that
 // matters is outlined, and its Smart settings open. It stops as soon as someone picks a tool, and has a Pause button.
 (() => {
   // where things are in each picture, in % of it: m = the part that matters, b = its button, t = the Smart settings tab

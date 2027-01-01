@@ -1,4 +1,4 @@
-/* What is running on your computer?: tools sorted by need, and the real screen of the picked one. No script */
+/* See what's using your computer's memory: tools sorted by need, and the real screen of the picked one. No script */
 .sx { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-block: 1px solid var(--border); }
 .sx-in { width: min(76rem, 100% - 3rem); margin: 0 auto; }
 .sx h2 { margin: 0; text-align: center; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
