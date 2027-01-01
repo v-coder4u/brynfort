@@ -50,9 +50,11 @@ const ABOUT = {
   'security': 'Check what starts by itself on your computer, scan apps, downloads and projects for warning signs, find exposed keys, and undo a quarantine.',
   'privacy': 'What Brynfort keeps on your computer, its one daily request to the internet, who can open the dashboard, and how to sign in.',
   'disk-and-network': 'See which caches are safe to clear and which to keep, what fills your disk, and how much data each app used on your Mac or Linux computer.',
-  'stacks': 'What Brynfort shows about Docker, Kubernetes, Python, Java, Node, databases and mobile tools, and the problems it recognises in each.',
+  'stacks': 'See what Docker, Kubernetes, Node, Python, Java, databases and local AI models use on your computer, and the problems Brynfort recognises in each.',
   'development': 'Run Brynfort from its source code, run its tests, and find your way around the project before you change something.',
 };
+// the name in search results, where the page's own name says too little
+const SEARCH = { stacks: 'Docker, Node, Python and database memory' };
 const PAGES = GROUPS.flatMap(([, p]) => p), NAMES = new Set(PAGES.map(([n]) => n));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -142,7 +144,7 @@ function build(from = path.join(ROOT, 'docs')) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} · Brynfort docs</title>
+<title>${esc(SEARCH[name] || title)} · Brynfort docs</title>
 <meta name="description" content="${esc(about)}">
 <link rel="canonical" href="${url}">
 <meta name="color-scheme" content="light">

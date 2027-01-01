@@ -38,7 +38,7 @@ h1 { font: 700 clamp(2.4rem, 5vw, 3.4rem)/1.05 var(--font-display); letter-spaci
 section { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2.5rem; padding: 2.5rem 0; border-top: 1px solid var(--border, #E2E8F0); }
 h2 { margin: 0 0 .5rem; font: 700 1.3rem/1.2 var(--font-display); letter-spacing: -.015em; } section > div > p { margin: 0; color: var(--fg-2); font-size: .95rem; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.tile { position: relative; display: grid; place-items: center; height: 9.5rem; border-radius: 14px; } .tile img { width: 62%; }
+.tile { position: relative; display: grid; place-items: center; height: 9.5rem; border-radius: 14px; } .tile img { width: 62%; height: auto; }
 .tile span { position: absolute; left: .8rem; bottom: .55rem; font-size: .75rem; color: var(--fg-2); }
 .t-light { background: var(--canvas, #F8FAFC); box-shadow: inset 0 0 0 1px var(--border); } .t-dark { background: #0E1726; } .t-dark span { color: #8B96A5; }
 .t-rampart { background: #1F3C6B; } .t-rampart span { color: #BFD0EA; } .t-white { background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
@@ -47,7 +47,7 @@ h2 { margin: 0 0 .5rem; font: 700 1.3rem/1.2 var(--font-display); letter-spacing
 .anatomy ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; } .anatomy b { display: block; font-size: 1.05rem; } .anatomy li { color: var(--fg-2); }
 .sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.6rem; margin-bottom: 1.4rem; }
 .sizes figure { margin: 0; display: grid; justify-items: center; gap: .4rem; font-size: .75rem; color: var(--fg-2); }
-.space img { width: 18rem; padding: 1.1rem; outline: 1px dashed var(--border); background: repeating-linear-gradient(45deg, transparent 0 6px, #F1F5F9 6px 7px); }
+.space img { width: 18rem; height: auto; padding: 1.1rem; outline: 1px dashed var(--border); background: repeating-linear-gradient(45deg, transparent 0 6px, #F1F5F9 6px 7px); }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .9rem; }
 .sw { display: flex; gap: .75rem; align-items: center; } .sw i { flex: none; width: 3rem; height: 3rem; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .08); }
 .sw b { display: block; font-size: .92rem; } .sw code { font: .78rem var(--font-mono); color: var(--fg-2); } .sw span { display: block; font-size: .78rem; color: var(--fg-2); line-height: 1.35; }
@@ -142,10 +142,10 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
   <section>
     <div><h2>Logo</h2><p>Use the full logo where there’s room, and the mark alone where there isn’t. Pick the version made for the background; don’t recolour it.</p></div>
     <div class="tiles">
-      <div class="tile t-light"><img src="img/brand/logo-light.svg" alt="Brynfort logo for light backgrounds"><span>logo-light</span></div>
-      <div class="tile t-dark"><img src="img/brand/logo-dark.svg" alt="Brynfort logo for dark backgrounds"><span>logo-dark</span></div>
-      <div class="tile t-rampart"><img src="img/brand/logo-mono-white.svg" alt="Brynfort logo in white"><span>logo-mono-white</span></div>
-      <div class="tile t-white"><img src="img/brand/logo-mono-black.svg" alt="Brynfort logo in black"><span>logo-mono-black</span></div>
+      <div class="tile t-light"><img src="img/brand/logo-light.svg" alt="Brynfort logo for light backgrounds" width="300" height="72"><span>logo-light</span></div>
+      <div class="tile t-dark"><img src="img/brand/logo-dark.svg" alt="Brynfort logo for dark backgrounds" width="300" height="72"><span>logo-dark</span></div>
+      <div class="tile t-rampart"><img src="img/brand/logo-mono-white.svg" alt="Brynfort logo in white" width="300" height="72"><span>logo-mono-white</span></div>
+      <div class="tile t-white"><img src="img/brand/logo-mono-black.svg" alt="Brynfort logo in black" width="300" height="72"><span>logo-mono-black</span></div>
     </div>
   </section>
 
@@ -165,7 +165,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
         <figure><img src="img/brand/mark-on-rampart.svg" width="64" height="64" alt="App icon on rampart blue">app icon</figure>
         <figure><img src="img/brand/mark-on-night.svg" width="64" height="64" alt="App icon on night">app icon, dark</figure>
       </div>
-      <div class="space"><img src="img/brand/logo-light.svg" alt="The logo with its clear space shown as a hatched border"></div>
+      <div class="space"><img src="img/brand/logo-light.svg" alt="The logo with its clear space shown as a hatched border" width="300" height="72"></div>
     </div>
   </section>
 

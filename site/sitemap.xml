@@ -1,7 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://brynfort.com/</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://brynfort.com/brand</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://brynfort.com/</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>1.0</priority>
+    <image:image><image:loc>https://brynfort.com/img/overview-2000.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stacks-2000.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/security-2000.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/docker-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/kubernetes-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/python-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/go-rust-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/postgres-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/mobile-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/java-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/node-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/local-ai-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/mysql-overview.webp</image:loc></image:image>
+    <image:image><image:loc>https://brynfort.com/img/stack/redis-overview.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://brynfort.com/brand</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
   <url><loc>https://brynfort.com/how</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/fix/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://brynfort.com/fix/port-3000-already-in-use-mac</loc><lastmod>2026-12-29</lastmod></url>
