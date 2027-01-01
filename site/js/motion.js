@@ -20,5 +20,5 @@
   frame();
 
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 });
-  document.querySelectorAll('.rv').forEach((el) => io.observe(el));
+  document.querySelectorAll('.rv, .in-box').forEach((el) => io.observe(el));
 })();
