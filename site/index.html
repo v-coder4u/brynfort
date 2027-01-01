@@ -89,7 +89,7 @@
 </script>
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<style data-from="site home light checkup hero-split dash film donate who drd net memory simple finds agents stack problem blog header footer">
+<style data-from="site home light checkup hero-split dash film donate who drd net memory simple finds agents stack problem blog ends header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
 --white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
@@ -1670,6 +1670,36 @@ code { color: var(--fg); }
 .b-art { display: grid; place-items: center; border-radius: 20px; background: #EDF2F9; color: var(--rampart); overflow: hidden; } .b-art svg { display: block; width: 100%; height: auto; } .b-art text { font-family: var(--font-mono); font-weight: 600; }
 }
 .b-how { max-width: 44rem; padding-block: 2.8rem 5rem; } .b-how article h2:first-child { margin-top: 0; }
+.nw-note a, .nw-lede a { font-weight: 600; color: var(--rampart); } .nw-note code { font-size: .95em; }
+.pv-box, .in-box { margin-top: 1.2rem; border-radius: 22px; overflow: hidden; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
+.pv-box { padding: 1.9rem 2rem 2rem; } .pv dl, .pv dd { margin: 0; } .pv-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; } .pv-n > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.1rem; align-items: center; }
+.pv-n dt { font-size: 7.4rem; font-weight: 800; line-height: .8; letter-spacing: -.05em; color: var(--link); } .pv-n dd { font-size: 1rem; line-height: 1.4; color: var(--fg-2); } .pv-n b { display: block; margin-bottom: .2rem; font-size: 1.5rem; line-height: 1.1; letter-spacing: -.03em; color: var(--ink-brand); }
+.pv-box h3 { margin: 2rem 0 .8rem; font-size: 1.35rem; font-weight: 700; letter-spacing: -.025em; color: var(--ink-brand); } .pv-no { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; } .pv-no > div { padding: 1.1rem 1.15rem 1.2rem; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px #D8E2F0; }
+.pv-no svg { width: 1.9rem; height: 1.9rem; fill: none; stroke: var(--stopped); stroke-width: 2.4; stroke-linecap: round; } .pv-no dt { margin: .5rem 0 .3rem; font-size: 1.12rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: var(--ink-brand); } .pv-no dd { font-size: .97rem; line-height: 1.45; color: var(--fg-2); }
+@media (max-width: 1040px) { .pv-no { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pv-n { gap: 1.2rem; } .pv-n > div { grid-template-columns: minmax(0, 1fr); gap: .8rem; align-items: start; align-content: start; } .pv-n dt { font-size: 5.6rem; } }
+@media (max-width: 640px) { .pv-box { padding: 1.4rem 1rem 1rem; border-radius: 18px; } .pv-n, .pv-no { grid-template-columns: minmax(0, 1fr); } .pv-n > div { grid-template-columns: 4rem minmax(0, 1fr); align-items: center; } .pv-no { gap: .5rem; } .pv-no > div { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .8rem; } .pv-no svg { grid-row: span 2; } .pv-no dt { margin-top: .1rem; } }
+.ins { background: var(--canvas); border-top: 1px solid var(--border); } .in-box { display: grid; grid-template-columns: 27rem minmax(0, 1fr); gap: 2rem; height: clamp(24rem, 100svh - 20rem, 31rem); padding-left: 2rem; }
+.in-s { list-style: none; counter-reset: in; align-self: center; display: grid; gap: 1.1rem; margin: 0; padding: 0; } .in-s li { counter-increment: in; margin: 0; } .in-s h3 { display: flex; align-items: center; gap: .55rem; margin: 0 0 .45rem; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; color: var(--ink-brand); } .in-s h3::before { content: counter(in); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #C9D6EA; font-size: .88rem; letter-spacing: 0; color: var(--rampart); } .in-s li:first-child h3::before { background: var(--link); box-shadow: none; color: #fff; }
+.in-c { display: flex; align-items: center; gap: .6rem; padding: .3rem .3rem .3rem 1rem; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #CFDBEE; } .in-c code { flex: 1; min-width: 0; padding: 0; background: none; overflow-x: auto; white-space: nowrap; font: 600 1rem/1.5 var(--font-mono); color: var(--ink-brand); } .in-c code::before { content: "$ "; color: #8492A6; }
+.ins .in-c .cp { padding: .45rem .9rem !important; background: #E3ECFA !important; color: var(--rampart) !important; } .in-s p { margin: .4rem 0 0; font-size: .97rem; line-height: 1.4; color: var(--fg-2); }
+.in-s li:first-child .in-c { padding: .5rem .5rem .5rem 1.2rem; border-radius: 15px; background: var(--rampart); box-shadow: 0 16px 30px -18px rgba(31, 60, 107, .8); } .in-s li:first-child code { font-size: 1.5rem; color: #fff; } .in-s li:first-child code::before { color: #9DB6DF; } .ins .in-s li:first-child .cp { padding: .65rem 1.2rem !important; background: #fff !important; font-size: 1rem; }
+.ins .dr-v { overflow: hidden; } .ins .dr-v img { display: block; width: 62rem; max-width: none; height: auto; }
+.in-d { margin: .9rem auto 0; max-width: 46rem; } .in-d summary { width: max-content; margin: 0 auto; font-weight: 600; color: var(--rampart); cursor: pointer; } .in-d pre { margin: .9rem 0 0; padding: 1rem 1.2rem; overflow-x: auto; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--border); font: .84rem/1.65 var(--font-mono); color: var(--fg); } .in-d i { font-style: normal; font-weight: 700; } .in-d .ok { color: var(--passed-text, #1E6B45); } .in-d .warn, .in-d .sum { color: #8A5A0B; } .in-d .p, .in-d p { color: var(--fg-2); } .in-d p { margin: .5rem 0 0; text-align: center; font-size: .85rem; }
+@media (max-width: 1040px) { .in-box { grid-template-columns: minmax(0, 1fr); height: auto; padding: 1.6rem 1.6rem 0; } .ins .nw-w { height: 22rem; } }
+@media (max-width: 640px) { .in-box { padding: 1.3rem 1rem 0; border-radius: 18px; } .ins .nw-w { height: 15rem; } .ins .dr-v img { width: 40rem; } .in-s li:first-child code { font-size: 1.25rem; } .in-d pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .76rem; } }
+.qa-c { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; align-items: start; margin-top: 1.1rem; } .qa h3 { margin: 0 0 .6rem; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; color: var(--link); }
+.qa details { margin: 0 0 .45rem; border-radius: 14px; background: var(--white); box-shadow: 0 0 0 1px #D8E2F0; transition: background .2s; } .qa details[open] { background: #EEF4FD; box-shadow: 0 0 0 2px var(--link); } .qa summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .68rem 1.1rem; font-size: 1.08rem; font-weight: 700; line-height: 1.3; letter-spacing: -.015em; color: var(--ink-brand); cursor: pointer; } .qa summary::-webkit-details-marker { display: none; }
+.qa summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin-top: -.25rem; border: solid var(--link); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); transition: transform .2s; } .qa details[open] summary::after { margin-top: .25rem; transform: rotate(225deg); } .qa summary:hover { color: var(--link); } .qa summary:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 14px; }
+.qa details p { margin: 0; padding: 0 1.1rem 1rem; font-size: 1rem; line-height: 1.5; color: #46556A; }
+@media (max-width: 800px) { .qa-c { grid-template-columns: minmax(0, 1fr); } .qa summary { padding: .85rem 1rem; } }
+.bh { background: var(--canvas); border-top: 1px solid var(--border); text-align: center; } .bh .b-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.4rem; text-align: left; } .bh .b-cards li { margin: 0; }
+.bh .b-cards a { height: 100%; padding: 0 1.3rem 1.4rem; overflow: hidden; border-radius: 20px; background: #fff; color: var(--ink-brand); text-decoration: none; box-shadow: 0 0 0 1px var(--border), 0 24px 44px -34px rgba(15, 23, 42, .4); transition: box-shadow .2s, transform .2s; } .bh .b-cards a:hover { box-shadow: 0 0 0 2px var(--link), 0 24px 44px -30px rgba(15, 23, 42, .5); transform: translateY(-3px); } .bh .b-cards a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.bh-a { display: grid; place-items: center; height: 11rem; margin: 0 -1.3rem 1.1rem; background: linear-gradient(160deg, #EAF1FB, #D3E1F5); color: var(--rampart); } .bh-a svg { height: 100%; width: auto; max-width: 100%; } .bh-a text { font-family: var(--font-mono); font-weight: 600; }
+.bh .b-cards em { font-size: .9rem; color: var(--link); } .bh .b-cards b { font-size: 1.28rem; font-weight: 700; line-height: 1.22; letter-spacing: -.025em; text-wrap: pretty; } .bh .b-cards span { margin-top: .5rem; font-size: 1rem; line-height: 1.45; color: var(--fg-2); } .bh .who-go { margin-top: 1.3rem; font-size: 1.1rem; }
+@media (max-width: 900px) { .bh .b-cards { grid-template-columns: minmax(0, 1fr); } .bh-a { height: 9rem; } }
+.donate { padding: clamp(3rem, 6vw, 4.5rem) 0; } .donate-in { width: min(76rem, 100% - 3rem); box-sizing: border-box; border-radius: 22px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: 0 0 0 1px var(--border); } .donate h2 { font-size: clamp(2.1rem, 4.4vw, 3.3rem); font-weight: 700 !important; line-height: 1.04 !important; letter-spacing: -.035em !important; color: var(--ink-brand); } .donate h2 span { color: var(--link); } .donate-go { background: var(--link); }
+.last { padding-block: clamp(3.5rem, 7vw, 5.5rem) !important; background: var(--rampart) !important; color: #fff !important; } .last .mark { width: 4rem !important; color: #fff !important; } .last h2 { color: #fff; font-size: clamp(2.6rem, 6.4vw, 5rem) !important; font-weight: 800 !important; line-height: 1 !important; letter-spacing: -.045em !important; } .last h2 span { color: #A9C6F5; } .last p { color: #D5E1F4 !important; } .last .run { padding: .6rem .6rem .6rem 1.7rem; background: #fff !important; } .last .run code { font-size: 1.5rem !important; color: var(--ink-brand) !important; } .last .run code::before { color: #8492A6 !important; } .last .run button { padding: .8rem 1.5rem !important; background: var(--link) !important; font-size: 1.05rem !important; } .last .last-go { color: #fff; } .last .run button:focus-visible, .last .last-go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-width: 640px) { .last .run { padding-left: 1.2rem; } .last .run code { font-size: 1.15rem !important; } .donate-in { width: calc(100% - 2rem); } }
 header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
 header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
 header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
@@ -2354,39 +2384,41 @@ Swap: 2097148kB total, 1180kB free
 
 
 
-  <section class="statement" aria-label="Privacy">
-    <div class="wrap"><p aria-label="Brynfort runs entirely on your computer. What it sees there stays there."><span class="w">Brynfort</span> <span class="w">runs</span> <span class="w key">entirely</span> <span class="w">on</span> <span class="w">your</span> <span class="w">computer.</span> <span class="w">What</span> <span class="w">it</span> <span class="w">sees</span> <span class="w">there</span> <span class="w">stays</span> <span class="w">there.</span></p><dl class="st-facts">
-      <div><dt>0</dt><dd><b>accounts</b>Nothing to sign up for, no email asked.</dd></div>
-      <div><dt>0</dt><dd><b>trackers</b>No analytics in the app, no cookies here. This website only counts which site a visit came from.</dd></div>
-      <div><dt>1</dt><dd><b>request a day</b>A check for a new version. Turn it off in Settings and it sends nothing.</dd></div>
-    </dl>
-    <a class="who-go st-go" href="https://github.com/v-coder4u/brynfort">Read the code on GitHub ›</a>
-  </div>
-  </section>
-
-  <section class="promises">
-    <div class="wrap">
-      <h2 class="rv">What Brynfort never does.</h2>
-    <p class="pr-lede">Four promises, kept in code you can read.</p>
-      <dl class="pr-grid">
-        <div><dt>Ask an AI service</dt><dd>Its answers come from rules running on your machine. When memory is low, its note to your coding agent can name your servers and folders, and the agent may pass that to its own AI provider.</dd></div>
-        <div><dt>Act without a reason you can read</dt><dd>Every stop comes with the sentence that explains it, and an agent you trust can be told to go ahead.</dd></div>
-        <div><dt>Change your settings for you</dt><dd>When the firewall or disk encryption is off, it opens the right page in Settings. You turn it on; Brynfort never changes them itself.</dd></div>
-<div><dt>Delete what it finds</dt><dd>Suspicious files go to a quarantine folder you can restore from, and the incident log is hash-chained so simple edits show.</dd></div>
-      </dl>
+  <section class="nw pv" id="privacy" aria-labelledby="privacy-h">
+    <div class="nw-in">
+      <h2 id="privacy-h" class="rv">What it sees <span>stays with you.</span></h2>
+      <p class="nw-lede rv">Brynfort runs entirely on your computer. What it sees there stays there.</p>
+      <div class="pv-box">
+        <dl class="pv-n">
+          <div><dt>0</dt><dd><b>accounts</b>Nothing to sign up for.</dd></div>
+          <div><dt>0</dt><dd><b>trackers</b>No analytics in the app, no cookies here. This website only counts which site a visit came from.</dd></div>
+          <div><dt>1</dt><dd><b>request a day</b>To look for a new version. You can turn it off.</dd></div>
+        </dl>
+        <h3>What Brynfort never does</h3>
+        <dl class="pv-no">
+          <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg><dt>Ask an AI service</dt><dd>Its answers come from rules on your computer.</dd></div>
+          <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg><dt>Act without a reason</dt><dd>Every stop comes with the sentence that explains it.</dd></div>
+          <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg><dt>Change your settings for you</dt><dd>It opens the right page in Settings. You decide.</dd></div>
+          <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg><dt>Delete what it finds</dt><dd>Suspicious files go to a quarantine you can restore from.</dd></div>
+        </dl>
+      </div>
+      <p class="nw-note">When memory is low, its note to your coding agent can name your servers and folders, and the agent may pass that to its own AI provider. <a href="https://github.com/v-coder4u/brynfort">Read the code on GitHub ›</a></p>
     </div>
   </section>
 
-  <section class="wrap install" id="install" aria-labelledby="install-h">
-    <h2 id="install-h">Up and running in one line.</h2>
-    <p class="in-lede">Open Terminal, paste the first line and press Return. There’s no app to download yet.</p>
-    <ul class="in-need" aria-label="What you need"><li>macOS or Linux</li><li><a href="https://nodejs.org/">Node.js</a> 20 or newer</li><li>No account</li></ul>
-    <ol class="in-steps">
-      <li class="first"><h3>Try it</h3><div class="line"><pre><code>npx brynfort</code></pre><button type="button" class="cp" data-copy="npx brynfort" aria-label="Copy npx brynfort">Copy</button></div><p>Opens the dashboard in your browser. It won’t start at login until you install it.</p></li>
-      <li><h3>Keep it</h3><div class="line"><pre><code>npx brynfort install</code></pre><button type="button" class="cp" data-copy="npx brynfort install" aria-label="Copy npx brynfort install">Copy</button></div><p>Starts it at login and offers to connect your coding agents. It asks before connecting them. On a Mac it also adds a menu-bar icon if Apple’s command line tools are installed.</p></li>
-      <li><h3>Check it</h3><div class="line"><pre><code>npx brynfort doctor</code></pre><button type="button" class="cp" data-copy="npx brynfort doctor" aria-label="Copy npx brynfort doctor">Copy</button></div><p>Checks the setup and prints the command that fixes each problem.</p></li>
-    </ol>
-    <details class="doctor in-doc"><summary>See what the check prints</summary>
+  <section class="nw ins" id="install" aria-labelledby="install-h">
+    <div class="nw-in">
+      <h2 id="install-h">Up and running <span>in one line.</span></h2>
+      <p class="nw-lede">Open Terminal, paste the first line and press Return. Needs macOS or Linux, and <a href="https://nodejs.org/">Node.js</a> 20 or newer.</p>
+      <div class="in-box">
+        <ol class="in-s">
+          <li><h3>Try it</h3><div class="in-c"><code>npx brynfort</code><button type="button" class="cp" data-copy="npx brynfort" aria-label="Copy npx brynfort">Copy</button></div><p>Opens the dashboard in your browser. It won’t start at login yet.</p></li>
+          <li><h3>Keep it</h3><div class="in-c"><code>npx brynfort install</code><button type="button" class="cp" data-copy="npx brynfort install" aria-label="Copy npx brynfort install">Copy</button></div><p>Starts at login. Asks before it connects your coding agents.</p></li>
+          <li><h3>Check it</h3><div class="in-c"><code>npx brynfort doctor</code><button type="button" class="cp" data-copy="npx brynfort doctor" aria-label="Copy npx brynfort doctor">Copy</button></div><p>Checks the setup, and prints the fix for each problem.</p></li>
+        </ol>
+        <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v"><picture><source media="(max-width: 640px)" srcset="img/overview-1000.webp?v=0.17"><img src="img/overview-2000.webp?v=0.17" alt="What opens: Brynfort’s Overview, with memory, disk, servers, coding agents and security on one page" width="2000" height="1250" loading="lazy" decoding="async"></picture></div></div>
+      </div>
+      <details class="in-d"><summary>See what the check prints</summary>
       <pre aria-label="Example output of npx brynfort doctor"><span class="p">$ npx brynfort doctor</span>
 <i class="ok">✔</i> Node.js: v22.12.0
 <i class="ok">✔</i> System tools: ps, vm_stat, lsof
@@ -2401,45 +2433,47 @@ Swap: 2097148kB total, 1180kB free
     → brynfort hooks gemini
 
 <span class="sum">No problems; 1 suggestion(s)</span></pre>
-      <p>Example output on a Mac.</p>
-    </details>
-    <p class="in-foot">Changed your mind? <code>npx brynfort uninstall</code> stops it and disconnects your agents, after asking for your password. Used DevMon before? It’s the same app: the <code>devmon</code> command still works, and your settings carry over.</p>
+      <p>Example output on a Mac.</p></details>
+      <p class="nw-note">On a Mac, “Keep it” also adds a menu-bar icon if Apple’s command line tools are installed. Changed your mind? <code>npx brynfort uninstall</code>. Used DevMon before? It’s the same app, and your settings carry over.</p>
+    </div>
   </section>
 
-  <section class="wrap faq" id="faq" aria-labelledby="faq-h">
-    <h2 id="faq-h">Questions, answered.</h2>
-    <div class="faq-cols">
+  <section class="nw qa" id="faq" aria-labelledby="faq-h">
+    <div class="nw-in">
+    <h2 id="faq-h">Questions, <span>answered.</span></h2>
+    <div class="qa-c">
       <div><h3>About Brynfort</h3>
-        <details open><summary>Do I need to be a developer?</summary><p>No. The dashboard uses plain words: what’s using your memory, what fills your disk, and whether your protections are on. You do install it by pasting one line into Terminal; there’s no app to download yet.</p></details>
-        <details><summary>Does it change my databases, Docker or Java?</summary><p>Not by itself. It reads how they are doing and gives advice, with a line to copy. A button such as Stop acts only when you press it. It never starts Docker, and it reads the Docker on this computer only.</p></details>
-        <details><summary>Which tools has it been tried with?</summary><p>On a Mac with real Postgres 16, Redis, Docker in Colima, and Gradle on Java 26. Many other parts of the Stacks page were tested only with made-up data so far: Docker Desktop, OrbStack, Podman, Kubernetes, MySQL, MongoDB, Ollama, Jupyter, Xcode and Android emulators. If something looks wrong there, please tell us on GitHub.</p></details>
-        <details><summary>Is it an antivirus?</summary><p>No, and it doesn’t replace one. You can scan Downloads, Applications or any folder for common signs of malware, but the rule set is small, new malware can get past it, and nothing is scanned as you open it. Keep your system’s own protections on.</p></details>
-        <details><summary>Does it cost anything?</summary><p>No. Brynfort is free and open source under the MIT license, with no account and no paid version.</p></details>
-        <details><summary>Does it work on Linux?</summary><p>Yes. Memory, dev servers, the AI agent guard and the security checks work on both. The menu-bar icon, closing browser tabs, purging memory and data used per app are macOS-only.</p></details>
-        <details><summary>How do I remove it?</summary><p><code>npx brynfort uninstall</code> asks for your computer’s password, so an AI agent can’t do it for you. Then it stops Brynfort, removes it from login and disconnects your agents. Your settings and anything in quarantine stay on your computer, so restore what you want back first.</p></details>
+        <details name="faq" open><summary>Do I need to be a developer?</summary><p>No. The dashboard uses plain words: what’s using your memory, what fills your disk, and whether your protections are on. You do install it by pasting one line into Terminal; there’s no app to download yet.</p></details>
+        <details name="faq"><summary>Does it change my databases, Docker or Java?</summary><p>Not by itself. It reads how they are doing and gives advice, with a line to copy. A button such as Stop acts only when you press it. It never starts Docker, and it reads the Docker on this computer only.</p></details>
+        <details name="faq"><summary>Which tools has it been tried with?</summary><p>On a Mac with real Postgres 16, Redis, Docker in Colima, and Gradle on Java 26. Many other parts of the Stacks page were tested only with made-up data so far: Docker Desktop, OrbStack, Podman, Kubernetes, MySQL, MongoDB, Ollama, Jupyter, Xcode and Android emulators. If something looks wrong there, please tell us on GitHub.</p></details>
+        <details name="faq"><summary>Is it an antivirus?</summary><p>No, and it doesn’t replace one. You can scan Downloads, Applications or any folder for common signs of malware, but the rule set is small, new malware can get past it, and nothing is scanned as you open it. Keep your system’s own protections on.</p></details>
+        <details name="faq"><summary>Does it cost anything?</summary><p>No. Brynfort is free and open source under the MIT license, with no account and no paid version.</p></details>
+        <details name="faq"><summary>Does it work on Linux?</summary><p>Yes. Memory, dev servers, the AI agent guard and the security checks work on both. The menu-bar icon, closing browser tabs, purging memory and data used per app are macOS-only.</p></details>
+        <details name="faq"><summary>How do I remove it?</summary><p><code>npx brynfort uninstall</code> asks for your computer’s password, so an AI agent can’t do it for you. Then it stops Brynfort, removes it from login and disconnects your agents. Your settings and anything in quarantine stay on your computer, so restore what you want back first.</p></details>
       </div>
       <div><h3>With AI agents</h3>
-        <details><summary>Is it a sandbox?</summary><p>No. It’s a safety net for the common ways an agent gets tricked: running a download, reading your keys, sending files away. It sees shell commands and file reads and edits, not every tool an agent may have, and a disguised command can slip past it. Keep your agent’s own permission settings on too.</p></details>
-        <details><summary>Can it stop an agent from deleting my work?</summary><p>It asks before many common commands that do: <code>git reset --hard</code>, a force push, deleting the whole project, emptying a database, or deleting Docker volumes and cloud resources. Codex and Gemini CLI are refused instead. For a folder inside your project, it asks only when it finds work there that git has no copy of. It doesn’t ask about a single file, and it can’t bring anything back, so commit often and keep a backup.</p></details>
-        <details><summary>Will it slow my agent down?</summary><p>Barely. Each check adds about a tenth of a second, measured on a Mac, and it all happens on your computer.</p></details>
-        <details><summary>What if I want a command to run anyway?</summary><p>If it was held for memory, tell the agent to run it anyway. If it looked risky, Claude Code asks you, so just say yes. Codex and Gemini CLI can’t ask, so run that command yourself.</p></details>
-        <details><summary>Can I use it outside a coding agent?</summary><p>Yes. <code>npx brynfort guard -- &lt;command&gt;</code> runs a command only if it isn’t risky and there’s memory for it. If not, it says why and exits with code 2, so your scripts can use it too.</p></details>
+        <details name="faq"><summary>Is it a sandbox?</summary><p>No. It’s a safety net for the common ways an agent gets tricked: running a download, reading your keys, sending files away. It sees shell commands and file reads and edits, not every tool an agent may have, and a disguised command can slip past it. Keep your agent’s own permission settings on too.</p></details>
+        <details name="faq"><summary>Can it stop an agent from deleting my work?</summary><p>It asks before many common commands that do: <code>git reset --hard</code>, a force push, deleting the whole project, emptying a database, or deleting Docker volumes and cloud resources. Codex and Gemini CLI are refused instead. For a folder inside your project, it asks only when it finds work there that git has no copy of. It doesn’t ask about a single file, and it can’t bring anything back, so commit often and keep a backup.</p></details>
+        <details name="faq"><summary>Will it slow my agent down?</summary><p>Barely. Each check adds about a tenth of a second, measured on a Mac, and it all happens on your computer.</p></details>
+        <details name="faq"><summary>What if I want a command to run anyway?</summary><p>If it was held for memory, tell the agent to run it anyway. If it looked risky, Claude Code asks you, so just say yes. Codex and Gemini CLI can’t ask, so run that command yourself.</p></details>
+        <details name="faq"><summary>Can I use it outside a coding agent?</summary><p>Yes. <code>npx brynfort guard -- &lt;command&gt;</code> runs a command only if it isn’t risky and there’s memory for it. If not, it says why and exits with code 2, so your scripts can use it too.</p></details>
       </div>
     </div>
-    <p class="faq-more">Something else? <a href="https://github.com/v-coder4u/brynfort/issues">Ask on GitHub</a></p>
+    <p class="nw-note">Something else? <a href="https://github.com/v-coder4u/brynfort/issues">Ask on GitHub</a></p>
+    </div>
   </section>
   <!-- blog:start -->
-  <section class="wrap b-home" id="blog" aria-labelledby="blog-h">
-    <h2 id="blog-h">From the blog.</h2>
-    <p class="b-home-lede">What your computer is really doing, explained with sources and commands you can check.</p>
-    <ul class="b-cards"><li><a href="blog/macos-memory-pressure-explained"><em>Memory · 5 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Which memory numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="blog/claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li><li><a href="blog/npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li></ul>
+  <section class="nw bh" id="blog" aria-labelledby="blog-h"><div class="nw-in">
+    <h2 id="blog-h">From <span>the blog.</span></h2>
+    <p class="nw-lede">What your computer is really doing, explained with sources and commands you can check.</p>
+    <ul class="b-cards"><li><a href="blog/macos-memory-pressure-explained"><i class="bh-a" aria-hidden="true"><svg viewBox="0 0 320 160" aria-hidden="true"><path d="M80.0 128.0A80 80 0 0 1 110.7 65.0" fill="none" stroke="#3E8A63" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="M132.6 52.8A80 80 0 0 1 187.4 52.8" fill="none" stroke="#C98A1B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="M209.3 65.0A80 80 0 0 1 240.0 128.0" fill="none" stroke="#C2392F" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 128l-34-42" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="160" cy="128" r="10" fill="currentColor"/></svg></i><em>Memory · 5 min</em><b>macOS memory pressure explained: why “free memory” is the wrong number</b><span>Which memory numbers matter on a Mac, and when to act on them.</span></a></li><li><a href="blog/claude-code-hooks-guide"><i class="bh-a" aria-hidden="true"><svg viewBox="0 0 320 160" aria-hidden="true"><rect x="34" y="52" width="80" height="56" rx="10" fill="#0F1823"/><path d="M50 72l8 8-8 8M66 88h20" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M126 80h22M172 80h0M196 80h22" fill="none" stroke="#7C93B8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M172 48l-22 9v19c0 16 10 26 22 32 12-6 22-16 22-32V57z" fill="#1F3C6B"/><text x="172" y="87" fill="#fff" font-size="22" text-anchor="middle">?</text><circle cx="244" cy="80" r="15" fill="#3E8A63"/><path d="M238 80l4.500 5 8-9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li><li><a href="blog/npm-install-scripts-security"><i class="bh-a" aria-hidden="true"><svg viewBox="0 0 320 160" aria-hidden="true"><path d="M104 34l48 26v52l-48 26-48-26V60z" fill="#fff" stroke="#7C93B8" stroke-width="2.500" stroke-linejoin="round"/><path d="M56 60l48 26 48-26M104 86v52" fill="none" stroke="#7C93B8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M170 86h34" fill="none" stroke="#C2392F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7"/><path d="M222 50v72" fill="none" stroke="#1F3C6B" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="222" cy="86" r="15" fill="#C2392F"/><path d="M217 81l10 10M227 81l-10 10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li></ul>
     <a class="who-go" href="blog/">Read all the posts ›</a>
-  </section>
+  </div></section>
   <!-- blog:end -->
   <section class="donate" id="donate" aria-labelledby="donate-h">
     <div class="donate-in">
       <div class="donate-text">
-        <h2 id="donate-h" class="rv">Help keep Brynfort free.</h2>
+        <h2 id="donate-h" class="rv">Help keep Brynfort <span>free.</span></h2>
         <p>Brynfort is free and open source, with no paid version. If it saved you an afternoon, you can help pay for the time that goes into it.</p>
       </div>
       <div class="donate-acts">
@@ -2453,7 +2487,7 @@ Swap: 2097148kB total, 1180kB free
   <section class="last" aria-labelledby="last-h">
     <div class="wrap last-in">
       <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#fort"/></svg>
-      <h2 id="last-h">Give your computer a check-up.</h2>
+      <h2 id="last-h">Give your computer <span>a check-up.</span></h2>
       <p>Paste one line into Terminal and see what’s slowing it down, what’s filling it up and what needs protecting.</p>
       <div class="run"><code id="cmd2">npx brynfort</code><button type="button" class="cp-main" data-copy="npx brynfort" aria-describedby="cmd2">Copy</button></div>
       <p class="last-need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
