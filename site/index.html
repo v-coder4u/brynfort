@@ -89,7 +89,7 @@
 </script>
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<style data-from="site home light checkup hero-split dash film donate who drd netsec net memory simple agents stack problem blog header footer">
+<style data-from="site home light checkup hero-split dash film donate who drd net memory simple finds agents stack problem blog header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
 --white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
@@ -1455,58 +1455,6 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 @media (prefers-reduced-motion: reduce) { .dm { animation: none; } .dr-w, .dm-c .dr-r { transition: none; } }
 @media (max-width: 1040px) { .drd { --sh: 40rem; } .drd-box { grid-template-columns: minmax(0, 1fr); height: auto; padding: 1.6rem 1.4rem 1.4rem; gap: .8rem; } .drd-box > .sx-pp { top: 1rem; right: 1rem; bottom: auto; left: auto; } .dm-c { padding-top: 3.4rem; } .drd-steps > li:not(.on) .dr-l ~ * { display: block !important; } .drd-steps > li:not(.on) .dr-k { display: flex !important; } .drd-steps a { display: inline-block !important; } }
 @media (max-width: 640px) { .drd-in { width: calc(100% - 2rem); } .drd-box { padding: 1.2rem .8rem 1rem; } .dm { --w: 96cqw; --n: 2.2rem; --u: 1rem; height: calc(var(--w) * 1.15); transform: rotateX(-7deg) rotateY(4deg); } .dm-bar span { display: none; } .dm-c .dm-foot { left: 26%; width: 48%; } .drd-steps p { font-size: 1rem; } }
-.netsec { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-block: 1px solid var(--border); }
-.netsec-in { width: min(76rem, 100% - 3rem); margin: 0 auto; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
-.netsec h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
-.netsec-lede { margin: 1rem 0 0; color: var(--fg-2); font-size: 1.12rem; line-height: 1.55; }
-.netsec-list { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.2rem; }
-.netsec-list li { padding-left: 1.1rem; border-left: 2px solid var(--border); }
-.netsec-list h3 { margin: 0 0 .25rem; font-size: 1.08rem; letter-spacing: -.01em; }
-.netsec-list p { margin: 0; color: var(--fg-2); line-height: 1.55; }
-.dw.netsec-shot { overflow: visible; background: none; box-shadow: none; border-radius: 0; display: grid; gap: 12px; font-size: 12.5px; }
-.netsec-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -18px rgba(15, 23, 42, .25); padding: 14px 16px; }
-.netsec-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 4px; }
-.netsec-week { list-style: none; margin: 0 !important; padding: 0; display: flex; gap: 6px; align-items: flex-end; height: 86px; }
-.netsec-week li { width: 30px; height: 100%; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; }
-.netsec-week i { align-self: end; width: 100%; border-radius: 4px 4px 2px 2px; background: #BFD3F6; }
-.netsec-week li.now i { background: #5B8DEF; }
-.netsec-week b { font-size: 10px; font-weight: 500; color: var(--d-soft); margin-top: 3px; } .netsec-week span { font: 9.5px var(--d-mono); color: var(--d-soft); white-space: nowrap; }
-.netsec-shot .dw-tbl td { padding-block: 7px; } .netsec-shot .who-note { margin: 2px 0 0; font-size: .82rem; }
-.netsec-shot .dw-who em { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--d-ok-bg); color: var(--d-ok); }
-@media (max-width: 980px) { .netsec-in { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) { .netsec-top { flex-direction: column; align-items: stretch; } .netsec-week { justify-content: space-between; } .netsec-week li { width: auto; flex: 1; }
-.netsec-shot .dw-net-t th:nth-child(2), .netsec-shot .dw-net-t td:nth-child(2), .netsec-shot .dw-net-t th:nth-child(3), .netsec-shot .dw-net-t td:nth-child(3) { display: none; } }
-.netsec-week { gap: 8px; } .netsec-week li { width: 38px; }
-@media (max-width: 560px) { .netsec-week { gap: 4px; } .netsec-week li { width: auto; }
-.netsec-shot .dw-net-t th:nth-child(4), .netsec-shot .dw-net-t td:nth-child(4) { display: table-cell !important; text-align: right; } }
-.netsec-in { display: block !important; }
-.netsec h2, .netsec-lede { text-align: center; margin-inline: auto !important; max-width: 46rem; }
-.netsec-panel { margin-top: 2.6rem; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 3.5vw, 3.5rem); align-items: center; background: #fff; border-radius: 24px; box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); padding: clamp(1.5rem, 3.5vw, 2.8rem); }
-.netsec .who-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.4rem; }
-.netsec .who-list li { border-left: 0 !important; padding-left: 2.3rem !important; position: relative; }
-.netsec .who-list li::before { content: ""; position: absolute; left: 0; top: .15rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: #E9EEF7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.5 3 3 6-7' fill='none' stroke='%231F3C6B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 1rem no-repeat; }
-.netsec .who-list h3 { margin: 0 0 .25rem; font-size: 1.05rem; } .netsec .who-list p { margin: 0; color: var(--fg-2); line-height: 1.55; }
-.netsec .who-go { display: inline-block; margin-top: 1.6rem; font-weight: 600; color: var(--rampart); text-decoration: none; } .netsec .who-go:hover { text-decoration: underline; }
-.dw.netsec-shot { background: var(--canvas) !important; border-radius: 18px !important; padding: 12px !important; box-shadow: inset 0 0 0 1px var(--border) !important; }
-.netsec-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important; }
-.netsec-shot [data-k] { transition: box-shadow .2s, background .2s; }
-.netsec-shot .dw-card.hl { box-shadow: 0 0 0 2px var(--rampart), 0 14px 30px -20px rgba(15, 23, 42, .4) !important; }
-.netsec-shot tr.hl td { background: #E9EEF7; } .netsec-shot tr.hl td:first-child { box-shadow: inset 3px 0 0 var(--rampart); }
-.netsec .who-list li[data-ref]:hover h3 { color: var(--rampart); }
-@media (max-width: 980px) { .netsec-panel { grid-template-columns: minmax(0, 1fr); } }
-.netsec-top { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
-.netsec-top .dw-nums b { white-space: nowrap; }
-.netsec-week { justify-content: space-between; height: 72px !important; } .netsec-week li { flex: 1; width: auto !important; max-width: 52px; }
-.netsec-panel > * { min-width: 0; } .dw.netsec-shot { overflow: hidden; }
-@media (max-width: 560px) { .netsec-week span { display: none; } .netsec-week { gap: 3px !important; } .netsec-panel { padding: 1.1rem; border-radius: 18px; } .dw.netsec-shot { padding: 8px !important; } }
-.panels { background: var(--canvas); border-block: 1px solid var(--border); padding: clamp(1.5rem, 4vw, 3rem) 0; }
-.panels .netsec { background: none; border: 0; padding: clamp(2.5rem, 5vw, 4rem) 0; }
-.panel-go { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: 1.6rem 0 0; } .netsec .panel-go .who-go { margin: 0 !important; }
-.dw.netsec-shot { container-type: inline-size; }
-.netsec-shot .dw-who em.no { background: var(--d-warn-bg); color: var(--d-warn); } .netsec-shot .dw-who em.mid { background: #E4EBF7; color: var(--d-acc); } .netsec-shot .dw-who em { white-space: nowrap; }
-.netsec-shot .dw-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--d-soft); } .netsec-shot .dw-line b { color: var(--d-tx); } .netsec-shot .dw-line .dw-b { margin-left: auto; }
-.dw-roles { display: flex; flex-wrap: wrap; gap: 6px; } .dw-roles li { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--d-line); } .dw-roles li.on { border-color: var(--d-acc); background: #E4EBF7; color: var(--d-acc); font-weight: 600; }
-.netsec-shot .dw-find li { padding-inline: 6px; margin-inline: -6px; } .netsec-shot .dw-find li.hl { background: #E9EEF7; border-radius: 8px; box-shadow: inset 3px 0 0 var(--rampart); }
 .nw { padding: 3rem 0 clamp(3rem, 6vw, 5rem); scroll-margin-top: -2rem; background: var(--white); } #stack + .nw { border-top: 0; } .nw-in { width: min(76rem, 100% - 3rem); margin: 0 auto; }
 .nw h2 { margin: 0; text-align: center; font-size: clamp(2.1rem, 4.4vw, 3.3rem); font-weight: 700 !important; line-height: 1.04 !important; letter-spacing: -.035em !important; color: var(--ink-brand); text-wrap: balance; } .nw h2 span { color: var(--link); }
 .nw-lede { margin: .5rem auto 0; text-align: center; color: var(--fg-2); font-size: 1.1rem; font-weight: 500; line-height: 1.4; text-wrap: balance; }
@@ -1543,6 +1491,14 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .sm-f { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 0; padding: 0; } .sm-f li { display: flex; align-items: center; gap: .4rem; margin: 0; padding: .25rem .7rem .25rem .3rem; border-radius: 999px; background: #E3ECFA; font-size: .92rem; font-weight: 600; line-height: 1.3; color: var(--ink-brand); } .sm-f i { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--link); color: #fff; font-size: .78rem; font-style: normal; }
 @media (max-width: 1040px) { .sm .nw-p { height: auto; } .sm .nw-box > .sx-pp { top: 6.9rem; } }
 @media (max-width: 640px) { .sm .nw-q { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; } .sm .nw-q button { min-height: 4.3rem; font-size: .95rem; } .sm .nw-a h3 { font-size: 2.3rem; } .sm .nw-w { height: 23rem; } .sm .nw-box > .sx-pp { top: 10.6rem; } .sm .nw-a .sm-r { margin-right: 4rem; } }
+.fd { background: var(--canvas); border-top: 1px solid var(--border); }
+.fd .nw-q { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; } .fd .nw-q button { padding: .5rem; font-size: 1.1rem; } .fd .nw-q li:not(.on) button { background: var(--white); box-shadow: inset 0 0 0 1px #D3DDEC; } .fd .nw-q li:not(.on) button:hover { background: #EEF3FB; }
+.fd .nw-a { padding-top: 1.9rem; } .fd .nw-a h3 { font-size: 2.5rem; font-weight: 800; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; } .fd .nw-a p { margin-top: .8rem; }
+.fd .nw-a .fd-w { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 .9rem; padding: .25rem .8rem .25rem .65rem; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px #CFDBEE; font-size: .92rem; font-weight: 600; color: var(--ink-brand); } .fd-w::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--stopped); } .nw-p:first-child .fd-w::before { background: var(--link); }
+.fd-l { position: absolute; inset: 0 0 auto; height: 5rem; border-bottom: 3px solid var(--link); background: linear-gradient(transparent, rgba(31, 95, 191, .16)); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .fd .nw-p.on .fd-l { animation: fd-scan 1s .15s ease-in-out; } .fd .nw-w .dr-r { transition-delay: 1s; } @keyframes fd-scan { 0% { opacity: 0; transform: translateY(-5rem); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(26rem); } } }
+@media (max-width: 1040px) { .fd .nw-box > .sx-pp { top: 5.6rem; } .fd .nw-a .fd-w { margin-right: 7rem; } }
+@media (max-width: 640px) { .fd .nw-q { grid-template-columns: repeat(6, minmax(0, 1fr)); } .fd .nw-q li { grid-column: span 2; } .fd .nw-q li:nth-child(n+4) { grid-column: span 3; } .fd .nw-q button { min-height: 3.4rem; font-size: .95rem; } .fd .nw-a h3 { font-size: 2.1rem; } .fd .nw-w { height: 23rem; } .fd .nw-box > .sx-pp { top: 8.9rem; } .fd .nw-a .fd-w { margin-right: 4rem; } }
 .ag { --v: #2F7150; --v-bg: #E8F3EC; --v-line: #A9D3BA; } .ag .ask { --v: #8F5600; --v-dot: #E09A1F; --v-bg: #FDF4E3; --v-line: #E9CF9F; } .ag .deny { --v: #B0322A; --v-dot: #E0584E; --v-bg: #FCEDEB; --v-line: #EDB9B4; } .ag .pass { --v: #2F7150; --v-dot: #4FAE7C; --v-bg: #E8F3EC; --v-line: #A9D3BA; }
 .ag h2 { font-size: clamp(1.95rem, 3.7vw, 2.8rem); line-height: 1.08 !important; } .ag h2 span { display: block; }
 .ag-box { position: relative; margin-top: 1rem; }
@@ -2095,7 +2051,7 @@ Swap: 2097148kB total, 1180kB free
     <div class="drd-box">
       <div class="dm-c"><div class="dm"><i class="dm-foot"><i></i></i><i class="dm-neck"></i><div class="dm-f"><i class="dm-e"></i><div class="dm-scr"><p class="dm-bar" aria-hidden="true"><b>Brynfort</b><span>File</span><span>Edit</span><span>View</span><em>9:41</em></p>
         <div class="dr-s on"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="why"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/why-phone.webp?v=0.17" width="684" height="933"><img src="img/who/why.webp?v=0.17" alt="Brynfort’s History: memory over the last 24 hours, what made it tight, and what to do next time" width="1280" height="768" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
-        <div class="dr-s"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="fix"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/fix-phone.webp?v=0.17" width="684" height="924"><img src="img/who/fix.webp?v=0.17" alt="Brynfort’s list of things to do now, each with its own button" width="1240" height="918" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        <div class="dr-s"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="fix"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/fix-phone.webp?v=0.17" width="684" height="924"><img src="img/who/fix.webp?v=0.17" alt="Brynfort’s list of things to do now, each with its own button" width="1240" height="743" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
         <div class="dr-s"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="guard"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/guard-phone.webp?v=0.17" width="684" height="924"><img src="img/who/guard.webp?v=0.17" alt="Brynfort’s guard: risky commands it asked about and a build it held back" width="1280" height="948" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
       </div></div></div></div>
       <button type="button" class="sx-pp" hidden><span>Play</span></button>
@@ -2286,7 +2242,7 @@ Swap: 2097148kB total, 1180kB free
       <div class="nw-ps">
         <div class="nw-p on">
           <div class="nw-a"><h3><b class="nw-n"><span>14</span> min</b> of warning.</h3><p>Brynfort works out when memory runs out, and lists what helps most. Each step has its own button.</p><a href="#heroVisual" data-open-page="overview">Open Overview in the demo ›</a></div>
-          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-warn"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-warn-phone.webp?v=0.17" width="684" height="1306"><img src="img/who/mem-warn.webp?v=0.17" alt="Brynfort’s Overview: a gauge of available memory, “At this rate memory runs out in about 14 min”, and three things to do now" width="1440" height="980" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-warn"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-warn-phone.webp?v=0.17" width="684" height="1015"><img src="img/who/mem-warn.webp?v=0.17" alt="Brynfort’s Overview: a gauge of available memory, “At this rate memory runs out in about 14 min”, and three things to do now" width="1440" height="1240" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
         </div>
         <div class="nw-p">
           <div class="nw-a"><h3><b class="nw-n"><span>+29</span> MB</b> a minute. Likely a leak.</h3><p>shop-web keeps climbing, so it needs a restart. docs-site only grew while starting, so it’s left alone.</p><a href="#heroVisual" data-open-page="servers">Open Servers in the demo ›</a></div>
@@ -2352,31 +2308,45 @@ Swap: 2097148kB total, 1180kB free
   </div>
 </section>
 
-  <div class="panels" id="guards">
-    <section class="netsec" id="finds" aria-labelledby="finds-h">
-      <div class="netsec-in">
-      <h2 id="finds-h" class="rv">Finds what shouldn’t be there.</h2>
-      <p class="netsec-lede rv">What a bad link or a fake installer leaves behind. Brynfort scans when you ask, and checks every hour for new startup items and exposed key files. Nothing changes until you choose.</p>
-      <div class="netsec-panel">
-      <div class="who-side">
-      <ul class="who-list netsec-list">
-        <li data-ref="start"><h3>What starts by itself</h3><p>Launch agents, cron jobs and shell startup lines, with what each one runs.</p></li>
-        <li data-ref="scan"><h3>Downloads and apps</h3><p>A scan for common signs of malware, apps posing as others, and apps changed after signing. You can undo a quarantine.</p></li>
-        <li data-ref="proj"><h3>Commands hidden in projects</h3><p>What a project’s settings start with Claude Code, Codex, Gemini CLI, Cursor or VS Code.</p></li>
-        <li data-ref="key"><h3>Keys left in the open</h3><p>API keys committed to your git projects, and key files other accounts can read.</p></li>
-        <li class="nolink"><h3>“I clicked a bad link”</h3><p>What to check, in order.</p></li>
-      </ul>
-      <p class="panel-go"><a class="who-go" href="#heroVisual" data-open-page="security">Open Security in the demo ›</a><a class="who-go enlarge" href="img/security-2000.webp?v=0.17" data-alt="Brynfort's Security page: nine serious things to look at first, such as a program running from a temporary folder and a downloaded .command script, each with its reason and a button" data-cap="Brynfort · Security, with simulated data">See the whole page</a></p>
+<section class="nw fd" id="finds" aria-labelledby="finds-h">
+  <div class="nw-in" id="guards">
+    <h2 id="finds-h" class="rv">Finds what <span>shouldn’t be there.</span></h2>
+    <p class="nw-lede rv">What a bad link, a fake installer or a stranger’s project leaves behind, in plain words.</p>
+    <div class="nw-box">
+      <ol class="nw-q">
+        <li class="on"><button type="button" aria-pressed="true">I clicked a bad link</button></li>
+        <li><button type="button" aria-pressed="false">A fake update</button></li>
+        <li><button type="button" aria-pressed="false">It starts by itself</button></li>
+        <li><button type="button" aria-pressed="false">A key left open</button></li>
+        <li><button type="button" aria-pressed="false">Hidden in a project</button></li>
+      </ol>
+      <div class="nw-ps">
+        <div class="nw-p on">
+          <div class="nw-a"><p class="fd-w">When you need it</p><h3>What now? Five steps.</h3><p>Secure your accounts first, from another device. Then remove what the scan found. Brynfort also tells you what no scan can see.</p><a href="#heroVisual" data-open-page="security">Open Security in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="find-link"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/find-link-phone.webp?v=0.17" width="684" height="924"><img src="img/who/find-link.webp?v=0.17" alt="Brynfort’s “I clicked a bad link” list: secure your accounts, remove what the scan found, turn protection back on, scan again in a few days" width="1280" height="870" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div><i class="fd-l" aria-hidden="true"></i></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="fd-w">In your downloads</p><h3>That’s not Flash Player.</h3><p>It’s a script from an unknown site. Password stealers on the Mac often start this way. One click moves it to the Trash.</p><a href="#heroVisual" data-open-page="security">Open Security in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="find-fake"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/find-fake-phone.webp?v=0.17" width="684" height="924"><img src="img/who/find-fake.webp?v=0.17" alt="Brynfort found Flash-Player-Update.command, a downloaded script, and offers to move it to the Trash" width="1280" height="870" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div><i class="fd-l" aria-hidden="true"></i></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="fd-w">In your startup items</p><h3>It’s back at every login.</h3><p>It downloads code and runs it straight away. Disable puts it where it can’t run, and you can restore it.</p><a href="#heroVisual" data-open-page="security">Open Security in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="find-start"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/find-start-phone.webp?v=0.17" width="684" height="924"><img src="img/who/find-start.webp?v=0.17" alt="Brynfort found com.updater.helper, a startup item added 2 days ago that downloads code and runs it, with a Disable button" width="1280" height="870" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div><i class="fd-l" aria-hidden="true"></i></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="fd-w">In your git project</p><h3>Your live key is in git.</h3><p>Anyone with the repository has it. Brynfort shows which file and line, hides the key, and links to where you replace it.</p><a href="#heroVisual" data-open-page="security">Open Security in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="find-key"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/find-key-phone.webp?v=0.17" width="684" height="924"><img src="img/who/find-key.webp?v=0.17" alt="Brynfort found a Stripe live key in config.ts, a file git tracks, shown masked with its line number" width="1280" height="870" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div><i class="fd-l" aria-hidden="true"></i></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><p class="fd-w">In a project’s settings</p><h3>Your agent would run this.</h3><p>A project can start commands as soon as an AI agent opens it. Brynfort shows what’s new since you said OK.</p><a href="#heroVisual" data-open-page="security">Open Security in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="find-proj"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/find-proj-phone.webp?v=0.17" width="684" height="924"><img src="img/who/find-proj.webp?v=0.17" alt="Brynfort shows a new command in a project’s Claude Code settings that runs when a session starts" width="1280" height="870" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div><i class="fd-l" aria-hidden="true"></i></div></div>
+        </div>
       </div>
-      <div class="dw netsec-shot" aria-label="Pieces of Brynfort's Security page, with simulated data"><p class="who-stage-h"><span>Brynfort · Security</span><em>Simulated</em></p>
-      <div class="dw-card"><h4>What Brynfort found</h4><h5>Serious</h5><ul class="dw-find bad"><li data-k="start"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v6M6 5.8a6 6 0 1 0 8 0"/></svg><b>com.updater.helper</b><span>Downloads code and runs it straight away. Was added 2 days ago.</span><span class="dw-b bad">Disable</span></li><li data-k="scan"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 16.5h12"/></svg><b>Flash-Player-Update.command</b><span>A script downloaded from cdn-update-player.example.</span><span class="dw-b bad">Move to Trash</span></li><li data-k="scan"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M8.5 7.5v5l4-2.5z"/></svg><b>kernel_task</b><span>Is named like part of macOS but isn't one of its programs.</span><span class="dw-b bad">Quit</span></li></ul></div>
-      <div class="dw-card" data-k="proj"><h4>What projects start with your coding agent</h4><ul class="dw-find"><li><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="m6.5 8 2 2-2 2M10.5 12.5h3"/></svg><b>shop: .claude/settings.json</b><span>One entry is new or changed since you marked this file OK.</span></li></ul></div>
-      <div class="dw-card" data-k="key"><h4>Keys and passwords in files</h4><ul class="dw-find"><li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="13" r="3"/><path d="m9.2 10.8 6.3-6.3M13 7l2 2"/></svg><b>id_ed25519</b><span>This is a private SSH key, and other users on this Mac can read it.</span><span class="dw-b">Make private</span></li></ul></div>
-      </div>
-      </div>
-      </div>
-    </section>
+      <button type="button" class="sx-pp" hidden><span>Play</span></button>
+    </div>
+    <p class="nw-note">Scans when you ask, and checks every hour for new startup items and exposed key files. No scan finds everything. Nothing changes until you choose.</p>
   </div>
+</section>
 
   <section class="statement" aria-label="Privacy">
     <div class="wrap"><p aria-label="Brynfort runs entirely on your computer. What it sees there stays there."><span class="w">Brynfort</span> <span class="w">runs</span> <span class="w key">entirely</span> <span class="w">on</span> <span class="w">your</span> <span class="w">computer.</span> <span class="w">What</span> <span class="w">it</span> <span class="w">sees</span> <span class="w">there</span> <span class="w">stays</span> <span class="w">there.</span></p><dl class="st-facts">

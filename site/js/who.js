@@ -1,12 +1,6 @@
 // "Built for everyone": tabs for three kinds of people, developers first. A point on the left shows its real screen in the window.
 // It plays like a live demo with a pointer until someone picks something.
 (() => {
-  // pointing at a point lights up its card in the picture beside it (the sections after this one)
-  for (const li of document.querySelectorAll('.who-list li[data-ref]')) {
-    const cards = () => li.closest('.netsec-panel').querySelectorAll(`[data-k="${li.dataset.ref}"]`);
-    li.addEventListener('mouseenter', () => cards().forEach((c) => c.classList.add('hl')));
-    li.addEventListener('mouseleave', () => cards().forEach((c) => c.classList.remove('hl')));
-  }
   // where things are in each picture, in % of it: m = the part that matters, b = its button
   const MARKS = {"slow":{"m":[2.81,31.87,94.38,12.29]},"slow-phone":{"m":[5.26,35.62,89.47,17.66]},"disk":{"m":[2.81,8.86,94.38,19.37],"b":[17.12,24.46]},"disk-phone":{"m":[5.26,5.9,89.47,14.77],"b":[58.01,18.16]},"safe":{"m":[2.9,61.02,94.19,7.2],"b":[86.25,64.9]},"safe-phone":{"m":[5.26,53.85,89.47,5.61],"b":[75.07,56.86]},"servers":{"m":[2.81,9.33,94.38,20.48],"b":[15.89,26.18]},"servers-phone":{"m":[5.26,15.39,89.47,19.82],"b":[29.74,32.21]},"ports":{"m":[2.81,27.32,94.38,11.81],"b":[83.97,33.86]},"ports-phone":{"m":[5.26,32.58,89.47,16.02],"b":[70,41.23]},"sessions":{"m":[2.9,13.51,94.19,17.27],"b":[86.03,25.22]},"sessions-phone":{"m":[5.26,13.42,89.47,17.15],"b":[74.67,25.05]},"stacks":{"m":[3.28,7.68,93.45,13.6]},"stacks-phone":{"m":[5.56,7.68,88.89,16.97]}};
   const root = document.querySelector('#who .who-in'), tabs = [...(root?.querySelectorAll('[role="tab"]') || [])]; if (!tabs.length) return;
