@@ -37,3 +37,8 @@ test('Ask knows the smart settings of every row', () => {
   const ctx = { d: { mem: { total: 16 * GB, freePct: 40, used: 4 * GB }, services: [], detected: [] }, stacks: { cards: ['kube', 'node', 'python', 'localai', 'mobile', 'gorust'].map(card) }, dbs: { more: Object.fromEntries(['mysql', 'mariadb', 'mongodb'].map((id) => [id, { guide: G.guide(id, C(16)) }])) } };
   for (const w of ['Kubernetes', 'Node', 'Python', 'Ollama', 'Android', 'Rust', 'MySQL', 'MariaDB', 'MongoDB']) { const r = Ask.answer(`smart settings for ${w}`, ctx); assert.match(r.say, /Smart settings for a 16 GB computer/, w); assert.ok(r.lines.length > 2, w); }
 });
+
+test('two rows never judge the same thing differently', () => {
+  const vm = 7.66 * GB, d = G.guide('docker', C(16, { kind: true, vm, app: 'Docker Desktop' })).tips[0], k = G.guide('kube', C(16, { kind: 'kind', room: vm })).tips[0]; assert.equal(d.ok, true); assert.equal(k.ok, true);
+  const known = require('../lib/guide/mydb.js').known, two = { servers: [{ open: false }, { open: true, box: 'shop-mysql' }] }, tip = G.guide('mysql', C(16, known(two))).tips.find((t) => t.angle === 'safety'); assert.equal(tip.ok, false, 'one of the two can be reached by other devices'); assert.doesNotMatch(tip.now, /Only this/);
+});

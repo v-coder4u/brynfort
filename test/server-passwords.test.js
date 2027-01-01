@@ -2,6 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { cpuMs } = require('./helpers.js');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -41,5 +42,5 @@ test('Java\'s own names for a password are known', () => {
   for (const k of ['javax.net.ssl.keyStorePass', 'trustStorePass', 'server.ssl.keyPass', 'sonar.login', 'sonar.token', 'spring.datasource.password', 'javax.net.ssl.keyStorePassword'])
     assert.equal(SEC.redact(`java -D${k}=${SECRET} -jar a.jar`), `java -D${k}=••• -jar a.jar`, k);
   for (const c of ['java -Dapp.bypass=true -jar a.jar', 'java -Dcompass=north -jar a.jar', 'java -Dlogin.url=/in -jar a.jar', 'java -Dsonar.host.url=http://localhost:9000 -jar a.jar']) assert.equal(SEC.redact(c), c);
-  const t = Date.now(); SEC.redact('-D' + 'aPass'.repeat(20000)); SEC.redact('-Dsonar.'.repeat(20000)); assert.ok(Date.now() - t < 500, `${Date.now() - t} ms`);
+  const ms = cpuMs(() => { SEC.redact('-D' + 'aPass'.repeat(20000)); SEC.redact('-Dsonar.'.repeat(20000)); }); assert.ok(ms < 500, `${ms} ms`);
 });

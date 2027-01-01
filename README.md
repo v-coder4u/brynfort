@@ -48,7 +48,7 @@ You run two dev servers, a few containers, a browser full of tabs and two AI ses
 | **[AI coding agents](docs/coding-agents.md)** | Checks commands and file access of Claude Code, Codex and Gemini CLI. Holds back builds that won't fit. Gives you the command to reopen a lost Claude session. |
 | **[Security](docs/security.md)** | What starts by itself, odd programs, exposed keys, risky project settings, and a file scan you start yourself. |
 | **[Disk and network](docs/disk-and-network.md)** | A map of what fills your disk, advice on which caches to clear, and data used by each app. |
-| **[Your stack](docs/stacks.md)** | Postgres, Redis, Docker, local Kubernetes, Python, Java, Node, Go, Rust, iOS and Android, found by themselves. What runs and takes the most memory is on top, with settings that fit your computer. |
+| **[Your stack](docs/stacks.md)** | Postgres, MySQL, MongoDB, Redis, Docker, local Kubernetes, Python, local AI models, Java, Node, Go, Rust, C++, iOS and Android, found by themselves. What runs and takes the most memory is on top, with settings that fit your computer. |
 
 ## Your first five minutes
 
@@ -187,7 +187,7 @@ It's plain JavaScript with no dependencies and no build step, so you can read al
 | [AI coding agents](docs/coding-agents.md) | Connecting, what is checked, learned costs, other tools |
 | [Security](docs/security.md) | Startup items, programs, file scan, keys, bad links |
 | [Disk and network](docs/disk-and-network.md) | Caches, the disk map, ports, data used by app |
-| [Stacks](docs/stacks.md) | Postgres, Redis, Docker, Kubernetes, Python, Java, mobile, Go and Rust, and Smart settings |
+| [Stacks](docs/stacks.md) | Databases, Docker, Kubernetes, Python, local AI, Java, Node, mobile, Go, Rust and C++, and Smart settings |
 | [Settings](docs/configuration.md) | Every setting, with its default |
 | [Privacy and access](docs/privacy.md) | What it sends, who can open it, macOS permissions |
 | [Development](docs/development.md) | Run it, test it, change it |

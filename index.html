@@ -2279,7 +2279,7 @@ async function loadStacks(force) {
 // opens; what the person opened or closed stays that way while the page refreshes.
 const STK_OPEN = {};
 function stackRow(x, open) {
-  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}${x.bar ? `<i class="stk-bar" aria-hidden="true"><i style="width:${x.bar.toFixed(1)}%"></i></i>` : ''}</span>`;
+  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : /^Local AI/.test(x.name) ? 'chip' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}${x.bar ? `<i class="stk-bar" aria-hidden="true"><i style="width:${x.bar.toFixed(1)}%"></i></i>` : ''}</span>`;
   const state = x.unread ? 'not read' : { warn: 'needs a look', bad: 'has a problem', off: 'not in use' }[x.lv] || 'fine';
   return x.body ? `<details class="stk ${x.lv}" data-row="${esc(x.id)}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
     : `<div class="stk ${x.lv}" data-row="${esc(x.id)}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
@@ -2605,6 +2605,7 @@ const ICON = {
   overview: '<path d="M3 11.5 10 4l7 7.5M5.5 9.5V16h9V9.5"/>',
   servers: '<rect x="3" y="3.5" width="14" height="5" rx="1.5"/><rect x="3" y="11.5" width="14" height="5" rx="1.5"/><path d="M6 6h.01M6 14h.01"/>',
   agents: '<rect x="3" y="4" width="14" height="10" rx="2"/><path d="m6.5 8 2 1.5-2 1.5M10.5 11h3M7 17h6"/>',
+  chip: '<rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/><path d="M8 2.5v3M12 2.5v3M8 14.5v3M12 14.5v3M2.5 8h3M2.5 12h3M14.5 8h3M14.5 12h3"/>',
   disk: '<ellipse cx="10" cy="5.5" rx="6.5" ry="2.5"/><path d="M3.5 5.5v9c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-9M3.5 10c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5"/>',
   security: '<path d="M10 2.8 4 5v4.6c0 3.7 2.6 6.5 6 7.6 3.4-1.1 6-3.9 6-7.6V5z"/><path d="m7.4 10 1.8 1.8 3.5-3.6"/>',
   processes: '<path d="M3 16h14M5 16V9m4 7V4m4 12v-5m4 5V7"/>',
