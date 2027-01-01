@@ -600,3 +600,6 @@ html:not(.js) .hb-f { height: auto; } html:not(.js) .hb-re, html:not(.js) .hb-a[
 .he-last .run button { min-width: calc(6.4rem * var(--k)) !important; background: #fff !important; color: var(--ink-brand) !important; } .he-last .run button:hover { background: #DCE8FA !important; }
 .he-last h2 { margin-bottom: calc(.9rem * var(--k)) !important; font-size: clamp(1.8rem, 3.4vw, 2.6rem) !important; } .he-last .run { gap: calc(1.4rem * var(--k)); } .he-last .mark { width: calc(3.2rem * var(--k)) !important; }
 .he-last .run code { flex: none; margin-right: calc(1.3rem * var(--k)); }
+/* headlines stop below the step bar; the top section ends with the same space as the others */
+main .ha-bar ~ section.nw { scroll-margin-top: calc(3.6rem - var(--gap)); } main .nw.ha-top { padding-block: 1.9rem 2.8rem; }
+@media (max-width: 640px) { main .nw.ha-top { padding-block: 1.5rem 2.2rem; } }

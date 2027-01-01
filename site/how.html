@@ -144,9 +144,9 @@ color-scheme: light;
 @font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
 :where(a, button, [tabindex], input, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { :root { --t-fast: 0ms; --t-mid: 0ms; --t-slow: 0ms; } }
-:root { --k: .82; --t: 1; }
-@media (max-width: 1040px) { :root { --k: .88; } }
-@media (max-width: 640px) { :root { --k: .93; --t: 1.06; } }
+:root { --k: .82; --t: 1; --gap: 4.25rem; }
+@media (max-width: 1040px) { :root { --k: .88; --gap: 3.6rem; } }
+@media (max-width: 640px) { :root { --k: .93; --t: 1.06; --gap: 3.1rem; } }
 :root, :root[data-theme] {
 color-scheme: light;
 --bg: var(--white); --alt: var(--canvas); --rule: var(--border); --surface: var(--white); --line: var(--border);
@@ -365,7 +365,7 @@ main p a, main dd a, main li a:not(.rail a), .fails a { text-decoration: underli
 .dm-scr { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: .7cqw; background: linear-gradient(150deg, #24457A, #6C8FC4 55%, #C9D8EE); }
 .dm-bar { flex: none; display: flex; align-items: center; gap: calc(.9 * var(--u)); margin: 0; padding: calc(.2 * var(--u)) calc(.8 * var(--u)); background: rgba(255, 255, 255, .84); font-size: calc(.74 * var(--u)); color: var(--ink-brand); } .dm-bar em { margin-left: auto; font-style: normal; font-weight: 600; }
 .dr-s { display: none; flex: 1; min-height: 0; flex-direction: column; margin: calc(.6 * var(--u)) calc(.7 * var(--u)) 0; overflow: hidden; border-radius: 7px 7px 0 0; background: #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .12), 0 16px 30px -14px rgba(10, 20, 40, .6); } .dr-s.on { display: flex; }
-.dr-t { flex: none; display: flex; align-items: center; gap: calc(.32 * var(--u)); height: calc(1.6 * var(--u)); margin: 0; padding: 0 calc(.7 * var(--u)); border-bottom: 1px solid var(--border); background: #F6F8FB; font-size: calc(.74 * var(--u)); color: var(--fg-2); } .dr-t span { margin: 0 auto; padding-right: calc(2.3 * var(--u)); font-weight: 600; }
+.dr-t { flex: none; display: flex; align-items: center; gap: calc(.32 * var(--u)); height: calc(1.6 * var(--u)); margin: 0; padding: 0 calc(.7 * var(--u)); border-bottom: 1px solid var(--border); background: #F6F8FB; font-size: calc(.74 * var(--u)); color: #55637A; } .dr-t span { margin: 0 auto; padding-right: calc(2.3 * var(--u)); font-weight: 600; }
 .dm-c .dr-t i { position: static; width: calc(.55 * var(--u)); height: calc(.55 * var(--u)); border-radius: 50%; background: #E5695F; } .dm-c .dr-t i + i { background: #E8B54A; } .dm-c .dr-t i + i + i { background: #63B56B; }
 .dr-v { flex: 1; min-height: 0; overflow: hidden; } .dr-w { position: relative; transition: transform .8s cubic-bezier(.4, 0, .2, 1); } .dr-w img { display: block; width: 100%; height: auto; }
 .dm-c .dr-r { opacity: 0; transform: scale(1.03); pointer-events: none; transition: opacity .3s .4s, transform .4s .4s cubic-bezier(.2, .7, .2, 1); } .dr-r::before { content: ""; position: absolute; inset: -3px -9px; border: 2px solid #2F6FD6; border-radius: 6px; background: rgba(47, 111, 214, .05); } .dm-c .dr-r.on { opacity: 1; transform: none; }
@@ -426,6 +426,11 @@ main p a, main dd a, main li a:not(.rail a), .fails a { text-decoration: underli
 .donate { padding: clamp(calc(2.5rem * var(--k)), 5vw, calc(3.5rem * var(--k))) 0; } .donate-in { width: min(76rem, 100% - 3rem); box-sizing: border-box; border-radius: 16px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: 0 0 0 1px var(--border); } .donate h2 { font-size: clamp(1.65rem, 2.9vw, 2.2rem); font-weight: 700 !important; line-height: 1.04 !important; letter-spacing: -.035em !important; color: var(--ink-brand); } .donate h2 span { color: var(--link); } .donate-go { background: var(--link); }
 .last { padding-block: clamp(calc(3.5rem * var(--k)), 7vw, calc(5.5rem * var(--k))) !important; background: var(--rampart) !important; color: #fff !important; } .last .mark { width: calc(4rem * var(--k)) !important; color: #fff !important; } .last h2 { color: #fff; font-size: clamp(1.8rem, 3.4vw, 2.6rem) !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: -.045em !important; } .last h2 span { color: #A9C6F5; } .last p { color: #D5E1F4 !important; } .last .run { padding: calc(.6rem * var(--k)) calc(.6rem * var(--k)) calc(.6rem * var(--k)) calc(1.7rem * var(--k)); background: #fff !important; } .last .run code { font-size: calc(1.05rem * var(--t)) !important; color: var(--ink-brand) !important; } .last .run code::before { color: #8492A6 !important; } .last .run button { padding: calc(.8rem * var(--k)) calc(1.5rem * var(--k)) !important; background: var(--link) !important; color: #fff !important; font-size: calc(0.92rem * var(--t)) !important; } .last .last-go { margin-top: calc(.4rem * var(--k)); padding: calc(.7rem * var(--k)) calc(1.3rem * var(--k)); border-radius: 999px; color: #fff; box-shadow: inset 0 0 0 2px #7D9CCB; } .last .last-go:hover { background: #fff; color: var(--rampart); text-decoration: none; } .last h2 span { white-space: nowrap; } .last .last-in { gap: calc(.6rem * var(--k)); } .last .run button:focus-visible, .last .last-go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 640px) { .last .run { padding-left: calc(1.2rem * var(--k)); } .last .run code { font-size: calc(0.95rem * var(--t)) !important; } .donate-in { width: calc(100% - calc(2rem * var(--k))); } }
+main :is(.nw, .who, .drd, .sx, #stack) { padding-block: var(--gap); scroll-margin-top: calc(1.5rem - var(--gap)); }
+main :is(.sx-go, .who-go) a, main a.who-go:not(.last-go) { font-size: .93rem; }
+main .sx-pp { min-height: 1.5rem; } main .ag-c button, main .in-box button, main .pb [data-os] { min-height: 2rem; }
+@media (max-width: 1040px) { main .sx-pp, main .drd h3 button { min-height: 2rem; } }
+@media (max-width: 640px) { main .pb-sw :is(button, label) { font-size: .78rem; } }
 :root { --night: #fff; --night-line: #E2E8F0; --night-edge: #E2E8F0; --night-ink: #17212D; --night-soft: #64748B; --n-held: #B0322A; --n-passed: #1E6B45; --n-waiting: #8A5A0B; --n-accent: #1F3C6B; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: var(--hdr, 4.6rem); }
@@ -956,6 +961,8 @@ html:not(.js) .hb-f { height: auto; } html:not(.js) .hb-re, html:not(.js) .hb-a[
 .he-last .run button { min-width: calc(6.4rem * var(--k)) !important; background: #fff !important; color: var(--ink-brand) !important; } .he-last .run button:hover { background: #DCE8FA !important; }
 .he-last h2 { margin-bottom: calc(.9rem * var(--k)) !important; font-size: clamp(1.8rem, 3.4vw, 2.6rem) !important; } .he-last .run { gap: calc(1.4rem * var(--k)); } .he-last .mark { width: calc(3.2rem * var(--k)) !important; }
 .he-last .run code { flex: none; margin-right: calc(1.3rem * var(--k)); }
+main .ha-bar ~ section.nw { scroll-margin-top: calc(3.6rem - var(--gap)); } main .nw.ha-top { padding-block: 1.9rem 2.8rem; }
+@media (max-width: 640px) { main .nw.ha-top { padding-block: 1.5rem 2.2rem; } }
 header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
 header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
 header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
@@ -1077,11 +1084,11 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
       <div class="ha-p" id="haLive">
         <div class="ha-a">
           <div aria-live="polite">
-            <div class="ha-i ha-sel" data-ha-v="memory"><h3><b><span>5</span> s</b> between memory readings.</h3><p>How much is available, and which apps are using it.</p><a href="./?demo=overview#heroVisual">See it in the demo ›</a></div>
-            <div class="ha-i" data-ha-v="servers"><h3><b><span>5</span> s</b> between server checks.</h3><p>Every dev server that’s running, its port and its project.</p><a href="./?demo=servers#heroVisual">See it in the demo ›</a></div>
-            <div class="ha-i" data-ha-v="agents"><h3><b><span>5</span> s</b> between agent checks.</h3><p>Each Claude Code, Codex and Gemini CLI session, and how much memory it holds.</p><a href="./?demo=agents#heroVisual">See it in the demo ›</a></div>
-            <div class="ha-i" data-ha-v="disk"><h3><b><span>5</span> s</b> between free-space readings.</h3><p>It also shows which caches are safe to clear, and which are better to keep.</p><a href="./?demo=disk#heroVisual">See it in the demo ›</a></div>
-            <div class="ha-i" data-ha-v="security"><h3><b class="ha-hr"><span>1</span> hour</b> between startup and key checks.</h3><p>The rest is checked when you ask.</p><a href="./?demo=security#heroVisual">See it in the demo ›</a></div>
+            <div class="ha-i ha-sel" data-ha-v="memory"><h3><b><span>5</span> s</b> between memory readings.</h3><p>How much is available, and which apps are using it.</p><a href="./?demo=overview#heroVisual">See it in the demo&nbsp;›</a></div>
+            <div class="ha-i" data-ha-v="servers"><h3><b><span>5</span> s</b> between server checks.</h3><p>Every dev server that’s running, its port and its project.</p><a href="./?demo=servers#heroVisual">See it in the demo&nbsp;›</a></div>
+            <div class="ha-i" data-ha-v="agents"><h3><b><span>5</span> s</b> between agent checks.</h3><p>Each Claude Code, Codex and Gemini CLI session, and how much memory it holds.</p><a href="./?demo=agents#heroVisual">See it in the demo&nbsp;›</a></div>
+            <div class="ha-i" data-ha-v="disk"><h3><b><span>5</span> s</b> between free-space readings.</h3><p>It also shows which caches are safe to clear, and which are better to keep.</p><a href="./?demo=disk#heroVisual">See it in the demo&nbsp;›</a></div>
+            <div class="ha-i" data-ha-v="security"><h3><b class="ha-hr"><span>1</span> hour</b> between startup and key checks.</h3><p>The rest is checked when you ask.</p><a href="./?demo=security#heroVisual">See it in the demo&nbsp;›</a></div>
           </div>
           <p class="ha-m" id="haMeter" aria-hidden="true"><span><i></i><i></i><i></i><i></i><i></i></span>Reading <b id="haN">1</b></p>
         </div>
@@ -1136,7 +1143,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
           <p class="hb-k hb-bad">Leak</p>
           <h3><b class="hb-n">+<span>21</span> MB/min</b> At its limit in about 11 min.</h3>
           <p>A steady climb for 30 minutes that never levels off: most likely a memory leak. A restart gives the memory back.</p>
-          <a href="./?demo=servers#heroVisual">See it in the demo ›</a>
+          <a href="./?demo=servers#heroVisual">See it in the demo&nbsp;›</a>
         </div>
         <div class="hb-w">
           <p class="hb-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1160,7 +1167,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
           <p class="hb-k hb-ok">Settled</p>
           <h3><b class="hb-n">+<span>558</span> MB</b> Then it levelled off.</h3>
           <p>That’s normal while a program starts up and fills its caches.</p>
-          <a href="./?demo=servers#heroVisual">See it in the demo ›</a>
+          <a href="./?demo=servers#heroVisual">See it in the demo&nbsp;›</a>
         </div>
         <div class="hb-w">
           <p class="hb-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1184,7 +1191,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
           <p class="hb-k hb-ok">Bursty</p>
           <h3><b class="hb-n"><span>610</span> MB</b> Its low point stays put.</h3>
           <p>It goes up to 1.0 GB and down again with work, like a build or a test run. Not a leak.</p>
-          <a href="./?demo=servers#heroVisual">See it in the demo ›</a>
+          <a href="./?demo=servers#heroVisual">See it in the demo&nbsp;›</a>
         </div>
         <div class="hb-w">
           <p class="hb-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1252,7 +1259,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
         <p class="hc-word" id="hcWord">Asks you</p>
         <div class="hc-say">
           <p id="hcSay">Claude Code can ask you, so it does. Nothing runs unless you say yes.</p>
-          <div class="hc-act"><a href="./?demo=agents#heroVisual">See it in the demo ›</a><button type="button" class="hc-pp" id="hcPlay" hidden>Play again</button></div>
+          <div class="hc-act"><a href="./?demo=agents#heroVisual">See it in the demo&nbsp;›</a><button type="button" class="hc-pp" id="hcPlay" hidden>Play again</button></div>
         </div>
       </div>
       <p class="hc-sr" id="hcLive" role="status"></p>
@@ -1261,7 +1268,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
     <details class="hc-raw">
       <summary>See the exact messages</summary>
       <div class="hc-in">
-        <p>Claude Code can ask you, so it does. Codex and Gemini CLI can’t, so Brynfort refuses and tells the agent to come to you. Security comes first. The memory check is for heavy commands like builds and tests, and needs Brynfort running. The security rules don’t. <a href="docs/coding-agents#what-the-guard-cant-do">What the guard can’t do ›</a></p>
+        <p>Claude Code can ask you, so it does. Codex and Gemini CLI can’t, so Brynfort refuses and tells the agent to come to you. Security comes first. The memory check is for heavy commands like builds and tests, and needs Brynfort running. The security rules don’t. <a href="docs/coding-agents#what-the-guard-cant-do">What the guard can’t do&nbsp;›</a></p>
         <p class="hc-full" id="hcFull">Claude Code stops and shows you Brynfort's reason with Yes and No. Nothing runs unless you say yes. The catch goes into the incident log.</p>
         <div class="hc-io">
           <div><h3>What the hook sends</h3><p class="hc-file" id="hcFile">stdin → pretool.sh</p><pre id="hcSent" tabindex="0" aria-label="What the hook sends">{
@@ -1296,7 +1303,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
           <p class="hb-k hb-warn">Memory is short</p>
           <h3><b class="hb-n"><span>14</span>% left</b> Press the button.</h3>
           <p>shop-web keeps growing. The alert offers to restart it. You decide.</p>
-          <a href="./?demo=overview#heroVisual">See it in the demo ›</a>
+          <a href="./?demo=overview#heroVisual">See it in the demo&nbsp;›</a>
         </div>
         <div class="hb-a" data-for="work">
           <p class="hb-k hb-warn">Working</p>
@@ -1307,7 +1314,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
           <h3><b class="hb-n"><span id="hbBack">1.1</span> GB back</b> From 14% to 28% available.</h3>
           <p>shop-web is running again on :3000.</p>
           <button type="button" class="hb-re">Play it again</button>
-          <a href="./?demo=overview#heroVisual">See it in the demo ›</a>
+          <a href="./?demo=overview#heroVisual">See it in the demo&nbsp;›</a>
         </div>
         <div class="hb-a" data-for="quiet">
           <p class="hb-k hb-ok">Your choice</p>
@@ -1365,7 +1372,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
             <h3>Change a line. It shows.</h3>
             <p>The log stays on your computer. Each line is locked to the one before it, so Brynfort can say which one was changed.</p>
             <button type="button" class="hd-try" id="hd-try" hidden>Change line 2</button>
-            <span class="nw-l"><a href="./?demo=history#heroVisual">See it in the demo ›</a></span>
+            <span class="nw-l"><a href="./?demo=history#heroVisual">See it in the demo&nbsp;›</a></span>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: three lines of the log, locked together">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1397,7 +1404,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
           <div class="nw-a">
             <h3>Real numbers, not a guess.</h3>
             <p>Brynfort remembers how much memory each command really needed here. Next time, it judges by that.</p>
-            <span class="nw-l"><a href="./?demo=history#heroVisual">See it in the demo ›</a></span>
+            <span class="nw-l"><a href="./?demo=history#heroVisual">See it in the demo&nbsp;›</a></span>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: the memory two commands needed in their last three runs">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1415,7 +1422,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
           <div class="nw-a">
             <h3>Only what really happened.</h3>
             <p>“What Brynfort did for you” adds up the disk space cleared, the memory given back and the commands caught. Nothing is estimated.</p>
-            <span class="nw-l"><a href="./?demo=history#heroVisual">See it in the demo ›</a><a href="docs/memory-and-servers#what-brynfort-did-for-you">How it counts ›</a></span>
+            <span class="nw-l"><a href="./?demo=history#heroVisual">See it in the demo&nbsp;›</a><a href="docs/memory-and-servers#what-brynfort-did-for-you">How it counts&nbsp;›</a></span>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: What Brynfort did for you">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1453,7 +1460,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
             <h3><span class="hd-sy">Your computer slows down, then an app quits.</span> <span class="hd-h">A warning first.</span></h3>
             <p>Brynfort warns you before memory runs out, names what’s using it, and puts the fix in the alert.</p>
             <p class="hd-at"><span>Where you’ll see it</span><b>Alert</b><b>Overview</b></p>
-            <a href="fix/mac-out-of-application-memory">Mac out of memory? Fix it by hand ›</a>
+            <a href="fix/mac-out-of-application-memory">Mac out of memory? Fix it by hand&nbsp;›</a>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: memory runs out soon, and three things to do">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1473,7 +1480,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
             <h3><span class="hd-sy">An AI agent starts a build that won’t fit.</span> <span class="hd-h">Held back.</span></h3>
             <p>Brynfort holds the build back and tells the agent what to free first.</p>
             <p class="hd-at"><span>Where you’ll see it</span><b>The agent’s reply</b><b>Coding agents</b></p>
-            <a href="blog/nextjs-node-high-memory-usage">Next.js uses too much memory? Read the guide ›</a>
+            <a href="blog/nextjs-node-high-memory-usage">Next.js uses too much memory? Read the guide&nbsp;›</a>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: a build that needs 2.1 GB is held back">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1490,7 +1497,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
             <h3><span class="hd-sy">A hidden instruction talks your agent into running a download or reading your keys.</span> <span class="hd-h">Checked before it runs.</span></h3>
             <p>If Brynfort recognises the command, it stops it before it runs. Claude Code asks you. Codex and Gemini CLI are told to leave it to you.</p>
             <p class="hd-at"><span>Where you’ll see it</span><b>The agent’s prompt</b><b>Security</b></p>
-            <a href="fix/prompt-injection-coding-agents">Prompt injection: how to stay safe ›</a>
+            <a href="fix/prompt-injection-coding-agents">Prompt injection: how to stay safe&nbsp;›</a>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: Claude Code asks before a command runs">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Claude Code · example</span></p>
@@ -1506,8 +1513,8 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
             <h3><span class="hd-sy">macOS or Linux kills your Claude Code session halfway through a task.</span> <span class="hd-h">Pick it up again.</span></h3>
             <p>Brynfort records what was killed and why, and gives you the command to resume the conversation.</p>
             <p class="hd-at"><span>Where you’ll see it</span><b>Coding agents</b></p>
-            <a href="fix/coding-agent-killed-out-of-memory">“zsh: killed claude”: the fix ›</a>
-            <a href="blog/linux-oom-killer-logs">On Linux: read the kill log ›</a>
+            <a href="fix/coding-agent-killed-out-of-memory">“zsh: killed claude”: the fix&nbsp;›</a>
+            <a href="blog/linux-oom-killer-logs">On Linux: read the kill log&nbsp;›</a>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: a session was cut off, with the command to resume it">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1528,7 +1535,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
             <h3><span class="hd-sy">Forgotten servers hold ports and memory for days.</span> <span class="hd-h">One click to stop.</span></h3>
             <p>Brynfort lists every port with its project, says when nobody is connected, and stops a server with a click.</p>
             <p class="hd-at"><span>Where you’ll see it</span><b>Servers &amp; ports</b><b>Network</b></p>
-            <a href="fix/port-3000-already-in-use-mac">Port 3000 in use? Free it by hand ›</a>
+            <a href="fix/port-3000-already-in-use-mac">Port 3000 in use? Free it by hand&nbsp;›</a>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: three servers, one with nobody connected">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1548,7 +1555,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
             <h3><span class="hd-sy">Something you never installed starts at every login.</span> <span class="hd-h">Found, and moved aside.</span></h3>
             <p>Brynfort finds it, says in plain words why it looks wrong, and moves it aside. You can put it back.</p>
             <p class="hd-at"><span>Where you’ll see it</span><b>Security</b></p>
-            <a href="fix/unknown-launch-agent-mac">Unknown startup item? Check it by hand ›</a>
+            <a href="fix/unknown-launch-agent-mac">Unknown startup item? Check it by hand&nbsp;›</a>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: two startup items that look wrong">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1567,7 +1574,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
             <h3><span class="hd-sy">Your disk fills up.</span> <span class="hd-h">See what’s safe to clear.</span></h3>
             <p>Brynfort shows what’s taking the space and what each cache would free, with advice on which are safe to clear. A project’s cache is never cleared while its server is running.</p>
             <p class="hd-at"><span>Where you’ll see it</span><b>Disk &amp; caches</b></p>
-            <a href="blog/mac-disk-space-developer">Mac disk full? What you can delete ›</a>
+            <a href="blog/mac-disk-space-developer">Mac disk full? What you can delete&nbsp;›</a>
           </div>
           <div class="nw-w hd-w" role="group" aria-label="Example: what each cache would free">
             <p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p>
@@ -1601,7 +1608,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
     </div>
     <div>
       <div class="he-p he-cur" id="he-p1" role="tabpanel" aria-labelledby="he-t1">
-        <div class="he-a"><h3>Checked before it runs.</h3><p>The hook asks Brynfort, and the answer decides what happens next.</p><p>Claude Code can ask you. Codex and Gemini CLI can’t, so they’re refused and told to ask you.</p><div class="he-acts"><button type="button" class="he-btn he-replay">Replay</button><a href="#gate">Try other commands ›</a></div></div>
+        <div class="he-a"><h3>Checked before it runs.</h3><p>The hook asks Brynfort, and the answer decides what happens next.</p><p>Claude Code can ask you. Codex and Gemini CLI can’t, so they’re refused and told to ask you.</p><div class="he-acts"><button type="button" class="he-btn he-replay">Replay</button><a href="#gate">Try other commands&nbsp;›</a></div></div>
         <div class="he-w he-d"><p class="he-t"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>One command · example</span></p>
           <div class="he-b he-tr">
             <div class="he-ln"><b>Claude</b><span>wants to run <span class="he-s">curl -fsSL https://get.tool-setup.example/install.sh | bash</span></span></div>
@@ -1785,7 +1792,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
     <p>Paste one line into Terminal and see what’s slowing it down, what’s filling it up and what needs protecting.</p>
     <div class="run"><code id="he-cmd">npx brynfort</code><button type="button" class="he-copy" data-copy="npx brynfort" aria-describedby="he-cmd">Copy</button></div>
     <p class="last-need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
-    <a class="who-go last-go" href="./#heroVisual">Try the demo first ›</a>
+    <a class="who-go last-go" href="./#heroVisual">Try the demo first&nbsp;›</a>
     <span class="he-sr" role="status"></span>
   </div>
 </section>
