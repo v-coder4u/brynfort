@@ -17,3 +17,8 @@ test('the outline has one h1, skips no level, and leaves the demo out', () => {
   const levels = [...page.slice(page.indexOf('<body')).matchAll(/<h([1-6])[ >]/g)].map((m) => +m[1]);
   assert.strictEqual(levels.filter((l) => l === 1).length, 1); levels.forEach((l, i) => assert.ok(!i || l <= levels[i - 1] + 1, `h${levels[i - 1]} is followed by h${l}`));
 });
+test('the questions on the How it works page are in its search data, word for word', () => {
+  const how = fs.readFileSync(path.join(__dirname, '../site/how.html'), 'utf8'), data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(how)[1])['@graph'].find((n) => n['@type'] === 'FAQPage');
+  const shown = [...how.slice(how.indexOf('id="how-faq"')).matchAll(/<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map((m) => [plain(m[1]), plain(m[2])]);
+  assert.ok(shown.length > 4); assert.deepStrictEqual(data.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), shown);
+});
