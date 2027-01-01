@@ -25,11 +25,18 @@ const GROUPS = [
     ['development', 'Development', 'Change the code yourself.']]],
 ];
 // the front page: what people come for, then a small picture and the sections most looked for on each guide's card
+// [the wish, the part of a guide that answers it, the answer in short, a little more, and a picture of it]
+const win = (file, w, h, alt, phone) => `<div class="fw"><span aria-hidden="true">Brynfort · example data</span><picture>${phone ? `<source media="(max-width: 640px)" srcset="../img/who/${phone[0]}-phone.webp" width="684" height="${phone[1]}">` : ''}<img src="../img/${file}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"></picture></div>`;
+const line = (cmd, say) => `<div class="qa-v" aria-hidden="true"><div class="vt"><code>${cmd}</code><i>${say}</i></div></div>`;
 const WANT = [
-  ['Know why my computer is slow', 'memory-and-servers#why-it-got-slow'], ['Get disk space back', 'disk-and-network#which-caches-to-clear'],
-  ['Connect Claude Code, Codex or Gemini CLI', 'coding-agents#connect-an-agent'], ['Check a bad link I clicked', 'security#after-a-bad-link'],
-  ['Find a server that leaks memory', 'memory-and-servers#a-leak-or-just-a-warm-up'], ['Know what Brynfort sends', 'privacy#what-it-sends'],
-  ['Fix my Brynfort setup', 'installation#fix-a-problem'], ['Remove Brynfort', 'installation#remove']];
+  ['Know why my computer is slow', 'memory-and-servers#why-it-got-slow', 'It names what grew.', 'The Overview lists each time memory got tight, what started or grew just before it, and what would avoid it next time.', win('who/mem-warn.webp', 2080, 1540, 'Brynfort’s Overview: how much memory is left, and three things to do now', ['mem-warn', 1413])],
+  ['Get disk space back', 'disk-and-network#which-caches-to-clear', 'Each cache comes with advice.', 'Safe to clear, costs a little, close something first, or better to keep. You see the list before anything is cleared.', win('docs/caches.webp', 1600, 1000, 'The Disk page: caches grouped by whether they are safe to clear')],
+  ['Connect Claude Code, Codex or Gemini CLI', 'coding-agents#connect-an-agent', 'One command connects them all.', 'Run <code>npx brynfort hooks all</code>. Each settings file is backed up first. Codex asks you to trust the new hooks: open it and run <code>/hooks</code> once.', line('npx brynfort hooks all', 'Every agent installed on this computer.')],
+  ['Check a bad link I clicked', 'security#after-a-bad-link', 'It checks, then lists the steps in order.', 'It looks for what a bad link usually leaves on a Mac. The first step is the one that matters most: change your passwords from another device.', win('who/find-link.webp', 2080, 1540, 'The “I clicked a bad link” window, with the steps in order', ['find-link', 924])],
+  ['Find a server that leaks memory', 'memory-and-servers#a-leak-or-just-a-warm-up', 'It watches 30 minutes, then tells you.', 'Growing while it starts and then levelling off is normal. Climbing in a steady line for half an hour isn’t. It can still be wrong, for example about a Java app.', win('who/mem-leak.webp', 2080, 1540, 'The server list: shop-web has grown for 30 minutes, most likely a memory leak', ['mem-leak', 924])],
+  ['Know what Brynfort sends', 'privacy#what-it-sends', 'Nothing about you.', 'Once a day it asks GitHub whether there is a newer release. You can turn that off in Settings. An update is downloaded only when you click Update.', '<div class="qa-v" aria-hidden="true"><div class="v3"><div><b>Once a day</b><i>a check for a newer release</i></div><div><b>127.0.0.1</b><i>the only address it listens on</i></div></div></div>'],
+  ['Fix my Brynfort setup', 'installation#fix-a-problem', 'Let it check itself.', 'Run <code>npx brynfort doctor</code>. It checks everything Brynfort depends on, and prints the command that fixes each problem.', line('npx brynfort doctor', 'Says what is wrong, and how to fix it.')],
+  ['Remove Brynfort', 'installation#remove', 'One command removes it.', 'Run <code>npx brynfort uninstall</code>. It removes the login items and the hooks from every agent. Your settings, and anything in quarantine, stay in <code>~/.brynfort</code>.', line('npx brynfort uninstall', 'Your settings and quarantine stay.')]];
 const CARD = {
   installation: ['<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>', [['Update', 'update'], ['Fix a problem', 'fix-a-problem'], ['Every command', 'every-command']]],
   'memory-and-servers': ['<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l3.5-4.5"/><circle cx="12" cy="14.5" r="1.2"/>', [['Before memory runs out', 'before-memory-runs-out'], ['A leak, or a warm-up?', 'a-leak-or-just-a-warm-up'], ['Why something crashed', 'why-something-crashed']]],
@@ -163,7 +170,7 @@ function build(from = path.join(ROOT, 'docs')) {
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF">
 <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
-<style data-from="site article docs header footer"></style>
+<style data-from="${name ? 'site article docs header footer' : 'site article size qa front docs header footer'}"></style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -173,7 +180,7 @@ ${body}
 </main>
 ${footer}
 <script src="../js/article.js"></script>
-<script src="../js/menu.js" defer></script>
+<script src="../js/menu.js" defer></script>${name ? '' : '\n<script src="../js/faq.js" defer></script>'}
 </body>
 </html>
 `;
@@ -202,17 +209,25 @@ ${html}
 </article>
 </div>`));
   });
-  write('index', page('', 'How to use Brynfort', 'Brynfort’s documentation: install it, understand your memory, protect your AI coding agents, and change its settings.', `<div class="g-head d-hero"><div class="g-wrap">
-  <h1>How to use Brynfort.</h1>
-  <p class="lede">Start it with one command. Then find out what each page tells you, and what you can change.</p>
+  write('index', page('', 'How to use Brynfort', 'Brynfort’s documentation: install it, understand your memory, protect your AI coding agents, and change its settings.', `<div class="fr-top d-top"><div class="fr">
+  <h1>How to use <span>Brynfort.</span></h1>
+  <p>Start it with one command. Then find out what each page tells you, and what you can change.</p>
   <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
-  <p class="need">macOS or Linux, with Node.js 20 or newer. <a href="installation">Other ways to install ›</a></p>
+  <p class="need">macOS or Linux, with Node.js 20 or newer. <a href="installation">Other ways to install&nbsp;›</a></p>
 </div></div>
-<div class="g-wrap d-home">
-<section aria-labelledby="want"><h2 id="want">I want to…</h2><ul class="d-want">${WANT.map(([t, to]) => `<li><a href="${to}">${t}</a></li>`).join('')}</ul></section>
-${GROUPS.map(([g, p]) => `<section aria-label="${g}"><h2>${g}</h2><ul class="d-cards">${p.map(([n, s, a]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${CARD[n][0]}</svg><h3><a href="${n}">${s}</a></h3><p>${a}</p><ul>${CARD[n][1].map(([t, id]) => `<li><a href="${n}#${id}">${t}</a></li>`).join('')}</ul></li>`).join('')}</ul></section>`).join('\n')}
-<section class="d-help" aria-label="More help"><a href="../fix/"><b>Something broken right now?</b><span>Step-by-step fixes you can do by hand, with nothing to install.</span></a><a href="https://github.com/v-coder4u/brynfort/issues"><b>Didn’t find it?</b><span>Ask a question or report a problem on GitHub.</span></a></section>
-</div>`));
+<section class="d-sec tint qa" id="want" aria-labelledby="want-h"><div class="fr">
+<h2 class="fr-h" id="want-h">What do you <span>want to do?</span></h2>
+<div class="qa-c"><div>
+${WANT.map(([t, to, say, more, pic], i) => `<details name="want"${i ? '' : ' open'}><summary>${t}</summary><div class="qa-a"><p><b>${say}</b> ${more}</p><a class="fr-go" href="${to}">Read the guide&nbsp;›</a>${pic}</div></details>`).join('\n')}
+</div>
+<div class="qa-m"><b>Something broken?</b><p>Fix it by hand, or ask us.</p><a class="on" href="../fix/">Step-by-step fixes</a><a href="https://github.com/v-coder4u/brynfort/issues">Ask on GitHub</a></div></div>
+</div></section>
+<section class="d-sec" id="guides" aria-labelledby="guides-h"><div class="fr">
+<h2 class="fr-h" id="guides-h">All the <span>guides.</span></h2>
+<div class="d-g">
+${GROUPS.map(([g, p]) => `<div><h3>${g}</h3><ul>${p.map(([n, s, a]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${CARD[n][0]}</svg><h4><a href="${n}">${s}</a></h4><p>${a}</p><ul>${CARD[n][1].map(([t, id]) => `<li><a href="${n}#${id}">${t}</a></li>`).join('')}</ul></li>`).join('')}</ul></div>`).join('\n')}
+</div>
+</div></section>`));
 }
 
 module.exports = { toHtml, PAGES };

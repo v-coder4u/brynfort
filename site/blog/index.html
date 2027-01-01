@@ -6,7 +6,7 @@
 <title>Brynfort blog: memory, security and AI coding agents</title>
 <meta name="description" content="Practical, sourced guides on computer memory, dev servers, security and AI coding agents for macOS and Linux. Commands you can check, and honest limits.">
 <link rel="preload" href="../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
-<style data-from="site article blog blog-index header footer">
+<style data-from="site article size blog front blog-index header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
 --white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
@@ -87,6 +87,9 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
 .b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
 }
+:root { --k: .82; --t: 1; --gap: 4.25rem; }
+@media (max-width: 1040px) { :root { --k: .88; --gap: 3.6rem; } }
+@media (max-width: 640px) { :root { --k: .93; --t: 1.06; --gap: 3.1rem; } }
 .b-cards { list-style: none; margin: 0; padding: 0; }
 .b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
 .b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
@@ -114,52 +117,46 @@ code { color: var(--fg); }
 .b-art { display: grid; place-items: center; border-radius: 20px; background: #EDF2F9; color: var(--rampart); overflow: hidden; } .b-art svg { display: block; width: 100%; height: auto; } .b-art text { font-family: var(--font-mono); font-weight: 600; }
 }
 .b-how { max-width: 44rem; padding-block: 2.8rem 5rem; } .b-how article h2:first-child { margin-top: 0; }
-.bi-head { padding: clamp(2.4rem, 5vw, 4rem) 0; background: var(--canvas); border-bottom: 1px solid var(--border); }
-.bi-head > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: 2rem 4rem; align-items: center; }
-.bi-head h1 { font-size: clamp(2.4rem, 5vw, 3.9rem); line-height: 1.04; }
-.bi-head h1 + p { max-width: 32rem; margin: 1.1rem 0 0; color: #55657A; font-size: 1.18rem; line-height: 1.55; }
-.bi-now { padding: 1.25rem 1.35rem 1.1rem; border-radius: 18px; background: #fff; box-shadow: var(--ring), 0 18px 36px -30px rgba(15, 23, 42, .3); }
-.bi-now h2 { font-size: 1.05rem; line-height: 1.3; letter-spacing: -.015em; }
-.bi-now ul { list-style: none; margin: .6rem 0 .7rem; padding: 0; }
-.bi-now li + li { border-top: 1px solid var(--border); }
-.bi-now li a { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; color: var(--fg); font-size: .98rem; line-height: 1.4; text-decoration: none; }
-.bi-now li a::after { content: "›"; color: var(--rampart); } .bi-now li a:hover { color: var(--rampart); }
-.bi-now p { margin: 0; font-size: .95rem; font-weight: 600; } .bi-now p a { text-decoration: none; } .bi-now p a:hover { text-decoration: underline; }
-.bi { padding-block: 2rem 5rem; }
-.bi-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem 1.5rem; margin-bottom: 1.5rem; } .bi-bar[hidden] { display: none; }
-.bi-tabs { display: flex; flex-wrap: wrap; gap: .45rem; }
-.bi-tabs button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 999px; background: #fff; box-shadow: var(--ring); color: var(--fg); font: 500 .95rem/1 var(--font-sans); letter-spacing: -.01em; cursor: pointer; transition: background .15s, color .15s; }
-.bi-tabs button:hover { box-shadow: 0 0 0 1px var(--rampart); } .bi-tabs button[aria-pressed="true"] { background: var(--rampart); color: #fff; box-shadow: none; }
-.bi-tabs i { margin-left: .4rem; font-style: normal; font-variant-numeric: tabular-nums; color: #55657A; } .bi-tabs [aria-pressed="true"] i { color: #C9D7EE; }
-.bi-find { position: relative; flex: 0 1 17rem; } .bi-find svg { position: absolute; left: .95rem; top: 50%; width: 1.1rem; height: 1.1rem; margin-top: -.55rem; fill: none; stroke: #55657A; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
-.bi-find input { box-sizing: border-box; width: 100%; height: 2.6rem; padding: 0 1rem 0 2.6rem; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px #8794A6; color: var(--fg); font: 400 1rem/1 var(--font-sans); letter-spacing: -.01em; -webkit-appearance: none; appearance: none; } .bi-find input::placeholder { color: #55657A; opacity: 1; }
-.bi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
-.bi-grid > [hidden] { display: none; }
-.bi-grid a { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; border-radius: 20px; overflow: hidden; background: #fff; box-shadow: var(--ring); color: var(--fg); text-decoration: none; transition: box-shadow .2s; }
-.bi-grid a:hover { box-shadow: 0 0 0 2px var(--rampart), 0 22px 40px -30px rgba(15, 23, 42, .5); }
-.bi-art { display: grid; place-items: center; background: #EDF2F9; color: var(--rampart); }
-.bi-art svg { display: block; width: 100%; max-width: 21rem; height: auto; } .bi-art text { font-family: var(--font-mono); font-weight: 600; }
-.bi-txt { display: flex; flex-direction: column; flex: 1; padding: 1.15rem 1.3rem 1.35rem; }
-.bi-meta { display: flex; justify-content: space-between; gap: 1rem; font-size: .86rem; line-height: 1.4; color: #55657A; } .bi-meta b { font-weight: 600; color: var(--rampart); }
-.bi-txt h2 { margin-top: .5rem; font-size: 1.17rem; line-height: 1.3; letter-spacing: -.018em; text-wrap: pretty; }
-.bi-txt p { margin: .45rem 0 0; color: #55657A; font-size: .97rem; line-height: 1.5; }
+.fr { width: min(76rem, 100% - 3rem); margin-inline: auto; }
+.fr-top { padding: calc(3.4rem * var(--k)) 0 calc(1.6rem * var(--k)); text-align: center; }
+.fr-top h1 { font-size: clamp(2.1rem, 4vw, 3rem); font-weight: 700; line-height: 1.04; letter-spacing: -.045em; color: var(--ink-brand); text-wrap: balance; } :is(.fr-top h1, .fr-h) span { color: var(--link); }
+.fr-top > .fr > p { max-width: 42rem; margin: calc(.8rem * var(--k)) auto 0; font-size: calc(1.02rem * var(--t)); line-height: 1.5; color: var(--fg-2); text-wrap: balance; } .fr-top > .fr > p.need { margin-top: calc(.9rem * var(--k)); font-size: calc(.86rem * var(--t)); } .fr-top p a { font-weight: 600; text-decoration: none; } .fr-top p a:hover { text-decoration: underline; }
+.fr-top .run { margin-top: calc(1.5rem * var(--k)); } .fr-top .run code { font-size: calc(1rem * var(--t)); }
+.fr-h { text-align: center; font-size: clamp(1.65rem, 2.9vw, 2.2rem); font-weight: 700; line-height: 1.04; letter-spacing: -.035em; color: var(--ink-brand); }
+.fr-l { margin: calc(.5rem * var(--k)) auto 0; text-align: center; font-size: calc(.92rem * var(--t)); line-height: 1.4; color: var(--fg-2); }
+.fw { overflow: hidden; border-radius: 10px 10px 0 0; background: #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 24px 50px -20px rgba(15, 30, 60, .5); } .fw > span { position: relative; display: flex; align-items: center; justify-content: center; height: 1.35rem; background: #F4F6F9; border-bottom: 1px solid #E2E8F0; font-size: .68rem; font-weight: 600; color: #55637A; }
+.fw > span::before { content: ""; position: absolute; left: .7rem; width: .5rem; height: .5rem; border-radius: 50%; background: #E5695F; box-shadow: .8rem 0 #E8B54A, 1.6rem 0 #63B56B; } .fw img { display: block; width: 100%; height: auto; }
+.bi { padding-bottom: var(--gap); }
+.bi-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(.8rem * var(--k)) 1.5rem; margin-bottom: calc(1.2rem * var(--k)); } .bi-bar[hidden] { display: none; }
+.bi-tabs { display: flex; flex-wrap: wrap; gap: calc(.45rem * var(--k)); }
+.bi-tabs button { min-height: 2.15rem; padding: 0 calc(1.1rem * var(--k)); border: 0; border-radius: 999px; background: #EAF0F9; color: var(--rampart); font: 600 calc(.9rem * var(--t))/1 var(--font-sans); letter-spacing: -.015em; cursor: pointer; transition: background .2s, color .2s; }
+.bi-tabs button:hover { background: #DCE6F5; } .bi-tabs button[aria-pressed="true"] { background: var(--rampart); color: #fff; }
+.bi-tabs i { margin-left: .4rem; font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; color: #55657A; } .bi-tabs [aria-pressed="true"] i { color: #C9D7EE; }
+.bi-find { position: relative; flex: 0 1 15rem; } .bi-find svg { position: absolute; left: .85rem; top: 50%; width: 1rem; height: 1rem; margin-top: -.5rem; fill: none; stroke: #55657A; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.bi-find input { box-sizing: border-box; width: 100%; height: 2.3rem; padding: 0 1rem 0 2.35rem; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px #8794A6; color: var(--fg); font: 400 calc(.92rem * var(--t))/1 var(--font-sans); letter-spacing: -.01em; -webkit-appearance: none; appearance: none; } .bi-find input::placeholder { color: #55657A; opacity: 1; }
+.bi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(1.1rem * var(--k)); margin: 0; padding: 0; list-style: none; } .bi-grid > [hidden] { display: none; }
+.bi-grid a { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--border), 0 24px 44px -34px rgba(15, 23, 42, .4); color: var(--ink-brand); text-decoration: none; transition: box-shadow .2s, transform .2s; }
+.bi-grid a:hover { box-shadow: 0 0 0 2px var(--link), 0 24px 44px -30px rgba(15, 23, 42, .5); transform: translateY(-3px); }
+.bi-art { display: grid; place-items: center; height: calc(9.5rem * var(--k)); background: linear-gradient(160deg, #EAF1FB, #D3E1F5); color: var(--rampart); } .bi-art svg { display: block; width: auto; max-width: 100%; height: 100%; min-height: 0; } .bi-art text { font-family: var(--font-mono); font-weight: 600; }
+.bi-txt { display: flex; flex-direction: column; flex: 1; padding: calc(1.1rem * var(--k)) calc(1.3rem * var(--k)) calc(1.3rem * var(--k)); }
+.bi-meta { display: flex; justify-content: space-between; gap: 1rem; font-size: calc(.82rem * var(--t)); line-height: 1.4; color: #55657A; } .bi-meta b { font-weight: 600; color: var(--link); }
+.bi-txt h2 { margin-top: calc(.45rem * var(--k)); font-size: calc(1.02rem * var(--t)); font-weight: 700; line-height: 1.24; letter-spacing: -.025em; text-wrap: pretty; }
+.bi-txt p { margin: calc(.45rem * var(--k)) 0 0; color: #55657A; font-size: calc(.88rem * var(--t)); line-height: 1.45; }
 .bi-none { margin: 2rem 0; text-align: center; color: #55657A; } .bi-none button { padding: 0; border: 0; background: none; color: var(--rampart); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
-.bi-end { margin: 2.4rem 0 0; text-align: center; color: #55657A; }
+.bi-more { margin: calc(1.6rem * var(--k)) 0 0; text-align: center; } .bi-more[hidden] { display: none; } .bi-more button { padding: calc(.85rem * var(--k)) calc(1.6rem * var(--k)); border: 0; border-radius: 999px; background: var(--rampart); color: #fff; font: 600 calc(.92rem * var(--t))/1.2 var(--font-sans); cursor: pointer; } .bi-more button:hover { background: var(--link); }
 .bi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (min-width: 981px) {
-.bi-grid.all > :first-child { grid-column: span 2; }
-.bi-grid.all > :first-child a { flex-direction: row; background: var(--night); color: #fff; }
-.bi-grid.all > :first-child .bi-art { flex: 0 0 46%; background: none; color: #fff; }
-.bi-grid.all > :first-child .bi-txt { justify-content: center; padding: 1.8rem 1.9rem 1.8rem .6rem; }
-.bi-grid.all > :first-child .bi-meta { color: #B4C1D3; } .bi-grid.all > :first-child .bi-meta b { color: var(--rampart-night); }
-.bi-grid.all > :first-child h2 { margin-top: .7rem; font-size: 1.7rem; line-height: 1.18; letter-spacing: -.025em; } .bi-grid.all > :first-child p { margin-top: .8rem; color: #B4C1D3; font-size: 1.05rem; }
+.bi-fix { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(1rem * var(--k)) calc(2rem * var(--k)); margin-top: calc(2.6rem * var(--k)); padding: calc(1.4rem * var(--k)) calc(1.8rem * var(--k)); border-radius: 16px; background: var(--rampart); } .bi-fix h2 { font-size: calc(1.25rem * var(--t)); font-weight: 700; letter-spacing: -.035em; color: #fff; }
+.bi-fix ul { list-style: none; display: flex; flex-wrap: wrap; gap: calc(.5rem * var(--k)); margin: 0; padding: 0; } .bi-fix a { display: block; padding: calc(.6rem * var(--k)) calc(1.1rem * var(--k)); border-radius: 999px; box-shadow: inset 0 0 0 1.5px #7D9CCB; color: #fff; font-size: calc(.9rem * var(--t)); font-weight: 600; line-height: 1.25; text-decoration: none; } .bi-fix a.on { background: #fff; color: var(--rampart); box-shadow: none; } .bi-fix a:hover { background: #DCE8FA; color: var(--rampart); } .bi-fix a:focus-visible { outline: 3px solid #A9C6F5; outline-offset: 3px; }
+@media (min-width: 821px) {
+.bi-grid.all > :first-child { grid-column: 1 / -1; } .bi-grid.all > :first-child a { flex-direction: row-reverse; min-height: clamp(13rem, 100svh - 34rem, 17rem); background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); }
+.bi-grid.all > :first-child .bi-art { flex: 0 0 44%; height: auto; background: none; } .bi-grid.all > :first-child .bi-art svg { height: 13rem; } .bi-grid.all > :first-child .bi-txt { justify-content: center; padding: calc(1.6rem * var(--k)) calc(2.2rem * var(--k)); }
+.bi-grid.all > :first-child .bi-meta { justify-content: flex-start; } .bi-grid.all > :first-child h2 { max-width: 34rem; font-size: calc(1.75rem * var(--t)); line-height: 1.12; letter-spacing: -.04em; text-wrap: balance; } .bi-grid.all > :first-child p { font-size: calc(1rem * var(--t)); }
 }
-@media (max-width: 980px) { .bi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bi-head > div { grid-template-columns: minmax(0, 1fr); } .bi-now ul { display: none; } .bi-now { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; padding: .9rem 1.1rem; } .bi-head > div { gap: 1.6rem; } }
+@media (max-width: 980px) { .bi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
-.bi { padding-top: 1.3rem; } .bi-find { flex-basis: 100%; order: -1; }
-.bi-tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -1.5rem; padding: 2px 1.5rem; scrollbar-width: none; } .bi-tabs::-webkit-scrollbar { display: none; } .bi-tabs button { flex: none; }
-.bi-grid { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
-.bi-grid a { flex-direction: row; } .bi-art { flex: 0 0 7rem; grid-template-columns: 7rem; overflow: hidden; } .bi-art svg { width: 8rem; max-width: none; } .bi-txt { padding: .95rem 1.05rem 1.05rem; } .bi-txt h2 { font-size: 1.06rem; margin-top: .3rem; } .bi-txt p { display: none; }
+.bi-find { flex-basis: 100%; order: -1; } .bi-find input { height: 2.6rem; }
+.bi-tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -1.5rem; padding: 2px 1.5rem; scrollbar-width: none; } .bi-tabs::-webkit-scrollbar { display: none; } .bi-tabs button { flex: none; min-height: 2.4rem; }
+.bi-grid { grid-template-columns: minmax(0, 1fr); gap: .7rem; } .bi-grid a { flex-direction: row; } .bi-art { flex: 0 0 6.5rem; height: auto; overflow: hidden; } .bi-art svg { width: 7.5rem; max-width: none; height: auto; } .bi-txt { padding: .85rem 1rem .95rem; } .bi-txt h2 { margin-top: .25rem; } .bi-txt p { display: none; }
 }
 header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
 header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
@@ -237,14 +234,11 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
   </nav>
 </div></header>
 <main id="main">
-<div class="bi-head"><div class="g-wrap">
-  <div><h1>The Brynfort blog.</h1>
-  <p>What your computer is really doing, and how to keep it safe. In simple English, with sources you can check. <a href="how-we-check">How we check</a></p></div>
-  <section class="bi-now" aria-labelledby="now-h"><h2 id="now-h">Something broken right now?</h2>
-  <ul><li><a href="../fix/port-3000-already-in-use-mac">Port 3000 is already in use</a></li><li><a href="../fix/mac-out-of-application-memory">Out of application memory</a></li><li><a href="../fix/coding-agent-killed-out-of-memory">zsh: killed claude</a></li></ul>
-  <p><a href="../fix/">See all the fixes ›</a></p></section>
+<div class="fr-top"><div class="fr">
+  <h1>The Brynfort <span>blog.</span></h1>
+  <p>What your computer is really doing, and how to keep it safe. In simple English, with sources you can check. <a href="how-we-check">How we check&nbsp;›</a></p>
 </div></div>
-<div class="g-wrap bi">
+<div class="fr bi">
 <div class="bi-bar" hidden><div class="bi-tabs" role="group" aria-label="Topic"><button type="button" data-topic="all" aria-pressed="true">All<i>42</i></button><button type="button" data-topic="memory" aria-pressed="false">Memory and speed<i>12</i></button><button type="button" data-topic="agents" aria-pressed="false">AI coding agents<i>12</i></button><button type="button" data-topic="security" aria-pressed="false">Security<i>13</i></button><button type="button" data-topic="disk" aria-pressed="false">Disk and network<i>5</i></button></div>
 <label class="bi-find"><span class="bi-sr">Search the posts</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg><input type="search" placeholder="Search the posts" autocomplete="off"></label></div>
 <p class="bi-count bi-sr" role="status"></p>
@@ -292,7 +286,9 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <li data-topic="memory" data-words="1.39 127.0.0.1 1800 add-on addons adjust answer app apps aren available back before bookings called check cluster clusters come comes command container containers context count data default delete desktop detail dev docker docker-desktop documentation don enable everything extras few first force free freezes goes instead keep keeps kind kind-control-plane kubectl kubelet-insecure-tls kubernetes last less limit limits linux list local losing lost lower mac macos make memory metrics metrics-server minikube minutes more much my-pod need needs node nodes oomkilled own pause pausing pending picks processor profile real remove removes request requests reset run saves say says see server servers short shrink smaller start state stay still stop stops talking time top unless usage user uses wait watch where which without won"><a href="local-kubernetes-memory"><div class="bi-art"><svg viewBox="0 0 320 160" aria-hidden="true"><path d="M110 31l22.500 13v26l-22.500 13-22.500-13v-26z" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><path d="M160 31l22.500 13v26l-22.500 13-22.500-13v-26z" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><path d="M210 31l22.500 13v26l-22.500 13-22.500-13v-26z" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><path d="M135 75l22.500 13v26l-22.500 13-22.500-13v-26z" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><path d="M185 75l22.500 13v26l-22.500 13-22.500-13v-26z" fill="#1F3C6B" stroke="#1F3C6B" stroke-width="2"/></svg></div><div class="bi-txt"><div class="bi-meta"><b>Memory and speed</b><span>5 min</span></div><h2>Minikube, kind and Docker Desktop: why local Kubernetes uses so much memory</h2><p>What a local cluster runs before your app, and how to stop or shrink it without losing data.</p></div></a></li>
 <li data-topic="memory" data-words="137 41827 500 add adj also always anon-rss another answer anything application around asked backfire before besteffort care cause cgroup change check choose chooses choosing chose chosen code computer confirm constraint container could cpuset database describe detail did dmesg doesn else ended ends entry every evicted exit false field file-rss find first fix free getconf global grep grew group growing guaranteed isn java journal journalctl kernel kill killed killer kubectl kubernetes limit line linux lists log logs look lower matching mean means mem.log memcg memory memoryhigh memorymax moment more my-container names node none nothing off often once oom oom-kill oom-kill-disable oomctl oomkilled oomscoreadjust order overcommit own pagesize person pgtables pod policy prefers probably process processes program put read reason record restarted rss says score see sends service settings shmem-rss short show sigkill signal since some something still stop strict such swap swapents swapon system systemd-oomd table there total-vm true turning usually vm.overcommit vm.panic whatever write wrong"><a href="linux-oom-killer-logs"><div class="bi-art"><svg viewBox="0 0 320 160" aria-hidden="true"><rect x="46" y="22" width="228" height="116" rx="10" fill="#0F1823"/><rect x="64" y="42" width="132" height="7" rx="3.5" fill="#3B4C66"/><rect x="64" y="60" width="168" height="7" rx="3.5" fill="#3B4C66"/><text x="64" y="90" fill="#F59A90" font-size="14" text-anchor="start">Killed process 4120</text><rect x="64" y="106" width="104" height="7" rx="3.5" fill="#3B4C66"/></svg></div><div class="bi-txt"><div class="bi-meta"><b>Memory and speed</b><span>5 min</span></div><h2>How to read a Linux OOM killer log, and what to fix first</h2><p>Find the record Linux keeps when it kills a program for memory, read it, and fix the right thing.</p></div></a></li>
 </ul>
+<p class="bi-more" hidden><button type="button">Show all the posts</button></p>
 <p class="bi-none" hidden>No post matches that. <button type="button">Show all posts</button> or <a href="../fix/">see the step-by-step fixes</a>.</p>
+<section class="bi-fix" aria-labelledby="now-h"><h2 id="now-h">Something broken right now?</h2><ul><li><a href="../fix/port-3000-already-in-use-mac">Port 3000 in use</a></li><li><a href="../fix/mac-out-of-application-memory">Out of application memory</a></li><li><a href="../fix/coding-agent-killed-out-of-memory">zsh: killed claude</a></li><li><a class="on" href="../fix/">All the fixes&nbsp;›</a></li></ul></section>
 </div>
 </main>
 <footer class="sf">
