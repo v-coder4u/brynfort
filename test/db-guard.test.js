@@ -2,6 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { cpuMs } = require('./helpers.js');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -13,7 +14,7 @@ const why = (r) => r.answer.hookSpecificOutput.permissionDecisionReason;
 
 test('odd and very long text is judged quickly', () => {
   for (const c of [`psql -c 'UPDATE t SET a = ${'('.repeat(4000)}1${')'.repeat(4000)}'`, `psql -c 'DELETE FROM t WHERE ${'(true '.repeat(3000)}'`, `psql -c 'WITH a AS () ${'() '.repeat(5000)}'`, `psql -c '${'DO $a$ '.repeat(3000)}'`, `psql -c 'COPY ${' to'.repeat(8000)}'`, `redis-cli ${'-h '.repeat(8000)}`, `printf '${'"'.repeat(15000)}' | redis-cli`, `psql -c 'DELETE FROM t WHERE true ${') '.repeat(8000)}'`]) {
-    const t = performance.now(); judge(c); assert.ok(performance.now() - t < 1000, `${c.slice(0, 40)}: ${Math.round(performance.now() - t)} ms`);
+    const ms = cpuMs(() => judge(c)); assert.ok(ms < 1000, `${c.slice(0, 40)}: ${ms} ms`);
   }
 });
 test('which database: here, another computer, or not known', () => {

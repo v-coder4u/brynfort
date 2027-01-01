@@ -1522,21 +1522,22 @@ function renderProcs(d) {
 // Apps, biggest first; each opens to the processes in it (the server sends the 60 biggest). The system comes last: it isn't something to quit.
 // Dev servers: a row each, the state as a sentence; folder, processor, limit and log under Details
 function serverSay(s) {
+  const NODE_OVER = 'All its processes together take more than its limit, which counts for the JavaScript heap of each one, so that alone is no fault.';
   if (s.exists === false) return ['Its folder is missing.', 'warn'];
   if (s.starting) return ['Starting…', ''];
   if (s.taken) return [`Not running. Its port is used by ${s.taken.by}.`, 'off'];
   if (!s.running) return ['Not running.', 'off'];
   if (s.unsure) return ["Its port is in use, but Brynfort can't tell by which program. If it runs in a container, use Docker to stop it.", 'ok'];
   const t = s.trend, over = s.capMb && s.rss > s.capMb * MB * 1.1, rate = t ? `+${Math.round(t.slope)} MB a minute` : '';
-  const cap = !over && t?.toCapMin > 0 ? ` At its limit in about ${t.toCapMin} min.` : '', past = over ? ' It is over its limit.' : '';
+  const cap = !over && t?.toCapMin > 0 ? ` At its limit in about ${t.toCapMin} min.` : '', past = over ? (s.kind === 'node' ? ` ${NODE_OVER}` : ' It is over its limit.') : '';
   if (t?.kind === 'leak') return [`Growing for ${t.span} min (${rate}), most likely a memory leak.${cap}${past}`, 'bad'];
   if (t?.kind === 'rising') return [`Growing (${rate}). Brynfort is watching whether it levels off.${past}`, 'warn'];
-  if (over) return ['Over its limit, but not growing.', 'warn'];
+  if (over) return s.kind === 'node' ? [`Not growing. ${NODE_OVER}`, 'ok'] : ['Over its limit, but not growing.', 'warn'];
   return [{ settled: 'Grew while starting, then levelled off. Normal.', bursty: 'Goes up and down with its work. Normal.', flat: 'Steady.' }[t?.kind] || `Running${s.etime ? ` for ${upFor(s.etime)}` : ''}. Still learning how its memory behaves.`, 'ok'];
 }
 // the same in a few words, for the closed row: the part that decides something is never cut off
 function serverShort(s) {
-  const t = s.trend, over = s.capMb && s.rss > s.capMb * MB * 1.1;
+  const t = s.trend, over = s.kind !== 'node' && s.capMb && s.rss > s.capMb * MB * 1.1;
   if (s.exists === false || s.starting || !s.running) return serverSay(s)[0].replace(/\.$/, '');
   if (s.unsure) return 'Its port is in use';
   if (t?.kind === 'leak') return `Likely a leak${over ? ', over its limit' : t.toCapMin > 0 ? `, at its limit in ${t.toCapMin} min` : ''}`;
@@ -1554,10 +1555,10 @@ function drawServers(d) {
     const act = (k, cls, title, label, run, off) => `<button type="button" class="${cls}" data-k="${k}-${esc(s.id)}" title="${title}" ${off ? 'disabled' : ''} onclick="${run}">${label}</button>`, fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const stop = act('stop', 'danger', "Asks it to quit; forced after 8 s if it doesn't", 'Stop', `svc('stop',${call})`);
     return `<details class="sr sv ${lv}" data-k="sv-${esc(s.id)}"><summary>${tile('code', '', brands()?.ofServer(s.name, s.kind, s.fw))}<span class="sv-id"><b>${esc(s.name)}</b><span>${ports.map((p) => `<a class="sv-port" href="http://localhost:${Number(p)}" target="_blank" rel="noopener" title="Open it in your browser">localhost:${Number(p)}</a>`).join('')}${same[s.name] > 1 ? `<small class="sv-same" title="${esc(home(s.cwd))}">${esc(near(s.cwd))}${s.id.startsWith('auto-') ? `, process ${esc(s.id.slice(5))}` : ''}</small>` : ''}</span></span><span class="sr-why" title="${esc(say)}">${esc(brief)}</span>
-      <span class="sv-mem"${on && pct != null ? ` title="${fmt(s.rss)} of its ${fmt(s.capMb * MB)} limit"` : ''}>${on ? `<b>${fmt(s.rss)}${pct == null ? '' : `<small> of ${fmt(s.capMb * MB)}</small>`}</b>${pct == null ? '' : `<span class="ap-bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span>`}` : ''}</span>
+      <span class="sv-mem"${on && pct != null ? ` title="${s.kind === 'node' ? `${fmt(s.rss)} in all. Its limit of ${fmt(s.capMb * MB)} is for the JavaScript heap of each process` : `${fmt(s.rss)} of its ${fmt(s.capMb * MB)} limit`}"` : ''}>${on ? `<b>${fmt(s.rss)}${pct == null ? '' : `<small> of ${fmt(s.capMb * MB)}</small>`}</b>${pct == null ? '' : `<span class="ap-bar"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></span>`}` : ''}</span>
       <span class="sr-act">${!saved ? act('save', '', 'Lets Brynfort start it next time, with a memory limit', 'Save', `post('/api/service/adopt',{id:${q(s.id)}})`) + (on ? stop : '') : on ? act('re', '', 'Stop it, then start it again with its limit', 'Restart', `svc('restart',${call})`) + stop : act('go', 'primary', 'Starts it with its memory limit', 'Start', `svc('start',${call})`, !s.exists)}</span></summary>
       <div class="sr-in"><p>${esc(say)}</p><dl class="sv-dl">${fact('Folder', esc(home(s.cwd)))}${on ? (pct == null ? fact('Memory', `${fmt(s.rss)}, no limit`) : '') + fact('Processor', `${s.cpu.toFixed(0)}% of one core`) : ''}${fact('Started by', saved ? (s.managed ? 'Brynfort' : on ? 'you, outside Brynfort' : '—') : 'you, for example in a terminal')}
-        ${saved ? `<div><dt><label for="cap-${esc(s.id)}">Memory limit</label></dt><dd><input id="cap-${esc(s.id)}" data-k="cap-${esc(s.id)}" type="number" min="256" max="8192" step="256" value="${Number(s.capMb)}" onchange="this.defaultValue=this.value;setCap(${q(s.id)},this.value)"> MB <span class="sub">used from its next start</span></dd></div>` : fact('Command', `<span class="cmd">${esc(s.cmd || '')}</span>`)}</dl>
+        ${saved ? `<div><dt><label for="cap-${esc(s.id)}">Memory limit</label></dt><dd><input id="cap-${esc(s.id)}" data-k="cap-${esc(s.id)}" type="number" min="256" max="8192" step="256" value="${Number(s.capMb)}" onchange="this.defaultValue=this.value;setCap(${q(s.id)},this.value)"> MB <span class="sub">${s.kind === 'node' ? 'for the JavaScript heap of each process, ' : ''}used from its next start</span></dd></div>` : fact('Command', `<span class="cmd">${esc(s.cmd || '')}</span>`)}</dl>
         ${saved ? `<div class="sr-btns">${act('log', '', 'Its latest output (errors show up here)', 'Show log', `showLog(${call})`)}</div>` : ''}${java ? `<h3 class="sv-java">Java inside it</h3><div class="jvm">${java.say === say ? '' : `<p>${esc(java.say)}</p>`}${jvmIn(java, true)}</div>` : ''}</div></details>`; };
   const rank = { bad: 0, warn: 1, '': 2, ok: 2, off: 3 }, all = [...d.services.map((s) => [s, true]), ...(d.detected || []).map((s) => [s, false])].map((x, i) => [...x, rank[serverSay(x[0])[1]], i]).sort((a, b) => a[2] - b[2] || a[3] - b[3]);
   const up = all.filter(([s]) => s.running); $('svSub').textContent = up.length ? `${up.length} running, ${fmt(up.reduce((a, [s]) => a + (s.rss || 0), 0))} in all` : '';
@@ -2278,7 +2279,7 @@ async function loadStacks(force) {
 // opens; what the person opened or closed stays that way while the page refreshes.
 const STK_OPEN = {};
 function stackRow(x, open) {
-  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}${x.bar ? `<i class="stk-bar" aria-hidden="true"><i style="width:${x.bar.toFixed(1)}%"></i></i>` : ''}</span>`;
+  const row = `<span class="stk-dot"></span><span class="stk-name">${mini(brands()?.of(x.name), /iOS/.test(x.name) ? 'phone' : /^Local AI/.test(x.name) ? 'chip' : 'db')}${esc(x.name)}</span><span class="stk-say">${esc(x.say)}</span><span class="stk-mem">${x.mem ? `<b>${esc(String(x.mem[0]))}</b> ${esc(x.mem[1])}` : ''}${x.bar ? `<i class="stk-bar" aria-hidden="true"><i style="width:${x.bar.toFixed(1)}%"></i></i>` : ''}</span>`;
   const state = x.unread ? 'not read' : { warn: 'needs a look', bad: 'has a problem', off: 'not in use' }[x.lv] || 'fine';
   return x.body ? `<details class="stk ${x.lv}" data-row="${esc(x.id)}"${STK_OPEN[x.id] ?? open ? ' open' : ''} ontoggle="STK_OPEN['${nq(x.id)}'] = this.open"><summary class="stk-row" title="${esc(x.name)}: ${state}">${row}</summary><div class="stk-body">${x.body}</div></details>`
     : `<div class="stk ${x.lv}" data-row="${esc(x.id)}"><div class="stk-row" title="${esc(x.name)}: ${state}">${row}</div></div>`;
@@ -2315,14 +2316,14 @@ function drawRows(l = layout()) {
     : `<h3 class="stk-h">${PARTS[i][1]}${PARTS[i][2] && l.length > 1 ? ` <span>${PARTS[i][2]}</span>` : ''}</h3><div class="stk-part ${PARTS[i][0]}">${list(l)}</div>`)).join('')
     || '<p class="sub">Brynfort didn\'t find Docker, Kubernetes, Python, mobile, Go, Rust, Java or Node tools here. Pick yours in Settings → Stacks.</p>';
   if (STK_HTML !== html) { // unchanged: keep the focus where it is
-    STK_HTML = html; const at = ['postgres', 'redis'].map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]), on = document.activeElement?.closest?.('#stackCards .stk')?.dataset.row, tab = document.activeElement?.dataset?.tab; // reading a log goes on where it was
+    STK_HTML = html; const at = Object.values(LOG_OF).map((k) => [k, document.querySelector(`#dblog-${k} .db-loglines`)?.scrollTop]), on = document.activeElement?.closest?.('#stackCards .stk')?.dataset.row, tab = document.activeElement?.dataset?.tab; // reading a log goes on where it was
     el.innerHTML = html; if (on && !document.activeElement?.closest?.('#stackCards')) [...el.querySelectorAll('.stk')].find((x) => x.dataset.row === on)?.querySelector(tab ? `[data-tab="${tab}"]` : 'summary')?.focus({ preventScroll: true });
     for (const [k, y] of at) { if (DBLOG[k]?.find) dbLogFind(k, DBLOG[k].find); const e = y && document.querySelector(`#dblog-${k} .db-loglines`); if (e) e.scrollTop = y; }
   }
   if (last) { renderSide(last); if (PAGE === 'stacks') renderBrief(last); } // the menu and the line at the top count the same rows
 }
 // an opened row shows one thing at a time. parts: [key, name, html, number to look at]; without html a part isn't there
-const STK_TAB = {}, LOG_OF = { 'db-pg': 'postgres', 'db-redis': 'redis' };
+const STK_TAB = {}, LOG_OF = { 'db-pg': 'postgres', 'db-redis': 'redis', 'db-mysql': 'mysql', 'db-mariadb': 'mariadb', 'db-mongodb': 'mongodb' };
 function stackTabs(id, parts) {
   const l = parts.filter((p) => p[2]); if (l.length < 2) return l.map((p) => p[2]).join('');
   const at = l.some((p) => p[0] === STK_TAB[id]) ? STK_TAB[id] : l[0][0];
@@ -2629,6 +2630,7 @@ const GLYPH = {
   gear: '<circle cx="10" cy="10" r="2.600"/><path d="M10 2.500v2.200M10 15.300v2.200M2.500 10h2.200M15.300 10h2.200M4.700 4.700l1.600 1.600M13.700 13.700l1.600 1.600M4.700 15.300l1.600-1.600M13.700 6.300l1.600-1.600"/>',
   db: '<ellipse cx="10" cy="5.500" rx="6" ry="2.400"/><path d="M4 5.500v9c0 1.300 2.700 2.400 6 2.400s6-1.100 6-2.400v-9M4 10c0 1.300 2.700 2.400 6 2.400s6-1.100 6-2.400"/>',
   plug: '<path d="M7 3v4M13 3v4M5 7h10v2.500a5 5 0 0 1-10 0zM10 14.500V17.500"/>',
+  chip: '<rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/><path d="M8 2.5v3M12 2.5v3M8 14.5v3M12 14.5v3M2.5 8h3M2.5 12h3M14.5 8h3M14.5 12h3"/>',
   phone: '<rect x="5.500" y="2.500" width="9" height="15" rx="2"/><path d="M9 14.800h2"/>',
   check: '<path d="M7.500 2.800h5M8.500 3v5L4 15.300A1.300 1.300 0 0 0 5.200 17.200h9.600a1.300 1.300 0 0 0 1.200-1.900L11.500 8V3M6.300 12h7.400"/>',
   screen: '<rect x="2.500" y="3.500" width="15" height="10.500" rx="1.800"/><path d="M7.500 17h5M10 14v3"/>',
@@ -2929,7 +2931,7 @@ const BLOCKS = { // [name, what it holds, page]
   traffic: ['Traffic', 'Download and upload, now and over 10 minutes', 'network'],
   netuse: ['Apps', 'What each app downloaded and uploaded, how fast now, and what it is connected to', 'network'],
   netapps: ['Dev server visitors', 'Which dev servers have someone connected, and which may be forgotten', 'network'],
-  dbs: ['Databases', 'Postgres and Redis, in the same list as your stacks (and containers, when the Docker stack is hidden)', 'stacks'],
+  dbs: ['Databases', 'Postgres, Redis, MySQL, MariaDB and MongoDB, in the same list as your stacks (and containers, when the Docker stack is hidden)', 'stacks'],
   helped: ['What Brynfort did for you', 'Disk space cleared, memory given back, heavy commands caught: only what really happened', 'history'],
   events: ['What happened', 'Memory and processor up to 24 hours, with the slowdowns, crashes, guard stops and notifications under it', 'history'],
   week: ['This week', 'The last 7 days next to the 7 before: tight time, crashes, what the guard held back', 'history'],
@@ -3679,7 +3681,7 @@ async function dmAct() {
     delete: `Delete ${where} (${size})?\n\n${dmWhat(n)}\n\nThis can't be undone.`,
     trash: `Move ${where} (${size}) to the Trash?\n\nYou can put it back from the Trash until you empty it.`,
     'empty-trash': `Empty the Trash (${size})?\n\nEverything in it is deleted for good.`,
-    simctl: 'Remove iOS simulators for versions that are no longer installed?',
+    simctl: 'Remove iOS simulators for versions that are no longer installed? The apps and data in them are deleted too.',
   }[n.action];
   if (!ask || !confirm(ask)) return;
   const j = await post('/api/disk-map/remove', { path: n.path, action: n.action });
@@ -3962,6 +3964,20 @@ function redisBody(r, users = '') {
     <div class="stk-facts"><span><b>${esc(`${r.name} ${r.version}`)}</b></span><span>port <b>${esc(String(r.port))}</b>${r.container ? ', in a container' : ''}</span>${r.since == null ? '' : `<span>running since <b>${esc(dbWhen(r.since))}</b></span>`}<span>${r.limit === 0 ? '<b>no memory limit</b>, the usual setting' : r.limit == null ? 'memory limit unknown' : ''}</span></div>
     <div class="sub">Brynfort reads only counters: no keys and no values.</div>`];
 }
+// MySQL, MariaDB, MongoDB: seen from outside, so what only a login could tell is said to be unknown. The sentences come from lib/databases/mydb.js
+function mydbBody(d, users = '') {
+  if (d.state !== 'ok') return [dbHelp(d, ''), ''];
+  const s = d.servers[0], many = d.servers.length > 1, reach = (x) => (x.open === true ? 'Other devices too' : x.open === false ? (x.inside ? 'Other containers' : 'Only this computer') : 'unknown'), none = !many && s.port && s.users && !s.users.list.length;
+  const facts = (x) => `<div class="stk-facts"><span><b>${esc(d.name)}${x.version ? ` ${esc(x.version)}` : ''}</b>${x.version || x.image ? '' : ', version unknown'}</span>${x.image ? `<span>image <b>${esc(x.image)}</b></span>` : ''}<span>port <b>${x.port ? Number(x.port) : 'unknown'}</b></span>${x.how ? `<span>${esc(x.how)}</span>` : ''}${many ? `<span>${x.rss == null ? 'memory unknown' : `<b>${dbMem(x.rss)}</b> in use`}</span><span>who can reach it: <b>${reach(x)}</b></span>` : ''}${x.second ? `<span>second port <b>${Number(x.second.port)}</b>: ${x.second.open === true ? 'other devices can reach it' : x.second.open === false ? 'only this computer' : 'unknown'}</span>` : ''}</div>${many && x.users?.say ? `<div class="sub">${esc(x.users.say)}</div>` : ''}${x.newer ? `<div class="sub">Version ${esc(x.newer)} was installed after this one started. Restart it to use the new one.</div>` : ''}`;
+  return [`${d.twice ? `<div class="db-note"><b>More than one</b>${esc(d.twice)}${d.stop ? ` <button onclick="copy('${nq(d.stop)}')" title="${esc(d.stop)}">Copy the command that stops Homebrew's</button>` : ''}</div>` : ''}
+    <div class="db-tiles">
+      ${dbTile('Memory', d.used == null ? 'unknown' : dbMem(d.used), many ? `${d.servers.length} servers together` : 'right now')}
+      ${dbTile('Who can reach it', many ? (d.open === true ? 'Other devices too' : d.open === false ? 'Only this computer' : 'unknown') : reach(s), d.open === true ? 'unless a firewall stops them' : '')}
+      ${dbTile('Port', s.port ? String(s.port) : 'unknown', many ? 'of the first one' : s.inside ? 'not open on this computer' : '')}
+      ${dbTile('Running since', s.since ? dbWhen(s.since / 1000) : 'unknown', s.how || '')}
+    </div>${many ? d.servers.map(facts).join('') : ''}${none ? '<div class="sub">No program was seen connected over this port. Apps that use its socket file can\'t be seen from outside.</div>' : ''}`,
+    `${users}${many ? '' : facts(s)}<div class="sub">Brynfort doesn't log in, so it can't say how big your databases are or which queries are slow.</div>`];
+}
 // which programs here are connected right now: a fact about this moment, not about whose data it is
 const dbNotes = (d, redis) => `${d.odd ? `<div class="db-note"><b>Unusual</b>${esc(d.odd)}</div>` : ''}${redis && d.users?.both ? `<div class="db-note">${esc(d.users.both)} use the same Redis. Emptying it (FLUSHALL) empties it for all of them.</div>` : ''}`;
 function dbUsers(d) {
@@ -4042,6 +4058,7 @@ async function loadDbs() {
       ...(pg?.state === 'ok' ? { mem: [pgUnit(pg.shared_buffers), 'cache'] } : {}), ...(pg ? { body: dbTabs('db-pg', 'postgres', pg, pgBody) } : {}) },
     // every sentence comes from lib/databases/redis.js, as for Postgres
     { id: 'db-redis', name: rd?.name || 'Redis', on: on(rd), use: rd?.state === 'ok' ? rd.used : null, real: rd?.state === 'ok', lv: rd?.lv || 'off', say: rd?.say ? withUse(rd) : 'Brynfort couldn\'t check.', unread: !rd || rd.unread, ...(rd?.state === 'ok' ? { mem: [dbMem(rd.used), 'in use'] } : {}), ...(rd ? { body: dbTabs('db-redis', 'redis', rd, redisBody) } : {}) },
+    ...Object.entries(d.more || {}).map(([k, x]) => ({ id: `db-${k}`, name: x.name, on: on(x), use: x.used ?? null, real: x.used != null, lv: x.lv, say: withUse(x), ...(x.used != null ? { mem: [dbMem(x.used), 'in use'] } : {}), body: dbTabs(`db-${k}`, k, x, mydbBody) })),
     // only when the Docker card above is hidden
     (window._stacks?.cards || []).some((c) => c.id === 'docker') ? null : !dk || !dk.length ? { id: 'db-docker', name: 'Containers', on: dk ? false : null, lv: 'off', say: dk ? 'None running' : window._dbs?.dockerSay || 'Brynfort couldn\'t check.', unread: !dk }
       : { id: 'db-docker', name: 'Containers', on: true, lv: 'ok', say: `${dk.length} running: ${dk.slice(0, 3).map((c) => c.name).join(', ')}${dk.length > 3 ? ` and ${dk.length - 3} more` : ''}`,

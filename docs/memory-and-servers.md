@@ -4,7 +4,7 @@
 
 How Brynfort warns you, what it offers to stop, and how it looks after your dev servers.
 
-![The Overview: how much memory is available, when it runs out, and what to do now](screenshot.png?v=2026-12-31)
+![The Overview: how much memory is available, when it runs out, and what to do now](screenshot.png?v=2027-01-01)
 
 ## Before memory runs out
 
@@ -83,13 +83,13 @@ A card on the Overview and History pages counts the disk space cleared, the memo
 
 “This week” on the History page compares the last 7 days with the 7 before: how long memory was tight and at what time of day, the worst day, crashes, and how many commands your agents ran and what the guard held back. On Monday morning one notification gives you the short version (turn it off in Settings). Ask Brynfort "How was my week?" for the same report.
 
-![This week: less time with memory tight than the week before, the hours it was tight, and what was held back](week.png?v=2026-12-31)
+![This week: less time with memory tight than the week before, the hours it was tight, and what was held back](week.png?v=2027-01-01)
 
 ## Ask a question
 
 Press ⌘K and pick a question, or type to find one: "Why is my Mac slow?", "What can I close?", "Is it safe to clear Gradle?", "What is on port 3000?", "What is swap?", "Restart shop-web". The list is filled in with your own servers, ports and caches, so every question on it works. Brynfort answers from what it measures, in a sentence or two, with a button for the fix. The answers come from rules on your Mac, not from an AI service: nothing is sent anywhere, and nothing runs until you press the button.
 
-![Ask Brynfort answering What can I close: five things, biggest win first, with buttons](ask.png?v=2026-12-31)
+![Ask Brynfort answering What can I close: five things, biggest win first, with buttons](ask.png?v=2027-01-01)
 
 ## Pages, themes and keys
 
