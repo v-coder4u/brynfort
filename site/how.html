@@ -431,6 +431,22 @@ main :is(.sx-go, .who-go) a, main a.who-go:not(.last-go) { font-size: .93rem; }
 main .sx-pp { min-height: 1.5rem; } main .drd h3 button { min-height: 1.75rem; } main .ag-c button, main .in-box button, main .pb [data-os] { min-height: 2rem; }
 @media (max-width: 1040px) { main .sx-pp, main .drd h3 button { min-height: 2rem; } }
 @media (max-width: 640px) { main .pb-sw :is(button, label) { font-size: .78rem; } }
+#faq details p b { display: block; margin: 0 0 calc(.35rem * var(--k)); font-size: calc(1.05rem * var(--t)); line-height: 1.25; letter-spacing: -.02em; color: var(--ink-brand); }
+@media (min-width: 901px) {
+#faq .qa-c { position: relative; grid-template-columns: calc(25rem * var(--k)) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: calc(.9rem * var(--k)) calc(1.5rem * var(--k)); }
+#faq .qa-c::before { content: ""; grid-area: 1 / 2 / 3 / 3; align-self: stretch; border-radius: 16px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
+#faq .qa-c > div:not(.qa-m) { grid-column: 1; } #faq h3 { margin: 0 0 calc(.3rem * var(--k)); padding-left: calc(.95rem * var(--k)); font-size: calc(.86rem * var(--t)); }
+#faq details, #faq details[open] { margin: 0; border-radius: 9px; background: none; box-shadow: none; }
+#faq summary { min-height: calc(2.25rem * var(--k)); box-sizing: border-box; padding: calc(.3rem * var(--k)) calc(.95rem * var(--k)); border-radius: 9px; font-weight: 600; transition: background .2s, color .2s; }
+#faq summary::after, #faq details[open] summary::after { margin: 0; border-width: 0 2px 2px 0; transform: rotate(-45deg); opacity: .45; } #faq summary:hover { background: #EAF0F9; }
+#faq details[open] summary { background: var(--rampart); color: #fff; font-weight: 700; } #faq details[open] summary::after { border-color: #fff; opacity: 1; }
+#faq details p { position: absolute; inset: 0 0 calc(5.2rem * var(--k)) calc(26.5rem * var(--k)); box-sizing: border-box; align-content: center; padding: calc(1.5rem * var(--k)) max(calc(2.6rem * var(--k)), 100% - 26.5rem * var(--k) - 41rem) calc(1.5rem * var(--k)) calc(2.6rem * var(--k)); font-size: calc(1rem * var(--t)); line-height: 1.6; text-wrap: pretty; }
+#faq details p b { margin-bottom: calc(1rem * var(--k)); font-size: calc(1.75rem * var(--t)); line-height: 1.12; letter-spacing: -.04em; text-wrap: balance; } #faq details p b.s { font-size: calc(3.4rem * var(--t)); line-height: 1; letter-spacing: -.055em; color: var(--link); }
+#faq .qa-m { grid-area: 1 / 2 / 3 / 3; align-self: end; display: flex; gap: calc(.8rem * var(--k)); height: calc(5.2rem * var(--k)); box-sizing: border-box; margin: 0; padding: 0 calc(1.4rem * var(--k)) 0 calc(2.6rem * var(--k)); border-radius: 0 0 16px 16px; }
+#faq .qa-m b { flex: none; font-size: calc(1.1rem * var(--t)); } #faq .qa-m p { flex: 1; margin: 0; font-size: calc(.88rem * var(--t)); } #faq .qa-m a { flex: none; padding: calc(.6rem * var(--k)) calc(1.05rem * var(--k)); font-size: calc(.92rem * var(--t)); }
+}
+@media (min-width: 901px) and (max-width: 1100px) { #faq .qa-m p { display: none; } #faq .qa-m b { flex: 1; } }
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) { #faq details[open] p { animation: qa-in .3s ease-out; } @keyframes qa-in { from { opacity: 0; } } }
 :root { --night: #fff; --night-line: #E2E8F0; --night-edge: #E2E8F0; --night-ink: #17212D; --night-soft: #64748B; --n-held: #B0322A; --n-passed: #1E6B45; --n-waiting: #8A5A0B; --n-accent: #1F3C6B; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: var(--hdr, 4.6rem); }
