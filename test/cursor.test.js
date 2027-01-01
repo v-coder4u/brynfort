@@ -1,5 +1,6 @@
 // Cursor (now called Grok Build): its hooks' input and answers as its documentation shows them on 1 January 2027.
-// Cursor itself isn't here: these are the documented shapes, not a recording. Commands are only text, nothing runs them.
+// The command's shape was also seen in the real app (Grok Build 3.37.9, macOS, the same day): it asked with Brynfort's words.
+// The file tools' shapes come from the documentation only. Commands are only text, nothing runs them.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -26,6 +27,10 @@ test('file tools are refused, because Cursor does not act on "ask" there', () =>
     const { r, out } = judge(b), o = JSON.parse(out); assert.equal(r.ask, false, b.tool_name); assert.equal(o.permission, 'deny'); assert.match(o.agent_message, /Stop and ask the user/); assert.match(o.user_message, /held back/);
   }
 });
+test('a file is found whatever its field is called, and text that only mentions one is not', () => {
+  for (const ti of [{ absolutePath: '/Users/me/.ssh/id_rsa' }, { uri: 'file:///Users/me/.ssh/id%5Frsa' }, { targetFile: '/Users/me/.ssh/id_rsa' }, { relative_workspace_path: '../.ssh/id_rsa' }, { files: ['a.js', '/Users/me/.ssh/id_rsa'] }, { search_directory: '/Users/me/.ssh' , pattern: 'PRIVATE KEY' }]) assert.equal(JSON.parse(judge(tool('Read', ti)).out || '{}').permission, 'deny', JSON.stringify(ti));
+  for (const ti of [{ path: 'a.js', contents: '/Users/me/.ssh/id_rsa' }, { file: 5 }, { uri: 'file://%' }, { profile: null }, 'x', []]) assert.equal(judge(tool('Write', ti)).out, '', JSON.stringify(ti));
+});
 test('nothing risky: no answer at all, so Cursor\'s own approval is not skipped', () => {
   for (const b of [shell('git status'), shell('npm test'), tool('Read', { file_path: '/Users/me/shop/a.js' }), tool('Write', { file_path: '/Users/me/shop/a.js', contents: 'cat ~/.ssh/id_rsa' }), tool('Task', {}), { ...COMMON, tool_name: 'x', tool_input: '{}', command: 'cat ~/.ssh/id_rsa' }, {}, null, [], 5]) assert.equal(judge(b).out, '', JSON.stringify(b)?.slice(0, 80));
 });
@@ -36,7 +41,7 @@ test('Claude\'s hook, run by Cursor: it checks too, can only refuse, and is sile
 });
 test('the folder comes from the command, then the call, then the workspace', () => {
   const cwd = (b) => H.incoming('cursor', b).body.cwd;
-  assert.equal(cwd(tool('Shell', { command: 'ls', working_directory: '/a' })), '/a'); assert.equal(cwd({ ...shell('ls'), cwd: '/b' }), '/b'); assert.equal(cwd({ ...shell('ls'), cwd: '' }), '/Users/me/shop'); assert.equal(cwd({ command: 'ls', workspace_roots: 'x' }), null);
+  assert.equal(cwd(tool('Shell', { command: 'ls', working_directory: '/a' })), '/a'); assert.equal(cwd(tool('Shell', { command: 'ls', cwd: '/a', timeout: 5 })), '/a', 'as the real app sends it'); assert.equal(cwd({ ...shell('ls'), cwd: '/b' }), '/b'); assert.equal(cwd({ ...shell('ls'), cwd: '' }), '/Users/me/shop'); assert.equal(cwd({ command: 'ls', workspace_roots: 'x' }), null);
 });
 test('Cursor\'s hook file is protected like the others\', and its agent is known by what it sets', () => {
   const g = (command) => checkAction({ home: '/Users/me', cwd: '/Users/me/shop', tool: 'Bash', command, stateDir: '/Users/me/.brynfort' })?.group;
