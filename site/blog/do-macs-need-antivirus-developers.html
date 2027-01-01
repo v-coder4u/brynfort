@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do Macs need antivirus? An answer for developers</title>
+<meta name="description" content="Do Macs need antivirus if you write code? What macOS already does, the paste warning most developers never see, and when extra security software makes sense.">
+<link rel="preload" href="../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<style data-from="site article blog diagram header footer">
+:root {
+--rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
+--white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
+--stopped: #C2392F; --passed: #3E8A63; --waiting: #C98A1B;
+--stopped-text: #B0322A; --passed-text: #2F7150; --waiting-text: #8A5A0C;
+--stopped-bg: #FBEAE8; --passed-bg: #E8F3EC; --waiting-bg: #FBF1E0;
+--font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+--font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+--font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+--t-xs: .8125rem; --t-sm: .9375rem; --t-base: 1.0625rem; --t-lg: 1.25rem; --t-xl: 1.6rem;
+--t-h2: clamp(2rem, 4.2vw, 3.2rem); --t-h1: clamp(2.25rem, 5vw, 4.25rem);
+--s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem; --s9: 7rem;
+--r-sm: 8px; --r: 12px; --r-lg: 20px; --r-pill: 999px;
+--ring: 0 0 0 1px var(--border); --shadow-1: 0 6px 16px -10px rgba(15, 24, 35, .3); --shadow-2: 0 40px 80px -50px rgba(15, 24, 35, .45);
+--content: 76rem; --measure: 40rem; --header-h: 64px;
+--ease: cubic-bezier(.2, .7, .2, 1); --t-fast: 150ms; --t-mid: 250ms; --t-slow: 400ms;
+--focus: 0 0 0 3px rgba(31, 95, 191, .35);
+color-scheme: light;
+}
+@font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+:where(a, button, [tabindex], input, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { :root { --t-fast: 0ms; --t-mid: 0ms; --t-slow: 0ms; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+body { margin: 0; background: #fff; color: var(--fg); font: 400 1.0625rem/1.65 var(--font-sans); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+a { color: var(--rampart); text-underline-offset: .2em; text-decoration-thickness: 1px; } a:hover { text-decoration-thickness: 2px; }
+code, pre { font-family: var(--font-mono); font-feature-settings: "calt" 0, "liga" 0; }
+code { font-size: .86em; background: var(--subtle); padding: .12em .35em; border-radius: 5px; overflow-wrap: anywhere; }
+.skip { position: absolute; left: -999px; top: 0; z-index: 99; background: #fff; padding: .5rem 1rem; } .skip:focus { left: 1rem; }
+.g-wrap { width: min(68rem, 100% - 3rem); margin-inline: auto; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.025em; line-height: 1.12; margin: 0; }
+p, ul, ol { margin: 0 0 1.1rem; }
+.g-head { background: var(--canvas); border-bottom: 1px solid var(--border); padding: clamp(2.2rem, 5vw, 3.6rem) 0 clamp(2.2rem, 5vw, 3.4rem); }
+.g-head h1 { font-size: clamp(2.1rem, 4.6vw, 3.3rem); max-width: 20em; text-wrap: balance; }
+.g-head .lede { max-width: 46rem; margin: 1.1rem 0 0; font-size: 1.18rem; line-height: 1.55; color: var(--fg-2); }
+.center { text-align: center; padding-block: clamp(3.5rem, 8vw, 6rem) clamp(2.5rem, 5vw, 3.8rem); } .center h1 { margin-inline: auto; font-size: clamp(2.6rem, 6vw, 4.2rem); } .center .lede { margin-inline: auto; max-width: 38rem; text-wrap: balance; }
+.crumbs { font-size: .92rem; color: var(--fg-2); margin-bottom: 1.2rem; } .crumbs a { color: inherit; }
+.g-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.4rem 0 0; } .g-meta span { font-size: .88rem; padding: .25rem .8rem; border-radius: 999px; background: #fff; box-shadow: var(--ring); }
+.g-body { display: grid; grid-template-columns: 13.5rem minmax(0, 44rem); gap: clamp(2rem, 6vw, 5rem); align-items: start; padding-block: 2.8rem 4.5rem; }
+.g-toc { position: sticky; top: 5.5rem; font-size: .94rem; line-height: 1.4; } .g-toc b { font-weight: 600; }
+.g-toc ol { list-style: none; margin: .7rem 0 0; padding: 0; border-left: 1px solid var(--border); }
+.g-toc a { display: block; padding: .4rem 0 .4rem 1rem; margin-left: -1px; border-left: 2px solid transparent; color: var(--fg-2); text-decoration: none; }
+.g-toc a:hover { color: var(--fg); } .g-toc a[aria-current] { color: var(--rampart); border-color: var(--rampart); font-weight: 600; }
+article { min-width: 0; } article h2 { display: flex; align-items: center; gap: .7rem; font-size: 1.65rem; margin: 3rem 0 1rem; }
+article h2 .n { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--rampart); color: #fff; font: 600 .95rem/1 var(--font-sans); letter-spacing: 0; }
+article ul, article ol { padding-left: 1.25rem; } article li { margin-bottom: .55rem; } article li::marker { color: var(--fg-2); }
+.answer { padding: 1.2rem 1.4rem; border-radius: 18px; background: var(--passed-bg); box-shadow: 0 0 0 1px #D2E7DA; } .answer b { display: block; margin-bottom: .25rem; color: var(--passed-text); }
+pre { margin: 0 0 1.3rem; padding: 1rem 1.15rem; overflow-x: auto; border-radius: 14px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border); font-size: .85rem; line-height: 1.65; } pre .c { color: var(--fg-2); }
+.cmd { position: relative; margin: 0 0 1.3rem; } .cmd pre { margin: 0; padding-right: 5.6rem; }
+.cmd button { position: absolute; top: .55rem; right: .55rem; font: 600 .85rem/1 var(--font-sans); color: var(--fg); background: #fff; border: 0; border-radius: 999px; box-shadow: var(--ring); padding: .5rem .85rem; cursor: pointer; } .cmd button:hover { box-shadow: 0 0 0 1px var(--rampart); }
+.screen { margin: 1.6rem 0; padding: 1rem 1.2rem; border-radius: 14px; background: #fff; box-shadow: var(--ring), 0 20px 40px -30px rgba(15, 23, 42, .4); font: .86rem/1.75 var(--font-mono); overflow-wrap: anywhere; } .screen .bad { color: var(--stopped-text); font-weight: 700; } .screen .dim { color: var(--fg-2); }
+.macdlg { max-width: 25rem; margin: 1.8rem auto; padding: 1.2rem 1.3rem; border-radius: 16px; background: #F6F6F8; box-shadow: 0 0 0 1px #DADDE3, 0 26px 50px -28px rgba(15, 23, 42, .45); font-size: .93rem; line-height: 1.45; } .macdlg p { margin: .3rem 0 .8rem; color: #566377; }
+.macdlg ul { list-style: none; margin: 0; padding: .2rem .8rem; border-radius: 10px; background: #fff; box-shadow: var(--ring); } .macdlg li { display: flex; justify-content: space-between; margin: 0; padding: .4rem 0; font-variant-numeric: tabular-nums; } .macdlg li + li { border-top: 1px solid var(--border); } .macdlg .paused { color: var(--stopped-text); }
+.note { padding: 1rem 1.2rem; border-radius: 14px; background: var(--canvas); font-size: .98rem; color: var(--fg-2); } .note code { color: var(--fg); background: #fff; }
+.tw { margin: 0 0 1.4rem; border-radius: 16px; box-shadow: var(--ring); overflow: hidden; } table { width: 100%; border-collapse: collapse; font-size: .98rem; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { font-weight: 500; font-size: .9rem; color: var(--fg-2); background: var(--canvas); } td { border-top: 1px solid var(--border); } td:first-child { font-weight: 600; width: 40%; }
+.g-faq details { margin-bottom: .6rem; border-radius: 14px; box-shadow: var(--ring); } .g-faq summary { position: relative; cursor: pointer; list-style: none; padding: .95rem 3rem .95rem 1.15rem; font-weight: 600; } .g-faq summary::-webkit-details-marker { display: none; }
+.g-faq summary::after { content: "+"; position: absolute; right: 1.1rem; top: 50%; margin-top: -.8rem; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .g-faq [open] summary::after { transform: rotate(45deg); } .g-faq details p { margin: 0; padding: 0 1.15rem 1.1rem; color: var(--fg-2); }
+.g-by { background: var(--canvas); border-block: 1px solid var(--border); padding: clamp(3.5rem, 7vw, 5.5rem) 0; text-align: center; } .g-by img { display: block; margin: 0 auto 1.2rem; }
+.g-by h2 { font-size: clamp(2rem, 4.4vw, 3rem); text-wrap: balance; } .g-by p { max-width: 42rem; margin: 1rem auto 0; color: var(--fg-2); } .g-by p b { color: var(--fg); }
+.run { display: inline-flex; align-items: center; gap: 1.4rem; margin-top: 1.7rem; padding: .5rem .5rem .5rem 1.5rem; border-radius: 999px; background: var(--rampart); } .run code { background: none; padding: 0; color: #fff; font-size: 1.05rem; } .run code::before { content: "$ "; opacity: .55; }
+.run button { font: 600 .95rem/1 var(--font-sans); border: 0; border-radius: 999px; background: #fff; color: var(--rampart); padding: .65rem 1.05rem; cursor: pointer; } .g-by .need { font-size: .95rem; } .go { display: inline-block; margin-top: 1.1rem; font-weight: 600; text-decoration: none; } .go:hover { text-decoration: underline; }
+.g-more { padding: clamp(3rem, 6vw, 4.5rem) 0; } .g-more h2 { font-size: 1.65rem; margin-bottom: 1.2rem; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards a { display: block; height: 100%; padding: 1.35rem 1.4rem; border-radius: 18px; background: #fff; box-shadow: var(--ring), 0 18px 36px -30px rgba(15, 23, 42, .3); color: var(--fg); text-decoration: none; transition: box-shadow .2s; } .cards a:hover { box-shadow: 0 0 0 2px var(--rampart); }
+.cards b { display: block; font-weight: 600; font-size: 1.12rem; line-height: 1.35; letter-spacing: -.015em; } .cards span { display: block; margin-top: .35rem; color: var(--fg-2); font-size: .98rem; line-height: 1.5; }
+.g-list { max-width: 56rem; padding-block: 1rem 5rem; } .g-list h2 { font-size: 1.25rem; margin: 2.2rem 0 1rem; } .g-list > .cards:first-child { margin-top: 1.8rem; } .g-tail { margin: 2.6rem 0 0; text-align: center; color: var(--fg-2); }
+.btn { display: inline-block; margin-top: 1.7rem; padding: .75rem 1.5rem; border-radius: 999px; background: var(--rampart); color: #fff; font-weight: 600; text-decoration: none; } .btn:hover { background: var(--rampart-hover); }
+@media (max-width: 900px) { .g-body { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-top: 1.8rem; } .g-toc { position: static; padding: 1rem 1.2rem; border-radius: 16px; background: var(--canvas); } .cards, .cards.two { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { th { display: none; } td, td:first-child { display: block; width: auto; border: 0; padding: .2rem 1.1rem; } tr { display: block; padding: .7rem 0; } tr + tr { border-top: 1px solid var(--border); } thead tr { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 700px) { article pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+.b-toc-m { display: none; }
+@media (max-width: 900px) {
+.b-body > .g-toc { display: none; }
+.b-toc-m { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); }
+.b-toc-m summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; padding: 0 1.15rem; font-weight: 600; cursor: pointer; list-style: none; } .b-toc-m summary::-webkit-details-marker { display: none; }
+.b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
+.b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
+}
+.found { margin: 1.8rem 0 0; padding: 1.3rem 1.4rem 1.4rem; border-radius: 18px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: var(--ring); } .found .fo-t { margin: 0 0 .9rem; font-weight: 600; color: var(--rampart); }
+.found ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; } .found li { margin: 0; } .found li b { display: block; margin-bottom: .3rem; font: 600 1.7rem/1.1 var(--font-display); letter-spacing: -.03em; color: var(--rampart); } .found li span { display: block; font-size: .95rem; line-height: 1.45; } .found code { background: #fff; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .found ul { grid-template-columns: minmax(0, 1fr); gap: .9rem; } }
+.b-cards { list-style: none; margin: 0; padding: 0; }
+.b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
+.b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
+.b-list { max-width: 60rem; }
+article h3 { margin: 2rem 0 .7rem; font-size: 1.22rem; line-height: 1.3; }
+article .answer { margin-bottom: 1.6rem; } article .note { margin: 0 0 1.4rem; }
+.b-src { margin-top: 3rem; } .b-src ul { font-size: .96rem; } .b-src li { overflow-wrap: anywhere; } .b-src p { color: var(--fg-2); font-size: .96rem; }
+article th:nth-child(3), article td:nth-child(3) { width: 38%; } article tr:has(> :nth-child(3)) > :first-child { width: 27%; }
+@media (max-width: 560px) { article td:nth-child(3), article tr:has(> :nth-child(3)) > td:first-child { width: auto; } article td:nth-child(3) { color: var(--fg-2); } }
+.b-home { padding-block: clamp(3rem, 6vw, 5rem); text-align: center; }
+.b-home h2 { margin: 0; font-size: clamp(2.1rem, 4.4vw, 3.2rem); }
+.b-home-lede { margin: .9rem auto 0; max-width: 40rem; color: var(--fg-2); font-size: 1.15rem; }
+.b-home .b-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2.2rem; text-align: left; }
+.b-home .b-cards li { margin: 0; }
+.b-home .b-cards a { height: 100%; padding: 1.35rem 1.4rem; border-radius: 18px; background: #fff; color: var(--fg); text-decoration: none; box-shadow: 0 0 0 1px var(--border), 0 18px 36px -30px rgba(15, 23, 42, .3); transition: box-shadow .2s; }
+.b-home .b-cards a:hover { box-shadow: 0 0 0 2px var(--rampart); }
+.b-home .b-cards b { font-size: 1.12rem; font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
+.b-home .b-cards span { margin-top: .35rem; color: var(--fg-2); font-size: .98rem; line-height: 1.5; }
+@media (max-width: 900px) { .b-home .b-cards { grid-template-columns: minmax(0, 1fr); } }
+code { color: var(--fg); }
+.run code { color: #fff; }
+.b-art { display: none; }
+@media (min-width: 1000px) {
+.b-head > .g-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 0 4rem; align-items: center; } .b-head h1 { font-size: clamp(2.1rem, 3.9vw, 3.05rem); }
+.b-art { display: grid; place-items: center; border-radius: 20px; background: #EDF2F9; color: var(--rampart); overflow: hidden; } .b-art svg { display: block; width: 100%; height: auto; } .b-art text { font-family: var(--font-mono); font-weight: 600; }
+}
+.b-how { max-width: 44rem; padding-block: 2.8rem 5rem; } .b-how article h2:first-child { margin-top: 0; }
+.dia { margin: 1.8rem 0 2rem; padding: 1.5rem; border-radius: 20px; background: var(--canvas); box-shadow: var(--ring); color: var(--fg); }
+.dia ul, .dia ol { list-style: none; margin: 0; padding: 0; } .dia li { margin: 0; }
+.dia .d-t { margin: 0 0 1.1rem; font-size: 1.06rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+.dia figcaption { margin-top: 1.1rem; font-size: .92rem; line-height: 1.5; color: #55657A; }
+.dia code { font-size: .84em; background: #EAEFF5; }
+.dia .d-l { margin: 1.2rem 0 .6rem; font-size: .9rem; font-weight: 600; color: var(--rampart); } .dia .d-t + .d-l { margin-top: 0; }
+.d-i { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: #E4EBF6; color: var(--rampart); }
+.d-i svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ok > .d-i { background: var(--passed-bg); color: var(--passed-text); } .warn > .d-i { background: var(--waiting-bg); color: var(--waiting-text); } .bad > .d-i { background: var(--stopped-bg); color: var(--stopped-text); }
+.d-flow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.5rem; }
+.d-flow > li { position: relative; padding: .95rem .9rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); }
+.d-flow b, .d-grid b, .d-box > b { display: block; font-size: .97rem; line-height: 1.3; } .d-flow b { margin-top: .6rem; }
+.d-flow li > span:last-child, .d-grid li > div > span { display: block; margin-top: .25rem; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.d-flow > li + li::before { content: ""; position: absolute; left: -1.08rem; top: 1.85rem; width: .5rem; height: .5rem; border: solid var(--fg-2); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.d-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.d-grid > li { display: flex; gap: .8rem; padding: .95rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); } .d-grid > li > div { min-width: 0; } .d-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dia .d-grid em, .dia .d-flow em { display: block; margin-top: .4rem; font-style: normal; font-size: .86rem; font-weight: 600; line-height: 1.4; }
+.ok em { color: var(--passed-text); } .warn em { color: var(--waiting-text); } .bad em { color: var(--stopped-text); }
+.d-box { padding: 1rem; border-radius: 16px; background: #fff; box-shadow: var(--ring); } .d-box + .d-box { margin-top: .8rem; } .d-box .d-box { margin-top: .8rem; background: #EDF2F9; box-shadow: none; }
+.d-box > small { display: block; margin-top: .15rem; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.dia .d-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: .8rem; } .d-parts.p4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .d-parts.p2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.d-parts > li { padding: .8rem; border-radius: 12px; background: #fff; box-shadow: var(--ring); font-size: .88rem; line-height: 1.42; color: #55657A; } .d-parts > li > b { display: block; color: var(--fg); font-size: .95rem; }
+.d-parts > .hot { box-shadow: 0 0 0 2px var(--rampart); } .d-parts em { display: block; margin-top: .35rem; font-style: normal; font-weight: 600; color: var(--fg); } .d-parts > .hot em { color: var(--rampart); }
+.d-bars { display: grid; gap: .85rem; } .d-bars li > div { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; line-height: 1.4; } .d-bars li > div > span:last-child { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.d-bars i { display: block; height: .8rem; margin-top: .35rem; border-radius: 99px; background: #E4E9F0; overflow: hidden; } .d-bars i > i { margin: 0; min-width: 4px; background: #7C93B8; } .d-bars .bad i > i { background: var(--stopped); } .d-bars .warn i > i { background: var(--waiting); } .d-bars .ok i > i { background: var(--passed); }
+.d-stack { display: flex; gap: 2px; height: 3rem; border-radius: 12px; overflow: hidden; } .d-stack > i { display: block; min-width: 4px; }
+.dia .d-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.4rem; margin-top: 1rem; font-size: .92rem; line-height: 1.4; } .d-key li { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: baseline; } .d-key i { width: .75rem; height: .75rem; border-radius: 4px; } .d-key b { font-variant-numeric: tabular-nums; }
+.c1 { background: #1F3C6B; } .c2 { background: #5B7FB9; } .c3 { background: #A9BFE0; } .c4 { background: #8A97A8; } .c5 { background: #D5DFEE; } .c6 { background: #C98A1B; }
+.d-scale { position: relative; display: grid; grid-template-columns: 34fr 16fr 10fr 40fr; gap: 2px; margin-top: 3.1rem; } .d-scale > span { padding: .7rem .3rem; text-align: center; font-size: .86rem; font-weight: 600; line-height: 1.25; } .d-scale > .bad { background: #F3CFCB; color: #8E241D; border-radius: 12px 0 0 12px; } .d-scale > .warn { background: #F6DFB4; color: #6F470A; } .d-scale > .mid { background: #E6E9EC; color: #46566A; } .d-scale > .ok { background: #CDE5D6; color: #23593F; border-radius: 0 12px 12px 0; }
+.d-scale > b { position: absolute; bottom: 100%; transform: translateX(-50%); padding-bottom: .7rem; font-size: .86rem; line-height: 1.25; text-align: center; white-space: nowrap; } .d-scale > b::after { content: ""; position: absolute; left: 50%; bottom: .1rem; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--fg); border-bottom: 0; }
+.d-scale > .m1 { left: 60%; transform: translateX(-12%); } .d-scale > .m1::after { left: 12%; } .d-scale > .m2 { left: 47%; transform: translateX(-85%); } .d-scale > .m2::after { left: 85%; }
+.d-ticks { position: relative; height: 1.5rem; margin-top: .35rem; font-size: .84rem; color: #55657A; } .d-ticks span { position: absolute; transform: translateX(-50%); } .d-ticks span:nth-child(1) { left: 34%; } .d-ticks span:nth-child(2) { left: 50%; } .d-ticks span:nth-child(3) { left: 60%; }
+.d-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } .d-charts > li { padding: 1rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); } .d-charts b { display: block; font-size: .97rem; line-height: 1.3; } .d-charts li > span { display: block; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.d-charts svg { display: block; width: 100%; height: auto; margin: .7rem 0; overflow: visible; } .d-charts .ax { stroke: #CBD5E1; stroke-width: 1.5; fill: none; } .d-charts .ln { stroke: var(--rampart); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; } .d-charts .gd { stroke: #8A97A8; stroke-width: 1.8; stroke-dasharray: 5 5; fill: none; } .d-charts .bad .gd { stroke: var(--stopped); } .d-charts text { font: 600 12.5px var(--font-sans); fill: #55657A; }
+.dia .d-line { margin: 0 0 1rem; padding: 1rem 1.1rem; border-radius: 12px; background: var(--night); color: #E6EDF6; font: 500 .9rem/2 var(--font-mono); overflow-wrap: anywhere; } .d-line mark { padding: .16em .4em; border-radius: 6px; background: #2C4368; color: #fff; } .d-line mark, .d-line span { white-space: nowrap; } .d-line sup { margin-left: .3em; font: 700 .72rem/1 var(--font-sans); color: #A9C6F6; }
+.dia .d-num { counter-reset: d; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1.4rem; } .d-num li { position: relative; padding-left: 2.1rem; font-size: .92rem; line-height: 1.45; counter-increment: d; } .d-num li::before { content: counter(d); position: absolute; left: 0; top: .05rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--rampart); color: #fff; font-size: .78rem; font-weight: 700; } .d-num b { display: block; }
+@media (max-width: 640px) {
+.dia { padding: 1.15rem 1rem; border-radius: 18px; }
+.d-flow { grid-auto-flow: row; gap: 1.35rem; } .d-flow > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .85rem; } .d-flow > li > .d-i { grid-row: 1 / 4; } .d-flow > li > :not(.d-i) { grid-column: 2; } .d-flow b { margin-top: 0; }
+.d-flow > li + li::before { left: 50%; top: -1.05rem; margin-left: -.25rem; transform: rotate(135deg); }
+.d-grid, .d-charts, .dia .d-num, .dia .d-key, .d-parts.p2 { grid-template-columns: minmax(0, 1fr); } .dia .d-parts, .dia .d-parts.p4 { grid-template-columns: minmax(0, 1fr); }
+.d-box { padding: .85rem; }
+}
+article details.more { margin: 0 0 1.4rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); }
+article details.more > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .95rem 1.15rem; border-radius: 14px; font-weight: 600; color: var(--rampart); cursor: pointer; list-style: none; } article details.more > summary::-webkit-details-marker { display: none; }
+article details.more > summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin-right: .25rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; } article details.more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+article details.more > summary:focus-visible { outline: none; box-shadow: var(--focus); }
+article details.more > :not(summary) { margin-left: 1.15rem; margin-right: 1.15rem; } article details.more > :last-child:not(summary) { margin-bottom: 1.15rem; } article details.more > ul, article details.more > ol { padding-left: 1.25rem; }
+header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
+header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
+header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
+header.site .brand .mark { display: block; width: 1.6rem !important; height: 1.6rem !important; }
+header.site nav { display: flex; align-items: center; gap: 1.8rem; margin: 0; font: 400 .9rem/1.4 var(--font-sans); letter-spacing: -.011em; }
+header.site nav a { color: var(--fg, #17212D); opacity: .8; text-decoration: none; border: 0; font-weight: 400; }
+header.site nav a:hover { opacity: 1; color: var(--fg, #17212D); text-decoration: none; }
+header.site nav a[aria-current] { opacity: 1; color: var(--rampart, #1F3C6B); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+header.site nav a.nav-cta { opacity: 1 !important; padding: .42rem .95rem; border-radius: 999px; background: var(--rampart, #1F3C6B); color: #fff !important; font-weight: 600; }
+header.site nav a.nav-cta:hover { background: #2A4E88; }
+header.site .theme { display: none !important; }
+header.site a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 860px) { header.site nav a.hide-sm { display: none !important; } }
+header.site .menu { display: none; }
+@media (max-width: 860px) {
+header.site nav { gap: .5rem; }
+header.site .menu { display: block; margin-right: -.6rem; }
+header.site .menu summary { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+header.site .menu summary::-webkit-details-marker { display: none; }
+header.site .menu summary:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: -2px; }
+header.site .menu svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--fg, #17212D); stroke-width: 1.8; stroke-linecap: round; }
+header.site .menu .m-shut, header.site .menu[open] .m-open { display: none; } header.site .menu[open] .m-shut { display: inline; }
+header.site .menu-list { position: absolute; top: 100%; left: 0; right: 0; display: grid; max-height: calc(100vh - 3.6rem); max-height: calc(100dvh - 3.6rem); overflow-y: auto; padding: .4rem 1.5rem 1rem; background: #fff; border-top: 1px solid var(--border, #E2E8F0); box-shadow: 0 30px 40px -30px rgba(15, 23, 42, .4); }
+header.site .menu-list a { padding: .85rem 0; font-size: 1.06rem; font-weight: 500; opacity: 1; border-bottom: 1px solid var(--border, #E2E8F0); }
+header.site .menu-list a:last-child { border-bottom: 0; }
+}
+footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !important; padding: 3.2rem 0 2.4rem !important; border-top: 1px solid var(--border, #E2E8F0) !important; background: #fff; color: var(--fg-2, #64748B); font-size: .95rem !important; text-align: left; }
+.sf-in, .sf .sf-legal { width: min(68rem, 100% - 3rem); margin: 0 auto; }
+.sf-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2.5rem; }
+.sf .sf-brand a { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.15rem; color: var(--fg, #17212D); text-decoration: none; }
+.sf .sf-brand img { width: 1.75rem; height: 1.75rem; } .sf .sf-brand p { margin: .6rem 0 0; font-size: .95rem; color: inherit; }
+.sf nav { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem !important; margin: 0 !important; }
+.sf nav h2 { margin: 0 0 .5rem; font: 600 .95rem/1.4 var(--font-sans); letter-spacing: 0; color: var(--fg, #17212D); }
+.sf nav ul { list-style: none; margin: 0; padding: 0; } .sf nav li { margin: 0; }
+.sf nav a { display: inline-block; padding: .32rem 0; color: inherit; text-decoration: none; border: 0; } .sf nav a:hover { color: var(--rampart, #1F3C6B); text-decoration: underline; }
+.sf .sf-legal { margin-top: 2.4rem; padding-top: 1.3rem; border-top: 1px solid var(--border, #E2E8F0); font-size: .88rem; color: inherit; } .sf .sf-legal a { color: inherit !important; text-decoration: underline !important; text-underline-offset: 3px; border: 0; }
+.sf a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 760px) { .sf-in { grid-template-columns: 1fr; gap: 2rem; } }
+@media (max-width: 460px) { .sf nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<link rel="canonical" href="https://brynfort.com/blog/do-macs-need-antivirus-developers">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/do-macs-need-antivirus-developers">
+<meta property="og:title" content="Do Macs need antivirus if you write code?">
+<meta property="og:description" content="Do Macs need antivirus if you write code? What macOS already does, the paste warning most developers never see, and when extra security software makes sense.">
+<meta property="og:image" content="https://brynfort.com/img/blog/do-macs-need-antivirus-developers.png">
+<meta property="og:image:alt" content="Do Macs need antivirus if you write code?">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2027-01-01">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Do Macs need antivirus if you write code?", "description": "Do Macs need antivirus if you write code? What macOS already does, the paste warning most developers never see, and when extra security software makes sense.", "image": "https://brynfort.com/img/blog/do-macs-need-antivirus-developers.png", "inLanguage": "en", "citation": ["https://support.apple.com/guide/security/sec469d47bd8/web", "https://support.apple.com/guide/security/sece3b202c4b/web", "https://support.apple.com/guide/security/sec5599b66df/web", "https://support.apple.com/en-us/101591", "https://www.sophos.com/en-us/trust/root-cause-analyses/inc-2026-001", "https://www.paloaltonetworks.com/blog/security-operations/glassworm-goes-mac-fresh-infrastructure-new-tricks/", "https://isc.sans.edu/diary/32942", "https://www.macworld.com/article/670537/do-macs-need-antivirus.html"], "datePublished": "2027-01-01", "dateModified": "2027-01-01", "wordCount": 856, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/do-macs-need-antivirus-developers"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Do Macs need antivirus if you write code?", "item": "https://brynfort.com/blog/do-macs-need-antivirus-developers"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do Macs have antivirus built in?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Apple calls XProtect built-in antivirus technology. It blocks known malware and is updated by itself."}}, {"@type": "Question", "name": "Is XProtect enough for a developer?", "acceptedAnswer": {"@type": "Answer", "text": "It may be on a personal Mac, if you also take care with packages, commands and keys. No tool catches everything, and a work Mac must follow company rules."}}, {"@type": "Question", "name": "Which antivirus is best for a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "We haven’t tested any, so we don’t name one. AV-Test and AV-Comparatives publish independent tests. Look for a recent one for your version of macOS."}}, {"@type": "Question", "name": "Can an antivirus stop a bad npm package?", "acceptedAnswer": {"@type": "Answer", "text": "Sometimes, if it recognises what the package does. Blocking install scripts and waiting a few days before new versions protects you earlier."}}]}]</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="../docs/">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="../docs/">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head b-head"><div class="g-wrap"><div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>Do Macs need antivirus if you write code?</h1>
+  <p class="lede">Some people say Macs are safe. Others say to buy an antivirus. If you write code, your real risks are a little different.</p>
+  <p class="g-meta"><span>macOS</span><span>Security</span><span>4 min read</span><span><time datetime="2027-01-01">1 January 2027</time></span></p></div>
+  <div class="b-art" aria-hidden="true"><svg viewBox="0 0 320 160" aria-hidden="true"><rect x="46" y="26" width="150" height="104" rx="10" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><circle cx="59" cy="39" r="3" fill="#C6D4EA"/><circle cx="69" cy="39" r="3" fill="#C6D4EA"/><circle cx="79" cy="39" r="3" fill="#C6D4EA"/><path d="M84 70l-18 16 18 16M126 70l18 16-18 16M112 64l-14 44" fill="none" stroke="#1F3C6B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M226 50l-38 14v28c0 24 17 38 38 47 21-9 38-23 38-47V64z" fill="#C98A1B"/><text x="226" y="107" fill="#fff" font-size="38" text-anchor="middle">?</text></svg></div>
+</div></div>
+<div class="g-wrap g-body b-body">
+<details class="b-toc-m"><summary>On this page</summary><ol><li><a href="#what-macos-does">What macOS already does</a></li><li><a href="#missing-warning">The warning you won’t see</a></li><li><a href="#developer-risks">Where the risk is</a></li><li><a href="#antivirus-limits">What antivirus can miss</a></li><li><a href="#when-it-helps">When extra software helps</a></li><li><a href="#five-things">Five things to do first</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></details>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#what-macos-does">What macOS already does</a></li><li><a href="#missing-warning">The warning you won’t see</a></li><li><a href="#developer-risks">Where the risk is</a></li><li><a href="#antivirus-limits">What antivirus can miss</a></li><li><a href="#when-it-helps">When extra software helps</a></li><li><a href="#five-things">Five things to do first</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Do Macs need antivirus? Many careful people manage without an extra one, because macOS already blocks known malware (harmful software). If you write code, look first at packages, pasted commands, editor extensions and keys. On a work Mac, follow your employer’s rules.</div>
+
+<p>You set up a new Mac. In one afternoon you install Homebrew, forty packages and six editor extensions. You also paste a few commands from web pages. A friend asks if you have an antivirus. It’s a fair question, but not the first one to ask.</p>
+
+<div class="found"><p class="fo-t">Three facts for developers</p><ul><li><b>30 days</b><span>without Terminal: only then does macOS warn you about pasted commands</span></li><li><b>2 minutes</b><span>is how fast data left a Mac with antivirus, at Sophos in 2026</span></li><li><b>891</b><span>editor extensions were removed by Microsoft as malware</span></li></ul></div>
+
+<h2 id="what-macos-does"><span class="n" aria-hidden="true">1</span>What macOS already does</h2>
+<p>Your Mac has malware protection built in, called <b>XProtect</b>. It checks apps when they first open or change, and blocks malware it knows. Another guard, Gatekeeper, checks who made a downloaded app.</p>
+<p>That’s the short version. We explain <a href="xprotect-gatekeeper-sip">XProtect, Gatekeeper and SIP</a> in another post.</p>
+
+<h2 id="missing-warning"><span class="n" aria-hidden="true">2</span>The warning developers don’t see</h2>
+<p>Since macOS 26.4, Terminal can warn you when you paste text from a browser or a chat app. That helps against a common scam, where a web page gives you a harmful command.</p>
+<p>But <a href="https://support.apple.com/guide/security/sece3b202c4b/web">Apple says</a> the warning is for people who rarely use Terminal. It appears only if you haven’t opened Terminal for more than 30 days. It also stays away if macOS finds common developer tools, such as Xcode. So if you write code, you probably won’t see it.</p>
+<figure class="dia"><p class="d-t">Will Terminal warn you about a paste?</p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></span><b>You paste from a browser</b><span>The text comes from a web page</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/></svg></span><b>Terminal unused for 30 days?</b><span>If you used it last week, no warning</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><b>No developer tools found?</b><span>If you have Xcode, no warning</span></li><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span><b>Only then: a warning</b><span>You can still choose to paste</span></li></ol><figcaption>All the answers must be yes. If you use Terminal every week, you won’t see it.</figcaption></figure>
+<p>One protection stays. XProtect also watches what a pasted command does, in any terminal app. It can block a source that is known to be harmful. A new, unknown source can still get through.</p>
+
+<h2 id="developer-risks"><span class="n" aria-hidden="true">3</span>Where a developer’s risk is</h2>
+<p>You run other people’s code all day. That code runs with your access. It can often read the same files as you, including keys.</p>
+<ul>
+  <li><b>Packages.</b> Some run a script while they install. See <a href="npm-install-scripts-security">how to block install scripts</a>.</li>
+  <li><b>Pasted commands.</b> In April 2026, an ad in search results led to <a href="https://isc.sans.edu/diary/32942">a fake Homebrew page</a>. Its command installed a program that steals data.</li>
+  <li><b>Editor extensions.</b> Attackers hid <a href="https://www.paloaltonetworks.com/blog/security-operations/glassworm-goes-mac-fresh-infrastructure-new-tricks/">malware called GlassWorm</a> in extensions. Its Mac version looked for GitHub tokens, npm tokens and SSH keys. By our count, Microsoft’s <a href="https://github.com/microsoft/vsmarketplace/blob/main/RemovedPackages.md">public list</a> shows 891 extensions removed as malware between February 2025 and 1 January 2027.</li>
+  <li><b>Keys on disk.</b> One stolen key can open your code, your servers or your cloud account.</li>
+</ul>
+<figure class="dia"><p class="d-t">Which step helps against which risk</p><ul class="d-grid"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><div><b>A harmful package</b><span>Runs a script while it installs</span><em>Block scripts, wait a few days</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><div><b>A pasted command</b><span>From an ad or a fake install page</span><em>Type the address yourself</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><div><b>An editor extension</b><span>Runs inside your editor</span><em>Keep few, know the makers</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg></span><div><b>A stolen key</b><span>Copied by any of the other three</span><em>Fewer keys, with less access</em></div></li></ul><figcaption>An antivirus may catch some of these. These habits help even when it doesn’t.</figcaption></figure>
+
+<h2 id="antivirus-limits"><span class="n" aria-hidden="true">4</span>What antivirus can miss</h2>
+<p>Security software can fail too, even at a company that makes it. In August 2026, a Sophos employee clicked a harmful ad and pasted a command on a new Mac.</p>
+<p>Sophos later published <a href="https://www.sophos.com/en-us/trust/root-cause-analyses/inc-2026-001">what happened</a>. Its protection was running on that Mac, but didn’t block the attack. The data left within about two minutes.</p>
+<p>The same report shows what did help. The company’s monitoring noticed the attack in those same minutes. People then cut the Mac off from the network and replaced the passwords and keys. That took hours, not minutes. Few of us have such a team at home.</p>
+<p>This is one case, not a test of all products. It shows why an antivirus can’t be your only plan.</p>
+
+<h2 id="when-it-helps"><span class="n" aria-hidden="true">5</span>When extra software makes sense</h2>
+<div class="tw"><table><thead><tr><th>Your situation</th><th>Our advice</th></tr></thead><tbody>
+<tr><td>A Mac from your employer</td><td>Use what they require. Don’t remove it or add your own.</td></tr>
+<tr><td>Your own Mac, with client data</td><td>Read the contract. Some clients ask for security software.</td></tr>
+<tr><td>You often open files or apps from strangers</td><td>An extra scanner is reasonable.</td></tr>
+<tr><td>You share the Mac with less careful people</td><td>An extra scanner is reasonable. Give them their own accounts, too.</td></tr>
+<tr><td>Your own Mac, trusted sources, up to date</td><td>You can do without. Do the five things below.</td></tr>
+</tbody></table></div>
+<p>This table is our judgement, not a measurement. If you choose a product, look at recent independent tests, and get it from the maker’s own website. It will be able to see a lot of what you do, so choose a maker you trust.</p>
+
+<h2 id="five-things"><span class="n" aria-hidden="true">6</span>Five things to do first</h2>
+<p>These cost nothing. Do them even if you also buy an antivirus.</p>
+<ol>
+  <li><b>Keep updates on.</b> Go to System Settings → General → Software Update, and click the info button next to Automatic Updates. In macOS 26 or later, turn on “Install system data files and security updates”.</li>
+  <li><b>Slow your packages down.</b> Block install scripts, and <a href="npm-install-scripts-security#safe-set-up">wait a few days</a> before you take new versions.</li>
+  <li><b>Type the address yourself.</b> Don’t reach an install page through an ad. Read a command before you paste it.</li>
+  <li><b>Remove extensions you don’t use.</b> Check who makes the ones you keep.</li>
+  <li><b>Make a stolen key less useful.</b> <a href="secrets-on-your-dev-machine">Find the keys on your disk</a>. Delete old ones, and give the others only the access they need.</li>
+</ol>
+<p>Already worried about something on your Mac? Then <a href="check-mac-for-malware">check it for malware</a> first. If you just ran a command you don’t trust, go straight to <a href="paste-this-in-terminal-scam-mac#already-ran-it">the emergency steps</a>.</p>
+<div class="note"><b>No setup makes you safe.</b> These steps lower the chance of trouble, and the damage if it happens.</div>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Do Macs have antivirus built in?</summary><p>Yes. Apple calls XProtect built-in antivirus technology. It blocks known malware and is updated by itself.</p></details><details><summary>Is XProtect enough for a developer?</summary><p>It may be on a personal Mac, if you also take care with packages, commands and keys. No tool catches everything, and a work Mac must follow company rules.</p></details><details><summary>Which antivirus is best for a Mac?</summary><p>We haven’t tested any, so we don’t name one. AV-Test and AV-Comparatives publish independent tests. Look for a recent one for your version of macOS.</p></details><details><summary>Can an antivirus stop a bad npm package?</summary><p>Sometimes, if it recognises what the package does. Blocking install scripts and waiting a few days before new versions protects you earlier.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><p>Checked on <time datetime="2027-01-01">1 January 2027</time>.</p><ul><li><a href="https://support.apple.com/guide/security/sec469d47bd8/web" rel="noopener">Apple Platform Security: Protecting against malware</a></li><li><a href="https://support.apple.com/guide/security/sece3b202c4b/web" rel="noopener">Apple Platform Security: Terminal and script protections</a></li><li><a href="https://support.apple.com/guide/security/sec5599b66df/web" rel="noopener">Apple Platform Security: Gatekeeper and runtime protection</a></li><li><a href="https://support.apple.com/en-us/101591" rel="noopener">Apple Support: About background updates in macOS</a></li><li><a href="https://www.sophos.com/en-us/trust/root-cause-analyses/inc-2026-001" rel="noopener">Sophos: Root cause analysis INC-2026-001</a></li><li><a href="https://www.paloaltonetworks.com/blog/security-operations/glassworm-goes-mac-fresh-infrastructure-new-tricks/" rel="noopener">Palo Alto Networks: GlassWorm goes Mac</a></li><li><a href="https://isc.sans.edu/diary/32942" rel="noopener">SANS Internet Storm Center: Malicious ad for Homebrew</a></li><li><a href="https://www.macworld.com/article/670537/do-macs-need-antivirus.html" rel="noopener">Macworld: Do Macs need antivirus?</a></li></ul><p>This post was drafted with Claude, an AI model made by Anthropic, and checked against the sources listed.</p><p>By the Brynfort project. See <a href="how-we-check">how we write and check our posts</a>. Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Not an antivirus, but a useful check</h2>
+  <p>Brynfort shows whether Gatekeeper, SIP, FileVault, the firewall and automatic security updates are on, and can scan files when you ask. It has 15 rules and <b>doesn’t watch new files</b>. It’s an extra look, and <b>doesn’t replace an antivirus</b>.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="secrets-on-your-dev-machine"><em>Security · 5 min</em><b>Where are secrets stored on your computer? A half-hour check for developers</b><span>Find keys in shell history, .env files, login files and AI transcripts without printing them.</span></a></li><li><a href="xprotect-gatekeeper-sip"><em>Security · 4 min</em><b>XProtect, Gatekeeper and SIP: what each one does on your Mac</b><span>What each guard does, what it misses, and how often your Mac really gets new malware rules.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../docs/">Docs</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>

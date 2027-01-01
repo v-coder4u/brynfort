@@ -1,3 +1,5 @@
+/* titles inside the demo: drawn like headings, but no part of the page's outline (see seo in the homepage's head) */
+d-h2, d-h3, d-h4, d-h5 { display: block; font-weight: 700; } d-h2, d-h3 { font-family: var(--display) !important; font-weight: 600 !important; letter-spacing: -.028em !important; line-height: 1.06 !important; }
 /* The hero mock: Brynfort's own dashboard in its light theme, copied from the real page (index.html of the app). */
 .dw { --d-bg: #fff; --d-side: #F7F7F9; --d-line: #E6E8EC; --d-tx: #1F2328; --d-soft: #5F6672; --d-chip: #EEF0F4; --d-acc: #2160C4;
   --d-warn: #8A5A0B; --d-warn-bg: #F4E7D0; --d-bad: #B0322A; --d-bad-bg: #FBE9E7; --d-ok: #276B44; --d-ok-bg: #E2F1E8;
@@ -6,7 +8,7 @@
   font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; text-align: left;
   box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 30px 60px -28px rgba(15, 23, 42, .35); }
 .dw button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.dw h2, .dw h3, .dw h4, .dw h5, .dw p, .dw ul, .dw dl, .dw dd { margin: 0; padding: 0; } .dw ul { list-style: none; }
+.dw d-h2, .dw d-h3, .dw d-h4, .dw d-h5, .dw p, .dw ul, .dw dl, .dw dd { margin: 0; padding: 0; } .dw ul { list-style: none; }
 /* the browser window */
 .dw-top { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; background: #F1F2F5; border-bottom: 1px solid var(--d-line); }
 .dw-top i { width: 10px; height: 10px; border-radius: 50%; background: #D5D8DE; }
@@ -31,7 +33,7 @@
 .dw-main { min-width: 0; overflow: hidden; position: relative; }
 .dw-main::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28px; background: linear-gradient(transparent, #fff); pointer-events: none; }
 .dw-head { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--d-line); }
-.dw-head h2 { margin-right: auto !important; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.dw-head d-h2 { margin-right: auto !important; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
 .dw-btn { padding: 4px 9px; border-radius: 7px; border: 1px solid var(--d-line); font-weight: 500; font-size: 11px; white-space: nowrap; }
 .dw-btn kbd { font: 10px var(--d-mono); color: var(--d-soft); border: 1px solid var(--d-line); border-radius: 4px; padding: 0 3px; }
 .dw-btn.pri { background: var(--d-acc); border-color: var(--d-acc); color: #fff; }
@@ -51,9 +53,9 @@
 .dw-gauge p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.2; }
 .dw-gauge b { font: 700 27px/1 var(--d-mono); color: #9A5B07; letter-spacing: -.03em; transition: color .6s; } .dw.ok .dw-gauge b { color: var(--d-ok); }
 .dw-gauge span { font-size: 11px; color: var(--d-soft); margin-top: 3px; } .dw-gauge small { font-size: 10px; color: var(--d-soft); }
-.dw-say h3 { font-size: 17px; font-weight: 650; letter-spacing: -.015em; }
+.dw-say d-h3 { font-size: 17px; font-weight: 650; letter-spacing: -.015em; }
 .dw-sub { color: var(--d-soft); margin-top: 2px !important; }
-.dw-say h4 { margin: 9px 0 5px !important; font-size: 11.5px; font-weight: 600; color: #4B5160; }
+.dw-say d-h4 { margin: 9px 0 5px !important; font-size: 11.5px; font-weight: 600; color: #4B5160; }
 .dw-do { display: grid; gap: 5px; }
 .dw-do li { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 6px 6px 6px 10px; border-radius: 8px; background: #EEF1F6; max-height: 60px; transition: opacity .4s, max-height .45s, padding .45s, margin .45s; }
 .dw-do li.gone { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: -5px; }
@@ -61,7 +63,7 @@
 /* overview: the four vital cards and the network line */
 .dw-vit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .dw-vit .dw-card { padding: 9px 11px; }
-.dw-vit h5 { font-size: 11.5px; font-weight: 600; } .dw-vit h5 small, .dw-n small { font: 400 10.5px/1 -apple-system, system-ui, sans-serif; color: var(--d-soft); }
+.dw-vit d-h5 { font-size: 11.5px; font-weight: 600; } .dw-vit d-h5 small, .dw-n small { font: 400 10.5px/1 -apple-system, system-ui, sans-serif; color: var(--d-soft); }
 .dw-n { font: 700 20px/1.25 var(--d-mono); margin-top: 3px !important; }
 .dw-bars { display: flex; gap: 0; height: 7px; border-radius: 4px; overflow: hidden; margin: 8px 0 7px !important; }
 .dw-bars i { transition: flex 1s cubic-bezier(.3, .7, .3, 1); }
@@ -71,11 +73,11 @@
 /* other pages: the briefing at the top */
 .dw-brief { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #F4F5F7; border-left: 3px solid var(--d-line); }
 .dw-brief.warn { border-left-color: #B7791F; }
-.dw-brief h3 { font-size: 15px; font-weight: 650; } .dw-brief p { color: var(--d-soft); margin-top: 3px !important; font-size: 11.5px; } .dw-brief p b { color: var(--d-tx); }
+.dw-brief d-h3 { font-size: 15px; font-weight: 650; } .dw-brief p { color: var(--d-soft); margin-top: 3px !important; font-size: 11.5px; } .dw-brief p b { color: var(--d-tx); }
 .dw-brief dl { display: flex; gap: 14px; } .dw-brief dl div { border-left: 1px solid var(--d-line); padding-left: 12px; }
 .dw-brief dt { font: 700 15px var(--d-mono); white-space: nowrap; } .dw-brief.warn dl div:first-child dt { color: var(--d-warn); } .dw-brief dt.ok { color: var(--d-ok); }
 .dw-brief dd { font-size: 10.5px; color: var(--d-soft); white-space: nowrap; }
-.dw-card h4 { font-size: 12.5px; font-weight: 650; margin: 2px 0 7px !important; } .dw-card h4 ~ h4 { margin-top: 12px !important; }
+.dw-card d-h4 { font-size: 12.5px; font-weight: 650; margin: 2px 0 7px !important; } .dw-card d-h4 ~ d-h4 { margin-top: 12px !important; }
 /* security */
 .dw-prot li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; color: var(--d-soft); }
 .dw-prot li b { color: var(--d-tx); } .dw-prot li.off { background: #FBECEC; }
@@ -125,7 +127,7 @@
 .dw .dw-net { padding: 8px 12px; }
 .dw-gauge svg { width: 138px; height: 138px; } .dw-run { grid-template-columns: 138px minmax(0, 1fr); }
 .dw-gauge b { font-size: 26px; } .dw-gauge small { font-size: 9.5px; margin-top: 1px; }
-.dw-vit h5 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dw-vit d-h5 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dw-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .dw-tile { border: 1px solid var(--d-line); border-radius: 10px; padding: 7px 10px; }
 .dw-tile.w { border-color: #E5C79A; } .dw-tile.c { border-color: #F0C4BF; }
@@ -148,7 +150,7 @@
 .dw-main::after { position: sticky; display: block; margin-top: -28px; }
 .dw-brief.bad { border-left-color: var(--d-bad); } .dw-brief.ok { border-left-color: var(--d-ok); } .dw-brief.info { border-left-color: var(--d-acc); }
 .dw-brief dt.w { color: var(--d-warn); } .dw-brief dt.bad { color: var(--d-bad); } .dw-brief.ok dt.ok { color: var(--d-ok); }
-.dw-card h4 small { font-weight: 400; color: var(--d-soft); font-size: 11px; margin-left: 4px; }
+.dw-card d-h4 small { font-weight: 400; color: var(--d-soft); font-size: 11px; margin-left: 4px; }
 .dw .was ~ .is, .dw .is { display: none; } .dw .done .was { display: none; } .dw .done .is { display: inline; }
 .dw-tbl td small { display: block; font: 10.5px -apple-system, system-ui, sans-serif; color: var(--d-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
 .dw-tbl td > span:not(.dw-b):not(.dw-tag):not(.was):not(.is) { display: block; font: 12px -apple-system, system-ui, sans-serif; color: var(--d-tx); }
@@ -205,7 +207,7 @@
 .dw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dw-tile.w, .dw-tile.c { border-color: var(--d-line); } .dw-tile small { display: block; font-size: 10.5px; color: var(--d-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dw-did dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .dw-did dt { font: 700 15px var(--d-mono); } .dw-did dd { font-size: 10.5px; color: var(--d-soft); line-height: 1.3; }
 .dw-found { display: flex; align-items: center; gap: 6px; } .dw-found .dw-b:first-of-type { margin-left: auto; }
-.dw h5 { margin: 8px 0 2px; font-size: 11.5px; font-weight: 600; }
+.dw d-h5 { margin: 8px 0 2px; font-size: 11.5px; font-weight: 600; }
 .dw-find li, .dw-ses li { display: grid; align-items: center; gap: 1px 9px; padding: 6px 0; border-top: 1px solid #F0F1F4; } .dw-find li:first-child, .dw-ses li:first-child { border-top: 0; }
 .dw-find li { grid-template-columns: 22px minmax(0, 11rem) minmax(0, 1fr) auto; } .dw-ses li { grid-template-columns: 16px minmax(0, 8rem) minmax(0, 1fr) auto; }
 .dw-find b, .dw-ses b { font-weight: 600; overflow-wrap: anywhere; } .dw-find span:not(.dw-b) { color: var(--d-soft); font-size: 11px; } .dw-find i { font-style: normal; }
@@ -270,8 +272,8 @@
 .dw-gain { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin: 8px 0 10px; padding: 10px 12px; border-radius: 9px; background: #F4F5F7; } #dwDisk:not(.done) .dw-gain { background: #EAF4EE; box-shadow: inset 0 0 0 1px #BFDCCB; }
 .dw-gain p { flex: 1 1 14rem; min-width: 0; } .dw-gain b { display: block; font-size: 13px; font-weight: 600; } .dw-gain small { display: block; color: var(--d-soft); font-size: 11px; } .dw .done .dw-gain .dw-clear { display: none; }
 .dw-cleared { margin-top: 8px !important; padding: 7px 11px; border-radius: 8px; background: var(--d-ok-bg); color: var(--d-ok); font-weight: 600; font-size: 11.5px; } .dw .done > .dw-card > .dw-cleared.is { display: block; }
-.dw-cg { margin-top: 10px; } .dw-cg h5 { margin: 0 0 5px; } .dw-cg h5 > i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #B8BEC8; } .dw-cg h5 b { font: 600 11px var(--d-mono); } .dw-cg h5 small { font-weight: 400; font-size: 10.5px; color: var(--d-soft); }
-.dw-cg h5 > i.clear { background: var(--d-ok); } .dw-cg h5 > i.maybe { background: var(--d-acc); } .dw-cg h5 > i.busy { background: #B7791F; } .dw .done .dw-cg.go { display: none; }
+.dw-cg { margin-top: 10px; } .dw-cg d-h5 { margin: 0 0 5px; } .dw-cg d-h5 > i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #B8BEC8; } .dw-cg d-h5 b { font: 600 11px var(--d-mono); } .dw-cg d-h5 small { font-weight: 400; font-size: 10.5px; color: var(--d-soft); }
+.dw-cg d-h5 > i.clear { background: var(--d-ok); } .dw-cg d-h5 > i.maybe { background: var(--d-acc); } .dw-cg d-h5 > i.busy { background: #B7791F; } .dw .done .dw-cg.go { display: none; }
 .dw-cg ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 7px; } .dw-cg li { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 9px; border: 1px solid var(--d-line); border-radius: 9px; background: #F7F8FA; } .dw-cg.go li { background: #EEF6F1; }
 .dw-cg li > span:last-child { min-width: 0; } .dw-cg li b { display: block; font-size: 11.5px; font-weight: 600; line-height: 1.3; } .dw-cg li b.mono { font: 600 12px/1.35 var(--d-mono); } .dw-cg li small { display: block; font-size: 10.5px; line-height: 1.3; color: var(--d-soft); } .dw-cg li small.w { color: var(--d-warn); }
 .dw-ring { position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 38px; } .dw-ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 5; } .dw-ring circle { stroke: var(--d-line); } .dw-ring .dw-ic circle { stroke: #3A3F47; }
@@ -289,4 +291,6 @@
   .dw-every tr > *:nth-child(3), .dw-cost tr > *:nth-child(3), .dw-cost tr > *:nth-child(4) { display: none; }
 }
 @media (max-width: 640px) { .dw-every tr > *:nth-child(4) { display: table-cell !important; } .dw-cost tr > *:nth-child(3), .dw-cost tr > *:nth-child(4) { display: none; } }
-.dw-do li > .dw-b { flex: none; } .dw .dw-cleared { padding: 7px 11px; } .dw-cg h5 small, .dw-st .dw-mem b { margin-inline: 4px; }
+.dw-do li > .dw-b { flex: none; } .dw .dw-cleared { padding: 7px 11px; } .dw-cg d-h5 small, .dw-st .dw-mem b { margin-inline: 4px; }
+.dw-st .dw-mem { min-width: 6.2rem; }
+@container (max-width: 430px) { .dw-head { padding-inline: 10px; gap: 5px; } .dw-head kbd { display: none; } .dw-head .dw-btn { padding-inline: 7px; font-size: 10.5px; } .dw-st .dw-mem { min-width: 5rem; } }

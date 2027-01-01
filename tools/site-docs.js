@@ -21,26 +21,39 @@ const GROUPS = [
     ['privacy', 'Privacy and access', 'What it sends, and who can open it.']]],
   ['Look closer', [
     ['disk-and-network', 'Disk and network', 'Get space back, and see what uses your connection.'],
-    ['stacks', 'Stacks', 'What it knows about Docker, Python, Java and others.'],
+    ['stacks', 'Stacks', 'What it knows about databases, Docker, Node, Python, local AI and others.'],
     ['development', 'Development', 'Change the code yourself.']]],
 ];
-// the front page: what people come for, then a small picture and the sections most looked for on each guide's card
+// the front page: what people come for, then every guide
+// [its drawing, the wish, the part of a guide that answers it, the answer in short, a little more, and a picture of it]
+const win = (file, w, h, alt, phone) => `<div class="fw"><span aria-hidden="true">Brynfort · example data</span><picture>${phone ? `<source media="(max-width: 640px)" srcset="../img/who/${phone[0]}-phone.webp" width="684" height="${phone[1]}">` : ''}<img src="../img/${file}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"></picture></div>`;
+const list = (x) => `<ul>${x.map((s) => `<li>${s}</li>`).join('')}</ul>`;
+const two = (cmd, say, a, as, b, bs, kind = 'y') => `<div class="qa-v" aria-hidden="true"><div class="vt"><code>${cmd}</code><i>${say}</i></div><div class="v2"><div class="y"><i>${a}</i>${list(as)}</div><div class="${kind}"><i>${b}</i>${list(bs)}</div></div></div>`;
 const WANT = [
-  ['Know why my computer is slow', 'memory-and-servers#why-it-got-slow'], ['Get disk space back', 'disk-and-network#which-caches-to-clear'],
-  ['Connect Claude Code, Codex or Gemini CLI', 'coding-agents#connect-an-agent'], ['Check a bad link I clicked', 'security#after-a-bad-link'],
-  ['Find a server that leaks memory', 'memory-and-servers#a-leak-or-just-a-warm-up'], ['Know what Brynfort sends', 'privacy#what-it-sends'],
-  ['Fix my Brynfort setup', 'installation#fix-a-problem'], ['Remove Brynfort', 'installation#remove']];
-const CARD = {
-  installation: ['<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>', [['Update', 'update'], ['Fix a problem', 'fix-a-problem'], ['Every command', 'every-command']]],
-  'memory-and-servers': ['<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l3.5-4.5"/><circle cx="12" cy="14.5" r="1.2"/>', [['Before memory runs out', 'before-memory-runs-out'], ['A leak, or a warm-up?', 'a-leak-or-just-a-warm-up'], ['Why something crashed', 'why-something-crashed']]],
-  configuration: ['<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/>', [['All settings', 'all-settings']]],
-  'coding-agents': ['<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="m7.5 9.5 2.8 2.5-2.8 2.5M12.8 14.8h3.7"/>', [['Connect an agent', 'connect-an-agent'], ['Risky commands', 'risky-commands'], ['What the guard can’t do', 'what-the-guard-cant-do']]],
-  security: ['<path d="M12 3.5 5 6v5.5c0 4.2 2.8 7.3 7 9 4.2-1.7 7-4.8 7-9V6zM9 12l2.2 2.2L15.2 10"/>', [['What starts by itself', 'what-starts-by-itself'], ['Scan files', 'scan-files'], ['After a bad link', 'after-a-bad-link']]],
-  privacy: ['<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2"/>', [['What it sends', 'what-it-sends'], ['Can a website reach it?', 'can-a-website-reach-it'], ['Who can open it', 'who-can-open-it-and-what-it-asks-for']]],
-  'disk-and-network': ['<ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v11c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-11M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>', [['Which caches to clear', 'which-caches-to-clear'], ['Map of your disk', 'map-of-your-disk'], ['Ports and network', 'ports-and-network']]],
-  stacks: ['<path d="m12 4 8 4.2-8 4.2-8-4.2zM4 12l8 4.2 8-4.2M4 15.8 12 20l8-4.2"/>', [['Each stack', 'each-stack'], ['Java apps', 'java-apps'], ['Names it recognises', 'names-it-recognises']]],
-  development: ['<path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5M13.5 5l-3 14"/>', [['Screenshots', 'screenshots']]],
+  ['<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l3.5-4.5"/>', 'Know why my computer is slow', 'memory-and-servers#why-it-got-slow', 'It names what grew.', 'The Overview lists each time memory got tight, what started or grew just before it, and what would avoid it next time.', win('who/mem-warn.webp', 2080, 1540, 'Brynfort’s Overview: how much memory is left, and three things to do now', ['mem-warn', 1413])],
+  ['<ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v11c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-11M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>', 'Get disk space back', 'disk-and-network#which-caches-to-clear', 'Each cache comes with advice.', 'Safe to clear, costs a little, close something first, or better to keep. You see the list before anything is cleared.', win('docs/caches.webp', 1600, 1000, 'The Disk page: caches grouped by whether they are safe to clear')],
+  ['<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="m7.500 9.500 2.800 2.500-2.800 2.500M12.800 14.800h3.700"/>', 'Connect my AI coding agents', 'coding-agents#connect-an-agent', 'One command connects them all.', '<code>npx brynfort hooks all</code> covers Claude Code, Codex and Gemini CLI. Each settings file is backed up first. In Codex, run <code>/hooks</code> once to trust them.', win('docs/guard-agents.webp', 1312, 458, 'Guard for coding agents: what it checks, and which agents are connected', ['guard', 924]).replace('class="fw"', 'class="fw low"')],
+  ['<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>', 'Check a bad link I clicked', 'security#after-a-bad-link', 'It checks, then lists the steps in order.', 'It looks for what a bad link usually leaves on a Mac. The first step is the one that matters most: change your passwords from another device.', win('who/find-link.webp', 2080, 1540, 'The “I clicked a bad link” window, with the steps in order', ['find-link', 924])],
+  ['<path d="M4 19.500h16M5 15.500l4.500-4 3.500 2.500L19.500 6M15 6h4.500v4.500"/>', 'Find a server that leaks memory', 'memory-and-servers#a-leak-or-just-a-warm-up', 'It watches 30 minutes, then tells you.', 'Growing while it starts and then levelling off is normal. Climbing in a steady line for half an hour isn’t. It can still be wrong, for example about a Java app.', win('who/mem-leak.webp', 2080, 1540, 'The server list: shop-web has grown for 30 minutes, most likely a memory leak', ['mem-leak', 924])],
+  ['<path d="M20 4 3.500 10.500l6.500 3 3 6.500zM20 4 10 13.500"/>', 'Know what Brynfort sends', 'privacy#what-it-sends', 'Nothing about you.', 'Once a day it asks GitHub whether there is a newer release. You can turn that off in Settings. An update is downloaded only when you click Update.', '<div class="qa-v" aria-hidden="true"><div class="v3"><div><b>Once a day</b><i>a check for a newer release</i></div><div><b>127.0.0.1</b><i>the only address it listens on</i></div></div></div>'],
+  ['<path d="M14.500 6.500a4 4 0 0 1 5-1.500L17 7.500l1.500 1.500L21 6.500a4 4 0 0 1-5.500 5L8 19a2 2 0 0 1-3-3l7.500-7.500a4 4 0 0 1 2-2z"/>', 'Fix my Brynfort setup', 'installation#fix-a-problem', 'Let it check itself.', 'Run <code>npx brynfort doctor</code>. It checks everything Brynfort depends on, and prints the command that fixes each problem.', two('npx brynfort doctor', 'Says what is wrong, and how to fix it.', 'It looks at', ['Node.js and system tools', 'Settings and the port', 'Start at login, menu-bar icon'], 'And at your agents', ['Claude Code', 'Codex', 'Gemini CLI'])],
+  ['<path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5"/>', 'Remove Brynfort', 'installation#remove', 'One command removes it.', 'Run <code>npx brynfort uninstall</code>. It removes the login items and the hooks from every agent. Your settings, and anything in quarantine, stay in <code>~/.brynfort</code>.', two('npx brynfort uninstall', 'Asks for your computer’s password first.', 'Goes', ['Start at login', 'Hooks in every agent'], 'Stays', ['Your settings', 'Anything in quarantine'], 'n')]];
+const ICON = {
+  installation: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/>',
+  'memory-and-servers': '<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l3.5-4.5"/><circle cx="12" cy="14.5" r="1.2"/>',
+  configuration: '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/>',
+  'coding-agents': '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="m7.5 9.5 2.8 2.5-2.8 2.5M12.8 14.8h3.7"/>',
+  security: '<path d="M12 3.5 5 6v5.5c0 4.2 2.8 7.3 7 9 4.2-1.7 7-4.8 7-9V6zM9 12l2.2 2.2L15.2 10"/>',
+  privacy: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2"/>',
+  'disk-and-network': '<ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v11c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-11M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
+  stacks: '<path d="m12 4 8 4.2-8 4.2-8-4.2zM4 12l8 4.2 8-4.2M4 15.8 12 20l8-4.2"/>',
+  development: '<path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5M13.5 5l-3 14"/>',
 };
+// the three guides most people need come first, each with a part of the real app: [file, height, what it shows]
+const MAIN = {
+  'memory-and-servers': ['card-servers', 518, 'The list of dev servers: which one is likely leaking memory, with Restart and Stop'],
+  'coding-agents': ['card-agents', 562, 'Running agent sessions: how much memory each one holds, and what to do about it'],
+  security: ['card-security', 518, 'What Brynfort found: programs that start from odd places, each with one button to deal with it']};
 // what search engines show under each page's name
 const ABOUT = {
   'installation': 'Install Brynfort on macOS or Linux with one command, update it, fix a setup problem or remove it completely. Includes every command it has.',
@@ -50,9 +63,11 @@ const ABOUT = {
   'security': 'Check what starts by itself on your computer, scan apps, downloads and projects for warning signs, find exposed keys, and undo a quarantine.',
   'privacy': 'What Brynfort keeps on your computer, its one daily request to the internet, who can open the dashboard, and how to sign in.',
   'disk-and-network': 'See which caches are safe to clear and which to keep, what fills your disk, and how much data each app used on your Mac or Linux computer.',
-  'stacks': 'What Brynfort shows about Docker, Kubernetes, Python, Java, Node, databases and mobile tools, and the problems it recognises in each.',
+  'stacks': 'See what Docker, Kubernetes, Node, Python, Java, databases and local AI models use on your computer, and the problems Brynfort recognises in each.',
   'development': 'Run Brynfort from its source code, run its tests, and find your way around the project before you change something.',
 };
+// the name in search results, where the page's own name says too little
+const SEARCH = { stacks: 'Docker, Node, Python and database memory' };
 const PAGES = GROUPS.flatMap(([, p]) => p), NAMES = new Set(PAGES.map(([n]) => n));
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -142,7 +157,7 @@ function build(from = path.join(ROOT, 'docs')) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} · Brynfort docs</title>
+<title>${esc(SEARCH[name] || title)} · Brynfort docs</title>
 <meta name="description" content="${esc(about)}">
 <link rel="canonical" href="${url}">
 <meta name="color-scheme" content="light">
@@ -161,7 +176,7 @@ function build(from = path.join(ROOT, 'docs')) {
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF">
 <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
-<style data-from="site article docs header footer"></style>
+<style data-from="${name ? 'site article docs header footer' : 'site article size qa front docs header footer'}"></style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -171,7 +186,7 @@ ${body}
 </main>
 ${footer}
 <script src="../js/article.js"></script>
-<script src="../js/menu.js" defer></script>
+<script src="../js/menu.js" defer></script>${name ? '' : '\n<script src="../js/faq.js" defer></script>\n<script src="../js/docs.js" defer></script>'}
 </body>
 </html>
 `;
@@ -179,10 +194,12 @@ ${footer}
   fs.mkdirSync(OUT, { recursive: true });
   const write = (name, html) => fs.writeFileSync(path.join(OUT, name + '.html'), html);
 
+  const find = []; // what the search on the front page looks through: every guide and its sections
   PAGES.forEach(([name, short, about], at) => {
     const md = fs.readFileSync(path.join(from, name + '.md'), 'utf8');
     const [, title, rest] = /^[\s\S]*?^# (.+)\n([\s\S]*)$/m.exec(md), [, lede, text] = /^\s*(?!#|\||-|`|!)(.+)\n([\s\S]*)$/.exec(rest) || [0, about, rest];
     const { html, heads } = toHtml(text);
+    find.push([name, short, plain(about), heads.map(([id, t]) => [id, t.replace(/<[^>]+>/g, '')])]);
     const here = `<ol class="g-toc">${heads.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol>`;
     const guides = GROUPS.map(([g, p]) => `<b>${g}</b><ul>${p.map(([n, s]) => `<li>${n === name ? `<a href="${n}" aria-current="page">${s}</a>${here}` : `<a href="${n}">${s}</a>`}</li>`).join('')}</ul>`).join('');
     const near = [PAGES[at - 1], PAGES[at + 1]];
@@ -200,17 +217,31 @@ ${html}
 </article>
 </div>`));
   });
-  write('index', page('', 'How to use Brynfort', 'Brynfort’s documentation: install it, understand your memory, protect your AI coding agents, and change its settings.', `<div class="g-head d-hero"><div class="g-wrap">
-  <h1>How to use Brynfort.</h1>
-  <p class="lede">Start it with one command. Then find out what each page tells you, and what you can change.</p>
-  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
-  <p class="need">macOS or Linux, with Node.js 20 or newer. <a href="installation">Other ways to install ›</a></p>
+  write('index', page('', 'How to use Brynfort', 'Brynfort’s documentation: install it, understand your memory, protect your AI coding agents, and change its settings.', `<div class="fr-top d-top"><div class="fr">
+  <h1>How to use <span>Brynfort.</span></h1>
+  <p>Start it with one command. Then find out what each page tells you, and what you can change.</p>
+  <div class="d-start"><div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <div class="d-find" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" aria-label="Search the docs" placeholder="Search the docs" autocomplete="off" spellcheck="false"><ul class="d-hits" hidden></ul><p class="d-sr" role="status"></p></div></div>
+  <p class="need">macOS or Linux, with Node.js 20 or newer. <a href="installation">Other ways to install&nbsp;›</a></p>
 </div></div>
-<div class="g-wrap d-home">
-<section aria-labelledby="want"><h2 id="want">I want to…</h2><ul class="d-want">${WANT.map(([t, to]) => `<li><a href="${to}">${t}</a></li>`).join('')}</ul></section>
-${GROUPS.map(([g, p]) => `<section aria-label="${g}"><h2>${g}</h2><ul class="d-cards">${p.map(([n, s, a]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${CARD[n][0]}</svg><h3><a href="${n}">${s}</a></h3><p>${a}</p><ul>${CARD[n][1].map(([t, id]) => `<li><a href="${n}#${id}">${t}</a></li>`).join('')}</ul></li>`).join('')}</ul></section>`).join('\n')}
-<section class="d-help" aria-label="More help"><a href="../fix/"><b>Something broken right now?</b><span>Step-by-step fixes you can do by hand, with nothing to install.</span></a><a href="https://github.com/v-coder4u/brynfort/issues"><b>Didn’t find it?</b><span>Ask a question or report a problem on GitHub.</span></a></section>
-</div>`));
+<script type="application/json" id="d-index">${JSON.stringify({ guides: find, want: WANT.map(([, t, to]) => [to, t]) }).replace(/</g, '\\u003c')}</script>
+<section class="d-sec tint qa" id="want" aria-labelledby="want-h"><div class="fr">
+<h2 class="fr-h" id="want-h">What do you <span>want to do?</span></h2>
+<div class="qa-c"><div>
+${WANT.map(([icon, t, to, say, more, pic], i) => `<details name="want"${i ? '' : ' open'}><summary><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${t}</summary><div class="qa-a"><p><b>${say}</b> ${more}</p><a class="fr-go" href="${to}">Read the guide&nbsp;›</a>${pic}</div></details>`).join('\n')}
+</div>
+<div class="qa-m"><b>Something broken?</b><p>Fix it by hand, or ask us.</p><a class="on" href="../fix/">Step-by-step fixes</a><a href="https://github.com/v-coder4u/brynfort/issues">Ask on GitHub</a></div></div>
+</div></section>
+<section class="d-sec" id="guides" aria-labelledby="guides-h"><div class="fr">
+<h2 class="fr-h" id="guides-h">All the <span>guides.</span></h2>
+<p class="fr-l">Nine short guides. Start with these three.</p>
+<div class="d-m">
+${Object.entries(MAIN).map(([n, [file, h, alt]]) => { const [, s, a] = PAGES.find((x) => x[0] === n); return `<div><h3><a href="${n}">${s}</a></h3><p>${a}</p><div class="fw"><span aria-hidden="true">Brynfort · example data</span><img src="../img/docs/${file}.webp" alt="${alt}" width="1200" height="${h}" loading="lazy" decoding="async"></div></div>`; }).join('\n')}
+</div>
+<ul class="d-t">
+${PAGES.filter(([n]) => !MAIN[n]).map(([n, s, a]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg><div><h3><a href="${n}">${s}</a></h3><p>${a}</p></div></li>`).join('\n')}
+</ul>
+</div></section>`));
 }
 
 module.exports = { toHtml, PAGES };

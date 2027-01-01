@@ -1,0 +1,11 @@
+/* The front pages of the docs and the blog, in the look of the homepage. Sizes come from size.css. */
+.fr { width: min(76rem, 100% - 3rem); margin-inline: auto; }
+.fr-top { padding: calc(3.4rem * var(--k)) 0 calc(1.6rem * var(--k)); text-align: center; }
+.fr-top h1 { font-size: clamp(2.1rem, 4vw, 3rem); font-weight: 700; line-height: 1.04; letter-spacing: -.045em; color: var(--ink-brand); text-wrap: balance; } :is(.fr-top h1, .fr-h) span { color: var(--link); }
+.fr-top > .fr > p { max-width: 42rem; margin: calc(.8rem * var(--k)) auto 0; font-size: calc(1.02rem * var(--t)); line-height: 1.5; color: var(--fg-2); text-wrap: balance; } .fr-top > .fr > p.need { margin-top: calc(.9rem * var(--k)); font-size: calc(.86rem * var(--t)); } .fr-top p a { font-weight: 600; text-decoration: none; } .fr-top p a:hover { text-decoration: underline; }
+.fr-top .run { margin-top: calc(1.5rem * var(--k)); } .fr-top .run code { font-size: calc(1rem * var(--t)); }
+.fr-h { text-align: center; font-size: clamp(1.65rem, 2.9vw, 2.2rem); font-weight: 700; line-height: 1.04; letter-spacing: -.035em; color: var(--ink-brand); }
+.fr-l { margin: calc(.5rem * var(--k)) auto 0; text-align: center; font-size: calc(.92rem * var(--t)); line-height: 1.4; color: var(--fg-2); }
+/* a real Brynfort window */
+.fw { overflow: hidden; border-radius: 10px 10px 0 0; background: #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 24px 50px -20px rgba(15, 30, 60, .5); } .fw > span { position: relative; display: flex; align-items: center; justify-content: center; height: 1.35rem; background: #F4F6F9; border-bottom: 1px solid #E2E8F0; font-size: .68rem; font-weight: 600; color: #55637A; }
+.fw > span::before { content: ""; position: absolute; left: .7rem; width: .5rem; height: .5rem; border-radius: 50%; background: #E5695F; box-shadow: .8rem 0 #E8B54A, 1.6rem 0 #63B56B; } .fw img { display: block; width: 100%; height: auto; }

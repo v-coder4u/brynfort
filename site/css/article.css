@@ -62,3 +62,7 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
   .b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
   .b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
 }
+/* what we measured: three facts near the top of a post */
+.found { margin: 1.8rem 0 0; padding: 1.3rem 1.4rem 1.4rem; border-radius: 18px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: var(--ring); } .found .fo-t { margin: 0 0 .9rem; font-weight: 600; color: var(--rampart); }
+.found ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; } .found li { margin: 0; } .found li b { display: block; margin-bottom: .3rem; font: 600 1.7rem/1.1 var(--font-display); letter-spacing: -.03em; color: var(--rampart); } .found li span { display: block; font-size: .95rem; line-height: 1.45; } .found code { background: #fff; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .found ul { grid-template-columns: minmax(0, 1fr); gap: .9rem; } }

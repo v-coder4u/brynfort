@@ -48,7 +48,7 @@
     $('#dwSrvMem').textContent = ((1480 * !api + (web ? 260 : 1310) + 290) / 1024).toFixed(2) + ' GB';
     // the page's own sentences (BRIEF.servers in the app) for each state
     $('#dwSrvSay').textContent = !web ? 'shop-web (Next.js) is leaking memory.' : !api ? 'shop-api (Spring Boot) keeps growing. Brynfort is watching whether it levels off.' : 'Leftover test browsers are holding memory.';
-    $('#dwSrvWhat').textContent = !web ? 'Growing for 30 min (+29 MB a minute). At its limit in about 25 min. Restarting it gives the memory back.' : 'Click a server for its folder, memory limit and log. "Port 3000 is already in use"? See Ports in use.';
+    $('#dwSrvWhat').textContent = !web ? 'Growing for 30 min (+29 MB a minute). Restarting it gives the memory back.' : 'Click a server for its folder, memory limit and log. "Port 3000 is already in use"? See Ports in use.';
     $('#dwSrvAct').hidden = web; $('#dwSrvBrief').className = 'dw-brief ' + (web ? 'warn' : 'bad'); $('#dwSrvS').textContent = api && web ? 'all steady' : 'one growing';
   }
   function trash() {

@@ -87,6 +87,9 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
 .b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
 }
+.found { margin: 1.8rem 0 0; padding: 1.3rem 1.4rem 1.4rem; border-radius: 18px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: var(--ring); } .found .fo-t { margin: 0 0 .9rem; font-weight: 600; color: var(--rampart); }
+.found ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; } .found li { margin: 0; } .found li b { display: block; margin-bottom: .3rem; font: 600 1.7rem/1.1 var(--font-display); letter-spacing: -.03em; color: var(--rampart); } .found li span { display: block; font-size: .95rem; line-height: 1.45; } .found code { background: #fff; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .found ul { grid-template-columns: minmax(0, 1fr); gap: .9rem; } }
 .b-cards { list-style: none; margin: 0; padding: 0; }
 .b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
 .b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
@@ -327,7 +330,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
 </div></section>
-<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><em>Step-by-step fix</em><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li></ul></div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="../fix/prompt-injection-coding-agents"><em>Step-by-step fix</em><b>A README tells your agent what to run</b><span>How hidden instructions trick an AI agent, and how to protect yourself.</span></a></li><li><a href="are-vs-code-extensions-safe"><em>Security · 5 min</em><b>Are VS Code extensions safe? How to check the ones you have</b><span>Microsoft removed 2,745 extensions. Why, and a ten-minute check of the ones you have.</span></a></li></ul></div></section>
 </main>
 <footer class="sf">
   <div class="sf-in">
