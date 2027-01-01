@@ -48,3 +48,12 @@
 .sx-go span { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .sx * { transition: none !important; } }
+
+/* on a computer the whole section fits one window: text on the left, the real screen on the right, as tall as the window allows */
+@media (min-width: 1041px) {
+#stack { padding-top: 3rem; scroll-margin-top: -2rem; } #stack h2 { font-size: clamp(2rem, 3.6vw, 3rem); } #stack .sx-lede { max-width: none; margin-top: .5rem; font-size: 1.1rem; line-height: 1.4; } #stack .sx-box { margin-top: 1.1rem; padding: .9rem; } #stack .sx-go { margin-top: 1rem; }
+#stack .sx-gr > p { margin-bottom: .5rem; padding-top: .5rem; } #stack .sx-gr > p b { font-size: 2.1rem; } #stack .sx-gr label { gap: .3rem; padding: .5rem .1rem .45rem; } #stack .sx-ic { width: 1.7rem; height: 1.7rem; }
+#stack .sx-st { height: clamp(25rem, 100svh - 20.9rem, 40rem); margin-top: .8rem; } #stack .sx-bar { top: 1rem; right: 1.2rem; } #stack .sx-pp, #stack .sx-sw { height: 2.6rem; } #stack .sx-sw { padding: .2rem; }
+#stack .sx-p { flex-direction: row; gap: 2rem; padding: 1.3rem 1.2rem 0 2rem; } #stack .sx-h { flex: 0 0 19rem; min-height: 0; padding: 1rem 0 0; } #stack .sx-h h3, #stack .sx-ht { font-size: 2.3rem; } #stack .sx-h p { font-size: 1.1rem; } #stack .sx-h a { position: static; display: inline-block; margin-top: 1rem; }
+#stack .sx-v { margin: 3.2rem -1rem 0 -1rem; padding: 0 1rem; }
+}

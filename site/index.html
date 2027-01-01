@@ -555,6 +555,7 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .story *, .story *::before { transition: none !important; }
 }
 .promises dl { grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); }
+@media (min-width: 1041px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) { html { scroll-snap-type: y proximity; } main > .snap { scroll-snap-align: start; } }
 :root, :root[data-theme] {
 color-scheme: light;
 --bg: var(--white); --alt: var(--canvas); --rule: var(--border); --surface: var(--white); --line: var(--border);
@@ -1662,6 +1663,13 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .sx-go span { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .sx * { transition: none !important; } }
+@media (min-width: 1041px) {
+#stack { padding-top: 3rem; scroll-margin-top: -2rem; } #stack h2 { font-size: clamp(2rem, 3.6vw, 3rem); } #stack .sx-lede { max-width: none; margin-top: .5rem; font-size: 1.1rem; line-height: 1.4; } #stack .sx-box { margin-top: 1.1rem; padding: .9rem; } #stack .sx-go { margin-top: 1rem; }
+#stack .sx-gr > p { margin-bottom: .5rem; padding-top: .5rem; } #stack .sx-gr > p b { font-size: 2.1rem; } #stack .sx-gr label { gap: .3rem; padding: .5rem .1rem .45rem; } #stack .sx-ic { width: 1.7rem; height: 1.7rem; }
+#stack .sx-st { height: clamp(25rem, 100svh - 20.9rem, 40rem); margin-top: .8rem; } #stack .sx-bar { top: 1rem; right: 1.2rem; } #stack .sx-pp, #stack .sx-sw { height: 2.6rem; } #stack .sx-sw { padding: .2rem; }
+#stack .sx-p { flex-direction: row; gap: 2rem; padding: 1.3rem 1.2rem 0 2rem; } #stack .sx-h { flex: 0 0 19rem; min-height: 0; padding: 1rem 0 0; } #stack .sx-h h3, #stack .sx-ht { font-size: 2.3rem; } #stack .sx-h p { font-size: 1.1rem; } #stack .sx-h a { position: static; display: inline-block; margin-top: 1rem; }
+#stack .sx-v { margin: 3.2rem -1rem 0 -1rem; padding: 0 1rem; }
+}
 .pb { padding-top: 3rem; scroll-margin-top: -2rem; } .pb .sx-box { margin-top: 1.1rem; padding: .9rem; } .pb .sx-go { margin-top: 1rem; }
 .pb h2 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700 !important; line-height: 1.04 !important; letter-spacing: -.035em !important; } .pb h2 span { color: var(--link); } .pb .sx-lede { margin-top: .5rem; font-size: 1.1rem; font-weight: 500; line-height: 1.4; }
 .pb[data-os="mac"] [data-only="linux"], .pb[data-os="linux"] [data-only="mac"] { display: none !important; }
@@ -2518,7 +2526,7 @@ starts   at every login</pre></div></div></div></div>
   <button type="button" id="zoomClose" aria-label="Close">×</button>
 </dialog>
 
-<script src="js/home.js"></script>
+<script src="js/home.js?v=2"></script>
 <script src="js/problem.js?v=3" defer></script>
 <script src="js/motion.js" defer></script>
 <script src="js/film.js" defer></script>
