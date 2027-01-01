@@ -33,4 +33,4 @@ The Network page shows download and upload now and for the last 10 minutes, whic
 
 **Apps**, on the same page, adds up how much each app downloaded and uploaded today, yesterday and in the last 7 days, updating live; it counts while Brynfort is running, and anything it can't tie to an app is listed as such (per app needs macOS; Linux shows the totals). Addresses are never looked up, so Brynfort itself sends nothing.
 
-![The Network page: download and upload, and data used by each app](network.png?v=2026-12-31)
+![The Network page: download and upload, and data used by each app](network.png?v=2027-01-01)

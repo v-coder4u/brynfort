@@ -4,7 +4,7 @@
 
 What Brynfort knows about each kind of development. Nothing is set up by hand: it finds what you run.
 
-![The Stacks page: what runs now, the most memory first, and the problem to start with](stacks.png?v=2026-12-31)
+![The Stacks page: what runs now, the most memory first, and the problem to start with](stacks.png?v=2027-01-01)
 
 ## Each stack
 
@@ -50,7 +50,7 @@ It reads the counters most JVMs publish (what `jstat` reads), so it starts no Ja
 
 The first time you open the dashboard it asks what you use the computer for: home and everyday (everyday use, a family computer, gaming), work and study, creative work (photo and design, video and music), software (Frontend, Backend, Full stack, Mobile, Systems), data and AI, or IT and security. Pick one or several, or skip it; change it any time under the logo. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
 
-![The role picker: Home and everyday, Work and study, Creative work, Software developer, Data and AI, IT and security](roles.png?v=2026-12-31)
+![The role picker: Home and everyday, Work and study, Creative work, Software developer, Data and AI, IT and security](roles.png?v=2027-01-01)
 
 ## Names it recognises
 

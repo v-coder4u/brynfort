@@ -25,7 +25,7 @@ npx brynfort      # try it: opens http://localhost:7777
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/v-coder4u/brynfort/main/docs/screenshot-dark.png">
-  <img src="docs/screenshot.png?v=2026-12-31" alt="The Overview: 21% of memory available, running out in about 14 minutes, and three things to do now, each with a button">
+  <img src="docs/screenshot.png?v=2027-01-01" alt="The Overview: 21% of memory available, running out in about 14 minutes, and three things to do now, each with a button">
 </picture>
 
 <sub>Every picture here is from the demo, with made-up data.</sub>
@@ -90,7 +90,7 @@ Everyday work such as `rm -rf node_modules`, `git push` or `curl localhost` isn'
 
 > **It's a safety net, not a sandbox.** It recognises the usual tricks, and a well-disguised command can get past it. Keep your agent's own permissions and sandbox on. [What it can't do](docs/coding-agents.md#what-the-guard-cant-do)
 
-![The Coding agents page: three sessions with their memory, and the guard, connected to Claude Code and Codex](docs/claude-guard.png?v=2026-12-31)
+![The Coding agents page: three sessions with their memory, and the guard, connected to Claude Code and Codex](docs/claude-guard.png?v=2027-01-01)
 
 | Agent | Risky command | Command too big for memory | How to connect |
 |---|---|---|---|
@@ -158,11 +158,11 @@ Brynfort works next to these tools. It doesn't replace them.
 <table>
   <tr>
     <td width="50%"><a href="docs/disk-and-network.md"><img src="docs/disk-map.png?v=2026-12-31" alt="The disk map: folders as blocks sized by space, with green marks on what can go"></a><br><b>What fills your disk,</b> and what can go</td>
-    <td width="50%"><a href="docs/security.md"><img src="docs/security.png?v=2026-12-31" alt="The Security page: serious findings first, each with its reason and a button"></a><br><b>What looks wrong,</b> serious things first</td>
+    <td width="50%"><a href="docs/security.md"><img src="docs/security.png?v=2027-01-01" alt="The Security page: serious findings first, each with its reason and a button"></a><br><b>What looks wrong,</b> serious things first</td>
   </tr>
   <tr>
-    <td><a href="docs/stacks.md"><img src="docs/stacks.png?v=2026-12-31" alt="The Stacks page: what runs now, the most memory first, and the problem to start with"></a><br><b>What each stack uses,</b> the biggest first</td>
-    <td><a href="docs/memory-and-servers.md#ask-a-question"><img src="docs/ask.png?v=2026-12-31" alt="Ask Brynfort answering What can I close, with a button for each answer"></a><br><b>Answers without an AI service:</b> “What can I close?”</td>
+    <td><a href="docs/stacks.md"><img src="docs/stacks.png?v=2027-01-01" alt="The Stacks page: what runs now, the most memory first, and the problem to start with"></a><br><b>What each stack uses,</b> the biggest first</td>
+    <td><a href="docs/memory-and-servers.md#ask-a-question"><img src="docs/ask.png?v=2027-01-01" alt="Ask Brynfort answering What can I close, with a button for each answer"></a><br><b>Answers without an AI service:</b> “What can I close?”</td>
   </tr>
 </table>
 
