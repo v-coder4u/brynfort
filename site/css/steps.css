@@ -1,8 +1,5 @@
 /* How it works: the five steps, the problems, under the hood and the questions. One block per part, each with its own prefix.
-   --k sizes boxes, icons and gaps, --t sizes text: change the size of the whole page here. */
-:root { --k: .82; --t: 1; }
-@media (max-width: 1040px) { :root { --k: .88; } }
-@media (max-width: 640px) { :root { --k: .93; --t: 1.06; } }
+   --k and --t (sizes) are in size.css. */
 :where(main) .nw h2 { font-size: clamp(1.65rem, 2.9vw, 2.15rem); } :where(main) .nw-lede { margin-top: .35rem; font-size: .96rem; }
 :where(main) .nw-box { margin-top: .9rem; } :where(main) .nw-q { gap: .5rem; } :where(main) .nw-q button { min-height: 2.75rem; padding: .4rem .8rem; border-radius: 11px; font-size: .96rem; font-weight: 650; letter-spacing: -.015em; }
 :where(main) .nw-ps { margin-top: .55rem; } :where(main) .nw-p { border-radius: 16px; } :where(main) .nw-a { padding-top: 1.7rem; } :where(main) .nw-a h3 { font-size: 1.15rem; } :where(main) .nw-a p { margin-top: .45rem; font-size: .92rem; } :where(main) .nw-a a { margin-top: .7rem; font-size: .9rem; }
@@ -602,3 +599,4 @@ html:not(.js) .hb-f { height: auto; } html:not(.js) .hb-re, html:not(.js) .hb-a[
 .he-last .run { background: #162C50 !important; box-shadow: inset 0 0 0 2px #5B7FB6; } .he-last .run code { color: #fff !important; } .he-last .run code::before { color: #A9C6F5 !important; }
 .he-last .run button { min-width: calc(6.4rem * var(--k)) !important; background: #fff !important; color: var(--ink-brand) !important; } .he-last .run button:hover { background: #DCE8FA !important; }
 .he-last h2 { margin-bottom: calc(.9rem * var(--k)) !important; font-size: clamp(1.8rem, 3.4vw, 2.6rem) !important; } .he-last .run { gap: calc(1.4rem * var(--k)); } .he-last .mark { width: calc(3.2rem * var(--k)) !important; }
+.he-last .run code { flex: none; margin-right: calc(1.3rem * var(--k)); }

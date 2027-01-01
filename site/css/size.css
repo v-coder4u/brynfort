@@ -1,0 +1,4 @@
+/* How big things are on the homepage and on How it works. --k: boxes, icons and gaps. --t: text. Widths stay as they are. */
+:root { --k: .82; --t: 1; }
+@media (max-width: 1040px) { :root { --k: .88; } }
+@media (max-width: 640px) { :root { --k: .93; --t: 1.06; } }
