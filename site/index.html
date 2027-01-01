@@ -89,7 +89,7 @@
 </script>
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<style data-from="site home light checkup hero-split dash film donate who drd netsec net agents stack problem blog header footer">
+<style data-from="site home light checkup hero-split dash film donate who drd netsec net memory agents stack problem blog header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
 --white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
@@ -1526,6 +1526,16 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 @media (prefers-reduced-motion: reduce) { .nw-w .dr-r { transition: none; } }
 @media (max-width: 1040px) { .nw-p { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; height: auto; padding: 1.6rem 1.6rem 0; } .nw-a { padding-top: .3rem; } .nw-w { height: 27rem; margin-right: 0; } .nw-box > .sx-pp { top: 5.6rem; right: 1.3rem; bottom: auto; left: auto; } }
 @media (max-width: 640px) { .nw-in { width: calc(100% - 2rem); } .nw-q { gap: .4rem; } .nw-q button { min-height: 3.9rem; padding: .5rem .3rem; border-radius: 13px; font-size: 1rem; } .nw-p { padding: 1.3rem 1rem 0; border-radius: 18px; } .nw-n { font-size: 1.8rem; } .nw-n span { font-size: 4.2rem; } .nw-w { height: 25rem; } .nw-box > .sx-pp { right: 1rem; } }
+.mm { background: var(--canvas); border-top: 1px solid var(--border); }
+.mm .nw-q { position: relative; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; } .mm .nw-q button { position: relative; display: grid; justify-items: center; align-content: start; gap: .4rem; min-height: 3.9rem; padding: 0 .4rem; border-radius: 12px; background: none; font-size: 1.15rem; color: #55657A; } .mm .nw-q button:hover { background: none; color: var(--rampart); } .mm .nw-q .on button { background: none; color: var(--ink-brand); }
+.mm .nw-q i { position: relative; z-index: 1; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 2px #C9D6EA, 0 0 0 7px var(--canvas); font-size: .95rem; font-style: normal; letter-spacing: 0; color: var(--rampart); transition: background .25s, color .25s; } .mm .nw-q .on i { background: var(--link); box-shadow: 0 0 0 2px var(--link), 0 0 0 7px var(--canvas); color: #fff; }
+.mm .nw-q li { position: relative; } .mm .nw-q li:not(:last-child)::before, .mm .nw-q li:not(:last-child)::after { content: ""; position: absolute; top: .83rem; left: calc(50% + 1.5rem); width: calc(100% - 3rem); height: 4px; border-radius: 2px; background: #D5DFEE; } .mm .nw-q li:not(:last-child)::after { background: var(--link); transform: scaleX(0); transform-origin: 0 50%; } .mm .nw-q li:has(~ .on)::after { transform: none; }
+@media (prefers-reduced-motion: no-preference) { .mm .nw-box:has(.sx-pp[data-on="1"]) .nw-q .on::after { transform: none; transition: transform 5.5s linear; } }
+.mm .nw-p { grid-template-columns: minmax(0, 1fr) 20rem; padding: 0 2rem 0 0; background: linear-gradient(200deg, #FFFFFF 30%, #D6E3F6); } .mm .nw-a { order: 1; } .mm .nw-w { margin: 0 0 0 1.8rem; }
+.mm .nw-box > .sx-pp { left: auto; right: calc(2rem + 20rem); transform: translateX(100%); }
+.mm .dr-v[data-pic="mem-back"] { display: grid; align-items: center; }
+@media (max-width: 1040px) { .mm .nw-p { grid-template-columns: minmax(0, 1fr); padding: 1.6rem 1.6rem 0; } .mm .nw-a { order: 0; } .mm .nw-w { margin: 0; } .mm .nw-box > .sx-pp { top: 5.9rem; right: 1.3rem; transform: none; } }
+@media (max-width: 640px) { .mm .nw-q button { padding: 0 .15rem; font-size: .9rem; } .mm .nw-p { padding: 1.3rem 1rem 0; } .mm .nw-box > .sx-pp { top: 6rem; right: 1rem; } }
 .ag { --v: #2F7150; --v-bg: #E8F3EC; --v-line: #A9D3BA; } .ag .ask { --v: #8F5600; --v-dot: #E09A1F; --v-bg: #FDF4E3; --v-line: #E9CF9F; } .ag .deny { --v: #B0322A; --v-dot: #E0584E; --v-bg: #FCEDEB; --v-line: #EDB9B4; } .ag .pass { --v: #2F7150; --v-dot: #4FAE7C; --v-bg: #E8F3EC; --v-line: #A9D3BA; }
 .ag h2 { font-size: clamp(1.95rem, 3.7vw, 2.8rem); line-height: 1.08 !important; } .ag h2 span { display: block; }
 .ag-box { position: relative; margin-top: 1rem; }
@@ -2218,7 +2228,7 @@ Swap: 2097148kB total, 1180kB free
       </ol>
       <div class="nw-ps">
         <div class="nw-p ag-p ask on">
-          <div class="nw-a"><div class="ag-h on"><p class="ag-tag">Asks you first</p><h3>Today’s work, gone.</h3><p>Unless you say no. Brynfort stops the command and shows a way to keep your changes.</p></div><div class="ag-h"><p class="ag-tag">Asks you first</p><h3>A stranger’s code, running.</h3><p>Brynfort reads the script before it runs, and names the line that does it.</p></div><div class="ag-h"><p class="ag-tag">Asks you first</p><h3>Your whole Library, deleted.</h3><p>Settings, mail, app data. One short command, and Brynfort asks before it runs.</p></div><p class="ag-try" id="ag-t0">Try a command</p><ul class="ag-c" aria-labelledby="ag-t0"><li><button type="button" aria-pressed="true"><code>git reset --hard</code></button></li><li><button type="button" aria-pressed="false"><code>bash setup.sh</code></button></li><li><button type="button" aria-pressed="false"><code>rm -rf ~/Library</code></button></li></ul></div>
+          <div class="nw-a"><div class="ag-h on"><p class="ag-tag">Asks you first</p><h3>Today’s work, gone.</h3><p>Unless you say no. Brynfort also shows how to keep your changes.</p></div><div class="ag-h"><p class="ag-tag">Asks you first</p><h3>A stranger’s code, running.</h3><p>Brynfort reads the script before it runs, and names the line that does it.</p></div><div class="ag-h"><p class="ag-tag">Asks you first</p><h3>Your whole Library, deleted.</h3><p>Settings, mail, app data. One short command, and Brynfort asks before it runs.</p></div><p class="ag-try" id="ag-t0">Try a command</p><ul class="ag-c" aria-labelledby="ag-t0"><li><button type="button" aria-pressed="true"><code>git reset --hard</code></button></li><li><button type="button" aria-pressed="false"><code>bash setup.sh</code></button></li><li><button type="button" aria-pressed="false"><code>rm -rf ~/Library</code></button></li></ul></div>
           <div class="nw-w">
             <div class="ag-s on"><p class="dr-t"><i></i><i></i><i></i><span>Claude Code · example</span></p><div class="ag-l"><p><u>●</u>The branch is messy, so I’ll start clean.</p><p class="ag-cmd"><u>$</u>git reset --hard</p><div class="ag-b"><strong><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16 5v4.5c0 4-2.6 6.6-6 8-3.4-1.4-6-4-6-8V5Z"/></svg>Brynfort</strong><p>This command throws away changes you haven’t committed. To keep them, run git stash -u first (-u also saves new files). Say yes only if you want this.</p><p class="ag-yn"><button type="button" data-a="no">No</button><button type="button" data-a="yes">Yes, run it</button><span role="status" data-no="Your changes are still there."></span></p></div></div><p class="ag-log">Incident log: <b>14:06 · asked you first</b></p></div>
             <div class="ag-s"><p class="dr-t"><i></i><i></i><i></i><span>Claude Code · example</span></p><div class="ag-l"><p><u>●</u>The README says to run the setup script first.</p><p class="ag-cmd"><u>$</u>bash setup.sh</p><div class="ag-b"><strong><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16 5v4.5c0 4-2.6 6.6-6 8-3.4-1.4-6-4-6-8V5Z"/></svg>Brynfort</strong><p>This command runs setup.sh, which downloads code and runs it straight away (line 5). If you did not ask for this, say no: instructions hidden in a web page, issue or package can trick an agent into it.</p><p class="ag-yn"><button type="button" data-a="no">No</button><button type="button" data-a="yes">Yes, run it</button><span role="status" data-no="Nothing was downloaded."></span></p></div></div><p class="ag-log">Incident log: <b>14:02 · asked you first</b></p></div>
@@ -2255,30 +2265,42 @@ Swap: 2097148kB total, 1180kB free
   </div>
 </section>
 
+<section class="nw mm" id="memory" aria-labelledby="memory-h">
+  <div class="nw-in">
+    <h2 id="memory-h" class="rv">Memory stays <span>a step ahead.</span></h2>
+    <p class="nw-lede rv">Brynfort tells you before memory runs out, not after. And it says what to do.</p>
+    <div class="nw-box">
+      <ol class="nw-q">
+        <li class="on"><button type="button" aria-pressed="true"><i>1</i>Before it’s full</button></li>
+        <li><button type="button" aria-pressed="false"><i>2</i>Leak or warm-up?</button></li>
+        <li><button type="button" aria-pressed="false"><i>3</i>Will it fit?</button></li>
+        <li><button type="button" aria-pressed="false"><i>4</i>If it still happens</button></li>
+      </ol>
+      <div class="nw-ps">
+        <div class="nw-p on">
+          <div class="nw-a"><h3><b class="nw-n"><span>14</span> min</b> of warning.</h3><p>Brynfort works out when memory runs out, and lists what helps most. Each step has its own button.</p><a href="#heroVisual" data-open-page="overview">Open Overview in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-warn"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-warn-phone.webp?v=0.17" width="684" height="924"><img src="img/who/mem-warn.webp?v=0.17" alt="Brynfort’s Overview: a gauge of available memory, “At this rate memory runs out in about 14 min”, and three things to do now" width="1200" height="816" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><h3><b class="nw-n"><span>+29</span> MB</b> a minute. Likely a leak.</h3><p>shop-web keeps climbing, so it needs a restart. docs-site only grew while starting, so it’s left alone.</p><a href="#heroVisual" data-open-page="servers">Open Servers in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-leak"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-leak-phone.webp?v=0.17" width="684" height="924"><img src="img/who/mem-leak.webp?v=0.17" alt="Brynfort’s server list: shop-web growing for 30 minutes, most likely a memory leak, and docs-site, which levelled off" width="1200" height="816" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><h3><b class="nw-n"><span>2.1</span> GB</b> needed. Not enough room.</h3><p>Brynfort knows what this build used last time. When an AI agent starts it now, it’s held back until there’s room.</p><a href="#heroVisual" data-open-page="history">Open History in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-hold"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-hold-phone.webp?v=0.17" width="684" height="924"><img src="img/who/mem-hold.webp?v=0.17" alt="What commands cost: a Next.js build that won’t fit now, and five commands that fit" width="1200" height="816" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><h3><b class="nw-n"><span>1</span> click</b> to carry on.</h3><p>If macOS ends a Claude Code session to free memory, the command that brings it back is ready to copy.</p><a href="#heroVisual" data-open-page="agents">Open Coding agents in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="mem-back"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/mem-back-phone.webp?v=0.17" width="684" height="924"><img src="img/who/mem-back.webp?v=0.17" alt="Brynfort says a session was cut off because memory ran out, and offers the command to resume it" width="1200" height="816" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+      </div>
+      <button type="button" class="sx-pp" hidden><span>Play</span></button>
+    </div>
+    <p class="nw-note">Browser tabs, a few apps and some background work are enough to fill 8 or 16 GB. The time left is an estimate from the last few minutes.</p>
+  </div>
+</section>
+
   <div class="panels" id="guards">
-    <section class="netsec" id="memory" aria-labelledby="memory-h">
-      <div class="netsec-in">
-      <h2 id="memory-h" class="rv">Memory stays a step ahead.</h2>
-      <p class="netsec-lede rv">Browser tabs, a few apps and some work in the background fill an 8 or 16 GB machine, and then something you were using quits. Brynfort sees it coming.</p>
-      <div class="netsec-panel">
-      <div class="who-side">
-      <ul class="who-list netsec-list">
-        <li data-ref="do"><h3>Warns before it runs out</h3><p>It names what to stop or restart, biggest help first, usually with a button.</p></li>
-        <li data-ref="leak"><h3>A leak, or just a warm-up?</h3><p>It watches how a server grows, so a slow start isn’t called a leak.</p></li>
-        <li data-ref="fit"><h3>Holds what won’t fit</h3><p>A coding agent’s build waits for room, judged by what that build needed before.</p></li>
-        <li data-ref="back"><h3>Pick up after a crash</h3><p>If macOS ends a Claude Code session, you get the command to carry on.</p></li>
-      </ul>
-      <p class="panel-go"><a class="who-go" href="#heroVisual" data-open-page="overview">Open the Overview in the demo ›</a><a class="who-go enlarge" href="img/overview-2000.webp?v=0.17" data-alt="Brynfort's Overview: a gauge of available memory, a Do this now list with buttons to shrink a Claude session and restart a leaking server, a chart of the last 10 minutes, and what Brynfort did for you" data-cap="Brynfort · Overview, with simulated data">See the whole page</a></p>
-      </div>
-      <div class="dw netsec-shot" aria-label="Pieces of Brynfort's dashboard, with simulated data"><p class="who-stage-h"><span>From the dashboard</span><em>Simulated</em></p>
-      <div class="dw-card" data-k="do"><h4>Do this now</h4><ul class="dw-do"><li><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#d97757" d="M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z"/></svg><span>Shrink the Claude session in <b>~/code/shop</b><small>1.68 GB, growing 22 MB a minute</small></span><span class="dw-b">Copy /compact</span></li><li><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#6db33f" d="M21.8537 1.4158a10.4504 10.4504 0 0 1-1.284 2.2471A11.9666 11.9666 0 1 0 3.8518 20.7757l.4445.3951a11.9543 11.9543 0 0 0 19.6316-8.2971c.3457-3.0126-.568-6.8649-2.0743-11.458zM5.5805 20.8745a1.0174 1.0174 0 1 1-.1482-1.4323 1.0396 1.0396 0 0 1 .1482 1.4323zm16.1991-3.5806c-2.9385 3.9263-9.2601 2.5928-13.2852 2.7904 0 0-.7161.0494-1.4323.1481 0 0 .2717-.1234.6174-.2469 2.8398-.9877 4.1732-1.1853 5.9018-2.0743 3.2349-1.6545 6.4698-5.2844 7.1118-9.0379-1.2347 3.6053-4.9881 6.7167-8.3959 7.9761-2.3459.8643-6.5685 1.7039-6.5685 1.7039l-.1729-.0988c-2.8645-1.4076-2.9632-7.6304 2.2718-9.6306 2.2966-.889 4.4696-.395 6.9637-.9877 2.6422-.6174 5.7043-2.5929 6.939-5.1857 1.3828 4.1732 3.062 10.643.0493 14.6434z"/></svg><span>Stop <b>shop-api (Spring Boot)</b><small>1.45 GB. You can start it again any time.</small></span><span class="dw-b bad">Stop</span></li></ul></div>
-      <div class="dw-card" data-k="leak"><h4>Dev servers</h4><ul class="dw-ses"><li><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#17212D" d="M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z"/></svg><b>shop-web</b><span class="w">Growing for 30 min, most likely a leak</span><em class="dw-gb">1.28 GB</em></li><li><svg class="dw-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#17212D" d="M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z"/></svg><b>docs-site</b><span>Levelled off after starting</span><em class="dw-gb">290 MB</em></li></ul></div>
-      <div class="dw-card" data-k="fit"><h4>What commands cost</h4><ul class="dw-who"><li><span><b>npx next build</b><small>needs up to 2.1 GB</small></span><em class="no">won't fit now</em></li><li><span><b>npm run dev</b><small>needs up to 600 MB</small></span><em>fits now</em></li></ul></div>
-      <div class="dw-card" data-k="back"><h4>A session was cut off because memory ran out.</h4><p class="dw-line"><span>In <b>~/code/shop/web</b>, 47 min ago. The conversation is saved.</span><span class="dw-b pri">Copy resume command</span></p></div>
-      </div>
-      </div>
-      </div>
-    </section>
     <section class="netsec" id="simpler" aria-labelledby="simpler-h">
       <div class="netsec-in">
       <h2 id="simpler-h" class="rv">Simple, whoever you are.</h2>
