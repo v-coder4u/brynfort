@@ -6,8 +6,8 @@ const graph = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)
 const of = (type) => graph.find((n) => n['@type'] === type);
 
 test('every question on the page is in the search data, word for word, and no other', () => {
-  const shown = [...page.slice(page.indexOf('id="faq"'), page.indexOf('<!-- blog:start -->')).matchAll(/<summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map((m) => [plain(m[1]), plain(m[2])]);
-  assert.ok(shown.length > 10);
+  const shown = [...page.slice(page.indexOf('id="faq"'), page.indexOf('<!-- blog:start -->')).matchAll(/<summary>([\s\S]*?)<\/summary><div class="qa-a"><p>([\s\S]*?)<\/p><div class="qa-v" aria-hidden="true"/g)].map((m) => [plain(m[1]), plain(m[2])]);
+  assert.strictEqual(shown.length, page.split('name="faq"').length - 1); assert.ok(shown.length > 10);
   assert.deepStrictEqual(of('FAQPage').mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), shown);
 });
 test('the app is described with the sentence visitors read first', () => assert.strictEqual(of('SoftwareApplication').description, plain(/<p class="lede">([\s\S]*?)<\/p>/.exec(page)[1])));
