@@ -2,7 +2,7 @@
 // It plays like a live demo with a pointer until someone picks something. Every part also works without this script.
 (() => {
   // where things are in each picture, in % of it: m = the part that matters, b = its button
-  const MARKS = {"memory":{"m":[33.68,27.73,62.94,18.82],"b":[87.85,37.94]},"key":{"m":[3.28,34.8,93.45,11.68],"b":[85.5,41.48]},"readme":{"m":[3.28,25.14,93.45,32.22]},"memory-phone":{"m":[4.39,22.05,91.23,26.68],"b":[78.18,45.05]},"key-phone":{"m":[5.56,39.52,88.89,12.94],"b":[75.99,46.55]},"readme-phone":{"m":[5.56,21.77,88.89,27.8]}};
+  const MARKS = {"memory":{"m":[33.68,27.73,62.94,18.82],"b":[87.85,37.94]},"key":{"m":[3.28,34.8,93.45,11.68],"b":[85.5,41.48]},"readme":{"m":[3.28,25.14,93.45,32.22]},"memory-phone":{"m":[4.39,22.05,91.23,26.68],"b":[78.18,45.05]},"key-phone":{"m":[5.56,39.52,88.89,12.94],"b":[75.99,46.55]},"readme-phone":{"m":[5.56,21.77,88.89,27.8]},"stacks":{"m":[3.28,7.68,93.45,13.6]},"stacks-phone":{"m":[5.56,7.68,88.89,16.97]}};
   const root = document.querySelector('#problem'), box = root?.querySelector('.sx-box'); if (!box || !CSS.supports('selector(:has(a))')) { root?.querySelectorAll('[data-st]').forEach((x) => x.classList.add('on')); return; }
   const $ = (q) => box.querySelector(q), all = (q) => [...box.querySelectorAll(q)], picks = all('[name="pb"]'), steps = all('[name="ps"]'), btn = $('.sx-pp'), stage = $('.sx-st'), panels = all('.sx-p');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width: 640px)'), cur = document.createElement('div'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));

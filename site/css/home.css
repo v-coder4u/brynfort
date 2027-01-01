@@ -508,4 +508,4 @@ footer nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 
 /* section scroll: on a computer the page gently settles on a section when you stop near its start. Only sections that fit
    the window take part (home.js measures them), never on phones, never with reduced motion */
-@media (min-width: 1041px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) { html { scroll-snap-type: y proximity; } main > .snap { scroll-snap-align: start; } }
+@media (min-width: 1041px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) { html { scroll-snap-type: y proximity; } main .snap { scroll-snap-align: start; } }

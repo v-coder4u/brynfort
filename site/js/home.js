@@ -11,7 +11,7 @@
 
   // Section scroll (see home.css): only sections that fit the window take part; a longer one scrolls as usual. The last two
   // don't, so the end of the page stays within reach.
-  const parts = [...document.querySelectorAll('main > section:not(.donate, .last)')];
+  const parts = [...document.querySelectorAll('main > section:not(.donate, .last), main > .panels > section')];
   const fit = () => parts.forEach((s) => {
     const c = getComputedStyle(s), box = s.querySelector('.sx-box'), h = box ? box.getBoundingClientRect().bottom - s.getBoundingClientRect().top : s.offsetHeight - parseFloat(c.paddingBottom);
     s.classList.toggle('snap', s.offsetHeight > 0 && site.offsetHeight + (parseFloat(c.scrollMarginTop) || 0) + h <= innerHeight);
