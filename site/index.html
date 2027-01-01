@@ -1127,6 +1127,12 @@ html:not(.js) .cu-fix { display: none; }
 .hx-close { margin: 1.4rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--border); max-width: 600px; font-weight: 500; color: var(--rampart); font-size: 1.05rem; }
 .hx-b .ctas { margin-top: 1.6rem; }
 @media (min-width: 981px) { .hx-b h1 { font-size: clamp(2.4rem, 3.15vw, 3.4rem) !important; } .hx-b h1 .l { white-space: nowrap; } }
+@media (min-width: 761px) {
+.hx-b .hero-visual { padding: 2.5rem .5rem .5rem; border-radius: 10px; background: linear-gradient(150deg, #24457A, #6C8FC4 55%, #C9D8EE); box-shadow: 0 0 0 9px #10161F, 0 0 0 10.5px #B9C2CF, 0 40px 70px -30px rgba(15, 24, 35, .45); }
+.hx-b .hero-visual::after { content: ""; position: absolute; top: -6.5px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #33415A; }
+.mb { height: 2rem; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, .86); box-shadow: none; color: #17212D; } .mb-bry svg { color: #17212D; }
+.nt { top: 2.5rem; right: .9rem; }
+}
 .dw { --d-bg: #fff; --d-side: #F7F7F9; --d-line: #E6E8EC; --d-tx: #1F2328; --d-soft: #5F6672; --d-chip: #EEF0F4; --d-acc: #2160C4;
 --d-warn: #8A5A0B; --d-warn-bg: #F4E7D0; --d-bad: #B0322A; --d-bad-bg: #FBE9E7; --d-ok: #276B44; --d-ok-bg: #E2F1E8;
 --d-mono: ui-monospace, "SF Mono", Menlo, monospace;
