@@ -170,18 +170,21 @@
 .hx-b .ctas { margin-top: 1.6rem; }
 @media (min-width: 981px) { .hx-b h1 { font-size: clamp(2.4rem, 3.15vw, 3.4rem) !important; } .hx-b h1 .l { white-space: nowrap; } }
 
-/* a thin, flat screen around the demo, in the black and silver of the laptop further down. It is drawn outside the box, so
-   the demo keeps its size; no tilt, no keyboard. Phones don't get it */
+/* a thin, flat desktop screen around the demo, in the black and silver of the laptop further down. It is drawn outside the box, so
+   the demo keeps its size; no tilt, no keyboard, a small stand. Phones don't get it */
 @media (min-width: 761px) {
   .hx-b .hero-visual { padding: 2.5rem .5rem .5rem; border-radius: 10px; background: linear-gradient(150deg, #24457A, #6C8FC4 55%, #C9D8EE); box-shadow: 0 0 0 6px #10161F, 0 0 0 7px #B9C2CF, 0 26px 44px -26px rgba(15, 24, 35, .4); }
   .hx-b .hero-visual::after { content: ""; position: absolute; top: -4.5px; left: 50%; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: #33415A; }
   .mb { height: 2rem; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, .86); box-shadow: none; color: #17212D; } .mb-bry svg { color: #17212D; }
   .nt { top: 2.5rem; right: .9rem; }
-  /* the caption stands under the screen, not on its wallpaper */
-  .hx-b .hero-visual .cu-note { position: absolute; top: calc(100% + 1.5rem); left: 0; right: 0; margin: 0; text-align: center; }
+  /* a small stand under the middle: with it the screen reads as a desktop computer, not a tablet */
+  .hx-b .hero-visual::before { content: ""; position: absolute; top: calc(100% + 7px); left: 50%; width: 9.5rem; height: 2.5rem; margin-left: -4.75rem; background: linear-gradient(#7F8B9D, #C3CBD7 45%, #DDE3EB 80%, #A9B3C2); clip-path: polygon(35% 0, 65% 0, 67% 80%, 97% 84%, 100% 100%, 0 100%, 3% 84%, 33% 80%); }
+  .hx-b { padding-bottom: 6.4rem !important; }
+  /* the caption stands under the stand, not on the wallpaper */
+  .hx-b .hero-visual .cu-note { position: absolute; top: calc(100% + 3.6rem); left: 0; right: 0; margin: 0; text-align: center; }
   /* one figure fits beside the words */
   .dw .dw-brief:has(dl > div:only-child) { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; } .dw .dw-brief:has(dl > div:only-child) dl div { padding: 0; }
 }
 .hx-b .lede { text-wrap: pretty; }
 /* tablets: words above, the demo below at full width; side by side it was too narrow for its buttons */
-@media (min-width: 761px) and (max-width: 980px) { .hx-b .hx-in { grid-template-columns: minmax(0, 1fr) !important; } .hx-b { padding-bottom: 5.5rem !important; } }
+@media (min-width: 761px) and (max-width: 980px) { .hx-b .hx-in { grid-template-columns: minmax(0, 1fr) !important; } }
