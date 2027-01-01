@@ -1,19 +1,19 @@
-// "Diagnose. Repair. Defend." and "See where your internet goes.": a pointer plays the three steps or questions until someone picks one.
+// "Diagnose. Repair. Defend.", "See where your internet goes." and "Your AI agent can run commands.": a pointer plays the three steps or questions until someone picks one.
 (() => {
   // where things are in each picture, in % of it: m = the part that matters, b = its button
-  const MARKS = {"why":{"m":[2.81,46.74,94.38,45.96]},"why-phone":{"m":[5.26,45.52,89.47,51.05]},"fix":{"m":[2.26,49.16,95.48,18.36],"b":[89.71,63.81]},"fix-phone":{"m":[4.09,49.16,91.81,21.97],"b":[81.35,67.45]},"guard":{"m":[2.81,17.19,94.38,17.04]},"guard-phone":{"m":[5.26,21.48,89.47,21.37]},"net-app":{"m":[2.5,17.92,95,7.8]},"net-app-phone":{"m":[5.26,20.56,89.47,10.68]},"net-day":{"m":[29.88,11,12.86,32.58]},"net-day-phone":{"m":[31.33,8.56,11.28,25.36]},"net-srv":{"m":[3,34.68,94,11.71],"b":[93,41.33]},"net-srv-phone":{"m":[5.26,40.85,89.47,16.13],"b":[88.43,49.68]}};
-  document.querySelectorAll('.drd-box, .nw-box').forEach((box) => {
+  const MARKS = {"why":{"m":[2.81,46.74,94.38,45.96]},"why-phone":{"m":[5.26,45.52,89.47,51.05]},"fix":{"m":[2.26,49.16,95.48,18.36],"b":[89.71,63.81]},"fix-phone":{"m":[4.09,49.16,91.81,21.97],"b":[81.35,67.45]},"guard":{"m":[2.81,17.19,94.38,17.04]},"guard-phone":{"m":[5.26,21.48,89.47,21.37]},"net-app":{"m":[3,19.81,94,8.54]},"net-app-phone":{"m":[5.26,20.7,89.47,10.66]},"net-day":{"m":[30.62,11,11.14,30.92]},"net-day-phone":{"m":[31.83,8.7,9.78,24.05]},"net-srv":{"m":[3,50.49,94,17.65],"b":[93,60.17]},"net-srv-phone":{"m":[5.26,48.43,89.47,16.13],"b":[88.43,57.25]}};
+  document.querySelectorAll('.drd-box, .nw-box, .ag-box').forEach((box) => {
   const steps = [...box.querySelectorAll('ol > li')], views = [...box.querySelectorAll('.dr-s, .nw-p')], btn = box.querySelector('.sx-pp'), phone = matchMedia('(max-width: 640px)'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const cur = document.createElement('div'); cur.className = 'sx-cur'; cur.setAttribute('aria-hidden', 'true'); box.append(cur);
   cur.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 2.5v17l4.6-4.3 2.9 6.6 3-1.3-2.9-6.5h6.4z" fill="#17212D" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   let run = 0, off = false, seen = false, at = 0;
-  const marks = () => MARKS[views[at].querySelector('.dr-v').dataset.pic + (phone.matches ? '-phone' : '')] || {};
-  function pick(n) { at = n; steps.forEach((li, i) => { li.classList.toggle('on', i === n); li.querySelector('button').setAttribute('aria-pressed', String(i === n)); }); views.forEach((v, i) => v.classList.toggle('on', i === n)); count(views[n].querySelector('.nw-n span')); }
+  const marks = () => MARKS[views[at].querySelector('.dr-v')?.dataset.pic + (phone.matches ? '-phone' : '')] || {};
+  function pick(n) { at = n; steps.forEach((li, i) => { li.classList.toggle('on', i === n); li.querySelector('button').setAttribute('aria-pressed', String(i === n)); }); views.forEach((v, i) => v.classList.toggle('on', i === n)); count(views[n].querySelector('.nw-n span')); views[n].dispatchEvent(new Event('pick')); }
   // a big number counts up to what the page says
   function count(el) { if (!el || still) return; const end = el.dataset.end ||= el.textContent, v = +end, dp = (end.split('.')[1] || '').length, t0 = performance.now(), my = el.my = {}; (function tick(t) { const k = Math.min(1, Math.max(0, t - t0) / 800); if (el.my !== my) return; el.textContent = k < 1 ? (v * (1 - (1 - k) ** 3)).toFixed(dp) : end; if (k < 1) requestAnimationFrame(tick); })(t0); }
   // the real screen moves to what matters and gets an outline
   async function show(id = ++run) {
-    box.querySelectorAll('.dr-r.on').forEach((r) => r.classList.remove('on')); const v = views[at].querySelector('.dr-v'), i = v.querySelector('img'), w = v.querySelector('.dr-w'), r = v.querySelector('.dr-r'), { m } = marks();
+    box.querySelectorAll('.dr-r.on').forEach((r) => r.classList.remove('on')); const v = views[at].querySelector('.dr-v'); if (!v) return; const i = v.querySelector('img'), w = v.querySelector('.dr-w'), r = v.querySelector('.dr-r'), { m } = marks();
     if (!i.complete || !i.naturalWidth) await Promise.race([new Promise((ok) => { i.addEventListener('load', ok, { once: true }); i.addEventListener('error', ok, { once: true }); }), sleep(4000)]);
     if (id !== run || !m) return; const h = w.offsetHeight, low = h * (m[1] + m[3]) / 100 + 16 - v.clientHeight; Object.assign(r.style, { left: `${m[0]}%`, top: `${m[1]}%`, width: `${m[2]}%`, height: `${m[3]}%` });
     w.style.transform = low > 0 ? `translateY(${-Math.round(Math.min(low, Math.max(0, h - v.clientHeight)))}px)` : ''; r.classList.add('on');
@@ -26,6 +26,7 @@
       const q = steps[n].querySelector('button').getBoundingClientRect(); to(q.left + Math.min(q.width * .6, 120), q.top + q.height * .6); await press(gone); if (gone()) return;
       pick(n); await sleep(500); if (gone()) return; await show(id); if (gone()) return; await sleep(900); if (gone()) return;
       const { m, b } = marks(), a = b || (m && [m[0] + m[2] * .6, m[1] + m[3] * .6]); if (a) { const w = views[n].querySelector('.dr-w').getBoundingClientRect(); to(w.left + w.width * a[0] / 100, w.top + w.height * a[1] / 100); if (b) { await press(gone); if (gone()) return; } }
+      const no = views[n].querySelector('.ag-s.on [data-a="no"]'); if (no) { await sleep(900); if (gone()) return; const q = no.getBoundingClientRect(); to(q.left + q.width * .6, q.top + q.height * .6); await press(gone); if (gone()) return; no.click(); }
       await sleep(3000); if (gone()) return;
     }
     off = true; stop(); pick(0); show(); // once through is enough: then it rests
@@ -35,6 +36,7 @@
   const check = () => { if (still || off) return; const go = seen && !document.hidden; if (go && !btn.dataset.on) play(at); else if (!go && btn.dataset.on) stop(); };
   btn.hidden = false; btn.addEventListener('click', () => { if (btn.dataset.on) { off = true; stop(); show(); } else { off = false; play(at); } });
   steps.forEach((li, n) => li.addEventListener('click', (e) => { if (e.target.closest('a')) return; off = true; stop(); pick(n); show(); }));
+  box.addEventListener('click', (e) => { if (e.isTrusted && !off && e.target.closest('.ag-p')) { off = true; stop(); } });
   box.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible') && e.target !== btn && !off) { off = true; stop(); show(); } });
   let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; if (!btn.dataset.on) show(); } });
   document.addEventListener('visibilitychange', check); label(false);
