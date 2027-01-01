@@ -89,7 +89,7 @@
 </script>
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<style data-from="site home light checkup agents hero-split dash film donate who drd netsec stack problem blog header footer">
+<style data-from="site home light checkup agents hero-split dash film donate who drd netsec net stack problem blog header footer">
 :root {
 --rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
 --white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
@@ -1490,7 +1490,6 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .drd-lede { margin: .5rem auto 0; text-align: center; color: var(--fg-2); font-size: 1.1rem; font-weight: 500; line-height: 1.4; text-wrap: balance; }
 .drd-box { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.2rem; align-items: center; height: var(--sh); margin-top: 1.1rem; padding: 0 1.3rem 0 1.2rem; box-sizing: border-box; border-radius: 22px; overflow: hidden; background: linear-gradient(200deg, var(--white) 30%, #DEE8F7); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
 .drd-box > .sx-pp { position: absolute; left: 1.3rem; bottom: 1.2rem; height: 2.3rem; padding: 0 1rem; font-size: .88rem; }
-#stack + .netsec { border-top: 0; }
 .drd-steps { list-style: none; display: grid; gap: .7rem; margin: 0; padding: 0; } .drd-steps > li { margin: 0; padding: .95rem 1.1rem 1rem; border-radius: 16px; cursor: pointer; transition: background .25s, box-shadow .25s; } .drd-steps > li:hover { background: rgba(255, 255, 255, .7); }
 .drd-steps > li.on { background: var(--white); box-shadow: 0 0 0 2px var(--link), 0 20px 36px -24px rgba(15, 23, 42, .45); }
 .drd-steps h3 { margin: 0; font: inherit; } .drd-steps h3 button { display: flex; align-items: center; gap: .65rem; width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: 1.65rem; font-weight: 700; line-height: 1.1; letter-spacing: -.035em; text-align: left; color: var(--ink-brand); cursor: pointer; } .drd-steps h3 button:focus-visible { outline: 3px solid var(--link); outline-offset: 4px; border-radius: 6px; }
@@ -1567,6 +1566,24 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .netsec-shot .dw-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--d-soft); } .netsec-shot .dw-line b { color: var(--d-tx); } .netsec-shot .dw-line .dw-b { margin-left: auto; }
 .dw-roles { display: flex; flex-wrap: wrap; gap: 6px; } .dw-roles li { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--d-line); } .dw-roles li.on { border-color: var(--d-acc); background: #E4EBF7; color: var(--d-acc); font-weight: 600; }
 .netsec-shot .dw-find li { padding-inline: 6px; margin-inline: -6px; } .netsec-shot .dw-find li.hl { background: #E9EEF7; border-radius: 8px; box-shadow: inset 3px 0 0 var(--rampart); }
+.nw { padding: 3rem 0 clamp(3rem, 6vw, 5rem); scroll-margin-top: -2rem; background: var(--white); } #stack + .nw { border-top: 0; } .nw-in { width: min(76rem, 100% - 3rem); margin: 0 auto; }
+.nw h2 { margin: 0; text-align: center; font-size: clamp(2.1rem, 4.4vw, 3.3rem); font-weight: 700 !important; line-height: 1.04 !important; letter-spacing: -.035em !important; color: var(--ink-brand); text-wrap: balance; } .nw h2 span { color: var(--link); }
+.nw-lede { margin: .5rem auto 0; text-align: center; color: var(--fg-2); font-size: 1.1rem; font-weight: 500; line-height: 1.4; text-wrap: balance; }
+.nw-box { position: relative; margin-top: 1.1rem; }
+.nw-q { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin: 0; padding: 0; } .nw-q li { margin: 0; }
+.nw-q button { width: 100%; height: 100%; min-height: 3.6rem; padding: .6rem 1rem; border: 0; border-radius: 16px; background: #EAF0F9; font: inherit; font-size: 1.25rem; font-weight: 700; line-height: 1.15; letter-spacing: -.025em; color: var(--rampart); cursor: pointer; transition: background .25s, color .25s; } .nw-q button:hover { background: #DCE6F5; } .nw-q button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; } .nw-q .on button { background: var(--rampart); color: #fff; }
+.nw-ps { margin-top: .7rem; } .nw-p { display: none; grid-template-columns: 20rem minmax(0, 1fr); gap: 2rem; align-items: center; height: clamp(24rem, 100svh - 20.5rem, 36rem); padding: 0 0 0 2rem; box-sizing: border-box; border-radius: 22px; overflow: hidden; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); } .nw-p.on, html:not(.js) .nw-p { display: grid; }
+.nw-a { padding-bottom: 2.6rem; } .nw-a h3 { margin: 0; font-size: 1.45rem; font-weight: 700; line-height: 1.15; letter-spacing: -.025em; color: var(--ink-brand); text-wrap: balance; } .nw-n { display: block; margin-bottom: .5rem; font-size: 4.6rem; font-weight: 800; line-height: .95; letter-spacing: -.055em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--link); }
+.nw-a p { margin: .7rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--fg-2); text-wrap: pretty; } .nw-a a { display: inline-block; margin-top: .8rem; font-weight: 600; color: var(--rampart); text-decoration: none !important; } .nw-a a:hover { text-decoration: underline !important; }
+.nw-box > .sx-pp { position: absolute; left: 2rem; bottom: 1.3rem; height: 2.3rem; padding: 0 1rem; font-size: .88rem; }
+.nw-w { --u: 1rem; align-self: end; display: flex; flex-direction: column; height: calc(100% - 1.8rem); margin-right: 1.8rem; overflow: hidden; border-radius: 14px 14px 0 0; background: #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 24px 50px -20px rgba(15, 30, 60, .5); }
+.nw-w .dr-t i { flex: none; width: .65rem; height: .65rem; border-radius: 50%; background: #E5695F; } .nw-w .dr-t i + i { background: #E8B54A; } .nw-w .dr-t i + i + i { background: #63B56B; }
+.nw-w .dr-r { position: absolute; display: block; opacity: 0; transform: scale(1.03); pointer-events: none; transition: opacity .3s .4s, transform .4s .4s cubic-bezier(.2, .7, .2, 1); } .nw-w .dr-r.on { opacity: 1; transform: none; }
+.nw-note { margin: .8rem 0 0; text-align: center; font-size: .9rem; line-height: 1.45; color: var(--fg-2); text-wrap: balance; }
+@media (prefers-reduced-motion: no-preference) { .nw-p.on .nw-w { animation: dr-in .45s cubic-bezier(.2, .7, .2, 1); } }
+@media (prefers-reduced-motion: reduce) { .nw-w .dr-r { transition: none; } }
+@media (max-width: 1040px) { .nw-p { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; height: auto; padding: 1.6rem 1.6rem 0; } .nw-a { padding-bottom: 0; } .nw-w { height: 27rem; margin-right: 0; } .nw-box > .sx-pp { top: 5.6rem; right: 1.3rem; bottom: auto; left: auto; } }
+@media (max-width: 640px) { .nw-in { width: calc(100% - 2rem); } .nw-q { gap: .4rem; } .nw-q button { min-height: 3.9rem; padding: .5rem .3rem; border-radius: 13px; font-size: 1rem; } .nw-p { padding: 1.3rem 1rem 0; border-radius: 18px; } .nw-n { font-size: 3.7rem; } .nw-w { height: 25rem; } .nw-box > .sx-pp { right: 1rem; } }
 .sx { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-block: 1px solid var(--border); }
 .sx-in { width: min(76rem, 100% - 3rem); margin: 0 auto; }
 .sx h2 { margin: 0; text-align: center; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
@@ -2196,36 +2213,33 @@ Swap: 2097148kB total, 1180kB free
       <p class="sx-go"><a href="#heroVisual" data-open-page="stacks">Open Stacks in the demo ›</a><a class="enlarge" href="img/stacks-2000.webp?v=0.17" data-alt="Brynfort's Stacks page: the problem to start with, then what runs now with the most memory first, from Docker and Python to local AI models, MySQL and Redis" data-cap="Brynfort · Stacks, with simulated data">See the whole page</a><span>Real Brynfort screens, with simulated data. It knows MariaDB and MongoDB too.</span></p>
       </div>
     </section>
-<section class="netsec" id="network" aria-labelledby="net-h">
-  <div class="netsec-in">
-    <h2 id="net-h" class="rv">See where your internet goes.</h2>
-    <p class="netsec-lede rv">Which app used how much today, yesterday and over the last week. It’s measured on your computer, and the numbers stay there.</p>
-    <div class="netsec-panel">
-      <div class="who-side">
-      <ul class="who-list netsec-list">
-        <li data-ref="use"><h3>Data used by each app</h3><p>Per app and per day, kept for 35 days. On Linux, Brynfort shows each day’s total and which apps are connected.</p></li>
-        <li data-ref="unmatched"><h3>No guessing in the totals</h3><p>Traffic it can’t match to an app is shown as “Not matched to an app”, never shared out among the others.</p></li>
-        <li data-ref="srv"><h3>Forgotten servers</h3><p>A dev server nobody is connected to may be one you forgot. Brynfort says so, and stopping it frees its memory.</p></li>
-        <li class="nolink"><h3>Private by design</h3><p>Addresses are never looked up. App names and byte counts stay on this computer.</p></li>
-      </ul>
-      <a class="who-go" href="#heroVisual" data-open-page="network">Open Network in the demo ›</a>
-      </div>
-      <div class="dw netsec-shot" aria-label="Brynfort's Network page, with simulated data"><p class="who-stage-h"><span>Brynfort · Network</span><em>Simulated</em></p>
-      <div class="dw-card" data-k="use">
-        <h4>Data used by app <span class="dw-seg"><b>Today</b><span>Yesterday</span><span>Last 7 days</span></span></h4>
-        <div class="netsec-top">
-          <p class="dw-nums"><span>Total<b>2.07 GB</b></span><span>Downloaded<b>1.87 GB</b></span><span>Uploaded<b>198 MB</b></span></p>
-          <ul class="netsec-week" aria-label="Data used each day this week"><li><i style="height:36%"></i><b>Tue</b><span>3.0 GB</span></li><li><i style="height:23%"></i><b>Wed</b><span>1.9 GB</span></li><li><i style="height:100%"></i><b>Thu</b><span>8.3 GB</span></li><li><i style="height:31%"></i><b>Fri</b><span>2.6 GB</span></li><li><i style="height:14%"></i><b>Sat</b><span>1.2 GB</span></li><li><i style="height:46%"></i><b>Sun</b><span>3.8 GB</span></li><li class=now><i style="height:25%"></i><b>Today</b><span>2.1 GB</span></li></ul>
+<section class="nw" id="network" aria-labelledby="net-h">
+  <div class="nw-in">
+    <h2 id="net-h" class="rv">See where your <span>internet</span> goes.</h2>
+    <p class="nw-lede rv">Which app used your data, on which day, and which server you forgot about.</p>
+    <div class="nw-box">
+      <ol class="nw-q">
+        <li class="on"><button type="button" aria-pressed="true">Which app used it?</button></li>
+        <li><button type="button" aria-pressed="false">Which day was it?</button></li>
+        <li><button type="button" aria-pressed="false">What did I forget?</button></li>
+      </ol>
+      <div class="nw-ps">
+        <div class="nw-p on">
+          <div class="nw-a"><h3><b class="nw-n">2.43 GB</b> Chrome, yesterday.</h3><p>Every app gets its own total: today, yesterday and the last 7 days. Traffic that can’t be matched to an app is shown as exactly that, never guessed.</p><a href="#heroVisual" data-open-page="network">Open Network in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="net-app"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/net-app-phone.webp?v=0.17" width="684" height="924"><img src="img/who/net-app.webp?v=0.17" alt="Brynfort’s Network page: the data each app used yesterday, with Chrome on top at 2.43 GB" width="1440" height="864" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
         </div>
-        <table class="dw-tbl dw-net-t"><thead><tr><th>App</th><th>Downloaded</th><th>Uploaded</th><th>Total</th></tr></thead><tbody>
-          <tr><td><span>Chrome</span><i style=width:70%></i></td><td>1.39 GB</td><td>89.6 MB</td><td><b>1.48 GB</b></td></tr><tr><td><span>Claude Code</span><i style=width:15%></i></td><td>243 MB</td><td>71.1 MB</td><td><b>314 MB</b></td></tr><tr><td><span>Slack</span><i style=width:4%></i></td><td>64.0 MB</td><td>14.0 MB</td><td><b>78.0 MB</b></td></tr><tr><td><span>Docker / VMs</span><i style=width:3%></i></td><td>48.0 MB</td><td>11.0 MB</td><td><b>59.0 MB</b></td></tr><tr><td><span>Spotify</span><i style=width:2%></i></td><td>41.0 MB</td><td>1.0 MB</td><td><b>42.0 MB</b></td></tr><tr><td><span>Node (other)</span><i style=width:1%></i></td><td>26.0 MB</td><td>3.0 MB</td><td><b>29.0 MB</b></td></tr><tr data-k="unmatched"><td class="soft"><span>Not matched to an app</span></td><td>60.4 MB</td><td>8.6 MB</td><td><b>68.9 MB</b></td></tr>
-        </tbody></table>
+        <div class="nw-p">
+          <div class="nw-a"><h3><b class="nw-n">8.3 GB</b> One day stands out.</h3><p>That’s more than twice any other day this week. Under the chart, you see which apps used the most.</p><a href="#heroVisual" data-open-page="network">Open Network in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="net-day"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/net-day-phone.webp?v=0.17" width="684" height="924"><img src="img/who/net-day.webp?v=0.17" alt="Brynfort’s Network page: data used on each of the last 7 days, one of them far higher than the others" width="1440" height="864" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
+        <div class="nw-p">
+          <div class="nw-a"><h3><b class="nw-n">220 MB</b> Held by a server nobody uses.</h3><p>docs-site is still running, but no one is connected to it. One click stops it and frees its memory.</p><a href="#heroVisual" data-open-page="network">Open Network in the demo ›</a></div>
+          <div class="nw-w"><p class="dr-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · example data</span></p><div class="dr-v" data-pic="net-srv"><div class="dr-w"><picture><source media="(max-width: 640px)" srcset="img/who/net-srv-phone.webp?v=0.17" width="684" height="924"><img src="img/who/net-srv.webp?v=0.17" alt="Brynfort’s list of dev servers: two in use, and one nobody is connected to, with a Stop button" width="1440" height="864" loading="lazy" decoding="async"></picture><i class="dr-r"></i></div></div></div>
+        </div>
       </div>
-      <div class="dw-card" data-k="srv"><h4>Who's using your dev servers</h4><ul class="dw-who">
-        <li><span><b>shop-web (Next.js)</b> :3000<small>2 open connections: in use</small></span><em>in use</em></li>
-        <li><span><b>docs-site (Node)</b> :4321<small>No one is connected. Stopping it frees 290 MB.</small></span><span class="dw-b bad">Stop</span></li></ul></div>
-      </div>
+      <button type="button" class="sx-pp" hidden><span>Play</span></button>
     </div>
+    <p class="nw-note">Measured on your computer, and it stays there. Addresses are never looked up. On Linux you see each day’s total and which apps are connected.</p>
   </div>
 </section>
 

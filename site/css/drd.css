@@ -5,8 +5,6 @@
 .drd-lede { margin: .5rem auto 0; text-align: center; color: var(--fg-2); font-size: 1.1rem; font-weight: 500; line-height: 1.4; text-wrap: balance; }
 .drd-box { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1.2rem; align-items: center; height: var(--sh); margin-top: 1.1rem; padding: 0 1.3rem 0 1.2rem; box-sizing: border-box; border-radius: 22px; overflow: hidden; background: linear-gradient(200deg, var(--white) 30%, #DEE8F7); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
 .drd-box > .sx-pp { position: absolute; left: 1.3rem; bottom: 1.2rem; height: 2.3rem; padding: 0 1rem; font-size: .88rem; }
-/* the memory section follows, then the network one: one line between those two, not two */
-#stack + .netsec { border-top: 0; }
 
 /* the steps: all readable, the one on the screen stands out */
 .drd-steps { list-style: none; display: grid; gap: .7rem; margin: 0; padding: 0; } .drd-steps > li { margin: 0; padding: .95rem 1.1rem 1rem; border-radius: 16px; cursor: pointer; transition: background .25s, box-shadow .25s; } .drd-steps > li:hover { background: rgba(255, 255, 255, .7); }
