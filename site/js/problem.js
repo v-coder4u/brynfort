@@ -2,7 +2,7 @@
 // It plays like a live demo with a pointer until someone picks something. Every part also works without this script.
 (() => {
   // where things are in each picture, in % of it: m = the part that matters, b = its button
-  const MARKS = {"memory":{"m":[33.68,27.73,62.94,18.82],"b":[87.85,37.94]},"login":{"m":[3.28,15.36,93.45,8.57],"b":[89.07,20.18]},"key":{"m":[3.28,34.8,93.45,11.68],"b":[85.5,41.48]},"readme":{"m":[3.28,25.14,93.45,32.22]},"memory-phone":{"m":[4.39,22.05,91.23,26.68],"b":[78.18,45.05]},"login-phone":{"m":[5.56,20.67,88.89,14.15],"b":[82.04,28.28]},"key-phone":{"m":[5.56,39.52,88.89,12.94],"b":[75.99,46.55]},"readme-phone":{"m":[5.56,21.77,88.89,27.8]}};
+  const MARKS = {"memory":{"m":[33.68,27.73,62.94,18.82],"b":[87.85,37.94]},"key":{"m":[3.28,34.8,93.45,11.68],"b":[85.5,41.48]},"readme":{"m":[3.28,25.14,93.45,32.22]},"memory-phone":{"m":[4.39,22.05,91.23,26.68],"b":[78.18,45.05]},"key-phone":{"m":[5.56,39.52,88.89,12.94],"b":[75.99,46.55]},"readme-phone":{"m":[5.56,21.77,88.89,27.8]}};
   const root = document.querySelector('#problem'), box = root?.querySelector('.sx-box'); if (!box || !CSS.supports('selector(:has(a))')) { root?.querySelectorAll('[data-st]').forEach((x) => x.classList.add('on')); return; }
   const $ = (q) => box.querySelector(q), all = (q) => [...box.querySelectorAll(q)], picks = all('[name="pb"]'), steps = all('[name="ps"]'), btn = $('.sx-pp'), stage = $('.sx-st'), panels = all('.sx-p');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width: 640px)'), cur = document.createElement('div'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -16,13 +16,13 @@
 
   const pr = $('#pressure'); for (let k = 0; k < 28; k++) pr.insertAdjacentHTML('beforeend', '<i style="height:20%"></i>'); const bars = [...pr.children];
   const bar = (k, full) => { const v = full ? Math.min(100, 22 + k * 3.4) : 20; bars[k].style.height = `${v}%`; bars[k].className = v > 80 ? 'crit' : v > 55 ? 'tight' : ''; };
-  const STORY = { memory: ['run', 'bars', 'oom', 900, 'kill'], login: ['sus', 700, 'c', 700, 'i'], key: ['k1', 'k2', 500, 'k3', 'k4', 500, 'k5', 'k6'], readme: [500, 'h', 'c', 800, 'a', 'd', 700, 'f'] };
-  function clear(p) { p.querySelectorAll('[data-st].on, [data-sus].on').forEach((x) => x.classList.remove('on')); if (p.dataset.pb === 'memory') bars.forEach((_, k) => bar(k, false)); }
+  const STORY = { memory: ['run', 'bars', 'oom', 900, 'kill'], stacks: ['g1', 'g2', 'g3', 'g4', 500, 'c'], key: ['k1', 'k2', 500, 'k3', 'k4', 500, 'k5', 'k6'], readme: [500, 'h', 'c', 800, 'a', 'd', 700, 'f'] };
+  function clear(p) { p.querySelectorAll('[data-st].on').forEach((x) => x.classList.remove('on')); if (p.dataset.pb === 'memory') bars.forEach((_, k) => bar(k, false)); }
   async function tell(p, gone) { // step 2, line by line; at once for people who turned animations off
     clear(p);
     for (const s of STORY[p.dataset.pb]) {
       if (typeof s === 'number') { if (!still) await sleep(s); } else if (s === 'bars') { for (let k = 0; k < bars.length; k++) { bar(k, true); if (!still) await sleep(28); if (gone()) return; } }
-      else { [...p.querySelectorAll(s === 'sus' ? '[data-sus]' : `[data-st="${s}"]`)].filter(shown).forEach((x) => x.classList.add('on')); if (!still) await sleep(520); }
+      else { [...p.querySelectorAll(`[data-st="${s}"]`)].filter(shown).forEach((x) => x.classList.add('on')); if (!still) await sleep(520); }
       if (gone()) return;
     }
   }
