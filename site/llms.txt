@@ -4,6 +4,16 @@
 
 Brynfort is not an antivirus and not a sandbox.
 
+## Key facts
+
+- Price: free, open source under the MIT license, no account and no paid version
+- Works on: macOS and Linux, with Node.js 20 or newer. Not on Windows
+- Try it: `npx brynfort` opens the dashboard in the browser. Keep it: `npx brynfort install`. Remove it: `npx brynfort uninstall`
+- Coding agents: can check commands of Claude Code, Codex and Gemini CLI before they run. It is a safety net, and a disguised command can slip past it
+- Different from Activity Monitor: groups processes by app, project and server, warns before memory runs out, and offers the fix
+- Privacy: runs on the user's own computer, with no analytics in the app. It makes one request a day to look for a new version, which can be turned off
+- Earlier name: DevMon
+
 ## Product
 
 - [Home](https://brynfort.com/): what it does, questions and install

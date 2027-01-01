@@ -1,3 +1,5 @@
+/* a demo link and a guide link, side by side */
+.nw-l { display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
 /* The end of the homepage: privacy, install, questions, blog, donate and the last call, in the form of net.css */
 .nw-note a, .nw-lede a { font-weight: 600; color: var(--rampart); } .nw-note code { font-size: .95em; }
 .pv-box, .in-box { margin-top: 1.2rem; border-radius: 22px; overflow: hidden; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
@@ -25,7 +27,7 @@
 
 /* questions: one open at a time */
 .qa-c { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; align-items: start; margin-top: 1.1rem; } .qa h3 { margin: 0 0 .6rem; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; color: var(--link); }
-.qa details { margin: 0 0 .45rem; border-radius: 14px; background: var(--white); box-shadow: 0 0 0 1px #D8E2F0; transition: background .2s; } .qa details[open] { background: #EEF4FD; box-shadow: 0 0 0 2px var(--link); } .qa summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .68rem 1.1rem; font-size: 1.08rem; font-weight: 700; line-height: 1.3; letter-spacing: -.015em; color: var(--ink-brand); cursor: pointer; } .qa summary::-webkit-details-marker { display: none; }
+.qa details { margin: 0 0 .45rem; border-radius: 14px; background: var(--white); box-shadow: 0 0 0 1px #D8E2F0; transition: background .2s; } .qa details[open] { background: #EEF4FD; box-shadow: 0 0 0 2px var(--link); } .qa summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .56rem 1.1rem; font-size: 1.08rem; font-weight: 700; line-height: 1.3; letter-spacing: -.015em; color: var(--ink-brand); cursor: pointer; } .qa summary::-webkit-details-marker { display: none; }
 .qa summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin-top: -.25rem; border: solid var(--link); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); transition: transform .2s; } .qa details[open] summary::after { margin-top: .25rem; transform: rotate(225deg); } .qa summary:hover { color: var(--link); } .qa summary:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 14px; }
 .qa details p { margin: 0; padding: 0 1.1rem 1rem; font-size: 1rem; line-height: 1.5; color: #46556A; }
 .qa-m { display: grid; grid-template-columns: auto auto 1fr; gap: .9rem .6rem; align-items: center; margin-top: .9rem; padding: 1.5rem 1.6rem 1.6rem; border-radius: 20px; background: var(--rampart); color: #fff; } .qa-m b { grid-column: 1 / -1; font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -.04em; } .qa-m p { grid-column: 1 / -1; margin: -.3rem 0 .2rem; font-size: 1.05rem; line-height: 1.4; color: #D5E1F4; }
