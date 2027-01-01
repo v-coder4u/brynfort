@@ -34,3 +34,4 @@
   .bi-tabs { display: flex; width: auto; max-width: 100vw; justify-self: stretch; overflow-x: auto; margin: 0 -1.5rem; padding: 2px 1.5rem; scrollbar-width: none; } .bi-tabs::-webkit-scrollbar { display: none; } .bi-tabs button { flex: none; min-height: 4.1rem; padding-inline: 1rem; }
   .bi-grid { grid-template-columns: minmax(0, 1fr); gap: .7rem; } .bi-grid > :not(.bi-fix) > a { flex-direction: row; } .bi-art { flex: 0 0 6.5rem; height: auto; overflow: hidden; } .bi-art svg { width: 7.5rem; max-width: none; height: auto; } .bi-txt { padding: .85rem 1rem .95rem; } .bi-txt h2 { margin-top: .25rem; } .bi-txt p { display: none; }
 }
+@media (max-width: 1040px) { .bi-find input { font-size: 16px; } } /* below 16px an iPhone zooms in when you tap the field */
