@@ -24,3 +24,13 @@ test('every link and picture in the docs exists', () => {
     }
   }
 });
+
+test('the search on the docs page only offers parts that exist', () => {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../site/docs');
+  const page = (n) => fs.readFileSync(path.join(dir, `${n}.html`), 'utf8');
+  const { guides, want } = JSON.parse(page('index').match(/id="d-index">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(guides.length, 9); assert.equal(want.length, 8);
+  const all = [...want.map(([to]) => to), ...guides.flatMap(([n, , , parts]) => parts.map(([id]) => `${n}#${id}`))];
+  for (const to of all) { const [n, id] = to.split('#'); assert.ok(page(n).includes(`id="${id}"`), `${to} is missing`); }
+  for (const g of guides) assert.ok(!/[<>]/.test(g.flat(3).join('')), `${g[0]} has markup in its search text`);
+});
