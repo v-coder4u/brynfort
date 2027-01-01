@@ -1,87 +1,66 @@
-// The problem viewer (index.html: four problems, how.html: three): tabs, one scene each. A scene is a short script of named steps.
-// It plays when the section comes into view, then moves on to the next problem until someone picks one.
+// "Most computer problems are silent": four problems, each in three steps (what you see, what really happens, with Brynfort).
+// It plays like a live demo with a pointer until someone picks something. Every part also works without this script.
 (() => {
-  const root = document.querySelector('[data-problems]');
-  if (!root) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wait = (ms) => new Promise((r) => setTimeout(r, still ? 0 : ms));
-  const $ = (id) => document.getElementById(id);
+  // where things are in each picture, in % of it: m = the part that matters, b = its button
+  const MARKS = {};
+  const root = document.querySelector('#problem'), box = root?.querySelector('.sx-box'); if (!box || !CSS.supports('selector(:has(a))')) { root?.querySelectorAll('[data-st]').forEach((x) => x.classList.add('on')); return; }
+  const $ = (q) => box.querySelector(q), all = (q) => [...box.querySelectorAll(q)], picks = all('[name="pb"]'), steps = all('[name="ps"]'), btn = $('.sx-pp'), stage = $('.sx-st'), panels = all('.sx-p');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(max-width: 640px)'), cur = document.createElement('div'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  cur.className = 'sx-cur'; cur.setAttribute('aria-hidden', 'true'); cur.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 2.5v17l4.6-4.3 2.9 6.6 3-1.3-2.9-6.5h6.4z" fill="#17212D" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'; box.append(cur);
+  let run = 0, off = false, seen = false, at = 0, step = 0;
+
   // macOS or Linux: a saved choice, else the visitor's own system
-  let os = 'mac';
-  try { os = localStorage.getItem('brynfort-os') || (/Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? 'linux' : 'mac'); } catch {}
-  const shown = (el) => { const o = el.closest('[data-only]'); return !o || o.dataset.only === os; };
-  const pickOs = (o, save) => {
-    os = o; root.dataset.os = o;
-    root.querySelectorAll('.os-pick [data-os]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.os === o)));
-    if (save) try { localStorage.setItem('brynfort-os', o); } catch {}
-  };
-  pickOs(os);
+  let os = 'mac'; try { os = localStorage.getItem('brynfort-os') || (/Linux|X11/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? 'linux' : 'mac'); } catch {}
+  const pickOs = (o) => { os = o; root.dataset.os = o; root.querySelectorAll('.os-pick [data-os]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.os === o))); }; pickOs(os);
+  const shown = (e) => { const o = e.closest('[data-only]'); return !o || o.dataset.only === os; };
 
-  const PR = $('pressure'), repo = $('repoMock');
-  for (let k = 0; k < 28; k++) PR.insertAdjacentHTML('beforeend', '<i style="height:20%"></i>');
-  const bars = [...PR.children];
-  const view = (v) => { repo.classList.toggle('showraw', v === 'raw'); repo.querySelectorAll('[data-rv]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rv === v)); };
-  repo.querySelectorAll('[data-rv]').forEach((b) => b.addEventListener('click', () => { auto = false; view(b.dataset.rv); }));
-  const pressure = async (ok, onStep) => { for (let k = 0; k < bars.length; k++) { if (!ok()) return; const v = Math.min(100, 22 + k * 3.4); bars[k].style.height = v + '%'; bars[k].className = v > 80 ? 'crit' : v > 55 ? 'tight' : ''; onStep(k); await wait(32); } };
-  const SCRIPTS = {
-    'p-readme': ['view:pv', 'a', 'b', 'view:raw', 900, 'c', 900, 'd', 'e', 'f'],
-    'p-memory': ['run', 'pressure', 'oom', 1800, 'kill', 'prompt'],
-    'p-login': ['sus', 800, 'c', 'i', 'n'],
-    'p-key': ['k1', 'k2', 500, 'k3', 'k4', 500, 'k5', 'k6'],
-  };
-  const reset = (sc) => {
-    sc.querySelectorAll('[data-st]').forEach((x) => x.classList.remove('on'));
-    if (sc.id === 'p-readme') view('pv');
-    if (sc.id === 'p-memory') { bars.forEach((b) => { b.style.height = '20%'; b.className = ''; }); }
-    if (sc.id === 'p-login') sc.querySelectorAll('[data-sus]').forEach((r) => r.classList.remove('on'));
-  };
-
-  const tabs = [...root.querySelectorAll('[role="tab"]')];
-  const scenes = tabs.map((t) => $(t.getAttribute('aria-controls')));
-  let cur = 0, run = 0, auto = !still, inView = false, timer = null, started = false;
-
-  async function play(i) {
-    const me = ++run, ok = () => me === run, sc = scenes[i], st = (n) => [...sc.querySelectorAll(`[data-st="${n}"]`)].find(shown);
-    clearTimeout(timer); tabs.forEach((t) => t.classList.remove('counting'));
-    reset(sc); await wait(350);
-    for (const step of SCRIPTS[sc.id]) {
-      if (!ok()) return;
-      if (typeof step === 'number') { await wait(step); continue; }
-      if (step.startsWith('view:')) { view(step.slice(5)); continue; }
-      if (step === 'pressure') { await pressure(ok, (k) => { if (k === 6) st('task').classList.add('on'); if (k === 16) st('oom').classList.add('on'); }); continue; } // the out-of-memory dialog shows as the bars turn red, early in the scene
-      if (step === 'sus') { [...sc.querySelectorAll('[data-sus]')].find(shown).classList.add('on'); continue; }
-      st(step).classList.add('on'); await wait(650);
+  const pr = $('#pressure'); for (let k = 0; k < 28; k++) pr.insertAdjacentHTML('beforeend', '<i style="height:20%"></i>'); const bars = [...pr.children];
+  const bar = (k, full) => { const v = full ? Math.min(100, 22 + k * 3.4) : 20; bars[k].style.height = `${v}%`; bars[k].className = v > 80 ? 'crit' : v > 55 ? 'tight' : ''; };
+  const STORY = { memory: ['run', 'bars', 'oom', 900, 'kill'], login: ['sus', 700, 'c', 700, 'i'], key: ['k1', 'k2', 500, 'k3', 'k4', 500, 'k5', 'k6'], readme: [500, 'h', 'c', 800, 'a', 'd', 700, 'f'] };
+  function clear(p) { p.querySelectorAll('[data-st].on, [data-sus].on').forEach((x) => x.classList.remove('on')); if (p.dataset.pb === 'memory') bars.forEach((_, k) => bar(k, false)); }
+  async function tell(p, gone) { // step 2, line by line; at once for people who turned animations off
+    clear(p);
+    for (const s of STORY[p.dataset.pb]) {
+      if (typeof s === 'number') { if (!still) await sleep(s); } else if (s === 'bars') { for (let k = 0; k < bars.length; k++) { bar(k, true); if (!still) await sleep(28); if (gone()) return; } }
+      else { [...p.querySelectorAll(s === 'sus' ? '[data-sus]' : `[data-st="${s}"]`)].filter(shown).forEach((x) => x.classList.add('on')); if (!still) await sleep(520); }
+      if (gone()) return;
     }
-    if (!ok() || !auto || !inView) return;
-    tabs[i].classList.add('counting');          // the tab's bottom edge fills while it waits
-    timer = setTimeout(() => { if (ok() && auto && inView) show((i + 1) % tabs.length); }, 5000);
   }
-  function show(i, byUser) {
-    if (byUser) auto = false;
-    cur = i;
-    tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
-    scenes.forEach((s, k) => { s.classList.toggle('off', k !== i); s.inert = k !== i; s.setAttribute('aria-hidden', String(k !== i)); });
-    play(i);
+  // step 3: the real screen, with an outline around what matters
+  const marks = (v) => MARKS[v.dataset.pic + (phone.matches ? '-phone' : '')] || {};
+  const loaded = async (v) => { const i = v.querySelector('img'); if (!i.complete || !i.naturalWidth) await Promise.race([new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }), sleep(4000)]); };
+  const early = (v) => { const i = new Image(); i.src = phone.matches ? v.querySelector('source').srcset : v.querySelector('img').src; };
+  function ring(v) {
+    const { m } = marks(v), r = v.querySelector('.sx-ring'), w = v.querySelector('.sx-w'); if (!m) return; Object.assign(r.style, { left: `${m[0]}%`, top: `${m[1]}%`, width: `${m[2]}%`, height: `${m[3]}%` }); r.classList.add('on');
+    const low = w.offsetHeight * (m[1] + m[3]) / 100 + 24 - v.clientHeight * .86; v.classList.toggle('up', low > 0); w.style.transform = low > 0 ? `translateY(${-Math.round(low)}px)` : '';
   }
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => show(i, true));
-    t.addEventListener('keydown', (e) => {
-      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
-      e.preventDefault(); const n = (i + d + tabs.length) % tabs.length; tabs[n].focus(); show(n, true);
-    });
-  });
-  root.querySelectorAll('.os-pick [data-os]').forEach((b) => b.addEventListener('click', () => { pickOs(b.dataset.os, true); auto = false; if (started) play(cur); }));
-  // Windows isn't supported yet: the button only says so, it doesn't change the scenes
-  const soon = root.querySelector('.os-soon'), soonNote = soon && $(soon.getAttribute('aria-controls'));
-  if (soon && soonNote) soon.addEventListener('click', () => { const open = soonNote.hidden; soonNote.hidden = !open; soon.setAttribute('aria-expanded', String(open)); });
-  root.querySelectorAll('[data-rp]').forEach((b) => b.addEventListener('click', () => { auto = false; play(cur); }));
-  // set the tabs up now (the first one shown), play once the section is on screen, pause the tour while it's off
-  tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === 0)); t.tabIndex = k === 0 ? 0 : -1; });
-  scenes.forEach((s, k) => { s.classList.toggle('off', k !== 0); s.inert = k !== 0; s.setAttribute('aria-hidden', String(k !== 0)); });
-  new IntersectionObserver((es) => {
-    inView = es[0].isIntersecting;
-    if (inView && !started) { started = true; show(0); }
-    else if (!inView) { clearTimeout(timer); tabs.forEach((t) => t.classList.remove('counting')); }
-    else if (auto) show(cur);
-  }, { rootMargin: '-35% 0px -35% 0px' }).observe(root.querySelector('.scenes')); // on screen = reaching the middle of it, however tall the scenes are (phones)
+  function pick(n, s) { for (const r of all('.sx-ring.on')) r.classList.remove('on'); for (const v of all('.sx-v')) { v.classList.remove('up'); v.querySelector('.sx-w').style.transform = ''; } at = n; step = s; picks[n].checked = true; steps[s].checked = true; if (s === 1) clear(panels[n]); }
+  async function show(id = ++run) { const gone = () => id !== run, p = panels[at]; if (step === 1) await tell(p, gone); if (step === 2) { const v = p.querySelector('.sx-v'); await loaded(v); if (!gone()) ring(v); } }
+
+  function to(x, y) { const b = box.getBoundingClientRect(); cur.style.transform = `translate(${Math.round(x - b.left)}px, ${Math.round(y - b.top)}px)`; cur.classList.add('on'); }
+  const toEl = (e) => { const r = e.getBoundingClientRect(); to(r.left + r.width * .6, r.top + r.height * .6); };
+  async function press(e, gone) { toEl(e); await sleep(850); if (gone()) return; cur.classList.add('hit'); await sleep(190); cur.classList.remove('hit'); }
+  async function play(from, s0 = 0) {
+    const id = ++run, gone = () => id !== run; label(true);
+    for (let n = from; n < picks.length; n++) for (let s = n === from ? s0 : 0; s < 3; s++) {
+      await press((s ? steps[s] : picks[n]).closest('label'), gone); if (gone()) return; pick(n, s);
+      if (s === 0) { early(panels[n].querySelector('.sx-v')); await sleep(2600); }
+      if (s === 1) { await show(id); if (gone()) return; await sleep(2400); }
+      if (s === 2) { await show(id); if (gone()) return; await sleep(700); const v = panels[n].querySelector('.sx-v'), { m, b } = marks(v), r = v.querySelector('.sx-w').getBoundingClientRect(), a = b || (m && [m[0] + m[2] * .6, m[1] + m[3] * .6]); if (gone()) return; if (a) to(r.left + r.width * a[0] / 100, r.top + r.height * a[1] / 100); await sleep(3300); }
+      if (gone()) return;
+    }
+    off = true; stop(); pick(0, 0); // once through is enough: then it rests
+  }
+  function stop() { run++; cur.classList.remove('on', 'hit'); label(false); }
+  function label(on) { btn.dataset.on = on ? '1' : ''; btn.querySelector('span').textContent = on ? 'Pause' : 'Play'; btn.setAttribute('aria-label', on ? 'Pause the demo' : 'Play the demo'); }
+  const halt = () => { off = true; stop(); };
+  const check = () => { if (still || off) return; const go = seen && !document.hidden; if (go && !btn.dataset.on) play(at, step); else if (!go && btn.dataset.on) stop(); };
+  btn.hidden = false;
+  btn.addEventListener('click', () => { if (btn.dataset.on) { halt(); if (step) show(); } else { off = false; play(at, step); } });
+  box.addEventListener('change', (e) => { if (!e.target.matches('input')) return; halt(); pick(picks.findIndex((x) => x.checked), steps.findIndex((x) => x.checked)); show(); });
+  box.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible') && e.target !== btn && !off) { halt(); if (step) show(); } });
+  root.querySelectorAll('.os-pick [data-os]').forEach((b) => b.addEventListener('click', () => { pickOs(b.dataset.os); try { localStorage.setItem('brynfort-os', os); } catch {} halt(); show(); }));
+  addEventListener('resize', () => { if (!btn.dataset.on && step === 2) show(); });
+  document.addEventListener('visibilitychange', check); label(false); if (step) show();
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; check(); }, { threshold: .4 }).observe(stage);
 })();
