@@ -1,7 +1,7 @@
 // "Diagnose. Repair. Defend.": the monitor plays the three steps with a pointer until someone picks one.
 (() => {
   // where things are in each picture, in % of it: m = the part that matters, b = its button
-  const MARKS = {"why":{"m":[2.97,55.72,94.06,40.39]},"why-phone":{"m":[5.56,46.46,88.89,49.97]},"fix":{"m":[33.68,46.5,62.94,10.5]},"fix-phone":{"m":[4.39,49.81,91.23,21.97],"b":[81.05,68.1]},"guard":{"m":[3.17,20.38,93.67,18.19]},"guard-phone":{"m":[5.56,27.33,88.89,21.37]}};
+  const MARKS = {"why":{"m":[2.97,55.72,94.06,40.39]},"why-phone":{"m":[5.56,46.46,88.89,49.97]},"fix":{"m":[33.68,46.5,62.94,10.5]},"fix-phone":{"m":[4.39,49.81,91.23,21.97],"b":[81.05,68.1]},"guard":{"m":[3.28,25.14,93.45,32.22]},"guard-phone":{"m":[5.56,21.77,88.89,27.8]}};
   const box = document.querySelector('.drd-box'); if (!box) return;
   const steps = [...box.querySelectorAll('.drd-steps > li')], views = [...box.querySelectorAll('.dr-s')], btn = box.querySelector('.sx-pp'), phone = matchMedia('(max-width: 640px)'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const cur = document.createElement('div'); cur.className = 'sx-cur'; cur.setAttribute('aria-hidden', 'true'); box.append(cur);
