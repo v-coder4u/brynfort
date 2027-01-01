@@ -1489,7 +1489,7 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .sm .nw-p { height: clamp(23.5rem, 100svh - 21.8rem, 36rem); } .sm .nw-a { padding-top: 1.7rem; } .sm .nw-a h3 { font-size: 2.6rem; font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; } .sm .nw-a p { margin-top: .7rem; }
 .sm .nw-a .sm-r { display: inline-block; margin: 0 0 .8rem; padding: .25rem .8rem; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px #CFDBEE; font-size: .92rem; } .sm-r b { color: var(--link); }
 .sm-f { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 0; padding: 0; } .sm-f li { display: flex; align-items: center; gap: .4rem; margin: 0; padding: .25rem .7rem .25rem .3rem; border-radius: 999px; background: #E3ECFA; font-size: .92rem; font-weight: 600; line-height: 1.3; color: var(--ink-brand); } .sm-f i { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--link); color: #fff; font-size: .78rem; font-style: normal; }
-@media (max-width: 1040px) { .sm .nw-p { height: auto; } .sm .nw-box > .sx-pp { top: 6.9rem; } }
+@media (max-width: 1040px) { .sm .nw-a { padding-top: .2rem; } .sm .nw-p { height: auto; } .sm .nw-box > .sx-pp { top: 6.9rem; } }
 @media (max-width: 640px) { .sm .nw-q { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; } .sm .nw-q button { min-height: 4.3rem; font-size: .95rem; } .sm .nw-a h3 { font-size: 2.3rem; } .sm .nw-w { height: 23rem; } .sm .nw-box > .sx-pp { top: 10.6rem; } .sm .nw-a .sm-r { margin-right: 4rem; } }
 .fd { background: var(--canvas); border-top: 1px solid var(--border); }
 .fd .nw-q { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; } .fd .nw-q button { padding: .5rem; font-size: 1.1rem; } .fd .nw-q li:not(.on) button { background: var(--white); box-shadow: inset 0 0 0 1px #D3DDEC; } .fd .nw-q li:not(.on) button:hover { background: #EEF3FB; }
@@ -1499,7 +1499,7 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .fd .nw-a .fd-w { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 .9rem; padding: .25rem .8rem .25rem .65rem; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px #CFDBEE; font-size: .92rem; font-weight: 600; color: var(--ink-brand); } .fd-w::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--stopped); } .nw-p:first-child .fd-w::before { background: var(--link); }
 .fd-l { position: absolute; inset: 0 0 auto; height: 5rem; border-bottom: 3px solid var(--link); background: linear-gradient(transparent, rgba(31, 95, 191, .16)); opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) { .fd .nw-p.on .fd-l { animation: fd-scan 1s .15s ease-in-out; } .fd .nw-w .dr-r { transition-delay: 1s; } @keyframes fd-scan { 0% { opacity: 0; transform: translateY(-5rem); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(26rem); } } }
-@media (max-width: 1040px) { .fd .nw-box > .sx-pp { top: 5.6rem; } .fd .nw-a .fd-w { margin-right: 7rem; } }
+@media (max-width: 1040px) { .fd .nw-a { padding-top: .2rem; } .fd .nw-box > .sx-pp { top: 5.6rem; } .fd .nw-a .fd-w { margin-right: 7rem; } }
 @media (max-width: 640px) { .fd .nw-q { grid-template-columns: repeat(6, minmax(0, 1fr)); } .fd .nw-q li { grid-column: span 2; } .fd .nw-q li:nth-child(n+4) { grid-column: span 3; } .fd .nw-q button { min-height: 3.4rem; font-size: .95rem; gap: .3rem; } .fd .nw-q svg { width: 1.05rem; height: 1.05rem; } .fd .nw-a h3 { font-size: 2.1rem; } .fd .nw-w { height: 23rem; } .fd .nw-box > .sx-pp { top: 8.9rem; } .fd .nw-a .fd-w { margin-right: 4rem; } }
 .ag { --v: #2F7150; --v-bg: #E8F3EC; --v-line: #A9D3BA; } .ag .ask { --v: #8F5600; --v-dot: #E09A1F; --v-bg: #FDF4E3; --v-line: #E9CF9F; } .ag .deny { --v: #B0322A; --v-dot: #E0584E; --v-bg: #FCEDEB; --v-line: #EDB9B4; } .ag .pass { --v: #2F7150; --v-dot: #4FAE7C; --v-bg: #E8F3EC; --v-line: #A9D3BA; }
 .ag h2 { font-size: clamp(1.95rem, 3.7vw, 2.8rem); line-height: 1.08 !important; } .ag h2 span { display: block; }
@@ -2349,6 +2349,8 @@ Swap: 2097148kB total, 1180kB free
     <p class="nw-note">Scans when you ask, and checks every hour for new startup items and exposed key files. No scan finds everything. Nothing changes until you choose.</p>
   </div>
 </section>
+
+
 
 
 
