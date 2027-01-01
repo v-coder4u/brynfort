@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>npm audit explained: what to fix and what can wait</title>
-<meta name="description" content="npm audit shows 23 vulnerabilities. Which ones matter? Four questions to decide, what npm audit fix and --force change, and the one warning never to ignore.">
+<meta name="description" content="npm audit explained with a real report: 14 warnings that came from 3 packages, what npm audit fix changed, when --force is a bad idea, and what can wait.">
 <link rel="preload" href="../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 <style data-from="site article blog diagram header footer">
 :root {
@@ -87,6 +87,11 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
 .b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
 }
+.found { margin: 1.8rem 0 0; padding: 1.3rem 1.4rem 1.4rem; border-radius: 18px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: var(--ring); } .found .fo-t { margin: 0 0 .9rem; font-weight: 600; color: var(--rampart); }
+.found ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; } .found li { margin: 0; } .found li b { display: block; margin-bottom: .3rem; font: 600 1.7rem/1.1 var(--font-display); letter-spacing: -.03em; color: var(--rampart); } .found li span { display: block; font-size: .95rem; line-height: 1.45; } .found code { background: #fff; overflow-wrap: anywhere; }
+.fo-b { margin: 0 0 1.4rem; padding: 1.2rem 1.4rem; border-radius: 16px; box-shadow: var(--ring); } .fo-b ul { list-style: none; margin: 0; padding: 0; } .fo-b li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 3.2rem; align-items: center; gap: .9rem; margin: 0 0 .6rem; } .fo-b li > i { height: .8rem; border-radius: 99px; background: #E4E9F0; overflow: hidden; } .fo-b li > i > i { display: block; height: 100%; border-radius: 99px; background: var(--rampart); } .fo-b li b { text-align: right; font-variant-numeric: tabular-nums; } .fo-b figcaption { margin-top: .9rem; font-size: .9rem; line-height: 1.5; color: #526079; }
+@media (max-width: 560px) { .found ul { grid-template-columns: minmax(0, 1fr); gap: .9rem; } .fo-b li { grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .9rem; } .fo-b li > i { grid-row: 2; grid-column: 1 / -1; } }
+.fo-b .w100 { width: 100%; } .fo-b .w71 { width: 71%; } .fo-b .w30 { width: 30%; } .fo-b .w15 { width: 15%; }
 .b-cards { list-style: none; margin: 0; padding: 0; }
 .b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
 .b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
@@ -207,7 +212,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <meta property="og:site_name" content="Brynfort">
 <meta property="og:url" content="https://brynfort.com/blog/npm-audit-explained">
 <meta property="og:title" content="npm audit explained: what to fix now, and what can wait">
-<meta property="og:description" content="npm audit shows 23 vulnerabilities. Which ones matter? Four questions to decide, what npm audit fix and --force change, and the one warning never to ignore.">
+<meta property="og:description" content="npm audit explained with a real report: 14 warnings that came from 3 packages, what npm audit fix changed, when --force is a bad idea, and what can wait.">
 <meta property="og:image" content="https://brynfort.com/img/blog/npm-audit-explained.png">
 <meta property="og:image:alt" content="npm audit explained: what to fix now, and what can wait">
 <meta property="og:image:width" content="1200">
@@ -220,7 +225,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "npm audit explained: what to fix now, and what can wait", "description": "npm audit shows 23 vulnerabilities. Which ones matter? Four questions to decide, what npm audit fix and --force change, and the one warning never to ignore.", "image": "https://brynfort.com/img/blog/npm-audit-explained.png", "inLanguage": "en", "citation": ["https://docs.npmjs.com/cli/v12/commands/npm-audit/", "https://docs.npmjs.com/cli/v12/using-npm/config/", "https://docs.npmjs.com/cli/v12/commands/npm-explain/", "https://docs.npmjs.com/cli/v12/configuring-npm/package-json/", "https://github.com/advisories/GHSA-fw8c-xr5c-95f9", "https://overreacted.io/npm-audit-broken-by-design/"], "datePublished": "2027-01-01", "dateModified": "2027-01-01", "wordCount": 1174, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/npm-audit-explained"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "npm audit explained: what to fix now, and what can wait", "item": "https://brynfort.com/blog/npm-audit-explained"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is npm audit fix safe to run?", "acceptedAnswer": {"@type": "Answer", "text": "It stays inside the version ranges in your package.json, so it is usually a small change. It is still a real install that changes your lockfile. Commit first, and run your tests after."}}, {"@type": "Question", "name": "Should I use npm audit fix --force?", "acceptedAnswer": {"@type": "Answer", "text": "Not as a first step. It can install versions outside your ranges, including major versions that break your app. Update the named package yourself and test it."}}, {"@type": "Question", "name": "Can I ignore vulnerabilities in dev dependencies?", "acceptedAnswer": {"@type": "Answer", "text": "Often they can wait, because the code doesn’t reach your users. Never ignore one that says malware. It can run on your computer during the install."}}, {"@type": "Question", "name": "Why does npm audit fix not fix everything?", "acceptedAnswer": {"@type": "Answer", "text": "The fix may need a version outside your ranges, or there may be no fix yet. A waiting period such as min-release-age can also hold back a new fix."}}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "npm audit explained: what to fix now, and what can wait", "description": "npm audit explained with a real report: 14 warnings that came from 3 packages, what npm audit fix changed, when --force is a bad idea, and what can wait.", "image": "https://brynfort.com/img/blog/npm-audit-explained.png", "inLanguage": "en", "citation": ["https://docs.npmjs.com/cli/v12/commands/npm-audit/", "https://docs.npmjs.com/cli/v12/using-npm/config/", "https://docs.npmjs.com/cli/v12/commands/npm-explain/", "https://docs.npmjs.com/cli/v12/configuring-npm/package-json/", "https://github.com/advisories/GHSA-fw8c-xr5c-95f9", "https://overreacted.io/npm-audit-broken-by-design/"], "datePublished": "2027-01-01", "dateModified": "2027-01-01", "wordCount": 1486, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/npm-audit-explained"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "npm audit explained: what to fix now, and what can wait", "item": "https://brynfort.com/blog/npm-audit-explained"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is npm audit fix safe to run?", "acceptedAnswer": {"@type": "Answer", "text": "It stays inside the version ranges in your package.json, so it is usually a small change. It is still a real install that changes your lockfile. Commit first, and run your tests after."}}, {"@type": "Question", "name": "Should I use npm audit fix --force?", "acceptedAnswer": {"@type": "Answer", "text": "Not as a first step. It can install versions outside your ranges, including major versions that break your app. Update the named package yourself and test it."}}, {"@type": "Question", "name": "Can I ignore vulnerabilities in dev dependencies?", "acceptedAnswer": {"@type": "Answer", "text": "Often they can wait, because the code doesn’t reach your users. Never ignore one that says malware. It can run on your computer during the install."}}, {"@type": "Question", "name": "Why does npm audit fix not fix everything?", "acceptedAnswer": {"@type": "Answer", "text": "The fix may need a version outside your ranges, or there may be no fix yet. A waiting period such as min-release-age can also hold back a new fix."}}]}]</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -243,26 +248,29 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
   <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
   <h1>npm audit explained: what to fix now, and what can wait</h1>
   <p class="lede">A long red list after an install doesn’t mean your app is broken. Four questions tell you what to fix today.</p>
-  <p class="g-meta"><span>macOS, Linux and Windows</span><span>Security</span><span>5 min read</span><span><time datetime="2027-01-01">1 January 2027</time></span></p></div>
+  <p class="g-meta"><span>macOS, Linux and Windows</span><span>Security</span><span>6 min read</span><span><time datetime="2027-01-01">1 January 2027</time></span></p></div>
   <div class="b-art" aria-hidden="true"><svg viewBox="0 0 320 160" aria-hidden="true"><rect x="52" y="24" width="216" height="22" rx="6" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><circle cx="68" cy="35" r="5" fill="#C2392F"/><rect x="84" y="32" width="110" height="6" rx="3" fill="#1F3C6B"/><rect x="52" y="54" width="216" height="22" rx="6" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><circle cx="68" cy="65" r="5" fill="#C98A1B"/><rect x="84" y="62" width="84" height="6" rx="3" fill="#7C93B8"/><rect x="52" y="84" width="216" height="22" rx="6" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><circle cx="68" cy="95" r="5" fill="#C6D4EA"/><rect x="84" y="92" width="128" height="6" rx="3" fill="#C6D4EA"/><rect x="52" y="114" width="216" height="22" rx="6" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><circle cx="68" cy="125" r="5" fill="#C6D4EA"/><rect x="84" y="122" width="66" height="6" rx="3" fill="#C6D4EA"/><circle cx="244" cy="125" r="15" fill="#3E8A63"/><path d="M238 125l4.500 5 8-9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="244" cy="35" r="15" fill="#C2392F"/><path d="M239 30l10 10M249 30l-10 10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 </div></div>
 <div class="g-wrap g-body b-body">
-<details class="b-toc-m"><summary>On this page</summary><ol><li><a href="#read-the-report">Read the report</a></li><li><a href="#four-questions">Four questions</a></li><li><a href="#fix-and-force">Fix and --force</a></li><li><a href="#dev-dependencies">Dev dependencies</a></li><li><a href="#no-fix">No fix available</a></li><li><a href="#in-ci">On a build server</a></li><li><a href="#what-it-misses">What it misses</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></details>
-<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#read-the-report">Read the report</a></li><li><a href="#four-questions">Four questions</a></li><li><a href="#fix-and-force">Fix and --force</a></li><li><a href="#dev-dependencies">Dev dependencies</a></li><li><a href="#no-fix">No fix available</a></li><li><a href="#in-ci">On a build server</a></li><li><a href="#what-it-misses">What it misses</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<details class="b-toc-m"><summary>On this page</summary><ol><li><a href="#read-the-report">Read the report</a></li><li><a href="#real-report">A real report, 14 to 0</a></li><li><a href="#four-questions">Four questions</a></li><li><a href="#fix-and-force">Fix and --force</a></li><li><a href="#dev-dependencies">Dev dependencies</a></li><li><a href="#no-fix">No fix available</a></li><li><a href="#in-ci">On a build server</a></li><li><a href="#what-it-misses">What it misses</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></details>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#read-the-report">Read the report</a></li><li><a href="#real-report">A real report, 14 to 0</a></li><li><a href="#four-questions">Four questions</a></li><li><a href="#fix-and-force">Fix and --force</a></li><li><a href="#dev-dependencies">Dev dependencies</a></li><li><a href="#no-fix">No fix available</a></li><li><a href="#in-ci">On a build server</a></li><li><a href="#what-it-misses">What it misses</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
 <article>
 <div class="answer"><b>Short answer</b><code>npm audit</code> compares your packages with a list of known problems. Look for the word “Malware” first and act on it at once. Next, fix flaws in code that runs in production. Plain <code>npm audit fix</code> stays inside your version ranges. <code>--force</code> can install versions that break your app.</div>
 
 <p>You add one small package, and npm prints “23 vulnerabilities (4 critical)”. It suggests <code>npm audit fix --force</code>. You wonder if your app is in danger, and if that command will break it.</p>
 
+<div class="found"><p class="fo-t">We ran it on a small real project</p><ul><li><b>14 → 3</b><span>14 warnings came from only 3 packages that the project chose</span></li><li><b>0</b><span>fixed by <code>npm audit fix</code> when versions were pinned exactly</span></li><li><b>8</b><span>fixed by the same command when the versions had a <code>^</code></span></li></ul></div>
+
 <h2 id="read-the-report"><span class="n" aria-hidden="true">1</span>Read the npm audit report</h2>
 <p>This command prints the full report. It changes nothing:</p>
 <pre data-copy>npm audit</pre>
-<p>Here is a made-up entry in npm’s format:</p>
-<pre>some-parser  &lt;2.4.1
+<p>This is a real entry from our test, shortened:</p>
+<pre>lodash  &lt;=4.17.23
 Severity: high
-Slow pattern lets long input block the server - https://github.com/advisories/…
-fix available via `npm audit fix`
-node_modules/some-parser</pre>
+lodash vulnerable to Code Injection via `_.template` imports key names - https://github.com/advisories/GHSA-r5fr-rjxr-66jc
+fix available via `npm audit fix --force`
+Will install lodash@4.18.1, which is outside the stated dependency range
+node_modules/lodash</pre>
 <ul>
   <li><b>Line 1:</b> the package, and which versions have the problem.</li>
   <li><b>Severity:</b> how bad it could be in general. npm doesn’t know how your app uses the package.</li>
@@ -271,7 +279,26 @@ node_modules/some-parser</pre>
 </ul>
 <p>The total counts affected packages, not separate flaws. A package also counts if it only depends on a bad one. So one flaw deep down can add several to the total.</p>
 
-<h2 id="four-questions"><span class="n" aria-hidden="true">2</span>Four questions that decide</h2>
+<h2 id="real-report"><span class="n" aria-hidden="true">2</span>A real report, from 14 warnings to 0</h2>
+<p>We made a project with three old packages: express 4.17.1, lodash 4.17.15 and mocha 8.0.1. With everything they bring in, that’s 243 packages. On 1 January 2027, npm 11.6.2 reported <b>14 vulnerabilities (5 low, 9 high)</b>.</p>
+<p>That sounds like 14 jobs. It was three. Every warning came from one of the three packages we had chosen, or from something it brought in.</p>
+<div class="tw"><table><thead><tr><th>What we ran</th><th>Warnings left</th><th>What changed</th></tr></thead><tbody>
+<tr><td>Nothing yet</td><td>14</td><td>8 in production, 6 in the test tool</td></tr>
+<tr><td><code>npm audit fix</code>, exact versions in <code>package.json</code></td><td>14</td><td>Nothing. An exact version leaves no room</td></tr>
+<tr><td><code>npm audit fix</code>, same versions with <code>^</code></td><td>6</td><td>express 4.22.3, lodash 4.18.1, mocha 8.4.0</td></tr>
+<tr><td><code>npm audit --omit=dev</code> after that</td><td>0</td><td>Production was clean</td></tr>
+<tr><td><code>npm audit fix --force</code>, exact versions again</td><td>6</td><td>The same new versions, written into <code>package.json</code></td></tr>
+<tr><td><code>--force</code> a second time</td><td>3</td><td>mocha jumped from 8 to 12, a major change</td></tr>
+</tbody></table></div>
+<p>Three things to take from this:</p>
+<ul>
+<li><b>Count the packages you chose, not the warnings.</b> Look for the names from your own <code>package.json</code>.</li>
+<li><b>If <code>npm audit fix</code> does nothing, look for exact versions.</b> <code>"express": "4.17.1"</code> allows only that one. <code>"^4.17.1"</code> allows newer 4.x versions.</li>
+<li><b><code>--force</code> may not reach zero.</b> Here it took two runs and a major change to a test tool, and three warnings were still there.</li>
+</ul>
+<p>We only changed the lockfile and installed none of these packages. We didn’t test whether an app still runs with the new versions. The numbers will change as new problems are reported.</p>
+
+<h2 id="four-questions"><span class="n" aria-hidden="true">3</span>Four questions that decide</h2>
 <p>Ask them in this order, for each entry.</p>
 <figure class="dia"><p class="d-t">Where each finding goes</p><ul class="d-grid"><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/></svg></span><div><b>It says “Malware”</b><span>Dev or production makes no difference</span><em>Act now, before any update</em></div></li><li class="bad"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></span><div><b>Production, outside input</b><span>Someone else can reach the flaw</span><em>Fix now</em></div></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></span><div><b>Production, no outside input</b><span>Harder to reach</span><em>Fix with your next updates</em></div></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></svg></span><div><b>Development tools only</b><span>Your users never get this code</span><em>Can often wait</em></div></li></ul><figcaption>The severity word alone doesn’t decide. Where the code runs, and who can reach it, matters more.</figcaption></figure>
 <div class="tw"><table><thead><tr><th>Question</th><th>If yes</th><th>If no</th></tr></thead><tbody>
@@ -290,10 +317,10 @@ node_modules/some-parser</pre>
 <pre data-copy>npm audit | grep -i malware</pre>
 <p>No output means npm reported none. It could also mean that the check failed, so run plain <code>npm audit</code> as well.</p>
 <details class="more"><summary>More detail: what we tested</summary>
-<p>We didn’t run <code>npm audit</code> on a project, and installed nothing. We sent only a package name and version to the service that npm audit uses. Then we gave the answer to the report code inside npm 11.6.2, on macOS 26.5. It printed 37 titles and the total “1 critical severity vulnerability”. The number of entries will change over time.</p>
+<p>For axios we installed nothing. We sent only a package name and version to the service that npm audit uses. Then we gave the answer to the report code inside npm 11.6.2, on macOS 26.5. It printed 37 titles and the total “1 critical severity vulnerability”. The number of entries will change over time.</p>
 </details>
 
-<h2 id="fix-and-force"><span class="n" aria-hidden="true">3</span>What npm audit fix and --force change</h2>
+<h2 id="fix-and-force"><span class="n" aria-hidden="true">4</span>What npm audit fix and --force change</h2>
 <p>Commit your work first, so you can go back. This command shows the planned changes without making them:</p>
 <pre data-copy>npm audit fix --dry-run</pre>
 <p>Then run it for real, and run your tests:</p>
@@ -309,14 +336,14 @@ node_modules/some-parser</pre>
 <p>Run the fix, then remove the line.</p>
 </details>
 
-<h2 id="dev-dependencies"><span class="n" aria-hidden="true">4</span>Dev dependencies: less urgent, with one exception</h2>
+<h2 id="dev-dependencies"><span class="n" aria-hidden="true">5</span>Dev dependencies: less urgent, with one exception</h2>
 <p>Dev dependencies are tools such as test runners and build tools. This command leaves them out of the check:</p>
 <pre data-copy>npm audit --omit=dev</pre>
 <p>What remains deserves your attention first. Many dev warnings describe slow handling of strange input. If that input is your own config file, <a href="https://overreacted.io/npm-audit-broken-by-design/">there is little to attack</a>.</p>
 <p>This isn’t a rule for everything. Some build tools read other people’s files. Some dev servers can be reached by others. Treat those like production. Check for packages listed under the wrong type, too.</p>
 <p><b>The exception is malware.</b> An install script runs on your computer, with your access. It doesn’t matter if the package is for development or production. So never check only with <code>--omit=dev</code>.</p>
 
-<h2 id="no-fix"><span class="n" aria-hidden="true">5</span>When there is no fix</h2>
+<h2 id="no-fix"><span class="n" aria-hidden="true">6</span>When there is no fix</h2>
 <ol>
   <li><b>Update the parent.</b> <code>npm explain</code> shows which package brings it in. A newer version may no longer need it.</li>
   <li><b>Avoid the risky part.</b> The advisory says which function or option is affected. You may not use it.</li>
@@ -329,14 +356,14 @@ node_modules/some-parser</pre>
 <p>Run <code>npm install</code> and your tests. The parent wasn’t made for this version, so it may break. Remove the override when the parent is updated.</p>
 </details>
 
-<h2 id="in-ci"><span class="n" aria-hidden="true">6</span>Use it on a build server</h2>
+<h2 id="in-ci"><span class="n" aria-hidden="true">7</span>Use it on a build server</h2>
 <p>By default, any finding makes <code>npm audit</code> fail. Then builds are always red, and people stop looking. Two checks work better:</p>
 <pre data-copy>npm audit --omit=dev --audit-level=high
 npm audit --audit-level=critical</pre>
 <p>The first fails on high or critical flaws in production packages. The second checks everything, and fails only on critical ones. The three malware entries we looked up, for axios, keyv and plain-crypto-js, were all critical.</p>
 <p>Run both before the install step. <code>npm audit</code> only needs <code>package-lock.json</code>, and after the install it’s too late to stop a script. <code>--audit-level</code> doesn’t shorten the report. It only decides when the command fails.</p>
 
-<h2 id="what-it-misses"><span class="n" aria-hidden="true">7</span>What npm audit can’t see</h2>
+<h2 id="what-it-misses"><span class="n" aria-hidden="true">8</span>What npm audit can’t see</h2>
 <ul>
   <li><b>New attacks.</b> It only knows problems that somebody has reported.</li>
   <li><b>The past.</b> It checks today’s lockfile, not what you installed last week.</li>
@@ -356,7 +383,7 @@ npm audit --audit-level=critical</pre>
   <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
   <a class="go" href="../how">See how it works ›</a>
 </div></section>
-<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="npm-supply-chain-attack-am-i-affected"><em>Security · 5 min</em><b>npm supply chain attack: am I affected, and what do I do first?</b><span>Check if a hijacked npm package reached you, and what to do first if it did.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li></ul></div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="npm-supply-chain-attack-am-i-affected"><em>Security · 6 min</em><b>npm supply chain attack: am I affected, and what do I do first?</b><span>Check in five minutes, and why replacing your keys first can make it worse.</span></a></li><li><a href="claude-code-hooks-guide"><em>AI agents · Security · 5 min</em><b>Claude Code hooks: make Claude ask before a risky command</b><span>Copy a small script that makes Claude Code ask before risky commands, and test it safely.</span></a></li></ul></div></section>
 </main>
 <footer class="sf">
   <div class="sf-in">

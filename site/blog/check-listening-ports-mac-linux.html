@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Check listening ports on Mac and Linux: who can reach them</title>
-<meta name="description" content="List all listening ports on a Mac or Linux with one command, then read the address column to see which programs other devices on your network could reach.">
+<meta name="description" content="We started 10 common dev servers, and 8 were open to the whole network. List the listening ports on a Mac or Linux, and see which others could reach.">
 <link rel="preload" href="../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
 <style data-from="site article blog diagram header footer">
 :root {
@@ -87,6 +87,11 @@ th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { fo
 .b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
 .b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
 }
+.found { margin: 1.8rem 0 0; padding: 1.3rem 1.4rem 1.4rem; border-radius: 18px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: var(--ring); } .found .fo-t { margin: 0 0 .9rem; font-weight: 600; color: var(--rampart); }
+.found ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; } .found li { margin: 0; } .found li b { display: block; margin-bottom: .3rem; font: 600 1.7rem/1.1 var(--font-display); letter-spacing: -.03em; color: var(--rampart); } .found li span { display: block; font-size: .95rem; line-height: 1.45; } .found code { background: #fff; overflow-wrap: anywhere; }
+.fo-b { margin: 0 0 1.4rem; padding: 1.2rem 1.4rem; border-radius: 16px; box-shadow: var(--ring); } .fo-b ul { list-style: none; margin: 0; padding: 0; } .fo-b li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 3.2rem; align-items: center; gap: .9rem; margin: 0 0 .6rem; } .fo-b li > i { height: .8rem; border-radius: 99px; background: #E4E9F0; overflow: hidden; } .fo-b li > i > i { display: block; height: 100%; border-radius: 99px; background: var(--rampart); } .fo-b li b { text-align: right; font-variant-numeric: tabular-nums; } .fo-b figcaption { margin-top: .9rem; font-size: .9rem; line-height: 1.5; color: #526079; }
+@media (max-width: 560px) { .found ul { grid-template-columns: minmax(0, 1fr); gap: .9rem; } .fo-b li { grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .9rem; } .fo-b li > i { grid-row: 2; grid-column: 1 / -1; } }
+.fo-b .w100 { width: 100%; } .fo-b .w71 { width: 71%; } .fo-b .w30 { width: 30%; } .fo-b .w15 { width: 15%; }
 .b-cards { list-style: none; margin: 0; padding: 0; }
 .b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
 .b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
@@ -207,7 +212,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <meta property="og:site_name" content="Brynfort">
 <meta property="og:url" content="https://brynfort.com/blog/check-listening-ports-mac-linux">
 <meta property="og:title" content="Check listening ports on a Mac or Linux, and see which ones the network can reach">
-<meta property="og:description" content="List all listening ports on a Mac or Linux with one command, then read the address column to see which programs other devices on your network could reach.">
+<meta property="og:description" content="We started 10 common dev servers, and 8 were open to the whole network. List the listening ports on a Mac or Linux, and see which others could reach.">
 <meta property="og:image" content="https://brynfort.com/img/blog/check-listening-ports-mac-linux.png">
 <meta property="og:image:alt" content="Check listening ports on a Mac or Linux, and see which ones the network can reach">
 <meta property="og:image:width" content="1200">
@@ -220,7 +225,7 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Check listening ports on a Mac or Linux, and see which ones the network can reach", "description": "List all listening ports on a Mac or Linux with one command, then read the address column to see which programs other devices on your network could reach.", "image": "https://brynfort.com/img/blog/check-listening-ports-mac-linux.png", "inLanguage": "en", "citation": ["https://man7.org/linux/man-pages/man8/ss.8.html", "https://github.com/iproute2/iproute2/blob/main/misc/ss.c", "https://support.apple.com/en-us/103229", "https://support.apple.com/guide/mac-help/block-connections-to-your-mac-with-a-firewall-mh34041/mac", "https://docs.docker.com/engine/network/port-publishing/", "https://docs.docker.com/engine/network/packet-filtering-firewalls/", "https://nextjs.org/docs/app/api-reference/cli/next", "https://vite.dev/config/server-options"], "datePublished": "2027-01-01", "dateModified": "2027-01-01", "wordCount": 891, "keywords": "Network, Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/check-listening-ports-mac-linux"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Check listening ports on a Mac or Linux, and see which ones the network can reach", "item": "https://brynfort.com/blog/check-listening-ports-mac-linux"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is an open port dangerous?", "acceptedAnswer": {"@type": "Answer", "text": "Not by itself. It means that a program is waiting for connections. What matters is who can reach it, and what the program lets them do."}}, {"@type": "Question", "name": "Does * mean that anyone on the internet can connect?", "acceptedAnswer": {"@type": "Answer", "text": "No. The program accepts connections on every address of your computer. A firewall can still block them, and a home router normally keeps strangers on the internet out."}}, {"@type": "Question", "name": "What is rapportd on my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "It is part of macOS. Its manual page says it enables Phone Call Handoff and other communication between Apple devices. The real one is at /usr/libexec/rapportd."}}, {"@type": "Question", "name": "Why do I need sudo to see some ports?", "acceptedAnswer": {"@type": "Answer", "text": "Without it, you see full details only for programs run by your own account. Services that belong to the system or to other users can be missing or have no name."}}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Check listening ports on a Mac or Linux, and see which ones the network can reach", "description": "We started 10 common dev servers, and 8 were open to the whole network. List the listening ports on a Mac or Linux, and see which others could reach.", "image": "https://brynfort.com/img/blog/check-listening-ports-mac-linux.png", "inLanguage": "en", "citation": ["https://man7.org/linux/man-pages/man8/ss.8.html", "https://github.com/iproute2/iproute2/blob/main/misc/ss.c", "https://support.apple.com/en-us/103229", "https://support.apple.com/guide/mac-help/block-connections-to-your-mac-with-a-firewall-mh34041/mac", "https://docs.docker.com/engine/network/port-publishing/", "https://docs.docker.com/engine/network/packet-filtering-firewalls/", "https://nextjs.org/docs/app/api-reference/cli/next", "https://vite.dev/config/server-options"], "datePublished": "2027-01-01", "dateModified": "2027-01-01", "wordCount": 1078, "keywords": "Network, Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/check-listening-ports-mac-linux"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "Check listening ports on a Mac or Linux, and see which ones the network can reach", "item": "https://brynfort.com/blog/check-listening-ports-mac-linux"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is an open port dangerous?", "acceptedAnswer": {"@type": "Answer", "text": "Not by itself. It means that a program is waiting for connections. What matters is who can reach it, and what the program lets them do."}}, {"@type": "Question", "name": "Does * mean that anyone on the internet can connect?", "acceptedAnswer": {"@type": "Answer", "text": "No. The program accepts connections on every address of your computer. A firewall can still block them, and a home router normally keeps strangers on the internet out."}}, {"@type": "Question", "name": "What is rapportd on my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "It is part of macOS. Its manual page says it enables Phone Call Handoff and other communication between Apple devices. The real one is at /usr/libexec/rapportd."}}, {"@type": "Question", "name": "Why do I need sudo to see some ports?", "acceptedAnswer": {"@type": "Answer", "text": "Without it, you see full details only for programs run by your own account. Services that belong to the system or to other users can be missing or have no name."}}]}]</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -243,16 +248,18 @@ footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !
   <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
   <h1>Check listening ports on a Mac or Linux, and see which ones the network can reach</h1>
   <p class="lede">The list of open ports is easy to get. The useful part is the address in front of each port: it tells you who may knock.</p>
-  <p class="g-meta"><span>macOS and Linux</span><span>Network</span><span>Security</span><span>4 min read</span><span><time datetime="2027-01-01">1 January 2027</time></span></p></div>
+  <p class="g-meta"><span>macOS and Linux</span><span>Network</span><span>Security</span><span>5 min read</span><span><time datetime="2027-01-01">1 January 2027</time></span></p></div>
   <div class="b-art" aria-hidden="true"><svg viewBox="0 0 320 160" aria-hidden="true"><rect x="56" y="20" width="208" height="120" rx="10" fill="#fff" stroke="#C6D4EA" stroke-width="2"/><circle cx="69" cy="33" r="3" fill="#C6D4EA"/><circle cx="79" cy="33" r="3" fill="#C6D4EA"/><circle cx="89" cy="33" r="3" fill="#C6D4EA"/><circle cx="80" cy="58" r="6" fill="#3E8A63"/><rect x="98" y="54" width="84" height="8" rx="4" fill="#C6D4EA"/><rect x="206" y="54" width="38" height="8" rx="4" fill="#3E8A63"/><circle cx="80" cy="82" r="6" fill="#3E8A63"/><rect x="98" y="78" width="64" height="8" rx="4" fill="#C6D4EA"/><rect x="206" y="78" width="38" height="8" rx="4" fill="#3E8A63"/><circle cx="80" cy="106" r="6" fill="#C98A1B"/><rect x="98" y="102" width="92" height="8" rx="4" fill="#C6D4EA"/><rect x="206" y="102" width="38" height="8" rx="4" fill="#C98A1B"/></svg></div>
 </div></div>
 <div class="g-wrap g-body b-body">
-<details class="b-toc-m"><summary>On this page</summary><ol><li><a href="#list-ports">List every port</a></li><li><a href="#read-line">Read one line</a></li><li><a href="#who-can-reach">Who can reach it?</a></li><li><a href="#macos-ports">Ports from macOS</a></li><li><a href="#limit-port">Limit a port</a></li><li><a href="#blind-spots">What the list misses</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></details>
-<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#list-ports">List every port</a></li><li><a href="#read-line">Read one line</a></li><li><a href="#who-can-reach">Who can reach it?</a></li><li><a href="#macos-ports">Ports from macOS</a></li><li><a href="#limit-port">Limit a port</a></li><li><a href="#blind-spots">What the list misses</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<details class="b-toc-m"><summary>On this page</summary><ol><li><a href="#list-ports">List every port</a></li><li><a href="#read-line">Read one line</a></li><li><a href="#who-can-reach">Who can reach it?</a></li><li><a href="#ten-servers">10 dev servers tested</a></li><li><a href="#macos-ports">Ports from macOS</a></li><li><a href="#limit-port">Limit a port</a></li><li><a href="#blind-spots">What the list misses</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></details>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#list-ports">List every port</a></li><li><a href="#read-line">Read one line</a></li><li><a href="#who-can-reach">Who can reach it?</a></li><li><a href="#ten-servers">10 dev servers tested</a></li><li><a href="#macos-ports">Ports from macOS</a></li><li><a href="#limit-port">Limit a port</a></li><li><a href="#blind-spots">What the list misses</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
 <article>
 <div class="answer"><b>Short answer</b>To check listening ports on a Mac, run <code>lsof -nP -iTCP -sTCP:LISTEN</code>. On Linux, run <code>ss -tlnp</code>. Then read the address before each port. <code>127.0.0.1</code> and <code>[::1]</code> accept only your own computer. <code>*</code> and <code>0.0.0.0</code> can accept other devices too, unless a firewall blocks them.</div>
 
 <p>You’re about to work from a café. Your laptop has a dev server, a database and a few tools running from last week. Nothing is broken. You only want to know what the other people on this Wi-Fi could reach.</p>
+
+<div class="found"><p class="fo-t">We started 10 common dev servers</p><ul><li><b>8 of 10</b><span>listened on every network, with no extra setting</span></li><li><b>2 of 10</b><span>stayed private: Vite and Fastify</span></li><li><b>1 look</b><span>at the address in <code>lsof</code> tells you which kind you have</span></li></ul></div>
 
 <h2 id="list-ports"><span class="n" aria-hidden="true">1</span>List every listening port</h2>
 <p>A port is a number that leads to one program on your computer. A listening port is one where a program waits for connections. This lists them on a Mac:</p>
@@ -288,7 +295,24 @@ postgres   664  you   IPv4  TCP 127.0.0.1:5432 (LISTEN)</pre>
 <p>“Succeeded” or “open” means that the port can be reached. “Refused” or a long wait means it can’t, from there. We didn’t run this two-device test for this post.</p>
 <p>A port that only your computer can reach still isn’t fully private. Web pages in your browser can send requests to it. <a href="securing-a-localhost-server">Is localhost secure?</a> covers that.</p>
 
-<h2 id="macos-ports"><span class="n" aria-hidden="true">4</span>Ports that belong to macOS</h2>
+<h2 id="ten-servers"><span class="n" aria-hidden="true">4</span>10 dev servers, and who they let in</h2>
+<p>We started each of these on macOS 26.5 on 1 January 2027. We set only a port, never an address. Then we read the address with <code>lsof</code>:</p>
+<div class="tw"><table><thead><tr><th>Server</th><th>Address</th><th>Accepts</th></tr></thead><tbody>
+<tr><td>Vite 8.4</td><td><code>[::1]</code></td><td>Only you</td></tr>
+<tr><td>Fastify 5.12</td><td><code>127.0.0.1</code> and <code>[::1]</code></td><td>Only you</td></tr>
+<tr><td>Node’s own <code>http</code> server</td><td><code>*</code></td><td>Every network</td></tr>
+<tr><td>Express 5.3</td><td><code>*</code></td><td>Every network</td></tr>
+<tr><td>webpack-dev-server 6.5</td><td><code>*</code></td><td>Every network</td></tr>
+<tr><td>serve 14.2</td><td><code>*</code></td><td>Every network</td></tr>
+<tr><td>http-server 14.1</td><td><code>*</code></td><td>Every network</td></tr>
+<tr><td>live-server 1.2</td><td><code>*</code></td><td>Every network</td></tr>
+<tr><td><code>python3 -m http.server</code></td><td><code>*</code></td><td>Every network</td></tr>
+<tr><td><code>ruby -run -e httpd</code></td><td><code>*</code></td><td>Every network</td></tr>
+</tbody></table></div>
+<p>So “it’s only on my laptop” is often wrong. Some servers print <code>localhost</code> in the terminal. That line doesn’t tell you who else can connect. The address in <code>lsof</code> does.</p>
+<p>“Every network” means that the program accepts them. Your firewall can still say no. We didn’t try to connect from a second device.</p>
+
+<h2 id="macos-ports"><span class="n" aria-hidden="true">5</span>Ports that belong to macOS</h2>
 <p>A Mac opens some ports itself. These are common:</p>
 <div class="tw"><table>
 <thead><tr><th>In the list</th><th>What it is</th></tr></thead>
@@ -303,7 +327,7 @@ postgres   664  you   IPv4  TCP 127.0.0.1:5432 (LISTEN)</pre>
 <pre data-copy>ps -o pid,user,comm -p 512</pre>
 <p>Programs from macOS are in folders such as <code>/System</code> and <code>/usr/libexec</code>.</p>
 
-<h2 id="limit-port"><span class="n" aria-hidden="true">5</span>Limit a port you still need</h2>
+<h2 id="limit-port"><span class="n" aria-hidden="true">6</span>Limit a port you still need</h2>
 <p>If you don’t need the program, close it as usual. The <a href="../fix/port-3000-already-in-use-mac">port 3000 guide</a> shows how to find and stop a forgotten server. If you do need it, make it listen on <code>127.0.0.1</code>:</p>
 <ul>
 <li><b>Next.js</b> listens on every address by default. Start it with <code>npx next dev -H 127.0.0.1</code>.</li>
@@ -313,7 +337,7 @@ postgres   664  you   IPv4  TCP 127.0.0.1:5432 (LISTEN)</pre>
 <p>Start the program again and check its line. The <code>*</code> should be gone.</p>
 <p>For the rest, turn on the firewall in <b>System Settings › Network › Firewall</b>. Apple notes that some system and signed apps may still be let through.</p>
 
-<h2 id="blind-spots"><span class="n" aria-hidden="true">6</span>What this list doesn’t show</h2>
+<h2 id="blind-spots"><span class="n" aria-hidden="true">7</span>What this list doesn’t show</h2>
 <ul>
 <li><b>UDP.</b> The commands above show TCP, which web servers and databases use. UDP is another way to send data, with no “listening” state. Use <code>sudo lsof -nP -iUDP</code>, or <code>sudo ss -ulnp</code> on Linux.</li>
 <li><b>The container behind a port.</b> You see Docker’s name, not the container’s. <code>docker ps</code> shows which one it is.</li>
