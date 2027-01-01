@@ -373,7 +373,7 @@ for root in sys.argv[1:]:
 /.github/     @your-org/your-team</pre>
 <p>The file does nothing alone. A repo administrator must also <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners">require a review from code owners</a> on your main branch. For private repos, this needs a paid GitHub plan.</p>
 <p><b>Check that it works:</b> open a pull request that adds a space to <code>.claude/settings.json</code>. GitHub should refuse to merge it until an owner approves. These steps come from GitHub’s documentation. We haven’t tested them. An administrator who can skip the rule is still a way around it.</p>
-<p>For Claude Code, an administrator can go further with <code>allowManagedHooksOnly</code>, a managed setting. Hooks in projects then stop running, and so do your developers’ own hooks. It doesn’t cover the project’s <code>env</code> values or MCP servers.</p>
+<p>For Claude Code, an administrator can go further with <code>allowManagedHooksOnly</code>, a <a href="claude-code-managed-settings">managed setting</a>. Hooks in projects then stop running, and so do your developers’ own hooks. It doesn’t cover the project’s <code>env</code> values or MCP servers.</p>
 
 <h2 id="if-you-find-one"><span class="n" aria-hidden="true">6</span>If you find something you can’t explain</h2>
 <ol>

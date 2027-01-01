@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is curl | bash safe? How to read an install script first</title>
+<meta name="description" content="Is curl bash safe? Only as safe as the site it comes from. Download the script, read the lines that matter and run the same file, with a real example: uv.">
+<link rel="preload" href="../fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<style data-from="site article blog diagram header footer">
+:root {
+--rampart: #1F3C6B; --rampart-hover: #2A4E88; --ink-brand: #17212D; --limestone: #E6E9EC; --night: #0F1823; --rampart-night: #8FB2EE;
+--white: #FFFFFF; --canvas: #F8FAFC; --subtle: #F1F5F9; --fg: #17212D; --fg-2: #64748B; --border: #E2E8F0; --link: #1F5FBF;
+--stopped: #C2392F; --passed: #3E8A63; --waiting: #C98A1B;
+--stopped-text: #B0322A; --passed-text: #2F7150; --waiting-text: #8A5A0C;
+--stopped-bg: #FBEAE8; --passed-bg: #E8F3EC; --waiting-bg: #FBF1E0;
+--font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+--font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+--font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+--t-xs: .8125rem; --t-sm: .9375rem; --t-base: 1.0625rem; --t-lg: 1.25rem; --t-xl: 1.6rem;
+--t-h2: clamp(2rem, 4.2vw, 3.2rem); --t-h1: clamp(2.25rem, 5vw, 4.25rem);
+--s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem; --s8: 4.5rem; --s9: 7rem;
+--r-sm: 8px; --r: 12px; --r-lg: 20px; --r-pill: 999px;
+--ring: 0 0 0 1px var(--border); --shadow-1: 0 6px 16px -10px rgba(15, 24, 35, .3); --shadow-2: 0 40px 80px -50px rgba(15, 24, 35, .45);
+--content: 76rem; --measure: 40rem; --header-h: 64px;
+--ease: cubic-bezier(.2, .7, .2, 1); --t-fast: 150ms; --t-mid: 250ms; --t-slow: 400ms;
+--focus: 0 0 0 3px rgba(31, 95, 191, .35);
+color-scheme: light;
+}
+@font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+:where(a, button, [tabindex], input, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { :root { --t-fast: 0ms; --t-mid: 0ms; --t-slow: 0ms; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+body { margin: 0; background: #fff; color: var(--fg); font: 400 1.0625rem/1.65 var(--font-sans); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+a { color: var(--rampart); text-underline-offset: .2em; text-decoration-thickness: 1px; } a:hover { text-decoration-thickness: 2px; }
+code, pre { font-family: var(--font-mono); font-feature-settings: "calt" 0, "liga" 0; }
+code { font-size: .86em; background: var(--subtle); padding: .12em .35em; border-radius: 5px; overflow-wrap: anywhere; }
+.skip { position: absolute; left: -999px; top: 0; z-index: 99; background: #fff; padding: .5rem 1rem; } .skip:focus { left: 1rem; }
+.g-wrap { width: min(68rem, 100% - 3rem); margin-inline: auto; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.025em; line-height: 1.12; margin: 0; }
+p, ul, ol { margin: 0 0 1.1rem; }
+.g-head { background: var(--canvas); border-bottom: 1px solid var(--border); padding: clamp(2.2rem, 5vw, 3.6rem) 0 clamp(2.2rem, 5vw, 3.4rem); }
+.g-head h1 { font-size: clamp(2.1rem, 4.6vw, 3.3rem); max-width: 20em; text-wrap: balance; }
+.g-head .lede { max-width: 46rem; margin: 1.1rem 0 0; font-size: 1.18rem; line-height: 1.55; color: var(--fg-2); }
+.center { text-align: center; padding-block: clamp(3.5rem, 8vw, 6rem) clamp(2.5rem, 5vw, 3.8rem); } .center h1 { margin-inline: auto; font-size: clamp(2.6rem, 6vw, 4.2rem); } .center .lede { margin-inline: auto; max-width: 38rem; text-wrap: balance; }
+.crumbs { font-size: .92rem; color: var(--fg-2); margin-bottom: 1.2rem; } .crumbs a { color: inherit; }
+.g-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.4rem 0 0; } .g-meta span { font-size: .88rem; padding: .25rem .8rem; border-radius: 999px; background: #fff; box-shadow: var(--ring); }
+.g-body { display: grid; grid-template-columns: 13.5rem minmax(0, 44rem); gap: clamp(2rem, 6vw, 5rem); align-items: start; padding-block: 2.8rem 4.5rem; }
+.g-toc { position: sticky; top: 5.5rem; font-size: .94rem; line-height: 1.4; } .g-toc b { font-weight: 600; }
+.g-toc ol { list-style: none; margin: .7rem 0 0; padding: 0; border-left: 1px solid var(--border); }
+.g-toc a { display: block; padding: .4rem 0 .4rem 1rem; margin-left: -1px; border-left: 2px solid transparent; color: var(--fg-2); text-decoration: none; }
+.g-toc a:hover { color: var(--fg); } .g-toc a[aria-current] { color: var(--rampart); border-color: var(--rampart); font-weight: 600; }
+article { min-width: 0; } article h2 { display: flex; align-items: center; gap: .7rem; font-size: 1.65rem; margin: 3rem 0 1rem; }
+article h2 .n { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--rampart); color: #fff; font: 600 .95rem/1 var(--font-sans); letter-spacing: 0; }
+article ul, article ol { padding-left: 1.25rem; } article li { margin-bottom: .55rem; } article li::marker { color: var(--fg-2); }
+.answer { padding: 1.2rem 1.4rem; border-radius: 18px; background: var(--passed-bg); box-shadow: 0 0 0 1px #D2E7DA; } .answer b { display: block; margin-bottom: .25rem; color: var(--passed-text); }
+pre { margin: 0 0 1.3rem; padding: 1rem 1.15rem; overflow-x: auto; border-radius: 14px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border); font-size: .85rem; line-height: 1.65; } pre .c { color: var(--fg-2); }
+.cmd { position: relative; margin: 0 0 1.3rem; } .cmd pre { margin: 0; padding-right: 5.6rem; }
+.cmd button { position: absolute; top: .55rem; right: .55rem; font: 600 .85rem/1 var(--font-sans); color: var(--fg); background: #fff; border: 0; border-radius: 999px; box-shadow: var(--ring); padding: .5rem .85rem; cursor: pointer; } .cmd button:hover { box-shadow: 0 0 0 1px var(--rampart); }
+.screen { margin: 1.6rem 0; padding: 1rem 1.2rem; border-radius: 14px; background: #fff; box-shadow: var(--ring), 0 20px 40px -30px rgba(15, 23, 42, .4); font: .86rem/1.75 var(--font-mono); overflow-wrap: anywhere; } .screen .bad { color: var(--stopped-text); font-weight: 700; } .screen .dim { color: var(--fg-2); }
+.macdlg { max-width: 25rem; margin: 1.8rem auto; padding: 1.2rem 1.3rem; border-radius: 16px; background: #F6F6F8; box-shadow: 0 0 0 1px #DADDE3, 0 26px 50px -28px rgba(15, 23, 42, .45); font-size: .93rem; line-height: 1.45; } .macdlg p { margin: .3rem 0 .8rem; color: #566377; }
+.macdlg ul { list-style: none; margin: 0; padding: .2rem .8rem; border-radius: 10px; background: #fff; box-shadow: var(--ring); } .macdlg li { display: flex; justify-content: space-between; margin: 0; padding: .4rem 0; font-variant-numeric: tabular-nums; } .macdlg li + li { border-top: 1px solid var(--border); } .macdlg .paused { color: var(--stopped-text); }
+.note { padding: 1rem 1.2rem; border-radius: 14px; background: var(--canvas); font-size: .98rem; color: var(--fg-2); } .note code { color: var(--fg); background: #fff; }
+.tw { margin: 0 0 1.4rem; border-radius: 16px; box-shadow: var(--ring); overflow: hidden; } table { width: 100%; border-collapse: collapse; font-size: .98rem; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: .8rem 1.1rem; } th { font-weight: 500; font-size: .9rem; color: var(--fg-2); background: var(--canvas); } td { border-top: 1px solid var(--border); } td:first-child { font-weight: 600; width: 40%; }
+.g-faq details { margin-bottom: .6rem; border-radius: 14px; box-shadow: var(--ring); } .g-faq summary { position: relative; cursor: pointer; list-style: none; padding: .95rem 3rem .95rem 1.15rem; font-weight: 600; } .g-faq summary::-webkit-details-marker { display: none; }
+.g-faq summary::after { content: "+"; position: absolute; right: 1.1rem; top: 50%; margin-top: -.8rem; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .g-faq [open] summary::after { transform: rotate(45deg); } .g-faq details p { margin: 0; padding: 0 1.15rem 1.1rem; color: var(--fg-2); }
+.g-by { background: var(--canvas); border-block: 1px solid var(--border); padding: clamp(3.5rem, 7vw, 5.5rem) 0; text-align: center; } .g-by img { display: block; margin: 0 auto 1.2rem; }
+.g-by h2 { font-size: clamp(2rem, 4.4vw, 3rem); text-wrap: balance; } .g-by p { max-width: 42rem; margin: 1rem auto 0; color: var(--fg-2); } .g-by p b { color: var(--fg); }
+.run { display: inline-flex; align-items: center; gap: 1.4rem; margin-top: 1.7rem; padding: .5rem .5rem .5rem 1.5rem; border-radius: 999px; background: var(--rampart); } .run code { background: none; padding: 0; color: #fff; font-size: 1.05rem; } .run code::before { content: "$ "; opacity: .55; }
+.run button { font: 600 .95rem/1 var(--font-sans); border: 0; border-radius: 999px; background: #fff; color: var(--rampart); padding: .65rem 1.05rem; cursor: pointer; } .g-by .need { font-size: .95rem; } .go { display: inline-block; margin-top: 1.1rem; font-weight: 600; text-decoration: none; } .go:hover { text-decoration: underline; }
+.g-more { padding: clamp(3rem, 6vw, 4.5rem) 0; } .g-more h2 { font-size: 1.65rem; margin-bottom: 1.2rem; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards a { display: block; height: 100%; padding: 1.35rem 1.4rem; border-radius: 18px; background: #fff; box-shadow: var(--ring), 0 18px 36px -30px rgba(15, 23, 42, .3); color: var(--fg); text-decoration: none; transition: box-shadow .2s; } .cards a:hover { box-shadow: 0 0 0 2px var(--rampart); }
+.cards b { display: block; font-weight: 600; font-size: 1.12rem; line-height: 1.35; letter-spacing: -.015em; } .cards span { display: block; margin-top: .35rem; color: var(--fg-2); font-size: .98rem; line-height: 1.5; }
+.g-list { max-width: 56rem; padding-block: 1rem 5rem; } .g-list h2 { font-size: 1.25rem; margin: 2.2rem 0 1rem; } .g-list > .cards:first-child { margin-top: 1.8rem; } .g-tail { margin: 2.6rem 0 0; text-align: center; color: var(--fg-2); }
+.btn { display: inline-block; margin-top: 1.7rem; padding: .75rem 1.5rem; border-radius: 999px; background: var(--rampart); color: #fff; font-weight: 600; text-decoration: none; } .btn:hover { background: var(--rampart-hover); }
+@media (max-width: 900px) { .g-body { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-top: 1.8rem; } .g-toc { position: static; padding: 1rem 1.2rem; border-radius: 16px; background: var(--canvas); } .cards, .cards.two { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { th { display: none; } td, td:first-child { display: block; width: auto; border: 0; padding: .2rem 1.1rem; } tr { display: block; padding: .7rem 0; } tr + tr { border-top: 1px solid var(--border); } thead tr { display: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 700px) { article pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+.b-toc-m { display: none; }
+@media (max-width: 900px) {
+.b-body > .g-toc { display: none; }
+.b-toc-m { display: block; border-radius: 14px; background: var(--canvas); box-shadow: var(--ring); }
+.b-toc-m summary { display: flex; justify-content: space-between; align-items: center; min-height: 3rem; padding: 0 1.15rem; font-weight: 600; cursor: pointer; list-style: none; } .b-toc-m summary::-webkit-details-marker { display: none; }
+.b-toc-m summary::after { content: "+"; font: 300 1.6rem/1 var(--font-sans); color: var(--rampart); } .b-toc-m[open] summary::after { content: "–"; }
+.b-toc-m ol { list-style: none; margin: 0; padding: 0 1.15rem .7rem; } .b-toc-m a { display: block; padding: .6rem 0; border-top: 1px solid var(--border); text-decoration: none; }
+}
+.b-cards { list-style: none; margin: 0; padding: 0; }
+.b-cards a { display: flex; flex-direction: column; box-sizing: border-box; }
+.b-cards em { margin-bottom: .5rem; font-style: normal; font-size: .82rem; font-weight: 600; color: var(--rampart); }
+.b-list { max-width: 60rem; }
+article h3 { margin: 2rem 0 .7rem; font-size: 1.22rem; line-height: 1.3; }
+article .answer { margin-bottom: 1.6rem; } article .note { margin: 0 0 1.4rem; }
+.b-src { margin-top: 3rem; } .b-src ul { font-size: .96rem; } .b-src li { overflow-wrap: anywhere; } .b-src p { color: var(--fg-2); font-size: .96rem; }
+article th:nth-child(3), article td:nth-child(3) { width: 38%; } article tr:has(> :nth-child(3)) > :first-child { width: 27%; }
+@media (max-width: 560px) { article td:nth-child(3), article tr:has(> :nth-child(3)) > td:first-child { width: auto; } article td:nth-child(3) { color: var(--fg-2); } }
+.b-home { padding-block: clamp(3rem, 6vw, 5rem); text-align: center; }
+.b-home h2 { margin: 0; font-size: clamp(2.1rem, 4.4vw, 3.2rem); }
+.b-home-lede { margin: .9rem auto 0; max-width: 40rem; color: var(--fg-2); font-size: 1.15rem; }
+.b-home .b-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2.2rem; text-align: left; }
+.b-home .b-cards li { margin: 0; }
+.b-home .b-cards a { height: 100%; padding: 1.35rem 1.4rem; border-radius: 18px; background: #fff; color: var(--fg); text-decoration: none; box-shadow: 0 0 0 1px var(--border), 0 18px 36px -30px rgba(15, 23, 42, .3); transition: box-shadow .2s; }
+.b-home .b-cards a:hover { box-shadow: 0 0 0 2px var(--rampart); }
+.b-home .b-cards b { font-size: 1.12rem; font-weight: 600; line-height: 1.35; letter-spacing: -.015em; }
+.b-home .b-cards span { margin-top: .35rem; color: var(--fg-2); font-size: .98rem; line-height: 1.5; }
+@media (max-width: 900px) { .b-home .b-cards { grid-template-columns: minmax(0, 1fr); } }
+code { color: var(--fg); }
+.run code { color: #fff; }
+.b-art { display: none; }
+@media (min-width: 1000px) {
+.b-head > .g-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 0 4rem; align-items: center; } .b-head h1 { font-size: clamp(2.1rem, 3.9vw, 3.05rem); }
+.b-art { display: grid; place-items: center; border-radius: 20px; background: #EDF2F9; color: var(--rampart); overflow: hidden; } .b-art svg { display: block; width: 100%; height: auto; } .b-art text { font-family: var(--font-mono); font-weight: 600; }
+}
+.b-how { max-width: 44rem; padding-block: 2.8rem 5rem; } .b-how article h2:first-child { margin-top: 0; }
+.dia { margin: 1.8rem 0 2rem; padding: 1.5rem; border-radius: 20px; background: var(--canvas); box-shadow: var(--ring); color: var(--fg); }
+.dia ul, .dia ol { list-style: none; margin: 0; padding: 0; } .dia li { margin: 0; }
+.dia .d-t { margin: 0 0 1.1rem; font-size: 1.06rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+.dia figcaption { margin-top: 1.1rem; font-size: .92rem; line-height: 1.5; color: #55657A; }
+.dia code { font-size: .84em; background: #EAEFF5; }
+.dia .d-l { margin: 1.2rem 0 .6rem; font-size: .9rem; font-weight: 600; color: var(--rampart); } .dia .d-t + .d-l { margin-top: 0; }
+.d-i { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: #E4EBF6; color: var(--rampart); }
+.d-i svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ok > .d-i { background: var(--passed-bg); color: var(--passed-text); } .warn > .d-i { background: var(--waiting-bg); color: var(--waiting-text); } .bad > .d-i { background: var(--stopped-bg); color: var(--stopped-text); }
+.d-flow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.5rem; }
+.d-flow > li { position: relative; padding: .95rem .9rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); }
+.d-flow b, .d-grid b, .d-box > b { display: block; font-size: .97rem; line-height: 1.3; } .d-flow b { margin-top: .6rem; }
+.d-flow li > span:last-child, .d-grid li > div > span { display: block; margin-top: .25rem; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.d-flow > li + li::before { content: ""; position: absolute; left: -1.08rem; top: 1.85rem; width: .5rem; height: .5rem; border: solid var(--fg-2); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.d-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.d-grid > li { display: flex; gap: .8rem; padding: .95rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); } .d-grid > li > div { min-width: 0; } .d-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dia .d-grid em, .dia .d-flow em { display: block; margin-top: .4rem; font-style: normal; font-size: .86rem; font-weight: 600; line-height: 1.4; }
+.ok em { color: var(--passed-text); } .warn em { color: var(--waiting-text); } .bad em { color: var(--stopped-text); }
+.d-box { padding: 1rem; border-radius: 16px; background: #fff; box-shadow: var(--ring); } .d-box + .d-box { margin-top: .8rem; } .d-box .d-box { margin-top: .8rem; background: #EDF2F9; box-shadow: none; }
+.d-box > small { display: block; margin-top: .15rem; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.dia .d-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: .8rem; } .d-parts.p4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .d-parts.p2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.d-parts > li { padding: .8rem; border-radius: 12px; background: #fff; box-shadow: var(--ring); font-size: .88rem; line-height: 1.42; color: #55657A; } .d-parts > li > b { display: block; color: var(--fg); font-size: .95rem; }
+.d-parts > .hot { box-shadow: 0 0 0 2px var(--rampart); } .d-parts em { display: block; margin-top: .35rem; font-style: normal; font-weight: 600; color: var(--fg); } .d-parts > .hot em { color: var(--rampart); }
+.d-bars { display: grid; gap: .85rem; } .d-bars li > div { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; line-height: 1.4; } .d-bars li > div > span:last-child { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.d-bars i { display: block; height: .8rem; margin-top: .35rem; border-radius: 99px; background: #E4E9F0; overflow: hidden; } .d-bars i > i { margin: 0; min-width: 4px; background: #7C93B8; } .d-bars .bad i > i { background: var(--stopped); } .d-bars .warn i > i { background: var(--waiting); } .d-bars .ok i > i { background: var(--passed); }
+.d-stack { display: flex; gap: 2px; height: 3rem; border-radius: 12px; overflow: hidden; } .d-stack > i { display: block; min-width: 4px; }
+.dia .d-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.4rem; margin-top: 1rem; font-size: .92rem; line-height: 1.4; } .d-key li { display: grid; grid-template-columns: auto 1fr auto; gap: .6rem; align-items: baseline; } .d-key i { width: .75rem; height: .75rem; border-radius: 4px; } .d-key b { font-variant-numeric: tabular-nums; }
+.c1 { background: #1F3C6B; } .c2 { background: #5B7FB9; } .c3 { background: #A9BFE0; } .c4 { background: #8A97A8; } .c5 { background: #D5DFEE; } .c6 { background: #C98A1B; }
+.d-scale { position: relative; display: grid; grid-template-columns: 34fr 16fr 10fr 40fr; gap: 2px; margin-top: 3.1rem; } .d-scale > span { padding: .7rem .3rem; text-align: center; font-size: .86rem; font-weight: 600; line-height: 1.25; } .d-scale > .bad { background: #F3CFCB; color: #8E241D; border-radius: 12px 0 0 12px; } .d-scale > .warn { background: #F6DFB4; color: #6F470A; } .d-scale > .mid { background: #E6E9EC; color: #46566A; } .d-scale > .ok { background: #CDE5D6; color: #23593F; border-radius: 0 12px 12px 0; }
+.d-scale > b { position: absolute; bottom: 100%; transform: translateX(-50%); padding-bottom: .7rem; font-size: .86rem; line-height: 1.25; text-align: center; white-space: nowrap; } .d-scale > b::after { content: ""; position: absolute; left: 50%; bottom: .1rem; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--fg); border-bottom: 0; }
+.d-scale > .m1 { left: 60%; transform: translateX(-12%); } .d-scale > .m1::after { left: 12%; } .d-scale > .m2 { left: 47%; transform: translateX(-85%); } .d-scale > .m2::after { left: 85%; }
+.d-ticks { position: relative; height: 1.5rem; margin-top: .35rem; font-size: .84rem; color: #55657A; } .d-ticks span { position: absolute; transform: translateX(-50%); } .d-ticks span:nth-child(1) { left: 34%; } .d-ticks span:nth-child(2) { left: 50%; } .d-ticks span:nth-child(3) { left: 60%; }
+.d-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; } .d-charts > li { padding: 1rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); } .d-charts b { display: block; font-size: .97rem; line-height: 1.3; } .d-charts li > span { display: block; font-size: .88rem; line-height: 1.42; color: #55657A; }
+.d-charts svg { display: block; width: 100%; height: auto; margin: .7rem 0; overflow: visible; } .d-charts .ax { stroke: #CBD5E1; stroke-width: 1.5; fill: none; } .d-charts .ln { stroke: var(--rampart); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; } .d-charts .gd { stroke: #8A97A8; stroke-width: 1.8; stroke-dasharray: 5 5; fill: none; } .d-charts .bad .gd { stroke: var(--stopped); } .d-charts text { font: 600 12.5px var(--font-sans); fill: #55657A; }
+.dia .d-line { margin: 0 0 1rem; padding: 1rem 1.1rem; border-radius: 12px; background: var(--night); color: #E6EDF6; font: 500 .9rem/2 var(--font-mono); overflow-wrap: anywhere; } .d-line mark { padding: .16em .4em; border-radius: 6px; background: #2C4368; color: #fff; } .d-line mark, .d-line span { white-space: nowrap; } .d-line sup { margin-left: .3em; font: 700 .72rem/1 var(--font-sans); color: #A9C6F6; }
+.dia .d-num { counter-reset: d; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1.4rem; } .d-num li { position: relative; padding-left: 2.1rem; font-size: .92rem; line-height: 1.45; counter-increment: d; } .d-num li::before { content: counter(d); position: absolute; left: 0; top: .05rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--rampart); color: #fff; font-size: .78rem; font-weight: 700; } .d-num b { display: block; }
+@media (max-width: 640px) {
+.dia { padding: 1.15rem 1rem; border-radius: 18px; }
+.d-flow { grid-auto-flow: row; gap: 1.35rem; } .d-flow > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .85rem; } .d-flow > li > .d-i { grid-row: 1 / 4; } .d-flow > li > :not(.d-i) { grid-column: 2; } .d-flow b { margin-top: 0; }
+.d-flow > li + li::before { left: 50%; top: -1.05rem; margin-left: -.25rem; transform: rotate(135deg); }
+.d-grid, .d-charts, .dia .d-num, .dia .d-key, .d-parts.p2 { grid-template-columns: minmax(0, 1fr); } .dia .d-parts, .dia .d-parts.p4 { grid-template-columns: minmax(0, 1fr); }
+.d-box { padding: .85rem; }
+}
+article details.more { margin: 0 0 1.4rem; border-radius: 14px; background: #fff; box-shadow: var(--ring); }
+article details.more > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .95rem 1.15rem; border-radius: 14px; font-weight: 600; color: var(--rampart); cursor: pointer; list-style: none; } article details.more > summary::-webkit-details-marker { display: none; }
+article details.more > summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin-right: .25rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; } article details.more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+article details.more > summary:focus-visible { outline: none; box-shadow: var(--focus); }
+article details.more > :not(summary) { margin-left: 1.15rem; margin-right: 1.15rem; } article details.more > :last-child:not(summary) { margin-bottom: 1.15rem; } article details.more > ul, article details.more > ol { padding-left: 1.25rem; }
+header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
+header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
+header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }
+header.site .brand .mark { display: block; width: 1.6rem !important; height: 1.6rem !important; }
+header.site nav { display: flex; align-items: center; gap: 1.8rem; margin: 0; font: 400 .9rem/1.4 var(--font-sans); letter-spacing: -.011em; }
+header.site nav a { color: var(--fg, #17212D); opacity: .8; text-decoration: none; border: 0; font-weight: 400; }
+header.site nav a:hover { opacity: 1; color: var(--fg, #17212D); text-decoration: none; }
+header.site nav a[aria-current] { opacity: 1; color: var(--rampart, #1F3C6B); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+header.site nav a.nav-cta { opacity: 1 !important; padding: .42rem .95rem; border-radius: 999px; background: var(--rampart, #1F3C6B); color: #fff !important; font-weight: 600; }
+header.site nav a.nav-cta:hover { background: #2A4E88; }
+header.site .theme { display: none !important; }
+header.site a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 860px) { header.site nav a.hide-sm { display: none !important; } }
+header.site .menu { display: none; }
+@media (max-width: 860px) {
+header.site nav { gap: .5rem; }
+header.site .menu { display: block; margin-right: -.6rem; }
+header.site .menu summary { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+header.site .menu summary::-webkit-details-marker { display: none; }
+header.site .menu summary:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: -2px; }
+header.site .menu svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--fg, #17212D); stroke-width: 1.8; stroke-linecap: round; }
+header.site .menu .m-shut, header.site .menu[open] .m-open { display: none; } header.site .menu[open] .m-shut { display: inline; }
+header.site .menu-list { position: absolute; top: 100%; left: 0; right: 0; display: grid; max-height: calc(100vh - 3.6rem); max-height: calc(100dvh - 3.6rem); overflow-y: auto; padding: .4rem 1.5rem 1rem; background: #fff; border-top: 1px solid var(--border, #E2E8F0); box-shadow: 0 30px 40px -30px rgba(15, 23, 42, .4); }
+header.site .menu-list a { padding: .85rem 0; font-size: 1.06rem; font-weight: 500; opacity: 1; border-bottom: 1px solid var(--border, #E2E8F0); }
+header.site .menu-list a:last-child { border-bottom: 0; }
+}
+footer.sf { display: block !important; width: auto; max-width: none; margin: 0 !important; padding: 3.2rem 0 2.4rem !important; border-top: 1px solid var(--border, #E2E8F0) !important; background: #fff; color: var(--fg-2, #64748B); font-size: .95rem !important; text-align: left; }
+.sf-in, .sf .sf-legal { width: min(68rem, 100% - 3rem); margin: 0 auto; }
+.sf-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2.5rem; }
+.sf .sf-brand a { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.15rem; color: var(--fg, #17212D); text-decoration: none; }
+.sf .sf-brand img { width: 1.75rem; height: 1.75rem; } .sf .sf-brand p { margin: .6rem 0 0; font-size: .95rem; color: inherit; }
+.sf nav { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem !important; margin: 0 !important; }
+.sf nav h2 { margin: 0 0 .5rem; font: 600 .95rem/1.4 var(--font-sans); letter-spacing: 0; color: var(--fg, #17212D); }
+.sf nav ul { list-style: none; margin: 0; padding: 0; } .sf nav li { margin: 0; }
+.sf nav a { display: inline-block; padding: .32rem 0; color: inherit; text-decoration: none; border: 0; } .sf nav a:hover { color: var(--rampart, #1F3C6B); text-decoration: underline; }
+.sf .sf-legal { margin-top: 2.4rem; padding-top: 1.3rem; border-top: 1px solid var(--border, #E2E8F0); font-size: .88rem; color: inherit; } .sf .sf-legal a { color: inherit !important; text-decoration: underline !important; text-underline-offset: 3px; border: 0; }
+.sf a:focus-visible { outline: 2px solid var(--rampart, #1F3C6B); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 760px) { .sf-in { grid-template-columns: 1fr; gap: 2rem; } }
+@media (max-width: 460px) { .sf nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<link rel="canonical" href="https://brynfort.com/blog/read-install-script-before-curl-bash">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Brynfort">
+<meta property="og:url" content="https://brynfort.com/blog/read-install-script-before-curl-bash">
+<meta property="og:title" content="How to read an install script before you run it (curl | bash)">
+<meta property="og:description" content="Is curl bash safe? Only as safe as the site it comes from. Download the script, read the lines that matter and run the same file, with a real example: uv.">
+<meta property="og:image" content="https://brynfort.com/img/blog/read-install-script-before-curl-bash.png">
+<meta property="og:image:alt" content="How to read an install script before you run it (curl | bash)">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:published_time" content="2027-01-01">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<link rel="alternate" type="application/rss+xml" title="Brynfort blog" href="https://brynfort.com/blog/feed.xml">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How to read an install script before you run it (curl | bash)", "description": "Is curl bash safe? Only as safe as the site it comes from. Download the script, read the lines that matter and run the same file, with a real example: uv.", "image": "https://brynfort.com/img/blog/read-install-script-before-curl-bash.png", "inLanguage": "en", "citation": ["https://docs.astral.sh/uv/getting-started/installation/", "https://astral.sh/uv/install.sh", "https://sh.rustup.rs", "https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh", "https://about.codecov.io/apr-2021-post-mortem/", "https://about.codecov.io/security-update/"], "datePublished": "2027-01-01", "dateModified": "2027-01-01", "wordCount": 1075, "keywords": "Security", "author": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "publisher": {"@type": "Organization", "name": "Brynfort", "url": "https://brynfort.com/", "publishingPrinciples": "https://brynfort.com/blog/how-we-check", "logo": "https://brynfort.com/img/icon-512.png"}, "mainEntityOfPage": "https://brynfort.com/blog/read-install-script-before-curl-bash"}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Brynfort", "item": "https://brynfort.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://brynfort.com/blog/"}, {"@type": "ListItem", "position": 3, "name": "How to read an install script before you run it (curl | bash)", "item": "https://brynfort.com/blog/read-install-script-before-curl-bash"}]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is curl | bash safe?", "acceptedAnswer": {"@type": "Answer", "text": "It is as safe as the site the script comes from. It runs that site’s code as you, straight away. For a tool you trust, from its official address, the risk is similar to other ways of installing it."}}, {"@type": "Question", "name": "Is curl | sudo bash worse?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. With sudo, the script can change the whole system, not only your own files. Use it only if the tool really needs it and you’ve read the script."}}, {"@type": "Question", "name": "Can I read the script in my browser instead?", "acceptedAnswer": {"@type": "Answer", "text": "You can, but then the command downloads it again. The second copy may be different. Save it to a file, read that file, and run that file."}}, {"@type": "Question", "name": "Does reading the script prove that it’s safe?", "acceptedAnswer": {"@type": "Answer", "text": "No. Most installers download a second program that you can’t read. Reading catches surprises. It doesn’t replace trusting the maker."}}]}]</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site" id="site"><div class="wrap top">
+  <a class="brand" href="../" aria-label="Brynfort home"><img class="mark" src="../img/brand/mark.svg" alt="" width="26" height="26">Brynfort</a>
+  <nav aria-label="Main">
+    <a class="hide-sm" href="../#heroVisual">Product</a>
+    <a class="hide-sm" href="../#how">AI agent security</a>
+    <a class="hide-sm" href="../how">How it works</a>
+    <a class="hide-sm" href="./" aria-current="page">Blog</a>
+    <a class="hide-sm" href="../docs/">Docs</a>
+    <a class="hide-sm" href="https://github.com/v-coder4u/brynfort">GitHub</a>
+    <a class="nav-cta" href="../#install">Install</a>
+    <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="m-open" d="M4 8h16M4 16h16"/><path class="m-shut" d="m6 6 12 12M18 6 6 18"/></svg></summary><div class="menu-list"><a href="../#heroVisual">Product</a><a href="../#how">AI agent security</a><a href="../how">How it works</a><a href="../fix/">Fixes by hand</a><a href="./" aria-current="page">Blog</a><a href="../#faq">Questions</a><a href="../docs/">Docs</a><a href="https://github.com/v-coder4u/brynfort">GitHub</a></div></details>
+    
+  </nav>
+</div></header>
+<main id="main">
+<div class="g-head b-head"><div class="g-wrap"><div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Brynfort</a> › <a href="./">Blog</a></nav>
+  <h1>How to read an install script before you run it (curl | bash)</h1>
+  <p class="lede">Many good tools are installed with one line that downloads a script and runs it. You can read that script first. It takes a few minutes, and you only need a few of its lines.</p>
+  <p class="g-meta"><span>macOS and Linux</span><span>Security</span><span>5 min read</span><span><time datetime="2027-01-01">1 January 2027</time></span></p></div>
+  <div class="b-art" aria-hidden="true"><svg viewBox="0 0 320 160" aria-hidden="true"><rect x="46" y="22" width="190" height="116" rx="10" fill="#0F1823"/><text x="62" y="48" fill="#C6D4EA" font-size="14" text-anchor="start">install.sh</text><rect x="62" y="62" width="120" height="7" rx="3.5" fill="#3B4C66"/><rect x="62" y="78" width="150" height="7" rx="3.5" fill="#C98A1B"/><rect x="62" y="94" width="96" height="7" rx="3.5" fill="#3B4C66"/><rect x="62" y="110" width="132" height="7" rx="3.5" fill="#3B4C66"/><circle cx="232" cy="86" r="24" fill="#fff" stroke="#7C93B8" stroke-width="6"/><path d="M249 104l22 22" fill="none" stroke="#7C93B8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div></div>
+<div class="g-wrap g-body b-body">
+<details class="b-toc-m"><summary>On this page</summary><ol><li><a href="#who-you-trust">Who are you trusting?</a></li><li><a href="#three-steps">Download, read, run</a></li><li><a href="#what-to-look-for">What to look for</a></li><li><a href="#normal-lines">Scary but normal</a></li><li><a href="#checksums">Checksums</a></li><li><a href="#better-options">Better options</a></li><li><a href="#ai-agents">When an agent runs it</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></details>
+<nav class="g-toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#who-you-trust">Who are you trusting?</a></li><li><a href="#three-steps">Download, read, run</a></li><li><a href="#what-to-look-for">What to look for</a></li><li><a href="#normal-lines">Scary but normal</a></li><li><a href="#checksums">Checksums</a></li><li><a href="#better-options">Better options</a></li><li><a href="#ai-agents">When an agent runs it</a></li><li><a href="#questions">Questions</a></li><li><a href="#sources">Sources</a></li></ol></nav>
+<article>
+<div class="answer"><b>Short answer</b>Is <code>curl | bash</code> safe? Only as safe as the site it comes from, because it runs that site’s code as you, straight away. For a tool you already trust, from its official address, that’s usually fine. It’s safer to download the script to a file, read it, then run that same file.</div>
+<p>You want to try a new tool. Its official page gives you one line that starts with <code>curl</code> and ends with <code>| sh</code>. A friend says never to do that. The page belongs to a real project, so who is right?</p>
+<div class="note"><b>Did a pop-up, an ad or an “are you human” check give you the command?</b> Then don’t read it, and don’t run it. It’s <a href="paste-this-in-terminal-scam-mac">a known scam</a>. This post is only for tools you went looking for, on their own website.</div>
+
+<h2 id="who-you-trust"><span class="n" aria-hidden="true">1</span>Who are you trusting?</h2>
+<p><code>curl</code> downloads the script. The <code>|</code> hands it to <code>sh</code> or <code>bash</code>, programs that run commands. Nothing stops in between, so you never see the text.</p>
+<p>But think about what comes next. You’ll run the tool itself, and you won’t read all of its code either. If its maker is dishonest, the installer is only one of your problems.</p>
+<p>So reading the script won’t tell you if the maker is honest. It shows what the installer changes on your computer. It can also catch a script that someone has tampered with.</p>
+
+<h2 id="three-steps"><span class="n" aria-hidden="true">2</span>Download, read, run the same file</h2>
+<figure class="dia"><p class="d-t">The same script, with a stop in the middle</p><p class="d-l">One line: <code>curl … | sh</code></p><ol class="d-flow"><li class=""><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></span><b>Download</b><span>The text goes straight to the shell</span></li><li class="warn"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b>Run</b><span>It starts before you’ve seen it</span></li></ol><p class="d-l">Three steps</p><ol class="d-flow"><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></span><b>Download to a file</b><span>Nothing runs yet</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><b>Read it</b><span>Look for the few lines that matter</span></li><li class="ok"><span class="d-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg></span><b>Run that file</b><span>Exactly what you read, not a new copy</span></li></ol><figcaption>The last step only helps if you run the file you read.</figcaption></figure>
+<p>Our example is uv, a well-known Python tool. Its page gives this command: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code>.</p>
+<p><b>1. Download it to a file.</b> This saves the text and runs nothing:</p>
+<pre data-copy>curl -LsSf -o uv-install.sh https://astral.sh/uv/install.sh</pre>
+<p>No output is good. An error means there’s nothing to read yet.</p>
+<p><b>2. Read it.</b> This shows the file page by page. Press <code>q</code> to leave:</p>
+<pre data-copy>less uv-install.sh</pre>
+<p>You should see a script that starts with <code>#!</code>. If you see a web page, you have the wrong address.</p>
+<p><b>3. Run that file</b>, if you’re happy with it:</p>
+<pre>sh uv-install.sh</pre>
+<p>Use the program that the official command names, <code>sh</code> or <code>bash</code>. Don’t go back to the one-line command. It downloads the script again, and that copy may be different.</p>
+
+<h2 id="what-to-look-for"><span class="n" aria-hidden="true">3</span>What to look for in the script</h2>
+<figure class="dia"><p class="d-t">What reading can and can’t tell you</p><div class="d-box"><b>The script</b><small>Text. You can read all of it</small><ul class="d-parts p3"><li class=""><b>What it changes</b>Folders, start-up files, <code>sudo</code></li><li class=""><b>Where it downloads from</b>Is it the maker’s address?</li><li class="hot"><b>The program it fetches</b>You can’t read this part<em>Here you trust the maker</em></li></ul></div><figcaption>Reading catches surprises in the script. The outlined part is why the maker still matters most.</figcaption></figure>
+<p>The uv script has about 2,200 lines. You don’t need them all. This command finds the ones that matter most, with their line numbers:</p>
+<pre data-copy>grep -nE 'sudo|https?://|rm -rf|base64 -d|\.zshrc|\.bashrc|LaunchAgents|crontab' uv-install.sh</pre>
+<p>We downloaded the script for uv 0.14.0 on 29 December 2026 and only read it. The command found 14 lines. Here is what the script does:</p>
+<div class="tw"><table><thead><tr><th>Question</th><th>What we found</th></tr></thead><tbody>
+<tr><td>Does it want full control (<code>sudo</code>)?</td><td>No. The word isn’t there</td></tr>
+<tr><td>What else does it download?</td><td>uv itself, from the maker’s site, or GitHub if that fails</td></tr>
+<tr><td>Does it check that download?</td><td>Yes, with a checksum (a file’s fingerprint)</td></tr>
+<tr><td>Where does it put things?</td><td>In <code>~/.local/bin</code>, unless you’ve set another place</td></tr>
+<tr><td>Does it change my shell’s start-up files?</td><td>Yes. It adds a line so your terminal finds uv</td></tr>
+<tr><td>Does it start by itself later?</td><td>We found no sign of that</td></tr>
+</tbody></table></div>
+<p>Stop if you find one of these:</p>
+<ul>
+  <li>a download from an address that has nothing to do with the tool</li>
+  <li>long scrambled text that gets run, with no explanation</li>
+  <li>a line that turns off a protection, or reads your keys or browser data</li>
+  <li><code>sudo</code>, when the tool only needs your own folder</li>
+</ul>
+<details class="more"><summary>More detail: the same questions for Homebrew and rustup</summary>
+<p>We read these two on the same day. They are normal installers as well, but they differ.</p>
+<div class="tw"><table><thead><tr><th>Question</th><th>Homebrew</th><th>rustup (Rust)</th></tr></thead><tbody>
+<tr><td>Uses <code>sudo</code>?</td><td>Yes, to set up its folder</td><td>No</td></tr>
+<tr><td>Downloads more?</td><td>Yes, from GitHub</td><td>Yes, a second installer</td></tr>
+<tr><td>Checks a checksum in the script?</td><td>No</td><td>No</td></tr>
+<tr><td>Start-up files?</td><td>Prints lines for you to add</td><td>Left to the second installer</td></tr>
+</tbody></table></div>
+<p>All three rely on a secure connection (HTTPS) to the maker’s servers. Scripts change often, so read the one you download.</p>
+</details>
+
+<h2 id="normal-lines"><span class="n" aria-hidden="true">4</span>Lines that look scary but are normal</h2>
+<ul>
+  <li><b><code>rm -rf "$_dir"</code></b> deletes a folder and all that’s in it. Here it’s a temporary folder that the script made itself. Always check where the name comes from.</li>
+  <li><b><code>chmod +x</code></b> allows a file to run as a program. Installers need it.</li>
+  <li><b><code>base64 -d</code></b> unscrambles text, which is often a bad sign. In uv and rustup it’s a tiny test program for one rare kind of processor. A comment there says so, and links to its source.</li>
+  <li><b>Everything in one block, started by the last line.</b> This is good. If the download breaks off halfway, only half a script arrives, and the main part never starts.</li>
+</ul>
+
+<h2 id="checksums"><span class="n" aria-hidden="true">5</span>Checksums: how one customer caught an attack</h2>
+<p>In 2021, attackers changed a script of Codecov, a service for software teams. On and off <a href="https://about.codecov.io/security-update/">for two months</a>, it could send away secrets from the build servers it ran on. Then <a href="https://about.codecov.io/apr-2021-post-mortem/">one customer compared its checksum</a> with the one on GitHub. They didn’t match.</p>
+<p>If a project publishes a checksum for its script, compare the two. This prints the one for your file:</p>
+<pre data-copy>shasum -a 256 uv-install.sh</pre>
+<p>If one character differs, don’t run the file. It helps most when the published checksum is on another site. Someone who can change the script may also change a number beside it.</p>
+<details class="more"><summary>More detail: a check that can be skipped</summary>
+<p>The uv script checks its download with a program called <code>sha256sum</code>. If your system doesn’t have it, the script prints “skipping sha256 checksum verification” and goes on. macOS 26.5 has this program. We didn’t check older versions. You only learn a detail like this by reading.</p>
+</details>
+
+<h2 id="better-options"><span class="n" aria-hidden="true">6</span>Better options, if there are any</h2>
+<ul>
+  <li><b>A package manager</b>, a program that installs and updates other programs. uv’s page also lists Homebrew. We explain <a href="is-homebrew-safe">how far you can trust it</a>.</li>
+  <li><b>A fixed version.</b> uv lets you put the version in the address. That makes it clear what you get, and easier to repeat.</li>
+</ul>
+
+<h2 id="ai-agents"><span class="n" aria-hidden="true">7</span>When an AI agent wants to run it</h2>
+<p>An agent can find such a command on a page you’ve never seen. Ask where it comes from. Then tell it to download the script to a file and stop there. Read the file yourself, or have the agent explain it, and check the lines above.</p>
+<p>An agent’s summary can be wrong, and a script’s comments can mislead it. If you don’t know the maker, a good summary isn’t a reason to say yes.</p>
+<section class="g-faq" aria-labelledby="questions"><h2 id="questions">Questions people ask</h2><details><summary>Is curl | bash safe?</summary><p>It is as safe as the site the script comes from. It runs that site’s code as you, straight away. For a tool you trust, from its official address, the risk is similar to other ways of installing it.</p></details><details><summary>Is curl | sudo bash worse?</summary><p>Yes. With sudo, the script can change the whole system, not only your own files. Use it only if the tool really needs it and you’ve read the script.</p></details><details><summary>Can I read the script in my browser instead?</summary><p>You can, but then the command downloads it again. The second copy may be different. Save it to a file, read that file, and run that file.</p></details><details><summary>Does reading the script prove that it’s safe?</summary><p>No. Most installers download a second program that you can’t read. Reading catches surprises. It doesn’t replace trusting the maker.</p></details></section>
+<section class="b-src" aria-labelledby="sources"><h2 id="sources">Sources</h2><p>Checked on <time datetime="2027-01-01">1 January 2027</time>.</p><ul><li><a href="https://docs.astral.sh/uv/getting-started/installation/" rel="noopener">uv: Installation</a></li><li><a href="https://astral.sh/uv/install.sh" rel="noopener">uv install script (read as text)</a></li><li><a href="https://sh.rustup.rs" rel="noopener">rustup install script (read as text)</a></li><li><a href="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh" rel="noopener">Homebrew install script (read as text)</a></li><li><a href="https://about.codecov.io/apr-2021-post-mortem/" rel="noopener">Codecov: April 2021 post-mortem</a></li><li><a href="https://about.codecov.io/security-update/" rel="noopener">Codecov: Bash Uploader security update</a></li></ul><p>This post was drafted with Claude, an AI model made by Anthropic, and checked against the sources listed.</p><p>By the Brynfort project. See <a href="how-we-check">how we write and check our posts</a>. Spotted a mistake? <a href="https://github.com/v-coder4u/brynfort/issues">Tell us on GitHub</a> and we’ll correct it.</p></section>
+</article>
+</div>
+<section class="g-by" aria-labelledby="by-h"><div class="g-wrap">
+  <img src="../img/brand/mark.svg" alt="" width="52" height="52">
+  <h2 id="by-h">Be asked before your agent does this</h2>
+  <p>With its hooks connected, Brynfort <b>steps in when Claude Code, Codex or Gemini CLI tries to download code and run it straight away</b>. It also reads a script on your disk before the agent runs it. It doesn’t download and read the remote script for you, and it isn’t a sandbox.</p>
+  <div class="run"><code>npx brynfort</code><button type="button" data-copy-text="npx brynfort">Copy</button></div>
+  <p class="need">Free, for macOS and Linux. Needs Node.js 20 or newer.</p>
+  <a class="go" href="../how">See how it works ›</a>
+</div></section>
+<section class="g-more" aria-labelledby="more-h"><div class="g-wrap"><h2 id="more-h">Read next</h2><ul class="cards b-cards"><li><a href="paste-this-in-terminal-scam-mac"><em>Security · 5 min</em><b>A website told you to paste a command in Terminal: the Mac scam explained</b><span>Fake checks and fake fixes that infect Macs, and what to do, in order, if you ran the command.</span></a></li><li><a href="npm-install-scripts-security"><em>Security · 5 min</em><b>npm install scripts: what they can do, and how to block them</b><span>What npm install and npx can run on your computer, and the settings that block it.</span></a></li><li><a href="is-homebrew-safe"><em>Security · 4 min</em><b>Is Homebrew safe? Formulae, casks and third-party taps</b><span>Four levels of trust: official formulae, casks, other people’s taps, and fake Homebrew pages.</span></a></li></ul></div></section>
+</main>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-brand"><a href="../" aria-label="Brynfort home"><img src="../img/brand/mark.svg" alt="" width="28" height="28">Brynfort</a><p>Designed to diagnose. Built to protect.</p></div>
+    <nav aria-label="Footer">
+      <div><h2>Product</h2><ul><li><a href="../#heroVisual">Demo</a></li><li><a href="../#how">AI agent security</a></li><li><a href="../#network">Network</a></li><li><a href="../#install">Install</a></li></ul></div>
+      <div><h2>Help</h2><ul><li><a href="../how">How it works</a></li><li><a href="../docs/">Docs</a></li><li><a href="../#faq">Questions</a></li><li><a href="../fix/">Fixes by hand</a></li><li><a href="./">Blog</a></li><li><a href="https://github.com/v-coder4u/brynfort/issues">Report a problem</a></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/v-coder4u/brynfort">GitHub</a></li><li><a href="https://www.npmjs.com/package/brynfort">npm</a></li><li><a href="https://github.com/v-coder4u/brynfort/releases">Releases</a></li><li><a href="../brand">Brand</a></li></ul></div>
+    </nav>
+  </div>
+  <p class="sf-legal">Free and open source under the <a href="https://github.com/v-coder4u/brynfort/blob/main/LICENSE">MIT license</a>. No trackers on this site.</p>
+</footer>
+<script src="../js/article.js"></script>
+<script src="../js/menu.js" defer></script>
+</body>
+</html>
