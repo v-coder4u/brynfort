@@ -1445,97 +1445,58 @@ background: radial-gradient(60rem 34rem at 50% 62%, #2A4E88 0%, rgba(42, 78, 136
 .donate-free a { font-weight: 600; text-decoration: underline; }
 @media (max-width: 800px) { .donate-in { grid-template-columns: minmax(0, 1fr); width: calc(100% - 2rem); border-radius: 22px; } }
 @media (max-width: 420px) { .donate-go { width: 100%; justify-content: center; } .donate-acts { justify-items: stretch; } }
-.who { padding: clamp(4rem, 9vw, 7rem) 0; background: var(--canvas); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.who-in { width: min(72rem, 100% - 3rem); margin: 0 auto; }
-.who h2 { font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; max-width: 17ch; margin: 0; text-wrap: balance; }
-.who-lede { margin: 1rem 0 0; color: var(--fg-2); font-size: 1.15rem; max-width: 40rem; }
-.who-tabs { display: inline-flex; gap: .25rem; margin: 2.2rem 0 2rem; padding: .3rem; border-radius: var(--r-pill, 999px); background: #fff; border: 1px solid var(--border); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.who-tabs button { font: 600 .98rem/1 var(--font-sans); padding: .7rem 1.2rem; border: 0; border-radius: 999px; background: none; color: var(--fg-2); cursor: pointer; white-space: nowrap; }
-.who-tabs button:hover { color: var(--fg); }
-.who-tabs button[aria-selected="true"] { background: var(--rampart); color: #fff; }
-.who-tabs button:focus-visible { outline: 2px solid var(--rampart); outline-offset: 2px; }
-.who-p { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+.who { padding: 3rem 0 clamp(3rem, 6vw, 5rem); scroll-margin-top: -2rem; background: var(--canvas); border-block: 1px solid var(--border); --sh: clamp(27rem, 100svh - 16.2rem, 38rem); }
+.who-in { position: relative; width: min(76rem, 100% - 3rem); margin: 0 auto; }
+.who h2 { margin: 0; text-align: center; font-size: clamp(1.9rem, 3.7vw, 2.8rem); font-weight: 700 !important; line-height: 1.06 !important; letter-spacing: -.035em !important; text-wrap: balance; } .who h2 span { color: var(--link); }
+.who-lede { margin: .5rem auto 0; text-align: center; color: var(--fg-2); font-size: 1.1rem; font-weight: 500; line-height: 1.4; text-wrap: balance; }
+.who-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: .9rem 0 .8rem; }
+.who-tabs button { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); column-gap: .8rem; align-items: center; padding: .55rem .8rem; border: 0; border-radius: 14px; background: var(--white); box-shadow: 0 0 0 1px var(--border); font: inherit; text-align: left; cursor: pointer; transition: box-shadow .2s; }
+.who-tabs button:hover { box-shadow: 0 0 0 1px #CBD5E1, 0 10px 24px -18px rgba(15, 23, 42, .35); } .who-tabs button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.who-tabs svg { grid-row: 1 / span 2; width: 2.4rem; height: 2.4rem; padding: .5rem; box-sizing: border-box; border-radius: 11px; background: var(--canvas); fill: none; stroke: var(--rampart); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.who-tabs b { align-self: end; font-size: 1.1rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: var(--ink-brand); } .who-tabs span { align-self: start; font-size: .84rem; line-height: 1.3; color: var(--fg-2); }
+.who-tabs button[aria-selected="true"] { box-shadow: 0 0 0 2px var(--rampart), 0 16px 32px -22px rgba(15, 23, 42, .4); } .who-tabs button[aria-selected="true"] svg { background: #E9EEF7; }
+.who-ps { position: relative; } .who-ps > .sx-pp { position: absolute; z-index: 3; top: .9rem; right: .9rem; height: 2.3rem; padding: 0 1rem; font-size: .88rem; }
+.who-p { display: grid; grid-template-columns: 22.5rem minmax(0, 1fr); gap: 1.6rem; align-items: center; height: var(--sh); box-sizing: border-box; padding: 0 1.4rem 0 2rem; border-radius: 22px; overflow: hidden; background: linear-gradient(160deg, var(--white) 45%, #E6ECF5); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
 .who-p[hidden] { display: none; }
-.who-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
-.who-list li { padding-left: 1.1rem; border-left: 2px solid var(--border); }
-.who-list h3 { margin: 0 0 .3rem; font-size: 1.15rem; letter-spacing: -.01em; }
-.who-list p { margin: 0; color: var(--fg-2); line-height: 1.55; }
-.who-list code { font: .9em var(--font-mono); background: #fff; border: 1px solid var(--border); padding: .05rem .35rem; border-radius: 5px; color: var(--fg); }
-.dw.who-shot { overflow: visible; background: none; box-shadow: none; border-radius: 0; display: grid; gap: 12px; font-size: 13px; }
-.who-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 28px -18px rgba(15, 23, 42, .25); padding: 14px 16px; }
-.who-shot h5 { font-size: 13px; font-weight: 600; } .who-shot h5 small { font-weight: 400; color: var(--d-soft); font-size: 12px; }
-.who-shot .dw-bars { height: 9px; margin: 10px 0 10px !important; }
-.who-parts { display: grid; gap: 4px; }
-.who-parts li { display: flex; align-items: center; gap: 8px; } .who-parts i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .06); }
-.who-parts b { font: 700 12.5px var(--d-mono); margin-left: auto; }
-.who-shot .dw-prot li { grid-template-columns: 34px minmax(0, 1fr); }
-.who-srv td:first-child span { display: block; font-family: -apple-system, system-ui, sans-serif; font-size: 12.5px; color: var(--d-tx); }
-.who-srv td:first-child small { font: 11px -apple-system, system-ui, sans-serif; color: var(--d-ok); }
-.who-srv td.warn { color: #9A5B07; } .who-srv td:last-child { text-align: right; }
-.who-shot em.bad { background: var(--d-bad-bg) !important; color: var(--d-bad) !important; }
-.who-shot em.flat { background: var(--d-chip) !important; color: var(--d-soft) !important; }
-.who-k { border-left: 3px solid var(--d-bad) !important; } .who-k p { color: #3A3F47; }
-.who-term { background: #15181E; color: #D7DBE2; border-radius: 12px; padding: 12px 16px 14px; font: 12.5px/1.75 var(--d-mono); box-shadow: 0 12px 28px -18px rgba(15, 23, 42, .5); }
-.who-term-h { font: 600 12px -apple-system, system-ui, sans-serif; color: #fff; margin-bottom: 6px !important; padding-bottom: 6px; border-bottom: 1px solid #2A2F38; }
-.who-term-h small { color: #8B93A1; font-weight: 400; margin-left: 6px; }
-.who-term b { color: #8B93A1; } .who-term .dot { color: #6BC48E; }
-.who-held { color: #F2B45A; padding-left: 1.2em; }
-.who-note { margin: 2rem 0 0; color: var(--fg-2); font-size: .85rem; }
-@media (max-width: 880px) { .who-p { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 560px) {
-.who-tabs { display: flex; } .who-tabs button { padding: .65rem .9rem; font-size: .9rem; }
-.who-srv th:nth-child(3), .who-srv td:nth-child(3), .who-srv td:last-child, .who-srv th:last-child { display: none; }
-.who-term { font-size: 11.5px; }
-}
-.who-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; margin: 2.2rem 0 2.4rem !important; }
-.who-tabs button { display: grid !important; grid-template-columns: 2.6rem minmax(0, 1fr); column-gap: .85rem; align-items: center; text-align: left; padding: 1rem 1.1rem !important; border-radius: 16px !important; background: #fff !important; color: var(--fg) !important; box-shadow: 0 0 0 1px var(--border); transition: box-shadow .2s, transform .2s; white-space: normal !important; }
-.who-tabs button:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px #CBD5E1, 0 10px 24px -18px rgba(15, 23, 42, .35); }
-.who-tabs button[aria-selected="true"] { background: #fff !important; color: var(--fg) !important; box-shadow: 0 0 0 2px var(--rampart), 0 16px 32px -22px rgba(15, 23, 42, .4); }
-.who-tabs svg { grid-row: span 2; width: 2.6rem; height: 2.6rem; padding: .62rem; box-sizing: border-box; border-radius: 12px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border); fill: none; stroke: var(--fg-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.who-tabs button[aria-selected="true"] svg { background: #E9EEF7; box-shadow: none; stroke: var(--rampart); }
-.who-tabs b { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; } .who-tabs span { font-size: .88rem; font-weight: 400; color: var(--fg-2); line-height: 1.35; }
-@media (min-width: 881px) { .who-p { min-height: 33rem; align-items: center; } }
-.who-go { display: inline-block; margin-top: 1.6rem; font-weight: 600; color: var(--rampart); text-decoration: none; }
-.who-go:hover { text-decoration: underline; }
-.who-p > div:first-child, .who-p > ul + a { } .who-p { grid-template-areas: "list shot" "go shot"; }
-.who-p .who-list { grid-area: list; align-self: end; } .who-p .who-go { grid-area: go; align-self: start; justify-self: start; } .who-p .who-shot { grid-area: shot; }
-@media (max-width: 880px) { .who-p { grid-template-areas: "list" "go" "shot"; } .who-tabs { grid-template-columns: 1fr; } .who-tabs button { padding: .8rem .9rem !important; } }
-.who-p { row-gap: 0 !important; } .who-p .who-go { margin-top: 1.4rem; } .who-note { margin-top: 1.2rem !important; }
-@media (max-width: 880px) { .who-p .who-go { margin: 1.2rem 0 1.6rem; } }
-.who-term { background: #fff !important; color: var(--fg) !important; box-shadow: 0 0 0 1px var(--border), 0 12px 28px -18px rgba(15, 23, 42, .25) !important; }
-.who-term-h { color: var(--fg) !important; border-bottom-color: var(--border) !important; } .who-term-h small { color: var(--fg-2) !important; }
-.who-term b { color: var(--rampart) !important; } .who-term .dot { color: var(--passed, #3E8A63) !important; }
-.who-held { color: #9A5B07 !important; }
-.who h2 { max-width: none !important; text-align: center; margin-inline: auto !important; }
-.who-lede { text-align: center; margin-inline: auto !important; }
-.who-tabs { max-width: 64rem; margin-inline: auto !important; }
-.who-tabs button { position: relative; overflow: visible !important; }
-.who-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 50%; bottom: -1.45rem; width: 1.1rem; height: 1.1rem; transform: translateX(-50%) rotate(45deg); background: #fff; box-shadow: -1px -1px 0 0 var(--border); z-index: 2; }
-.who-p { background: #fff; border-radius: 24px; box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); padding: clamp(1.5rem, 3.5vw, 2.8rem); gap: clamp(1.5rem, 3.5vw, 3.5rem) !important; }
-@media (min-width: 881px) { .who-p { min-height: 31rem; } }
-.who-list li { border-left: 0 !important; padding-left: 2.3rem !important; position: relative; }
-.who-list li::before { content: ""; position: absolute; left: 0; top: .15rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: #E9EEF7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.5 3 3 6-7' fill='none' stroke='%231F3C6B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 1rem no-repeat; }
-.who-list h3 { font-size: 1.08rem !important; }
-.dw.who-shot { background: var(--canvas) !important; border-radius: 18px !important; padding: 14px !important; box-shadow: inset 0 0 0 1px var(--border) !important; align-self: center; }
-.who-stage-h { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 2px !important; font-size: 12px; color: var(--fg-2); }
-.who-stage-h span { font-weight: 600; } .who-stage-h em { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border); background: #fff; }
-.who-shot .dw-card { box-shadow: 0 1px 2px rgba(15, 23, 42, .05) !important; }
-@media (prefers-reduced-motion: no-preference) { .who-p:not([hidden]) { animation: who-in .28s ease-out; } @keyframes who-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } }
-@media (max-width: 880px) { .who-tabs button[aria-selected="true"]::after { display: none; } .who-p { border-radius: 18px; } }
-.who-p { grid-template-areas: none !important; align-items: center !important; }
-.who-side { min-width: 0; } .who-side .who-go { margin-top: 1.6rem !important; }
-.who-p .who-list, .who-p .who-go, .who-p .who-shot { grid-area: auto !important; }
-.who-tabs button[aria-selected="true"]::after { display: none !important; }
-.who-tabs { margin-bottom: 1.2rem !important; }
-.who-disk { margin: 2px 0 6px !important; color: var(--d-soft); font-size: 12px; } .who-disk b { font: 700 18px var(--d-mono); color: var(--d-tx); margin-right: 3px; }
-.who-dbar { height: 8px !important; margin: 0 0 8px !important; }
-.who-clear { display: flex; justify-content: space-between; font-size: 12px; color: var(--d-soft); } .who-clear b { color: var(--d-ok); font-weight: 600; }
-.who-ask { color: #9A5B07 !important; }
-.who-shot [data-k] { transition: box-shadow .2s, transform .2s; }
-.who-shot [data-k].hl { box-shadow: 0 0 0 2px var(--rampart), 0 14px 30px -20px rgba(15, 23, 42, .4) !important; transform: translateY(-1px); }
-.who-list li[data-ref] { cursor: default; } .who-list li[data-ref] h3 { transition: color .2s; } .who-list li[data-ref]:hover h3 { color: var(--rampart); }
-@media (prefers-reduced-motion: reduce) { .who-shot [data-k].hl { transform: none; } }
-.who-term p.who-held { padding-left: 2.4em !important; text-indent: -1.2em; }
+.who-side h3 { margin: 0 0 .9rem; font-size: 2.3rem; font-weight: 700 !important; line-height: 1.02 !important; letter-spacing: -.04em !important; color: var(--ink-brand); text-wrap: balance; } .who-side h3 em { font-style: normal; color: var(--link); }
+.who-pts { list-style: none; margin: 0; padding: 0; } .who-pts li { position: relative; margin: 0; padding: 0 0 0 1.1rem; border-top: 1px solid var(--border); } .who-pts li:first-child { border-top: 0; }
+.who-pts li::before { content: ""; position: absolute; left: 0; top: .7rem; bottom: .7rem; width: 4px; border-radius: 4px; background: #D5DEEC; transition: background .2s; } .who-pts li.on::before { background: var(--link); }
+.who-pts h4 { margin: 0; font: inherit; } .who-pts button { width: 100%; padding: .62rem 0; border: 0; background: none; font: inherit; font-size: 1.08rem; font-weight: 650; line-height: 1.25; letter-spacing: -.015em; text-align: left; color: var(--fg-2); cursor: pointer; transition: color .2s; }
+.who-pts button:hover, .who-pts li.on button { color: var(--ink-brand); } .who-pts button:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; border-radius: 6px; }
+.who-pts p { margin: 0; padding: 0 0 .7rem; font-size: .97rem; line-height: 1.45; color: var(--fg-2); } .js .who-pts li:not(.on) p { display: none; } .who-pts code { padding: .05rem .35rem; border-radius: 5px; background: #E9EEF7; font: .9em var(--font-mono); color: var(--fg); }
+.wd { min-width: 0; container-type: inline-size; perspective: 2200px; perspective-origin: 50% 40%; }
+.wd.lap .lp { --w: min(76cqw, (var(--sh) - 5.5rem) / .86); --h: calc(var(--w) * .64); --d: calc(var(--w) * .5); --t: .9cqw; margin: calc(var(--w) * -.1) auto 0; transform: rotateX(-13deg) rotateY(-12deg); animation: wd-turn 1.1s cubic-bezier(.3, .1, .2, 1); }
+.wd .lp-lid { animation: none; } @keyframes wd-turn { from { transform: rotateX(-16deg) rotateY(-30deg); } }
+.wm { --w: min(92cqw, (var(--sh) - 7.6rem) / .6); --n: 3.1rem; position: relative; width: var(--w); height: calc(var(--w) * .6); margin: 0 auto calc(var(--n) + 1.2rem); transform-style: preserve-3d; transform: rotateX(-8deg) rotateY(-13deg); animation: wm-turn 1.1s cubic-bezier(.3, .1, .2, 1); } @keyframes wm-turn { from { transform: rotateX(-10deg) rotateY(-32deg); } }
+.wm i { position: absolute; display: block; }
+.wm-scr { position: absolute; inset: 0; box-sizing: border-box; padding: 1.1cqw; border-radius: 1.5cqw; background: #10161F; box-shadow: inset 0 0 0 .16cqw #B9C2CF; transform-style: preserve-3d; }
+.wm-scr::before { content: ""; position: absolute; top: .4cqw; left: 50%; width: .4cqw; height: .4cqw; border-radius: 50%; background: #33415A; }
+.wm .wm-e { left: 100%; top: 1.1cqw; bottom: 1.1cqw; width: 1.9cqw; background: linear-gradient(#CBD3DE, #8D99AA); transform-origin: 0 50%; transform: rotateY(90deg); }
+.wm .wm-neck { top: calc(100% - 2rem); left: 42%; width: 16%; height: calc(var(--n) + 2rem); background: linear-gradient(#77849A, #77849A 2rem, #A9B3C2 60%, #D3DAE4); transform: translateZ(-2.2cqw); }
+.wm .wm-foot { top: calc(100% + var(--n)); left: 31%; width: 38%; height: 20cqw; border-radius: 1cqw; background: linear-gradient(#AEB8C6, #DDE3EB 45%, #E9EDF3); box-shadow: 0 0 2.2cqw .7cqw rgba(15, 24, 35, .22); transform-origin: 50% 0; transform-style: preserve-3d; transform: translateZ(-11cqw) rotateX(90deg); }
+.wm .wm-foot i { top: calc(100% - .1cqw); left: .5cqw; right: .5cqw; height: .7cqw; border-radius: 0 0 .5cqw .5cqw; background: linear-gradient(#B7C0CD, #8490A2); transform-origin: 50% 0; transform: rotateX(-90deg); }
+.wm .lp-scr { --u: calc(var(--w) / 44); }
+.ws-bar { flex: none; display: flex; align-items: center; gap: calc(.9 * var(--u)); margin: 0; padding: calc(.2 * var(--u)) calc(.8 * var(--u)); background: rgba(255, 255, 255, .82); font-size: calc(.74 * var(--u)); color: var(--ink-brand); } .ws-bar em { margin-left: auto; font-style: normal; font-weight: 600; }
+.wv { display: none; flex: 1; min-height: 0; box-sizing: border-box; padding: calc(.6 * var(--u)) calc(.7 * var(--u)) 0; } .wv.on { display: flex; }
+.ww { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 10px 10px 0 0; background: #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .12), 0 16px 30px -14px rgba(10, 20, 40, .6); }
+.ww-t { flex: none; display: flex; align-items: center; gap: calc(.32 * var(--u)); margin: 0; min-height: calc(1.5 * var(--u)); padding: 0 calc(.7 * var(--u)); border-bottom: 1px solid var(--border); background: #F6F8FB; font-size: calc(.74 * var(--u)); color: var(--fg-2); } .ww-t span { margin: 0 auto; padding-right: calc(2.3 * var(--u)); font-weight: 600; white-space: nowrap; }
+.wd .ww-t i { position: static; flex: none; width: calc(.55 * var(--u)); height: calc(.55 * var(--u)); border-radius: 50%; background: #E5695F; } .wd .ww-t i + i { background: #E8B54A; } .wd .ww-t i + i + i { background: #63B56B; }
+.wv-b { flex: 1; min-height: 0; overflow: hidden; } .wv-w { position: relative; transition: transform .65s cubic-bezier(.4, 0, .2, 1); } .wv-w img { display: block; width: 100%; height: auto; }
+.wd .wv-r { position: absolute; opacity: 0; transform: scale(1.03); transition: opacity .3s, transform .4s cubic-bezier(.2, .7, .2, 1); pointer-events: none; } .wv-r::before { content: ""; position: absolute; inset: -2px -6px; border: 2px solid #2F6FD6; border-radius: 9px; background: rgba(47, 111, 214, .05); } .wd .wv-r.on { opacity: 1; transform: none; }
+.ww.tm { align-self: center; flex: 0 1 86%; margin: 0 auto calc(1.4 * var(--u)); border-radius: 10px; }
+.wt { padding: calc(1 * var(--u)) calc(1.2 * var(--u)) calc(1.2 * var(--u)); font: calc(.95 * var(--u))/1.6 var(--font-mono); color: var(--fg); } .wt p { margin: 0 0 calc(.35 * var(--u)); } .wt b { color: var(--rampart); } .wt u { text-decoration: none; color: var(--passed); }
+.wt-a { margin-top: calc(.7 * var(--u)); padding: calc(.8 * var(--u)) calc(1 * var(--u)); border-radius: 10px; background: var(--waiting-bg, #FBF3E4); box-shadow: inset 0 0 0 1px #E9CF9F; font: calc(.98 * var(--u))/1.45 var(--font-sans); } .wt-a strong { display: flex; align-items: center; gap: calc(.4 * var(--u)); margin-bottom: calc(.3 * var(--u)); color: var(--rampart); } .wt-a svg { width: calc(1.3 * var(--u)); height: calc(1.3 * var(--u)); fill: var(--rampart); }
+.wt .wt-b { display: flex; gap: calc(.5 * var(--u)); margin: calc(.7 * var(--u)) 0 0; } .wt-b span { padding: calc(.3 * var(--u)) calc(1 * var(--u)); border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px #CBD5E1; font-weight: 600; } .wt-b span:first-child { background: var(--rampart); box-shadow: none; color: #fff; }
+@media (prefers-reduced-motion: no-preference) { .wv.on .ww { animation: wv-in .4s cubic-bezier(.2, .7, .2, 1); } .wv.on .wt > * { animation: wv-in .45s cubic-bezier(.2, .7, .2, 1) backwards; } .wv.on .wt > :nth-child(2) { animation-delay: .5s; } .wv.on .wt > :nth-child(3) { animation-delay: 1.1s; } @keyframes wv-in { from { opacity: 0; transform: translateY(10px); } } }
+@media (prefers-reduced-motion: reduce) { .wd.lap .lp, .wm { animation: none; } .wv-w, .wd .wv-r { transition: none; } }
+@media (max-width: 1040px) { .who { --sh: 33rem; } .who-p { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.4rem; height: auto; padding: 1.5rem 1.6rem 2rem; } .who-side h3 { padding-right: 6.5rem; font-size: 2.4rem; } .who-side { min-height: var(--side, 0); } .wd.lap .lp { margin-top: 0; margin-bottom: calc(var(--w) * .2); } .wm { --w: min(92cqw, 40rem); } }
+@media (max-width: 640px) { .who-in { width: calc(100% - 2rem); } .who-tabs { gap: .5rem; } .who-tabs button { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .35rem; padding: .7rem .2rem; text-align: center; } .who-tabs svg { grid-row: auto; } .who-tabs b { font-size: .95rem; } .who-tabs span { display: none; } .who-p { padding: 1.2rem 1rem 1.6rem; } .who-side h3 { padding-right: 3.6rem; font-size: 2rem; } .who-ps > .sx-pp { width: 2.6rem; height: 2.6rem; padding: 0; }
+.wd.lap .lp { --w: 90cqw; --h: calc(var(--w) * 1.15); --d: calc(var(--w) * .3); --t: 1.6cqw; margin-bottom: calc(var(--w) * .12); transform: rotateX(-12deg) rotateY(-5deg); } .wm { --w: 94cqw; --n: 2.2rem; height: calc(var(--w) * 1.15); transform: rotateX(-7deg) rotateY(-5deg); } .wd .lp-scr { --u: 1rem; font-size: .74rem; } .ws-bar span { display: none; } .ww.tm { flex-basis: 96%; } .wt { padding: .7rem .8rem .9rem; font-size: .8rem; } .wt-a { padding: .7rem .8rem; font-size: .88rem; } .wm .wm-foot { left: 26%; width: 48%; } }
+.who-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; } .who-list h3 { margin: 0 0 .3rem; font-size: 1.08rem !important; letter-spacing: -.01em; } .who-list p { margin: 0; color: var(--fg-2); line-height: 1.55; }
+.who-list code { font: .9em var(--font-mono); background: #fff; border: 1px solid var(--border); padding: .05rem .35rem; border-radius: 5px; color: var(--fg); } .who-list li[data-ref] { cursor: default; } .who-list li[data-ref] h3 { transition: color .2s; }
+.who-go { display: inline-block; margin-top: 1.6rem; font-weight: 600; color: var(--rampart); text-decoration: none; } .who-go:hover { text-decoration: underline; } .who-side { min-width: 0; } .who-side .who-go { margin-top: 1.6rem !important; } .who .who-side .who-go { margin-top: .8rem !important; }
+.who-stage-h { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 2px !important; font-size: 12px; color: var(--fg-2); } .who-stage-h span { font-weight: 600; } .who-stage-h em { font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border); background: #fff; }
+.who-note { margin: 1.2rem 0 0 !important; color: var(--fg-2); font-size: .85rem; }
 .drd { padding: clamp(4rem, 9vw, 7rem) 0; }
 .drd-in { width: min(76rem, 100% - 3rem); margin: 0 auto; }
 .drd h2 { margin: 0; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.025em; color: var(--rampart); }
@@ -2100,62 +2061,52 @@ Swap: 2097148kB total, 1180kB free
 
 <section class="who" id="who" aria-labelledby="who-h">
   <div class="who-in">
-    <h2 id="who-h" class="rv">Built for everyone who relies on their computer.</h2>
+    <h2 id="who-h" class="rv">Built for everyone who relies on <span>their computer.</span></h2>
     <p class="who-lede rv">One app. Plain words for everyone, and the detail when you want it.</p>
-    <div class="who-tabs" role="tablist" aria-label="Who it's for">
+    <div class="who-tabs" role="tablist" aria-label="Who it’s for">
       <button type="button" role="tab" id="who-t-day" aria-controls="who-p-day" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11.5 10 4l7 7.5M5.5 9.5V16h9V9.5"/></svg><b>Everyday</b><span>Speed, disk space and safety</span></button>
       <button type="button" role="tab" id="who-t-dev" aria-controls="who-p-dev" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="5" rx="1.5"/><rect x="3" y="11.5" width="14" height="5" rx="1.5"/><path d="M6 6h.01M6 14h.01"/></svg><b>Developers</b><span>Servers, ports, containers and builds</span></button>
       <button type="button" role="tab" id="who-t-ai" aria-controls="who-p-ai" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="10" rx="2"/><path d="m6.5 8 2 1.5-2 1.5M10.5 11h3M7 17h6"/></svg><b>AI agents</b><span>Claude Code, Codex and Gemini CLI</span></button>
     </div>
-
+    <div class="who-ps"><button type="button" class="sx-pp" hidden><span>Play</span></button>
     <div class="who-p" role="tabpanel" id="who-p-day" aria-labelledby="who-t-day">
-      <div class="who-side"><ul class="who-list">
-        <li data-ref="mem"><h3>When it’s slow, you’ll know why.</h3><p>Ask “Why is it slow?” and Brynfort says what it measured, what is likely the cause, and what it can’t know.</p></li>
-        <li data-ref="disk"><h3>Disk space, explained.</h3><p>See what fills your disk. Caches can be cleared safely, and your own files only ever go to the Trash.</p></li>
-        <li data-ref="sec"><h3>Security without the jargon.</h3><p>Is the firewall on? Is the disk encrypted? What starts by itself? Clicked a bad link? Brynfort checks and tells you what to do.</p></li>
+      <div class="who-side"><h3>Plain answers. <em>No jargon.</em></h3>
+      <ul class="who-pts">
+        <li class="on"><h4><button type="button" aria-pressed="true">When it’s slow, you’ll know why.</button></h4><p>Ask “Why is it slow?” and Brynfort says what it measured, what is likely the cause, and what it can’t know.</p></li>
+        <li><h4><button type="button" aria-pressed="false">Disk space, explained.</button></h4><p>See what fills your disk. Caches can be cleared safely, and your own files only ever go to the Trash.</p></li>
+        <li><h4><button type="button" aria-pressed="false">Security without the jargon.</button></h4><p>Is the firewall on? Is the disk encrypted? What starts by itself? Clicked a bad link? Brynfort checks and tells you what to do.</p></li>
       </ul>
       <a class="who-go" href="#heroVisual" data-open-page="overview">Open the Overview in the demo ›</a></div>
-      <div class="who-shot dw" aria-label="From Brynfort's dashboard, with simulated data"><p class="who-stage-h"><span>Brynfort · Overview</span><em>Simulated</em></p>
-        <div class="dw-card" data-k="mem"><h4 class="dw-h">Your memory <small>16 GB</small></h4><p class="dw-bars"><i style="flex:8.9;background:#2E62C9"></i><i style="flex:2.4;background:#1E8A8A"></i><i style="flex:2.5;background:#7A55D8"></i><i style="flex:1.6;background:#C9CCD3"></i><i style="flex:.6;background:#EEF0F3"></i></p>
-          <ul class="who-parts"><li><i style="background:#2E62C9"></i>Your apps<b>8.9 GB</b></li><li><i style="background:#1E8A8A"></i>Kept by macOS<b>2.4 GB</b></li><li><i style="background:#7A55D8"></i>Squeezed to fit<b>2.5 GB</b></li><li><i style="background:#C9CCD3"></i>Ready to reuse<b>1.6 GB</b></li><li><i style="background:#EEF0F3"></i>Empty<b>614 MB</b></li></ul></div>
-        <div class="dw-card" data-k="disk"><h4 class="dw-h">Disk <small>of 494 GB</small></h4><p class="who-disk"><b>103 GB</b> free</p><p class="dw-bars who-dbar"><i style="flex:75;background:#6B7A99"></i><i style="flex:25;background:#4B5A78"></i><i style="flex:25;background:#C0855C"></i><i style="flex:14;background:#A9A65C"></i><i style="flex:9;background:#22A6BF"></i><i style="flex:242;background:repeating-linear-gradient(135deg,#3B4660 0 4px,#7E889C 4px 8px)"></i><i style="flex:103;background:#EEF0F3"></i></p><p class="who-clear"><span>Caches you can clear</span><b>1.35 GB safe to clear</b></p></div>
-        <div class="dw-card" data-k="sec"><h4>System protection</h4><ul class="dw-prot"><li class="off"><em>off</em><span><b>Firewall</b> blocks other computers on the network from connecting to programs you didn't allow</span></li><li><em>on</em><span><b>FileVault</b> encrypts the disk, so a lost or stolen Mac doesn't give away your files and keys</span></li></ul></div>
-      </div>
+      <div class="wd lap"><div class="lp"><div class="lp-lid"><i class="lp-e"></i><div class="lp-scr"><p class="ws-bar" aria-hidden="true"><b>Brynfort</b><span>File</span><span>Edit</span><span>View</span><em>9:41</em></p><div class="wv on"><div class="ww"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · localhost:7777</span></p><div class="wv-b" data-pic="slow"><div class="wv-w"><picture><source media="(max-width: 640px)" srcset="img/who/slow-phone.webp?v=0.17" width="1400" height="780"><img src="img/who/slow.webp?v=0.17" alt="Ask Brynfort answering “Why is it slow?” with what it measured and what to do" width="1400" height="780" loading="lazy" decoding="async"></picture><i class="wv-r"></i></div></div></div></div>
+<div class="wv"><div class="ww"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · localhost:7777</span></p><div class="wv-b" data-pic="disk"><div class="wv-w"><picture><source media="(max-width: 640px)" srcset="img/who/disk-phone.webp?v=0.17" width="1400" height="1100"><img src="img/who/disk.webp?v=0.17" alt="Brynfort’s caches: how much can be cleared now, and what is safe to clear" width="1400" height="1100" loading="lazy" decoding="async"></picture><i class="wv-r"></i></div></div></div></div>
+<div class="wv"><div class="ww"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · localhost:7777</span></p><div class="wv-b" data-pic="safe"><div class="wv-w"><picture><source media="(max-width: 640px)" srcset="img/who/safe-phone.webp?v=0.17" width="1400" height="1100"><img src="img/who/safe.webp?v=0.17" alt="Brynfort’s Security page: what it found, in plain words, with the firewall marked as off" width="1400" height="1100" loading="lazy" decoding="async"></picture><i class="wv-r"></i></div></div></div></div></div></div><div class="lp-base" aria-hidden="true"><i class="lp-keys"></i><i class="lp-pad"></i><i class="lp-f"></i><i class="lp-s"></i></div></div></div>
     </div>
-
     <div class="who-p" role="tabpanel" id="who-p-dev" aria-labelledby="who-t-dev" hidden>
-      <div class="who-side"><ul class="who-list">
-        <li data-ref="srv"><h3>Every dev server, found.</h3><p>Servers you start show up on their own, with their port, their memory, and whether they’re leaking or just warming up.</p></li>
-        <li data-ref="srv"><h3>One server can’t sink your laptop.</h3><p>Save a server to start it with a memory limit. Brynfort can restart one that keeps growing past it.</p></li>
-        <li data-ref="srv"><h3>“Port 3000 is already in use”?</h3><p>See which program holds every port, and stop it from there.</p></li>
-        <li data-ref="stack"><h3>Your whole stack.</h3><p>Databases, Docker, local Kubernetes, Node, Python, local AI, Java, Go, Rust, iOS and Android: what each one uses, with fixes.</p></li>
+      <div class="who-side"><h3>Your whole setup. <em>One screen.</em></h3>
+      <ul class="who-pts">
+        <li class="on"><h4><button type="button" aria-pressed="true">Every dev server, found.</button></h4><p>They show up on their own, with their port, their memory, and whether they’re leaking or just warming up. Save one to give it a memory limit, and Brynfort can restart it if it keeps growing past it.</p></li>
+        <li><h4><button type="button" aria-pressed="false">“Port 3000 is already in use”?</button></h4><p>See which program holds every port, and stop it from there.</p></li>
+        <li><h4><button type="button" aria-pressed="false">Your whole stack.</button></h4><p>Databases, Docker, local Kubernetes, Node, Python, local AI, Java, Go, Rust, iOS and Android: what each one uses, with fixes.</p></li>
       </ul>
       <a class="who-go" href="#heroVisual" data-open-page="servers">Open Servers &amp; ports in the demo ›</a></div>
-      <div class="who-shot dw" aria-label="From Brynfort's dashboard, with simulated data"><p class="who-stage-h"><span>Brynfort · Servers &amp; ports</span><em>Simulated</em></p>
-        <div class="dw-card" data-k="srv"><h4>Dev servers</h4>
-          <table class="dw-tbl who-srv"><thead><tr><th>Server</th><th>Memory</th><th>Growth</th><th></th></tr></thead><tbody>
-            <tr><td><span>shop-web (Next.js)</span><small>Running on :3000</small></td><td>1.28 GB</td><td><em class="bad">leak +29 MB/min</em></td><td><span class="dw-b">Restart</span></td></tr>
-            <tr><td><span>shop-api (Spring Boot)</span><small>Running on :8080</small></td><td class="warn">1.45 GB</td><td><em>rising +22 MB/min</em></td><td><span class="dw-b">Restart</span></td></tr>
-            <tr><td><span>docs-site (Node)</span><small>Running on :4321</small></td><td>290 MB</td><td><em class="flat">levelled off</em></td><td><span class="dw-b">Save</span></td></tr>
-          </tbody></table></div>
-        <div class="dw-card who-k" data-k="stack"><h4>Kubernetes</h4><p>shop/api-7c9d8f6b5-x2kq9 was killed for running out of memory (restarted 4 times). Its limit is 256 MB. Raise it, or find out why it needs more.</p></div>
-      </div>
+      <div class="wd mon"><div class="wm"><i class="wm-foot" aria-hidden="true"><i></i></i><i class="wm-neck" aria-hidden="true"></i><div class="wm-scr"><i class="wm-e" aria-hidden="true"></i><div class="lp-scr"><p class="ws-bar" aria-hidden="true"><b>Brynfort</b><span>File</span><span>Edit</span><span>View</span><em>9:41</em></p><div class="wv on"><div class="ww"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · localhost:7777</span></p><div class="wv-b" data-pic="servers"><div class="wv-w"><picture><source media="(max-width: 640px)" srcset="img/who/servers-phone.webp?v=0.17" width="1180" height="335"><img src="img/who/servers.webp?v=0.17" alt="Brynfort’s dev servers: shop-web is likely leaking, shop-api is over its limit" width="1180" height="335" loading="lazy" decoding="async"></picture><i class="wv-r"></i></div></div></div></div>
+<div class="wv"><div class="ww"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · localhost:7777</span></p><div class="wv-b" data-pic="ports"><div class="wv-w"><picture><source media="(max-width: 640px)" srcset="img/who/ports-phone.webp?v=0.17" width="1180" height="310"><img src="img/who/ports.webp?v=0.17" alt="Brynfort’s list of ports in use and the program that holds each one" width="1180" height="310" loading="lazy" decoding="async"></picture><i class="wv-r"></i></div></div></div></div>
+<div class="wv"><div class="ww"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · localhost:7777</span></p><div class="wv-b" data-pic="stacks"><div class="wv-w"><picture><source media="(max-width: 640px)" srcset="img/silent/stacks-phone.webp?v=0.17" width="684" height="1120"><img src="img/silent/stacks.webp?v=0.17" alt="Brynfort’s Stacks page: every running technology and the memory it uses" width="1160" height="1120" loading="lazy" decoding="async"></picture><i class="wv-r"></i></div></div></div></div></div></div></div></div>
     </div>
-
     <div class="who-p" role="tabpanel" id="who-p-ai" aria-labelledby="who-t-ai" hidden>
-      <div class="who-side"><ul class="who-list">
-        <li data-ref="term"><h3>Works with the agents you use.</h3><p>Claude Code, Codex and Gemini CLI. One guard for all three.</p></li>
-        <li data-ref="term"><h3>Asks before commands it knows are risky.</h3><p>Running downloaded code, reading keys, sending files away, wiping folders, adding startup items or turning off protections.</p></li>
-        <li data-ref="term"><h3>Asks before your work is lost.</h3><p>Throwing away git changes, force pushes, or deleting a project, a database or cloud resources. It checks what you would really lose, names the files, and often gives a safer way.</p></li>
-        <li data-ref="term"><h3>Holds back what won’t fit.</h3><p>When memory is low, builds, test suites and dev servers wait, going by what each one needed on this computer before.</p></li>
-        <li data-ref="sess"><h3>Watches each session’s memory.</h3><p>A long conversation keeps growing. Brynfort shows how much, and suggests <code>/compact</code>.</p></li>
+      <div class="who-side"><h3>Let it work. <em>Stay in charge.</em></h3>
+      <ul class="who-pts">
+        <li class="on"><h4><button type="button" aria-pressed="true">Asks before commands it knows are risky.</button></h4><p>Running downloaded code, reading keys, sending files away, wiping folders, adding startup items or turning off protections. One guard for Claude Code, Codex and Gemini CLI.</p></li>
+        <li><h4><button type="button" aria-pressed="false">Asks before your work is lost.</button></h4><p>Throwing away git changes, force pushes, or deleting a project, a database or cloud resources. It checks what you would really lose, and often gives a safer way.</p></li>
+        <li><h4><button type="button" aria-pressed="false">Holds back what won’t fit.</button></h4><p>When memory is low, builds, test suites and dev servers wait, going by what each one needed on this computer before.</p></li>
+        <li><h4><button type="button" aria-pressed="false">Watches each session’s memory.</button></h4><p>A long conversation keeps growing. Brynfort shows how much, and suggests <code>/compact</code>.</p></li>
       </ul>
       <a class="who-go" href="#heroVisual" data-open-page="agents">Open Coding agents in the demo ›</a></div>
-      <div class="who-shot dw" aria-label="A Claude Code session and Brynfort's dashboard, with simulated data"><p class="who-stage-h"><span>Claude Code + Brynfort · Coding agents</span><em>Simulated</em></p>
-        <div class="who-term" data-k="term"><p class="who-term-h">Claude Code <small>~/code/shop</small></p><p><b>&gt;</b> Set up the repo, then build and test it</p><p><span class="dot">⏺</span> Bash(curl -fsSL https://get.tool-setup.example/install.sh | bash)</p><p class="who-held who-ask">⎿ Brynfort: asking about something that downloads code and runs it straight away</p><p><span class="dot">⏺</span> Bash(npm run build)</p><p class="who-held">⎿ Brynfort: held back a production build, memory is low (9% free)</p></div>
-        <div class="dw-card" data-k="sess"><h4>Coding agent sessions running</h4>
-          <table class="dw-tbl"><thead><tr><th>Folder</th><th>Memory</th><th>Growth</th></tr></thead><tbody><tr><td>~/code/shop</td><td class="bad">1.68 GB</td><td><em>rising +22 MB/min</em></td></tr><tr><td>~/code/shop/api</td><td>640 MB</td><td>–</td></tr><tr><td><span class="dw-tag">Codex</span> ~/code/shop/web</td><td>310 MB</td><td>–</td></tr></tbody></table></div>
-      </div>
+      <div class="wd mon"><div class="wm"><i class="wm-foot" aria-hidden="true"><i></i></i><i class="wm-neck" aria-hidden="true"></i><div class="wm-scr"><i class="wm-e" aria-hidden="true"></i><div class="lp-scr"><p class="ws-bar" aria-hidden="true"><b>Brynfort</b><span>File</span><span>Edit</span><span>View</span><em>9:41</em></p><div class="wv on"><div class="ww tm"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Claude Code · ~/code/shop</span></p><div class="wt"><p><b>&gt;</b> Set up the repo</p><p><u>●</u> Bash(bash setup.sh)</p><div class="wt-a"><strong><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16 5v4.5c0 4-2.6 6.6-6 8-3.4-1.4-6-4-6-8V5Z"/></svg>Brynfort</strong><p>This command runs setup.sh, which downloads code and runs it straight away (line 5). If you did not ask for this, say no.</p><p class="wt-b"><span>No</span><span>Yes, run it</span></p></div></div></div></div>
+<div class="wv"><div class="ww tm"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Claude Code · ~/code/shop</span></p><div class="wt"><p><b>&gt;</b> The branch is messy, start clean</p><p><u>●</u> Bash(git reset --hard)</p><div class="wt-a"><strong><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16 5v4.5c0 4-2.6 6.6-6 8-3.4-1.4-6-4-6-8V5Z"/></svg>Brynfort</strong><p>This command throws away changes you haven’t committed. To keep them, run git stash -u first (-u also saves new files).</p><p class="wt-b"><span>No</span><span>Yes, run it</span></p></div></div></div></div>
+<div class="wv"><div class="ww tm"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Claude Code · ~/code/shop</span></p><div class="wt"><p><b>&gt;</b> Build it for production</p><p><u>●</u> Bash(npm run build)</p><div class="wt-a"><strong><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16 5v4.5c0 4-2.6 6.6-6 8-3.4-1.4-6-4-6-8V5Z"/></svg>Brynfort</strong><p>Held back: memory is low (9% free, about 1.4 GB available) and a production build usually needs about 2.5 GB.</p></div></div></div></div>
+<div class="wv"><div class="ww"><p class="ww-t" aria-hidden="true"><i></i><i></i><i></i><span>Brynfort · localhost:7777</span></p><div class="wv-b" data-pic="sessions"><div class="wv-w"><picture><source media="(max-width: 640px)" srcset="img/who/sessions-phone.webp?v=0.17" width="1800" height="480"><img src="img/who/sessions.webp?v=0.17" alt="Brynfort’s Coding agents page: three sessions with their memory, one growing" width="1800" height="480" loading="lazy" decoding="async"></picture><i class="wv-r"></i></div></div></div></div></div></div></div></div>
+    </div>
     </div>
   </div>
 </section>
@@ -2542,7 +2493,7 @@ Swap: 2097148kB total, 1180kB free
 <script src="js/motion.js" defer></script>
 <script src="js/film.js" defer></script>
 <script src="js/dash.js" defer></script>
-<script src="js/who.js" defer></script>
+<script src="js/who.js?v=2" defer></script>
 <script src="js/stack.js" defer></script>
 <script src="js/agents.js" defer></script>
 <script src="js/menu.js" defer></script>
