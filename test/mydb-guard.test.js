@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { tempDir, loadServer } = require('./helpers.js');
+const { cpuMs, tempDir, loadServer } = require('./helpers.js');
 const S = loadServer('mydb-guard'), HOOK = require('../lib/security/hook.js'), { redact } = require('../lib/security/secrets.js');
 const dir = tempDir('mydb-files');
 const judge = (command) => HOOK.judgeTool({ tool_name: 'Bash', tool_input: { command }, cwd: dir }, 'claude', { home: '/Users/me', port: 7777, stateDir: '/Users/me/.brynfort', work: true });
@@ -35,6 +35,10 @@ test('long and odd text is judged quickly', () => {
   for (const c of [`mysql -e "${"'\\\\".repeat(8000)}"`, `mysql -e "DELETE ${' '.repeat(20000)}x"`, `mysql -e "DELETE ${'a, '.repeat(8000)}"`, `mysql -e "${'/*! '.repeat(8000)}"`, `mysql -e "${'#'.repeat(20000)}"`, `mongosh --eval "${'db.runCommand({ '.repeat(3000)}"`, `mongosh --eval "${'.remove( '.repeat(5000)}"`]) {
     const t = performance.now(); judge(c); assert.ok(performance.now() - t < 1000, `${c.slice(0, 40)}: ${Math.round(performance.now() - t)} ms`);
   }
+});
+test('quoted text that ends in a lone backslash takes time that grows with its length, not with its square', () => {
+  const M = require('../lib/security/mydb-commands.js');
+  for (const [f, unit] of [[M.text, "'\\"], [M.text, '"\\'], [M.mongo, "'\\"], [M.mongo, '"\\']]) { const c = unit.repeat(100000), ms = cpuMs(() => f(c)); assert.ok(ms < 1000, `${f.name} ${unit}: ${ms} ms`); } // half as long took 5.5 s before
 });
 test('the first password MySQL makes for root is hidden wherever its log is shown', () => {
   for (const pw of ['iTag*AfrH5ej', 'a:b"c\'d;e', '(x=1)&y!<z>', '-,;#Qw3rty', '$Abc;1-x', 'q\']end']) for (const l of [`2026-12-31T09:00:00.120000Z 6 [Note] [MY-010454] [Server] A temporary password is generated for root@localhost: ${pw}`, `[Warning] A temporary password is generated for root@localhost:\n${pw}`]) { const r = redact(l); assert.ok(!r.includes(pw), r); assert.match(r, /temporary password/); assert.equal(redact(r), r); }
