@@ -1,7 +1,7 @@
 // "Diagnose. Repair. Defend.": once, when you get there, each real screen moves to what matters and a pointer shows it.
 (() => {
   // where things are in each picture, in % of it: m = the part that matters, b = its button
-  const MARKS = {"why":{"m":[4,20,90,18]},"why-phone":{"m":[4,20,90,18]},"fix":{"m":[4,20,90,18]},"fix-phone":{"m":[4,20,90,18]},"guard":{"m":[4,20,90,18]},"guard-phone":{"m":[4,20,90,18]}};
+  const MARKS = {"why":{"m":[2.97,62.7,94.06,23.98]},"why-phone":{"m":[5.56,57.87,88.89,26.42]},"fix":{"m":[3.13,51.95,93.75,21.25],"b":[86.5,68.92]},"fix-phone":{"m":[4.39,49.81,91.23,21.97],"b":[81.05,68.1]},"guard":{"m":[3.96,25.56,92.08,23.32]},"guard-phone":{"m":[5.56,27.33,88.89,21.37]}};
   const list = document.querySelector('.drd-steps'); if (!list || !window.IntersectionObserver) return;
   const cards = [...list.children], side = matchMedia('(min-width: 981px)'), phone = matchMedia('(max-width: 640px)'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const marks = (v) => MARKS[v.dataset.pic + (phone.matches ? '-phone' : '')] || {};
