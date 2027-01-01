@@ -1851,8 +1851,8 @@ main :is(.sx-go, .who-go) a, main a.who-go:not(.last-go) { font-size: .93rem; }
 main .sx-pp { min-height: 1.5rem; } main .drd h3 button { min-height: 1.75rem; } main .ag-c button, main .in-box button, main .pb [data-os] { min-height: 2rem; }
 @media (max-width: 1040px) { main .sx-pp, main .drd h3 button { min-height: 2rem; } }
 @media (max-width: 640px) { main .pb-sw :is(button, label) { font-size: .78rem; } }
-#faq details p b { display: block; margin: 0 0 calc(.35rem * var(--k)); font-size: calc(1.05rem * var(--t)); line-height: 1.25; letter-spacing: -.02em; color: var(--ink-brand); }
-#faq .qa-m { grid-column: 1 / -1; }
+:is(#faq, #how-faq) details p b { display: block; margin: 0 0 calc(.35rem * var(--k)); font-size: calc(1.05rem * var(--t)); line-height: 1.25; letter-spacing: -.02em; color: var(--ink-brand); }
+:is(#faq, #how-faq) .qa-m { grid-column: 1 / -1; }
 .qa-v { margin: 0 calc(1.1rem * var(--k)) calc(1.1rem * var(--k)); font-size: calc(.86rem * var(--t)); line-height: 1.35; } .qa-v i { font-style: normal; } .qa-v code { padding: 0; background: none; font-size: .95em; color: inherit; }
 .v2, .v3 { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(.7rem * var(--k)); } .v2 > div, .v3 > div, .vt { border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #D3DFF0, 0 14px 28px -22px rgba(15, 30, 60, .45); } .v2 > div, .v3 > div { padding: calc(.85rem * var(--k)) calc(1.05rem * var(--k)) calc(.95rem * var(--k)); }
 .v2 i { display: block; font-weight: 700; color: #2F7A55; } .v2 .n i { color: #66758A; } .v2 ul { list-style: none; display: grid; gap: calc(.3rem * var(--k)); margin: calc(.45rem * var(--k)) 0 0; padding: 0; } .v2 li { position: relative; margin: 0; padding-left: calc(1.35rem * var(--k)); font-weight: 600; color: var(--ink-brand); } .v2 .n li { font-weight: 500; color: #46556A; }
@@ -1862,22 +1862,23 @@ main .sx-pp { min-height: 1.5rem; } main .drd h3 button { min-height: 1.75rem; }
 .vt { padding: calc(.95rem * var(--k)) calc(1.2rem * var(--k)) calc(1rem * var(--k)); background: var(--rampart); box-shadow: 0 18px 34px -22px rgba(31, 60, 107, .9); } .vt code { display: block; overflow-wrap: anywhere; font: 600 calc(1.02rem * var(--t))/1.4 var(--font-mono); color: #fff; } .vt code::before { content: "$ "; color: #9DB6DF; } .vt i { display: block; margin-top: calc(.35rem * var(--k)); color: #D5E1F4; }
 @media (max-width: 480px) { .v3 { grid-auto-flow: row; gap: calc(.45rem * var(--k)); } .v3 > div { display: grid; grid-template-columns: calc(5rem * var(--k)) minmax(0, 1fr); align-items: baseline; } .v2 { grid-auto-flow: row; } }
 @media (min-width: 1041px) {
-#faq .qa-c { position: relative; grid-template-columns: calc(27.5rem * var(--k)) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: calc(.9rem * var(--k)) calc(1.5rem * var(--k)); }
-#faq .qa-c::before { content: ""; grid-area: 1 / 2 / 3 / 3; align-self: stretch; border-radius: 16px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
-#faq .qa-c > div:not(.qa-m) { grid-column: 1; } #faq h3 { margin: 0 0 calc(.3rem * var(--k)); padding-left: calc(.95rem * var(--k)); font-size: calc(.86rem * var(--t)); }
-#faq details, #faq details[open] { margin: 0; border-radius: 9px; background: none; box-shadow: none; }
-#faq summary { min-height: calc(2.45rem * var(--k)); gap: calc(.5rem * var(--k)); box-sizing: border-box; padding: calc(.3rem * var(--k)) calc(.95rem * var(--k)); border-radius: 9px; font-weight: 600; transition: background .2s, color .2s; }
-#faq summary::after, #faq details[open] summary::after { margin: 0; border-width: 0 2px 2px 0; transform: rotate(-45deg); opacity: .45; } #faq summary:hover { background: #EAF0F9; }
-#faq details[open] summary { background: var(--rampart); color: #fff; font-weight: 700; } #faq details[open] summary::after { border-color: #fff; opacity: 1; }
-#faq .qa-a { position: absolute; inset: 0 0 calc(5.2rem * var(--k)) calc(29rem * var(--k)); box-sizing: border-box; align-content: center; padding: calc(1.4rem * var(--k)) calc(2.6rem * var(--k)); }
-#faq details p { max-width: 41rem; padding: 0; font-size: calc(.97rem * var(--t)); line-height: 1.55; text-wrap: pretty; }
-#faq details p b { margin-bottom: calc(.7rem * var(--k)); font-size: calc(1.75rem * var(--t)); line-height: 1.12; letter-spacing: -.04em; text-wrap: balance; } #faq details p b.s { font-size: calc(3rem * var(--t)); line-height: 1; letter-spacing: -.055em; color: var(--link); }
-#faq .qa-v { margin: calc(1.5rem * var(--k)) 0 0; max-width: 41rem; }
-#faq .qa-m { grid-area: 1 / 2 / 3 / 3; align-self: end; display: flex; gap: calc(.8rem * var(--k)); height: calc(5.2rem * var(--k)); box-sizing: border-box; margin: 0; padding: 0 calc(1.4rem * var(--k)) 0 calc(2.6rem * var(--k)); border-radius: 0 0 16px 16px; }
-#faq .qa-m b { flex: none; font-size: calc(1.1rem * var(--t)); } #faq .qa-m p { flex: 1; margin: 0; font-size: calc(.88rem * var(--t)); } #faq .qa-m a { flex: none; padding: calc(.6rem * var(--k)) calc(1.05rem * var(--k)); font-size: calc(.92rem * var(--t)); }
+:is(#faq, #how-faq) .qa-c { position: relative; grid-template-columns: calc(27.5rem * var(--k)) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: calc(.9rem * var(--k)) calc(1.5rem * var(--k)); }
+:is(#faq, #how-faq) .qa-c::before { content: ""; grid-area: 1 / 2 / 3 / 3; align-self: stretch; border-radius: 16px; background: linear-gradient(160deg, #F7FAFE 30%, #D6E3F6); box-shadow: 0 0 0 1px var(--border), 0 30px 60px -40px rgba(15, 23, 42, .25); }
+:is(#faq, #how-faq) .qa-c > div:not(.qa-m) { grid-column: 1; } :is(#faq, #how-faq) h3 { margin: 0 0 calc(.3rem * var(--k)); padding-left: calc(.95rem * var(--k)); font-size: calc(.86rem * var(--t)); }
+:is(#faq, #how-faq) details, :is(#faq, #how-faq) details[open] { margin: 0; border-radius: 9px; background: none; box-shadow: none; }
+:is(#faq, #how-faq) summary { min-height: calc(2.45rem * var(--k)); gap: calc(.5rem * var(--k)); box-sizing: border-box; padding: calc(.3rem * var(--k)) calc(.95rem * var(--k)); border-radius: 9px; font-weight: 600; transition: background .2s, color .2s; }
+:is(#faq, #how-faq) summary::after, :is(#faq, #how-faq) details[open] summary::after { margin: 0; border-width: 0 2px 2px 0; transform: rotate(-45deg); opacity: .45; } :is(#faq, #how-faq) summary:hover { background: #EAF0F9; }
+:is(#faq, #how-faq) details[open] summary { background: var(--rampart); color: #fff; font-weight: 700; } :is(#faq, #how-faq) details[open] summary::after { border-color: #fff; opacity: 1; }
+:is(#faq, #how-faq) .qa-a { position: absolute; inset: 0 0 calc(5.2rem * var(--k)) calc(29rem * var(--k)); box-sizing: border-box; align-content: center; padding: calc(1.4rem * var(--k)) calc(2.6rem * var(--k)); }
+:is(#faq, #how-faq) details p { max-width: 41rem; padding: 0; font-size: calc(.97rem * var(--t)); line-height: 1.55; text-wrap: pretty; }
+:is(#faq, #how-faq) details p b { margin-bottom: calc(.7rem * var(--k)); font-size: calc(1.75rem * var(--t)); line-height: 1.12; letter-spacing: -.04em; text-wrap: balance; } :is(#faq, #how-faq) details p b.s { font-size: calc(3rem * var(--t)); line-height: 1; letter-spacing: -.055em; color: var(--link); }
+:is(#faq, #how-faq) .qa-v { margin: calc(1.5rem * var(--k)) 0 0; max-width: 41rem; }
+:is(#faq, #how-faq) .qa-m { grid-area: 1 / 2 / 3 / 3; align-self: end; display: flex; gap: calc(.8rem * var(--k)); height: calc(5.2rem * var(--k)); box-sizing: border-box; margin: 0; padding: 0 calc(1.4rem * var(--k)) 0 calc(2.6rem * var(--k)); border-radius: 0 0 16px 16px; }
+:is(#faq, #how-faq) .qa-m b { flex: none; font-size: calc(1.1rem * var(--t)); } :is(#faq, #how-faq) .qa-m p { flex: 1; margin: 0; font-size: calc(.88rem * var(--t)); } :is(#faq, #how-faq) .qa-m a { flex: none; padding: calc(.6rem * var(--k)) calc(1.05rem * var(--k)); font-size: calc(.92rem * var(--t)); }
 }
-@media (min-width: 1041px) and (max-width: 1100px) { #faq .qa-m p { display: none; } #faq .qa-m b { flex: 1; } }
-@media (min-width: 1041px) and (prefers-reduced-motion: no-preference) { #faq details[open] p { animation: qa-in .3s ease-out; } #faq details[open] .qa-v { animation: qa-up .45s .08s cubic-bezier(.2, .7, .2, 1) both; } @keyframes qa-in { from { opacity: 0; } } @keyframes qa-up { from { opacity: 0; transform: translateY(.8rem); } } }
+@media (min-width: 1041px) and (max-width: 1100px) { :is(#faq, #how-faq) .qa-m p { display: none; } :is(#faq, #how-faq) .qa-m b { flex: 1; } }
+@media (min-width: 1041px) and (prefers-reduced-motion: no-preference) { :is(#faq, #how-faq) details[open] p { animation: qa-in .3s ease-out; } :is(#faq, #how-faq) details[open] .qa-v { animation: qa-up .45s .08s cubic-bezier(.2, .7, .2, 1) both; } @keyframes qa-in { from { opacity: 0; } } @keyframes qa-up { from { opacity: 0; transform: translateY(.8rem); } } }
+@media (min-width: 1041px) { #how-faq .qa-c { min-height: calc(32rem * var(--k)); } #how-faq summary { min-height: calc(4.1rem * var(--k)); font-size: calc(1rem * var(--t)); } }
 header.site { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06) !important; }
 header.site .top { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(76rem, 100% - 3rem); height: 3.6rem; margin: 0 auto; padding: 0; }
 header.site .brand { display: flex; align-items: center; gap: .55rem; font: 600 1.25rem/1 var(--font-sans) !important; letter-spacing: -.02em; color: var(--fg, #17212D); text-decoration: none; }

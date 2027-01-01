@@ -19,6 +19,6 @@ test('the outline has one h1, skips no level, and leaves the demo out', () => {
 });
 test('the questions on the How it works page are in its search data, word for word', () => {
   const how = fs.readFileSync(path.join(__dirname, '../site/how.html'), 'utf8'), data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(how)[1])['@graph'].find((n) => n['@type'] === 'FAQPage');
-  const shown = [...how.slice(how.indexOf('id="how-faq"')).matchAll(/<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map((m) => [plain(m[1]), plain(m[2])]);
-  assert.ok(shown.length > 4); assert.deepStrictEqual(data.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), shown);
+  const shown = [...how.slice(how.indexOf('id="how-faq"')).matchAll(/<summary>([\s\S]*?)<\/summary><div class="qa-a"><p>([\s\S]*?)<\/p><div class="qa-v" aria-hidden="true"/g)].map((m) => [plain(m[1]), plain(m[2])]);
+  assert.strictEqual(shown.length, how.split('name="how-faq"').length - 1); assert.ok(shown.length > 4); assert.deepStrictEqual(data.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), shown);
 });

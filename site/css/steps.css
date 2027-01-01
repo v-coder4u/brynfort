@@ -593,7 +593,6 @@ html:not(.js) .hb-f { height: auto; } html:not(.js) .hb-re, html:not(.js) .hb-a[
 
 /* questions */
 .he-faq { border-top: 1px solid var(--border); background: var(--canvas); }
-.he-faq summary { font-size: calc(0.95rem * var(--t)); } .he-faq details p { font-size: calc(0.92rem * var(--t)); }
 
 /* the last call: a white Copy button on navy */
 .he-last .run { background: #162C50 !important; box-shadow: inset 0 0 0 2px #5B7FB6; } .he-last .run code { color: #fff !important; } .he-last .run code::before { color: #A9C6F5 !important; }
