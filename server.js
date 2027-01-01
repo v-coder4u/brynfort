@@ -14,6 +14,7 @@ const PG = require('./lib/databases/postgres.js');
 const RD = require('./lib/databases/redis.js');
 const LOGS = require('./lib/databases/logs.js');
 const USERS = require('./lib/databases/users.js');
+const MYDB = require('./lib/databases/mydb.js');
 const DBW = require('./lib/databases/watch.js');
 const ENG = require('./lib/containers/engine.js');
 const JK = require('./lib/java/kinds.js'); // which Java program
@@ -228,11 +229,11 @@ function classify(cmd) {
   if (/(^|\/)(sbt|bloop|metals)(\s|$)|sbt-launch/.test(c)) return 'Java / Spring';
   if (/sourcekit-lsp|swift-frontend|(^|\/)swift-build(\s|$)/.test(c)) return 'Swift';
   if (/dart(aotruntime)?\b.*(flutter|analysis_server|frontend_server)|flutter_tools/.test(c)) return 'Flutter / Dart';
-  if (/\bgo-build|gopls|\/go\/bin\/|\bair\b/.test(c)) return 'Go';
+  if (/\bgo-build|gopls|\/go\/bin\/|\/pkg\/tool\/[a-z0-9]+_[a-z0-9]+\/|(^|\/)air(\s|$)/.test(c)) return 'Go';
   if (/rust-analyzer|cargo|rustc/.test(c)) return 'Rust';
   if (/postgres/.test(c)) return 'Postgres';
   if (/redis-server|valkey-server/.test(c)) return 'Redis';
-  if (/mysqld|mongod|mariadbd/.test(c)) return 'Other databases';
+  if (/^((\S|application support\/)*\/)?(mysqld|mongod|mariadbd)(\s|$)/.test(c)) return 'Other databases';
   if (/simulator\.app|launchd_sim|qemu-system.*android|emulator64|\bemulator\b.*-avd/.test(c)) return 'Simulators / emulators';
   if (/visual studio code|code helper|cursor|windsurf|zed\.app|intellij|idea|webstorm|pycharm|goland|rider|android studio|xcode\.app|sublime/.test(c)) return 'Editors / IDE';
   if (/docker|qemu|colima|orbstack|podman|com\.apple\.virtualization/.test(c)) return 'Docker / VMs';
@@ -405,7 +406,7 @@ async function detectServers(list, pm, known) {
       id: 'auto-' + root.pid, name: `${projectName(project)} (${fw})`, label: projectName(project), port, ports: [...new Set(ports)].sort((a, b) => a - b),
       cwd: cwdMap[root.pid] || project, project, cmd: SECRETS.redact(root.command), kind: kindOf(listener.group), fw, etime: root.etime, detected: true,
       exists: true, running: true, starting: false, managed: false, capMb: null,
-      rss: tree.reduce((a, t) => a + t.rss, 0), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
+      rss: tree.reduce((a, t) => a + t.rss, 0), top: Math.max(0, ...tree.map((t) => t.rss)), cpu: tree.reduce((a, t) => a + t.cpu, 0), pids: tree.map((t) => t.pid), memGroup: mainGroup(tree), growth,
     };
   });
 }
@@ -651,7 +652,7 @@ async function startService(id, opts = {}) {
   child.unref();
   spawned[s.id] = child.pid; spawnedAt[s.id] = Date.now(); if (IS_LINUX) spawnedTick[s.id] = LINUX.cpuTime(child.pid)?.start; else delete spawnedTick[s.id];
   keepSpawned();
-  return { ok: true, msg: `Starting ${s.name} with a ${s.capMb} MB limit. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
+  return { ok: true, msg: `Starting ${s.name}${s.kind === 'node' ? ` with a ${s.capMb} MB heap limit` : s.cmd.includes('{cap}') ? ` with a ${s.capMb} MB limit` : ''}. Log: ${short(path.join(LOG_DIR, s.id + '.log'))}` };
 }
 const recentStops = {}; const recentKills = new Map();
 // asks every process to quit; the reason when not one of them could be asked (one that just ended is no failure)
@@ -841,7 +842,7 @@ async function sample() {
   const javaPids = new Set(list.filter(javaLike).map((p) => p.pid));
   for (const x of [...services, ...detected]) { // a leak or warming up, for the server as a whole
     TREND.record(SVC_HIST, x.id, now, x.rss, x.running);
-    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb ? x.capMb * MB : 0, java: (x.pids || []).some((pid) => javaPids.has(pid)) }) : null;
+    x.trend = x.running && SVC_HIST.has(x.id) ? TREND.trend(SVC_HIST.get(x.id), { now, capBytes: x.capMb && x.kind !== 'node' ? x.capMb * MB : 0, java: (x.pids || []).some((pid) => javaPids.has(pid)) }) : null; // Node: its limit is for each process's heap, not for all of it
   }
   for (const id of SVC_HIST.keys()) if (![...services, ...detected].some((x) => x.id === id)) SVC_HIST.delete(id);
   const live = new Set(list.map((p) => p.pid));
@@ -3152,7 +3153,7 @@ async function findPsql() {
 // It gets an environment of its own and a hard stop. Never the error's own text: that holds the command line.
 const runPsql = (file, args, env, timeout = 5000) => new Promise((res) => execFile(file, args, { timeout, killSignal: 'SIGKILL', maxBuffer: 512 << 10, env },
   (e, out, err) => res({ ok: !e, late: !!e && (e.killed || e.signal === 'SIGKILL' || /timeout expired/.test(err)), out: String(out || ''), err: String(err || '') })));
-const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, redis: () => redisView(), conns: () => openConns(), logPlaces: (kind) => LOGS.places(kind, os.homedir()),
+const _dbHooks = { list: async () => (LAST_PS.length ? LAST_PS : psList()), ports: () => ports(), holders: (port) => (portCache.held || {})[port] || [], psql: findPsql, redisCli: findRedisCli, redisPort: 6379, others: otherDatabases, redis: () => redisView(), conns: () => openConns(), logPlaces: (kind) => (MYDB.KINDS[kind] ? MYDB.logPlaces(kind) : LOGS.places(kind, os.homedir())), mydbHere: (kind) => MYDB.installed(kind), mydbAgents: () => loginFiles(),
   sockets: (port) => ['/tmp', '/var/run/postgresql'].some((d) => fs.existsSync(`${d}/.s.PGSQL.${port}`)) };
 async function postgresView(light = false) {
   const pg = config.postgres; if (!pg) return { state: 'hidden' };
@@ -3217,7 +3218,9 @@ async function redisView() {
   const { view, keep } = RD.judge(d, RDS.before, { port, container: kind === 'container' }); RDS.before = keep; return view;
 }
 // Who is connected to them now: one look at the open connections, for both. Null when that couldn't be read
-const openConns = async () => { const r = await (IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000)); return r.ok ? (IS_LINUX ? NET.parseSsTcp(r.out) : NET.parseLsofTcp(r.out)) : null; };
+let connsNow = { t: 0, p: null }; // one look serves every database on the page
+const openConns = () => (Date.now() - connsNow.t < 3000 ? connsNow.p : (connsNow = { t: Date.now(), p: readConns() }).p);
+const readConns = async () => { const r = await (IS_LINUX ? run('ss', ['-Htnp', 'state', 'established'], 4000) : run('lsof', ['-nP', '-iTCP', '-sTCP:ESTABLISHED'], 4000)); return r.ok ? (IS_LINUX ? NET.parseSsTcp(r.out) : NET.parseLsofTcp(r.out)) : null; };
 const NO_USERS = new Set(['hidden', 'not-running', 'tunnel', 'not-redis', 'not-postgres', 'other-port', 'elsewhere', 'bad-name']);
 async function withUsers(view) {
   const want = [['postgres', +config.postgres?.port || 5432], ['redis', _dbHooks.redisPort]].filter(([k]) => view[k] && !NO_USERS.has(view[k].state)); if (!want.length) return view;
@@ -3286,10 +3289,32 @@ function withGuides(v) {
   return { ...v, ...(p && p.state !== 'hidden' ? { postgres: { ...p, guide: goodSettings('postgres', p.state === 'ok' ? { shared: p.shared_buffers, workMem: p.work_mem, max: p.max_connections, conns: p.conns, container: box('postgres'), open: openHere(+config.postgres?.port || 5432) } : {}) } } : {}),
     ...(r ? { redis: { ...r, guide: goodSettings('redis', r.state === 'ok' ? { max: r.limit, policy: r.policy, used: r.used, container: box('redis'), open: openHere(_dbHooks.redisPort) } : {}) } } : {}) };
 }
+// MySQL, MariaDB and MongoDB from outside: never a login or a question. The rules are in lib/databases/mydb.js
+const loginFiles = () => ['/Library/LaunchDaemons', path.join(os.homedir(), 'Library/LaunchAgents')].flatMap((d) => { try { return fs.readdirSync(d).filter((f) => f.startsWith('homebrew.mxcl.')); } catch { return []; } });
+function linuxPlace(pid) { let c = ''; try { c = fs.readFileSync(`/proc/${pid}/cgroup`, 'utf8'); } catch {} return { box: /docker|libpod|containerd|kubepods/.test(c), unit: (c.match(/system\.slice\/(?:[\w-]+\.slice\/)*([\w@.-]+\.service)/) || [])[1] || '' }; }
+async function mydbView(docker, brief = false) { // brief: for its log, without who is connected
+  const list = await _dbHooks.list(), map = await _dbHooks.ports(), up = docker?.state === 'running';
+  const v = MYDB.find({ list, map, holders: _dbHooks.holders, boxes: up ? docker.list : null, dark: !up && !!docker?.unread, mem: (id) => docker?.stats?.get(id)?.mem ?? null, installed: _dbHooks.mydbHere, agents: IS_LINUX ? [] : _dbHooks.mydbAgents(), place: IS_LINUX ? linuxPlace : undefined });
+  if (brief) return v;
+  const ports = [...new Set(Object.values(v).flatMap((x) => (x.servers || []).map((s) => s.port)).filter(Boolean))], conns = ports.length ? await _dbHooks.conns() : null;
+  if (conns) { const who = await whoOf(conns, ports); MYDB.withUsers(v, (s) => USERS.users(conns, { port: s.port, who, server: _dbHooks.holders(s.port).map((h) => h.pid) })); }
+  for (const [k, x] of Object.entries(v)) x.guide = goodSettings(k, require('./lib/guide/mydb.js').known(x));
+  return v;
+}
+async function mydbLog(kind) {
+  const no = (why) => ({ ok: false, say: LOGS.WHY[why] }), docker = await containers({}).catch(() => null), s = (await mydbView(docker, true))[kind]?.servers?.[0];
+  const show = (text, where, more = {}) => { const v = LOGS.read(kind, text, !more.file); v.faults = v.faults.map((f) => { const c = DBW.cause(f, (t) => OBSERVED.around(t), false); return c ? { ...f, cause: c } : f; }); return v.lines.length || !text.trim() ? { ok: true, where, ...more, ...v } : no('form'); };
+  if (s?.box) { const at = await dockerAt(); if (at.no || at.sock !== docker.sock) return no('docker'); const r = await askDocker(at, ['logs', '--tail', '1000', s.id], 8000); return r.ok ? show(`${r.out}\n${r.err}`, `the container ${s.box}`) : no('docker'); }
+  let file; if (s) {
+    const p = (await _dbHooks.list()).find((x) => x.pid === s.pid), files = p?.mine ? await filesOf([s.pid]) : []; file = MYDB.namedLog(kind, p?.command || '') || MYDB.openLog(kind, files, s.pid);
+    if (!file) { const f = LOGS.fileOf(files, { pid: s.pid }); if (f.why) return no(p?.mine ? f.why : 'account'); file = f.file; }
+  } else file = LOGS.newest(_dbHooks.logPlaces(kind)); if (!file) return no('none');
+  const t = LOGS.tail(file); return t.why ? no(t.why) : show(t.text, file, { file: true, last: !s });
+}
 async function otherDatabases() {
   const res = { redis: null, docker: null };
   const [rd, v] = await Promise.all([redisView().catch(() => null), containers().catch(() => null)]), size = (b) => (b == null ? 'unknown' : mbOrGb(b));
-  res.redis = rd; res.dockerSay = v?.say || '';
+  res.redis = rd; res.dockerSay = v?.say || ''; res.more = await mydbView(v).catch((e) => { console.error('mydb:', e.message); return null; });
   if (v?.state === 'running') res.boxes = { postgres: PRJ.behind(v.list, +config.postgres?.port || 5432, 'postgres', Date.now()), redis: PRJ.behind(v.list, _dbHooks.redisPort, 'redis', Date.now()) };
   if (v?.state === 'running') res.docker = v.list.filter((c) => c.state === 'running').map((c) => { const m = v.stats?.get(c.id); return { name: c.name, mem: `${size(m?.mem)}${c.limit ? ` / ${size(c.limit)}` : ''}`, cpu: m?.cpu == null ? 'unknown' : `${m.cpu}%` }; });
   return res;
@@ -3573,8 +3598,9 @@ async function jvmTool(pid, tool) {
 // limit, and a missing or stuck tool just means "not found". Kubernetes is read only, and only a local cluster.
 // Fixes: the view registers each fix it offers in STACK_FIXES; POST /api/stacks/fix runs only one of those.
 const ROLES = require('./lib/roles.js');
-const STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
-  python: require('./lib/stacks/python.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') };
+const KUBE = require('./lib/kube/look.js'), STK = { idx: require('./lib/stacks/index.js'), docker: require('./lib/stacks/docker.js'), kube: require('./lib/stacks/kube.js'),
+  python: require('./lib/stacks/python.js'), localai: require('./lib/stacks/localai.js'), mobile: require('./lib/stacks/mobile.js'), gorust: require('./lib/stacks/gorust.js') }, GOP = require('./lib/gorust/procs.js');
+const MACT = require('./lib/mobile/act.js');
 let STACKS = { t: 0, view: null, busy: null }, BINS = { t: 0, found: {} };
 const STACK_FIXES = new Map(); // 'docker:prune-builder' → async () => result
 const NEXT_FIXES = new Map(); // the ones a look under way will offer: the old offers hold until it is done
@@ -3583,7 +3609,7 @@ function bin(name) {
   if (Date.now() - BINS.t > 10 * 60000) BINS = { t: Date.now(), found: {} };
   if (name in BINS.found) return BINS.found[name];
   const extra = { docker: [path.join(HOME, '.orbstack/bin'), '/Applications/Docker.app/Contents/Resources/bin', path.join(HOME, '.rd/bin')], kubectl: [path.join(HOME, '.orbstack/bin'), '/Applications/Docker.app/Contents/Resources/bin', path.join(HOME, '.rd/bin')],
-    adb: [path.join(HOME, 'Library/Android/sdk/platform-tools')] }[name] || [];
+    adb: [path.join(HOME, 'Library/Android/sdk/platform-tools'), path.join(HOME, 'Android/Sdk/platform-tools')] }[name] || [];
   const dirs = [...String(process.env.PATH || '').split(':'), '/opt/homebrew/bin', '/usr/local/bin', ...extra];
   return (BINS.found[name] = dirs.map((d) => path.join(d, name)).find((f) => { try { return fs.statSync(f).isFile(); } catch { return false; } }) || null);
 }
@@ -3658,7 +3684,7 @@ const hostHas = (procs) => (port) => { const h = PG.holderOf(_dbHooks.holders(po
 const goodSettings = (id, known = {}) => { try { return GUIDE.guide(id, { total: os.totalmem(), cpus: os.cpus().length, linux: IS_LINUX, ...known }); } catch (e) { console.error('guide', id, e.message); return null; } };
 function dockerGuide(v, procs) {
   if (v.state !== 'running') return goodSettings('docker'); const run = v.list.filter((c) => c.state === 'running'), native = IS_LINUX && !/docker desktop/i.test(v.info.os);
-  return goodSettings('docker', { linux: native, vm: native ? null : v.info.mem, app: native ? '' : STK.docker.vmApp(v.info, procs)?.app || '', running: run.length, bare: run.filter((c) => !c.limit).length, noCheck: run.filter((c) => !c.health).length,
+  return goodSettings('docker', { kind: run.some((c) => /^kindest\/node[:@]/.test(c.image || '')), linux: native, vm: native ? null : v.info.mem, app: native ? '' : STK.docker.vmApp(v.info, procs)?.app || '', running: run.length, bare: run.filter((c) => !c.limit).length, noCheck: run.filter((c) => !c.health).length,
     open: run.filter((c) => c.ports.some((p) => (native ? /^(0\.0\.0\.0|::)$/.test(p.host) : openHere(p.port)))).map((c) => c.name) });
 }
 const javaGuide = (jvms, builds) => goodSettings('java', { heaps: (jvms || []).filter((j) => !j.unread && j.heap?.max > 0 && !/^(gradle|kotlin|maven|mvnd|ide|java-ls)/.test(j.kind || '')).map((j) => ({ name: j.name, max: j.heap.max })), helpers: (builds || []).map((b) => ({ name: b.name, xmx: b.xmx || '' })), debugOpen: (jvms || []).filter((j) => j.debugOpen).map((j) => j.name) });
@@ -3688,28 +3714,84 @@ function roomFor() {
   const j = (snap?.jvms || []).filter((x) => x.server).sort((a, b) => b.rss - a.rss)[0], m = snap?.mem; if (!j || !(m?.freePct >= 0)) return null;
   const free = (m.total * m.freePct) / 100, left = (100 * (free - j.rss)) / m.total; return { lv: '', text: left >= config.thresholds.criticalFreePct ? `Another app the size of ${j.name} would likely fit.` : `Another app the size of ${j.name} would likely not fit.`, sub: `It uses ${mbOrGb(j.rss)}, and ${mbOrGb(free)} is available now. A new one can need more while it starts.` };
 }
-async function kubeCard() {
-  const k = bin('kubectl'), context = k ? (await okOut(k, ['config', 'current-context'], 4000) || '').trim() : '';
-  if (!context || !STK.kube.isLocal(context)) return STK.kube.judge({ installed: !!k, context });
-  const [pods, top] = await Promise.all([run(k, ['get', 'pods', '-A', '-o', 'json', '--request-timeout=6s'], 9000), okOut(k, ['top', 'pods', '-A', '--no-headers', '--request-timeout=6s'], 9000)]);
-  return STK.kube.judge({ installed: true, context, pods: pods.ok ? STK.kube.parsePods(pods.out) : null, top: top ? STK.kube.parseTop(top) : null, error: pods.ok ? null : (pods.err.split('\n').find(Boolean) || '').slice(0, 160) });
+// ---------- Node (lib/node/, lib/stacks/node.js) ----------
+// Which Node a dev server runs and which its project asks for: one lsof (Linux: none) when the servers changed, at most every 10 min otherwise
+const NODEV = require('./lib/node/versions.js'), NV = { t: 0, key: '', items: [] };
+const _nodeHooks = { exes: async (pids) => (IS_LINUX ? new Map(pids.flatMap((p) => { try { return [[p, fs.readlinkSync(`/proc/${p}/exe`)]]; } catch { return []; } })) : NODEV.exesOf((await run('lsof', ['-a', '-p', pids.join(','), '-d', 'txt', '-Fpn'], 5000)).out)) };
+async function nodeVersions(on, procs) {
+  const by = new Map((procs || []).map((p) => [p.pid, p])), list = on.slice(0, 12).map((s) => ({ s, pids: (s.pids || []).filter((x) => NODEK.runtimeOf(by.get(x)?.command) === 'Node').slice(0, 6) })).filter((x) => x.pids.length), pids = list.flatMap((x) => x.pids), key = pids.join();
+  if (!pids.length) return []; if (NV.key === key && Date.now() - NV.t < 10 * 60e3) return NV.items;
+  const exe = await _nodeHooks.exes(pids);
+  NV.items = NODEV.judge(list.map(({ s, pids: l }) => { const vs = new Set(l.map((x) => exe.has(x) && NODEV.running(exe.get(x), by.get(x).born?.[0])).filter(Boolean)), dir = svcDir(s), root = s.project || projectRoot(dir) || dir; // two versions in one server: which one counts can't be told
+    return { name: plain(s.name || s.id), runs: vs.size === 1 ? [...vs][0] : null, wants: NODEV.wanted(root, HOME) }; }));
+  NV.t = Date.now(); NV.key = key; return NV.items;
+}
+const NODEK = require('./lib/node/kinds.js'), NODES = require('./lib/stacks/node.js');
+async function nodeStack(procs, installed) {
+  await _dbHooks.ports().catch(() => null);
+  const all = [...(snap?.services || []), ...(snap?.detected || [])], more = { held: portCache.held, total: os.totalmem(), self: process.pid };
+  more.versions = await nodeVersions(NODES.look(all, procs, more).run, procs).catch(() => []);
+  return { guide: goodSettings('node', NODES.guideFacts(all, procs, more)), ...killFixes(STK.idx.nodeCard(all, procs, installed, more), procs || []) };
+}
+async function kubeCard(procs) {
+  await _dbHooks.ports().catch(() => null); const d = await KUBE.look({ home: HOME, vars: process.env, procs, held: (port) => _dbHooks.holders(port) }), card = STK.kube.judge(d);
+  card.guide = goodSettings('kube', { kind: d.at?.ok ? d.at.kind : '', context: d.at?.ok ? d.at.context : '', open: d.at?.ok && d.at.at.how === 'loopback' ? openHere(d.at.at.port) : null, ...card.known }); delete card.known; return card;
+}
+const MOB = { t: 0, runtimes: null, gone: null }, _mobHooks = { run: (c, a, ms) => run(c, a, ms), adb: () => { const f = bin('adb'); return f && !PG.fileProblem(f, undefined, /^adb$/) ? f : null; }, list: () => psList().catch(() => []), held: async (now) => { await ports(now).catch(() => null); return portCache.held || {}; }, alive, xcode: () => xcodeHere() };
+const xcodeHere = () => { try { return !IS_LINUX && fs.readdirSync('/Applications').some((n) => /^Xcode([-_ ]?(\d[\w.-]*|beta[\w.-]*))?\.app$/i.test(n)); } catch { return false; } };
+// ---------- Python, and AI models on this computer (lib/stacks/python.js, localai.js) ----------
+// Only while the Stacks page is open: "footprint" once for those the sampler didn't ask about, one lsof for folders not known yet,
+// and one GET to an Ollama that runs here. Nothing at all when no such program runs.
+const PYJ = require('./lib/python/jobs.js'), APPLE = process.platform === 'darwin' && process.arch === 'arm64';
+const _pyHooks = { foot: async (pids) => parseFootprints((await run('/usr/bin/footprint', pids.flatMap((pid) => ['-p', String(pid)]), 5000)).out), ollama: getOllama, linux: IS_LINUX };
+// ps leaves out memory macOS squeezed or gave to the graphics chip: the bigger of the two numbers counts
+async function realPy(procs) {
+  const own = procs.filter((p) => p.mine && (PYJ.isPy(p.command) || STK.localai.programOf(p.command))), ids = new Set(own.map((p) => p.pid)), ask = own.length ? procs.filter((p) => p.mine && (ids.has(p.pid) || ids.has(p.ppid)) && !VM_FOOT.has(p.pid)).sort((a, b) => b.rss - a.rss).slice(0, 60) : [];
+  if (_pyHooks.linux || !ask.length) return procs; const got = await _pyHooks.foot(ask.map((p) => p.pid)).catch(() => new Map());
+  return procs.map((p) => (got.get(p.pid) > p.rss ? { ...p, rss: got.get(p.pid) } : p));
+}
+const portsKnown = () => (portCache.held && Object.keys(portCache.held).length ? PYJ.reach(portCache.held) : null);
+const pyQuiet = (pids) => PYJ.quiet(pids, (pid) => LAST_ACTIVE.get(pid) ?? null, (pid) => SEEN_ACTIVE.has(pid), SYS_HIST.map((h) => h.t), Date.now());
+// Looks again right before the stop: work seen now, or not watched long enough, leaves it alone
+async function stopKernel(was) {
+  const list = await _stopHooks.list(), tree = PYJ.jobs(list).find((j) => j.p.pid === was.pid)?.tree; if (!tree) return { ok: false, msg: 'That kernel isn\'t running any more.' };
+  if (list.some((p) => tree.includes(p.pid) && p.cpu > 2) || !(pyQuiet(tree)?.min >= STK.python.QUIET)) return { ok: false, msg: 'It may be working, so it was left alone.' };
+  return (await stopIfSame(was)) ? { ok: true, msg: `Stopped kernel ${was.pid}.` } : { ok: false, msg: 'That kernel isn\'t running any more.' };
+}
+async function pythonCard(procs, caches, installed) {
+  const list = PYJ.jobs(procs).filter((j) => j.kind !== 'mlx'); if (list.length) { await _dbHooks.ports().catch(() => null); await cwds(list.map((j) => j.p.pid)).catch(() => null); } const at = portsKnown();
+  const folder = (pid) => { const d = cwdMap[pid]; return !d || d === '/' || d === HOME ? '' : plain(path.basename(d), 40); }, card = STK.python.judge({ procs: procs.length ? procs : null, caches, installed, total: os.totalmem(), quiet: pyQuiet, folder, at, apple: APPLE });
+  for (const { fix } of card.items) { const p = fix && procs.find((x) => `kill:${x.pid}` === fix.id); if (p) NEXT_FIXES.set(`python:${fix.id}`, () => stopKernel(p)); }
+  const nb = list.filter((j) => j.kind === 'notebook'), dbg = list.filter((j) => j.debug || j.debuggers), open = (l, f) => (at && l.length ? { running: true, open: [...new Set(l.flatMap(f))] } : null);
+  card.guide = goodSettings('python', { kernels: list.filter((j) => j.kind === 'kernel').length, cull: Math.max(0, ...nb.map((j) => +(j.p.command.match(/cull_idle_timeout=(\d+)/) || [])[1] || 0)), tests: Math.max(0, ...list.map((j) => j.tests?.length || 0)),
+    jupyter: nb.every((j) => at?.has(j.p.pid)) ? open(nb, (j) => at.get(j.p.pid).open) : null, debug: open(dbg, (j) => PYJ.debugPorts(j, at)) });
+  return card;
+}
+// GET /api/ps of the Ollama that listens here: read only, 1.5 s, no prompt in it. Always to this computer, never to an address from a setting
+function getOllama(port) {
+  return new Promise((res) => {
+    let out = '', done = false; const end = (v) => { if (done) return; done = true; clearTimeout(t); q.destroy(); res(v); }, t = setTimeout(() => end(null), 1500);
+    const q = http.get({ host: '127.0.0.1', port, path: '/api/ps', agent: false, headers: { accept: 'application/json' } }, (r) => { if (r.statusCode !== 200) return end(null); r.setEncoding('utf8'); r.on('data', (d) => { out += d; if (out.length > 256 * 1024) end(null); }); r.on('end', () => end(out)); r.on('error', () => end(null)); }); q.on('error', () => end(null));
+  });
+}
+async function localaiCard(procs, installed) {
+  const groups = STK.localai.programs(procs), serve = STK.localai.serveOf(procs); if (groups.length) await _dbHooks.ports().catch(() => null); const at = portsKnown();
+  const port = serve && Object.entries(portCache.held || {}).find(([, l]) => l.some((h) => h.pid === serve.pid && /^(127\.0\.0\.1|\*|0\.0\.0\.0|::)$/.test(h.host)))?.[0], hidden = ROLES.stackPrefs(config.roles, config.stacks).localai === 'hide';
+  const text = port && !hidden ? await _pyHooks.ollama(+port).catch(() => null) : null, loaded = text == null ? null : STK.localai.readPs(text); for (const m of loaded || []) m.name = plain(m.name);
+  const card = STK.localai.judge({ procs: procs.length ? procs : null, loaded, total: os.totalmem(), at, apple: APPLE, installed }), pids = groups.flatMap((g) => g.all.map((p) => p.pid)).filter((pid) => at?.has(pid));
+  card.guide = goodSettings('localai', { running: pids, loaded, open: pids.length ? [...new Set(pids.flatMap((pid) => at.get(pid).open))] : null }); return card;
 }
 async function mobileCard(procs) {
-  const xcode = !IS_LINUX && fs.existsSync('/Applications/Xcode.app'), android = fs.existsSync(path.join(HOME, '.android')) || !!bin('adb');
-  const simRunning = procs.some((p) => p.mine && /CoreSimulator\/Devices\//.test(p.command));
-  // xcrun without Xcode can open an install dialog: only ask when Xcode is there
-  const [booted, runtimes, gone] = xcode ? await Promise.all([simRunning ? okOut('xcrun', ['simctl', 'list', 'devices', 'booted', '-j'], 6000) : null, okOut('xcrun', ['simctl', 'runtime', 'list', '-j'], 10000), okOut('xcrun', ['simctl', 'list', 'devices', 'unavailable', '-j'], 6000)]) : [null, null, null];
-  const avdRam = {};
-  for (const p of procs.filter((p) => p.mine)) {
-    const name = STK.mobile.avdOf(p.command);
-    if (name && /qemu-system|emulator/.test(p.command)) try { const m = fs.readFileSync(path.join(HOME, '.android/avd', name + '.avd', 'config.ini'), 'utf8').match(/^hw\.ramSize\s*=\s*(\d+)\s*([MG]?)/mi); if (m) avdRam[name] = +m[1] * (m[2].toUpperCase() === 'G' ? GB : MB); } catch {}
-  }
-  const card = STK.mobile.judge({ procs, booted: STK.mobile.parseBooted(booted), runtimes: STK.mobile.parseRuntimes(runtimes), avdRam, xcode, android, unavailable: STK.mobile.countUnavailable(gone) });
-  const sim = (args, msg) => async () => { const r = await run('xcrun', ['simctl', ...args], 60000); return r.ok ? { ok: true, msg } : { ok: false, msg: r.err.split('\n')[0] }; };
-  for (const d of STK.mobile.parseBooted(booted)) NEXT_FIXES.set(`mobile:sim-shutdown:${d.udid}`, sim(['shutdown', d.udid], `Shut down ${d.name}.`));
-  if (xcode) { NEXT_FIXES.set('mobile:sim-shutdown-all', sim(['shutdown', 'all'], 'Shut down all simulators.')); NEXT_FIXES.set('mobile:sim-delete-unavailable', sim(['delete', 'unavailable'], 'Removed simulators for iOS versions that are gone.')); }
-  for (const p of procs.filter((p) => p.mine && STK.mobile.avdOf(p.command) && /qemu-system|emulator/.test(p.command)))
-    NEXT_FIXES.set(`mobile:kill:${p.pid}`, async () => (await stopIfSame(p)) ? { ok: true, msg: 'Closing the emulator.' } : { ok: false, msg: 'That emulator isn\'t running any more.' });
+  const M = STK.mobile, xcode = _mobHooks.xcode(), adb = !!bin('adb'), android = fs.existsSync(path.join(HOME, '.android')) || adb, ask = async (a, ms) => { const r = await _mobHooks.run('xcrun', a, ms); return r.ok ? r.out : null; };
+  // xcrun without Xcode can open an install dialog: only ask when Xcode is there. What is installed is kept 10 minutes
+  const booted = !procs.some((p) => p.mine && /CoreSimulator\/Devices\//.test(p.command)) ? [] : xcode ? M.parseBooted(await ask(MACT.BOOTED, 6000)) : null;
+  if (xcode && Date.now() - MOB.t > 10 * 60e3) { const [r, g] = await Promise.all([ask(MACT.RUNTIMES, 10000), ask(MACT.GONE, 6000)]); Object.assign(MOB, { t: Date.now() - (r && g ? 0 : 9 * 60e3), runtimes: M.parseRuntimes(r), gone: M.parseGone(g) }); }
+  const emus = procs.filter((p) => p.mine).map((p) => ({ p, e: M.emulatorOf(p.command) })).filter((x) => x.e), avdRam = {}, held = await _mobHooks.held(), reach = emus.length > 0 && !!_mobHooks.adb();
+  for (const { e } of emus) try { avdRam[e.name] = M.ramOf(fs.readFileSync(path.join(HOME, '.android/avd', e.name + '.avd', 'config.ini'), 'utf8')); } catch {}
+  const jvms = snap?.jvms || [], open = M.adbOpen(procs, held), card = M.judge({ procs, booted, runtimes: xcode ? MOB.runtimes : [], gone: xcode ? MOB.gone : [], avdRam, xcode, android, adbOpen: open, total: os.totalmem(), caches: cacheCache.list || [], elsewhere: new Set(jvms.map((j) => j.pid)), close: new Set(reach ? emus.filter((x) => M.consolePort(x.p.pid, held)).map((x) => x.p.pid) : []) });
+  card.guide = goodSettings('mobile', { ...(xcode || android ? { xcode, android } : {}), emulators: emus.map(({ e }) => ({ ...e, ram: e.ram || avdRam[e.name] })), on: booted ? booted.length + emus.length : null, adb: open, runtimes: xcode ? MOB.runtimes : null, studioHeap: jvms.find((j) => !j.unread && procs.some((p) => p.pid === j.pid && M.isStudio(p.command)))?.heap?.max });
+  for (const { fix } of card.items) if (fix) { const [what, id] = fix.id.split(':'), e = what === 'emu-close' && emus.find((x) => x.p.pid === +id), on = (booted || []).map((d) => d.udid), gone = (MOB.gone || []).map((d) => d.udid);
+    NEXT_FIXES.set(`mobile:${fix.id}`, e ? () => MACT.closeEmulator(_mobHooks, e.p) : what === 'sim-delete-unavailable' ? () => { MOB.t = 0; return MACT.removeGone(_mobHooks, gone); } : () => MACT.shutdown(_mobHooks, what === 'sim-shutdown-all' ? on : [id])); }
   return card;
 }
 function killFixes(card, procs) {
@@ -3720,6 +3802,21 @@ function killFixes(card, procs) {
   }
   return card;
 }
+// Go, Rust and C++: which folder a language server works in (one lsof for each new one), where a Delve debugger listens, and how
+// big Go's downloaded modules are (one du an hour, in the background: the number is there at the next look)
+const MODS = { t: 0, size: null };
+function goModules(dir) {
+  if (Date.now() - MODS.t > 3600e3) { MODS.t = Date.now(); run('du', ['-sk', dir], 60000).then((r) => { const k = +(r.out.split(/\s/)[0] || 0); MODS.size = r.ok && k > 0 ? k * 1024 : null; }).catch(() => { MODS.size = null; }); }
+  return MODS.size;
+}
+async function gorustCard(procs, cachesNow, has) {
+  const { servers, builds, debuggers } = GOP.look(procs), pids = servers.flatMap((s) => s.main.map((p) => p.pid)), opens = {}, dirs = {}, dir = process.env.GOMODCACHE || path.join((process.env.GOPATH || '').split(':')[0] || path.join(HOME, 'go'), 'pkg/mod'), gopath = fs.existsSync(dir);
+  if (pids.length) { await cwds(pids).catch(() => {}); for (const p of pids) if (cwdMap[p] && cwdMap[p] !== '/' && cwdMap[p] !== HOME) dirs[p] = cwdMap[p]; }
+  if (debuggers.length) { const map = await _dbHooks.ports().catch(() => ({})); for (const p of debuggers) if (map[p.pid]) opens[p.pid] = map[p.pid].filter((port) => _dbHooks.holders(port).some((h) => h.pid === p.pid && !GOP.isPrivate(h.host))); }
+  const card = STK.gorust.judge({ procs: procs.length ? procs : null, caches: cachesNow, measured: cacheCache.t > 0, gopath, mods: gopath ? goModules(dir) : null, go: !!has('go'), installed: has('go', 'cargo', 'rustc', '~/.cargo'), dirs, opens, total: os.totalmem() });
+  card.guide = goodSettings('gorust', { ...(procs.length ? { gopls: servers.find((s) => s.name === 'gopls')?.main.length || 0 } : {}), debugOpen: debuggers.length && debuggers.every((p) => opens[p.pid]) ? debuggers.flatMap((p) => opens[p.pid]) : null, cpp: builds.some((b) => b.lang === 'C') || servers.some((s) => s.name === 'clangd') });
+  return card;
+}
 async function stacksView(force) {
   if (!force && STACKS.view && Date.now() - STACKS.t < 15000) return STACKS.view;
   if (STACKS.busy) return STACKS.busy;
@@ -3728,14 +3825,16 @@ async function stacksView(force) {
     const procs = LAST_PS.length ? LAST_PS : await psList(), cachesNow = cacheCache.list || [];
     if (!cacheCache.t) caches().catch(() => {}); // disk numbers come from the Caches scan: start one for the next look
     const has = (...xs) => xs.some((x) => (x.startsWith('/') || x.startsWith('~') ? fs.existsSync(x.replace(/^~/, HOME)) : bin(x)));
+    const real = realPy(procs); // for the two cards below
     const jdks = ['/Library/Java/JavaVirtualMachines', path.join(HOME, 'Library/Java/JavaVirtualMachines'), '/usr/lib/jvm'].some((d) => { try { return fs.readdirSync(d).length > 0; } catch { return false; } });
     const safe = async (id, fn) => { try { return await fn(); } catch (e) { console.error('stack', id, e.message); return { id, name: STK.idx.LIST.find((x) => x.id === id).name, found: false, lv: '', say: 'Brynfort couldn\'t read this one.', ro: [], items: [] }; } };
     const cards = await Promise.all([
       safe('java', async () => { const more = await javaProjects().catch(() => []), room = roomFor(), builds = snap?.builds || []; for (const x of builds) if (x.state === 'quiet') NEXT_FIXES.set(`java:helper:${x.pid}`, () => stopHelper(x.pid)); return { guide: javaGuide(snap?.jvms, builds), ...STK.idx.javaCard(snap?.jvms, jdks || has('mvn', 'gradle'), builds, BUILDS.whySeveral(builds), [...more, ...(room ? [room] : [])]) }; }),
-      safe('node', () => STK.idx.nodeCard([...(snap?.services || []), ...(snap?.detected || [])], procs, has('node', 'bun', 'deno'))),
-      safe('python', () => killFixes(STK.python.judge({ procs, caches: cachesNow, installed: has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip') }), procs)),
-      safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard()), safe('mobile', () => mobileCard(procs)),
-      safe('gorust', () => killFixes(STK.gorust.judge({ procs, caches: cachesNow, gopath: fs.existsSync(path.join(HOME, 'go/pkg/mod')), installed: has('go', 'cargo', 'rustc', '~/.cargo') }), procs)),
+      safe('node', () => nodeStack(procs.length ? procs : null, has('node', 'bun', 'deno'))),
+      safe('python', async () => pythonCard(await real, cachesNow, has('uv', 'pip3', 'pip', 'poetry', 'conda', 'jupyter', '~/.pyenv', '~/miniconda3', '~/anaconda3', '~/.cache/huggingface', '~/Library/Caches/pip'))),
+      safe('localai', async () => localaiCard(await real, has('ollama', 'llama-server', 'lms', '/Applications/Ollama.app', '/Applications/LM Studio.app', '~/.ollama', '~/.lmstudio'))),
+      safe('docker', () => dockerCard(procs)), safe('kube', () => kubeCard(procs)), safe('mobile', () => mobileCard(procs)),
+      safe('gorust', async () => killFixes(await gorustCard(procs, cachesNow, has), procs)),
     ]);
     const prefs = ROLES.stackPrefs(config.roles, config.stacks); // the role's stacks show, unless hidden by hand
     const view = { t: Date.now(), prefs, cachesMeasured: cacheCache.t > 0, cards: cards.filter((c) => STK.idx.shown(c, prefs)), others: cards.filter((c) => !STK.idx.shown(c, prefs)).map((c) => ({ id: c.id, name: c.name, found: c.found })) };
@@ -4023,14 +4122,14 @@ function detectExits(prev, cur) {
     const wasUp = s.running || s.managed, isUp = now2 && (now2.running || now2.starting || now2.managed);
     if (!wasUp || isUp) continue;
     if (recentStops[s.id] && now - recentStops[s.id] < 120000) continue;
-    let logTail = [];
+    let logTail = [], full = '';
     try {
-      const f = path.join(LOG_DIR, s.id + '.log'), size = fs.statSync(f).size; let text = readChunk(f, Math.max(0, size - 4000), 4000);
+      const f = path.join(LOG_DIR, s.id + '.log'), size = fs.statSync(f).size; let text = full = readChunk(f, Math.max(0, size - 16000), 16000); text = text.slice(-4000);
       if (size > 4000) text = text.slice(text.indexOf('\n') + 1); // the first line is only the end of one: a key's name may be missing
       logTail = SECRETS.redact(text).split('\n').filter((l) => l.trim()).slice(-8);
     } catch {}
     const ev = { t: now, kind: 'service', id: s.id, title: `${s.name} ${s.running ? 'stopped unexpectedly' : 'failed to start'}`, rss: s.rss, growth: s.growth, logTail,
-      likely: tight || s.rss > s.capMb * MB, reason: tight ? `memory was tight (${prev.mem.freePct}% free)` : s.rss > s.capMb * MB ? `it was over its ${s.capMb} MB limit (${mbOrGb(s.rss)})` : 'see its log', ...context };
+      ...require('./lib/node/crash.js').why(s, { tight, freePct: prev.mem.freePct, text: full, size: mbOrGb }), ...context };
     checkJetsam(ev);
   }
 }
@@ -4062,7 +4161,7 @@ async function checkOomKiller(ev) {
 // ---------- restart a dev server that is over its limit and still growing ----------
 const overCount = {}, lastRestart = {};
 // Java is left out: it fills its heap on purpose and keeps memory outside it, so its size says little about a fault
-const restartWorthy = (svc, cfg, jvms) => !!(cfg.kind !== 'java' && !(jvms || []).some((j) => j.server === svc.id) && svc.running && svc.rss > svc.capMb * MB * 1.3 && svc.growth != null && svc.growth > 10);
+const restartWorthy = (svc, cfg, jvms) => !!(cfg.kind !== 'java' && !(jvms || []).some((j) => j.server === svc.id) && svc.running && (svc.top ?? svc.rss) > svc.capMb * MB * 1.3 && svc.growth != null && svc.growth > 10);
 async function autoRestartCheck(s) {
   if (!config.autoRestart) return;
   for (const svc of s.services) {
@@ -4197,6 +4296,7 @@ const DF_FLAGS = '(?:\\s+-[^\\s=]+(?:=\\S+|\\s+(?!(?:build|bake|up|run|create|co
 const HEAVY_DOCKER = new RegExp(`\\b(?:docker|podman|nerdctl)${DF_FLAGS}\\s+(?:(?:image|buildx|builder)\\s+)?(?:build|bake)(?=\\s|$)|\\b(?:(?:docker|podman|nerdctl)${DF_FLAGS}\\s+compose|(?:docker|podman)-compose)${DF_FLAGS}\\s+(?:build|up|run|create)(?=\\s|$)`);
 // Gradle as the program that runs, and not only asked something: --stop gives memory back, and is what Brynfort itself advises
 const HEAVY_GRADLE = /(?:^|[;&|(\n'"]|\b(?:time|exec|nohup|env|sudo|then|do)\s|\b[A-Za-z_]\w*=\S*\s)\s*(?:[^\s;&|'"=]*\/)?gradlew?(?=\s|$|['"])(?!(?:\s+(?:--?(?:stop|status|version|help|offline|quiet|q|v|h|\?)|tasks|projects|properties|help|javaToolchains))+\s*(?:$|[;&|)\n'"]|\d?>))/;
+const { HEAVY_CARGO, HEAVY_CHECK, HEAVY_GO } = require('./lib/gorust/heavy.js');
 const HEAVY = [
   [/\bmvnw?\b[^|;&]*\b(test|verify|package|install)\b/, 'a Maven build/test run', 2.0],
   [/\bmvnw?\b[^|;&]*spring-boot:run/, 'a Spring Boot app', 1.3],
@@ -4212,19 +4312,19 @@ const HEAVY = [
   [/playwright test|test:e2e/, 'a Playwright test run', 1.5],
   [/\b(vitest|jest)\b|\b(npm|pnpm|yarn) (run )?test\b/, 'a JS test run', 1.2],
   [HEAVY_DOCKER, 'a Docker build or start', 2.0],
-  [/\bcargo (build|test|run)\b/, 'a Rust build', 2.0],
+  [HEAVY_CARGO, 'a Rust build', 2.0],
   [/\bxcodebuild\b/, 'an Xcode build', 3.0],
   [/\b(pytest|tox)\b/, 'a Python test run', 1.0],
   [/\b(vite|webpack|rspack|parcel|turbo|nx) (build|run build)\b|\bng build\b|\bnuxt (build|generate)\b|\bastro build\b/, 'a frontend production build', 2.5],
   [/\b(bun|deno) (run )?(build|test)\b/, 'a Bun/Deno build or test run', 1.2],
-  [/\bgo (build|test)\b/, 'a Go build/test run', 1.5],
+  [HEAVY_GO, 'a Go build/test run', 1.5],
   [/\b(rspec|rails test)\b/, 'a Ruby test run', 1.0],
   [/\bflutter (build|run)\b|\bpod install\b|\bexpo (run|prebuild)\b|\bassemble(Debug|Release)\b/, 'a mobile build', 3.0],
   [/\bdotnet (build|test|publish|run|watch)\b/, 'a .NET build/run', 2.0],
   [/\b(sbt|mill)\b[^|;&]*\b(compile|test|run|assembly|package)\b/, 'a Scala build', 2.5],
   [/\bswift (build|test|run)\b/, 'a Swift build', 2.0],
   [/\b(bazel|bazelisk|buck2?)\b[^|;&]*\b(build|test|run)\b/, 'a Bazel/Buck build', 3.0],
-  [/\bcargo (check|clippy)\b/, 'a Rust check', 1.5],
+  [HEAVY_CHECK, 'a Rust check', 1.5],
   [/\bmix (compile|test|phx\.server)\b/, 'an Elixir build/test run', 1.2],
   [/\b(phpunit|pest)\b|\bartisan test\b/, 'a PHP test run', 0.8],
   [/\b(vue-)?tsc\b(?![^|;&]*--version)/, 'a TypeScript type check', 1.5],
@@ -4785,7 +4885,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/patterns') return send(res, 200, patternsView(snap));
       if (url.pathname === '/api/disk-map/access') return send(res, 200, diskAccess());
       if (url.pathname === '/api/sessions') return send(res, 200, sessions());
-      if (url.pathname === '/api/databases/log') { const of = url.searchParams.get('of'); return ['postgres', 'redis'].includes(of) ? send(res, 200, await databaseLog(of)) : send(res, 400, { ok: false, say: 'Which log?' }); }
+      if (url.pathname === '/api/databases/log') { const of = url.searchParams.get('of'); return Object.hasOwn(MYDB.KINDS, of) ? send(res, 200, await mydbLog(of)) : ['postgres', 'redis'].includes(of) ? send(res, 200, await databaseLog(of)) : send(res, 400, { ok: false, say: 'Which log?' }); }
       if (url.pathname === '/api/databases') return send(res, 200, await databases());
       if (url.pathname === '/api/network') return send(res, 200, await networkView());
       if (url.pathname === '/api/stacks') return send(res, 200, await stacksView(url.searchParams.get('refresh') === '1'));
@@ -4922,8 +5022,8 @@ module.exports = {
   leftovers,
   notify, noticeAction, NOTICES, guard,
   footprintDue, parseSysctl, parseFootprint, parseFootprints, footprintPids, isVmProcess, frameworkIn,
-  stacksView, stackFix, STACK_FIXES, bin,
-  jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, _javaReset: () => { JP.t = 0; },
+  stacksView, stackFix, STACK_FIXES, bin, realPy, stopKernel, pythonCard, localaiCard, getOllama, _pyHooks, _watched: (t) => { SYS_HIST.push({ t }); }, _held: (held) => { portCache = { t: Date.now(), map: {}, held }; },
+  gorustCard, jvmSample, jvmTool, jcmdFor, isJava, JVM_HIST, _jvmHooks, BUILD_SEEN, BUILDS, followBuilds, stopHelper, killGroup, heavyOf, withDebug, javaProjects, roomFor, restartWorthy, goodSettings, withGuides, dockerGuide, javaGuide, nodeStack, nodeVersions, _nodeHooks, _javaReset: () => { JP.t = 0; },
   weekReport, safeWeek, loadDays, resetDays, recordBlocked,
   isGrowing, addEvent: (e) => addEvent(e), swapActivity: (h) => swapActivity(h), rewriteHistory: () => rewriteHistory(),
   resumeCmd,
@@ -4933,7 +5033,7 @@ module.exports = {
   diskHomeState, loadDiskCache, forgetDiskScan: () => { DISK_SCAN.view = null; DISK_SCAN.error = null; DISK_SCAN.running = null; }, diskAccess,
   start, clearCache, clearRecommended, cachesAdvised, _cacheHooks, saveConfig, classify, cachePathProblem, userCaches, projectLabel, caches, parsePs, frameworkOf, forAgent, commandOf, kindOf, projectRoot, HEAVY, customHeavy, preToolDecision, blockedList, absorbOffline, applyQuickSettings, promptContext, statusLineText, level, newer,
   afterLinkScan, trashLinkItem, _linkHooks,
-  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, containers, doDocker, dockerCard, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
+  _forceLater: forceLater, databases, _dbHooks, _dbReset: () => { dbReset(); PSQL.file = null; Object.assign(RDS, { until: 0, view: null, before: null }); }, redisView, databaseLog, mydbView, mydbLog, kubeCard, containers, doDocker, dockerCard, mobileCard, _mobHooks, MOB, _ctHooks, _ctReset: () => { Object.assign(CT, { t: 0, view: null, busy: null, df: null, dfAt: 0, info: null, infoAt: 0, of: '' }); CT.seen.clear(); }, NEXT_FIXES, HEAVY_DOCKER, COSTS_projectOf: projectOfCmd, preToolAnswer, watchDatabases, DB_TOLD, DB_SEEN, _dbStale: () => { DBS.t = 0; },
   kill, settingsView, saveSettings, detectServers, adoptService, CONFIG_FILE, STATE_DIR, sessions, scanDisk, removeDiskItem, diskView, setDiskMinBytes, diskStatus, clearDiskView, _diskHooks, diskPlaces, scanPlace, diskRuleProblem, placeViewOnly,
   startsScan, _startsHooks, watchCheck, keyFileItems, _watchHooks, WATCH_FILE, securityScan, securityView, revealSecurityItem, programsScan, quitProgram, clearPrograms, secretsScan, fixSecret, ignoreSecret, fixSecrets, ignoreSecrets, clearSecrets, _secretHooks, systemProtection, openSettings, _sysHooks, securityScanAll, _progHooks, quarantineItem, restoreItem, trustItem, clearSecurity, _secHooks,
   startUpdate, updateView, _updateHooks, _setUpdate: (v) => { updateInfo = v; ON_DISK.t = 0; },

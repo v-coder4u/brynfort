@@ -22,6 +22,15 @@ const PG_MORE = () => ({ up: Math.floor(Date.now() / 1000) - 3 * 86400, active: 
   dbs: [['postgres', 0, 0, 0, 0], ['shop', 13, 2, 3, 48e6], ['shop_test', 1, 0, 0, 0]].map(([name, conns, deadlocks, temp_files, temp_bytes]) => ({ name, conns, deadlocks, temp_files, temp_bytes, since: null })) });
 const RD = require('../../lib/databases/redis.js');
 const LOGS = require('../../lib/databases/logs.js');
+const MYDB = require('../../lib/databases/mydb.js');
+const MY_LOG = ['08:55:01.120000Z 0 [System] [MY-010931] [Server] /opt/homebrew/opt/mysql/bin/mysqld: ready for connections.', '08:55:01.090000Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.', "09:12:40.310000Z 14 [Warning] [MY-010055] [Server] Access denied for user 'blog'@'localhost' (using password: YES)"].map((l) => `2026-12-31T${l}`).join('\n');
+// two MySQL servers at once: Homebrew's, and one in a container
+const MYDB_DEMO = () => {
+  const now = Date.now(), v = MYDB.find({ list: [{ pid: 5101, ppid: 1, mine: true, rss: 412 * MB, born: [now - 3 * 864e5, now - 3 * 864e5], command: '/opt/homebrew/opt/mysql/bin/mysqld --datadir=/opt/homebrew/var/mysql' }], map: { 5101: ['3306', '33060'] }, holders: (p) => (p === 3307 ? [{ pid: 1904, host: '*' }] : [{ pid: 5101, host: '127.0.0.1' }]), agents: ['homebrew.mxcl.mysql.plist'],
+    look: () => ({ file: '/opt/homebrew/Cellar/mysql/9.0.1/bin/mysqld', made: 1 }), boxes: [{ id: 'e'.repeat(64), name: 'shop-mysql', image: 'mysql:8.4', state: 'running', start: now - 7200e3, ports: [{ port: 3307, inside: 3306, host: '0.0.0.0' }] }], mem: () => 388 * MB });
+  MYDB.withUsers(v, (s) => DB_USERS(s.port, { 1: ['blog', 'ruby'], 2: ['shop', 'node'] }, s.port === 3306 ? [1, 1] : [2, 2, 2], {}).users);
+  for (const [k, x] of Object.entries(v)) x.guide = require('../../lib/guide/index.js').guide(k, { total: 16 * GB, cpus: 8, linux: false, ...require('../../lib/guide/mydb.js').known(x) }); return v;
+};
 const DB_USERS = (port, who, pids, view) => ({ ...view, users: require('../../lib/databases/users.js').users(pids.map((pid) => ({ pid, local: ['127.0.0.1', 50000], remote: ['127.0.0.1', port] })), { port, total: view.conns, who: (pid) => ({ name: who[pid][0] || who[pid][1], project: who[pid][0], program: who[pid][1] }) }) });
 const PG_LOG = ['31 09:12:04|LOG:  checkpoint complete: wrote 42 buffers', '31 09:14:30|ERROR:  relation "orders_old" does not exist at character 15', '31 09:14:30|STATEMENT:  select * from orders_old', '31 09:20:11|FATAL:  database "shop_dev" does not exist', '31 09:31:52|ERROR:  duplicate key value violates unique constraint "users_email_key"', '31 09:31:52|DETAIL:  Key (email)=(ana@example.com) already exists.', '31 09:40:00|LOG:  duration: 1840.112 ms  statement: select 1'].map((l) => `2026-12-${l.split('|')[0]}.000 IST [812] ${l.split('|')[1]}`).join('\n');
 const RD_LOG = ['08:55:01.120 * Ready to accept connections tcp', ...['06', '11', '16'].flatMap((m) => [`09:${m}:02.004 * 100 changes in 300 seconds. Saving...`, `09:${m}:02.010 * Background saving started by pid 4021`, `09:${m}:02.160 * Background saving terminated with success`]), '09:21:40.100 # Failed opening the temp RDB file temp-4100.rdb for saving: No such file or directory', '09:21:46.100 # Failed opening the temp RDB file temp-4102.rdb for saving: No such file or directory', '09:25:40.511 # WARNING: The TCP backlog setting of 511 cannot be enforced'].map((l) => `1020:M 31 Dec 2026 ${l}`).join('\n');
@@ -201,7 +210,7 @@ function stats() {
   });
   const wob = (a) => Math.sin(a * 7.3) * 8;
   const T = {
-    web: demoTrend(now, 1310, (a) => 1310 - 31 * Math.min(a, 26) + wob(a), 2048), // a leak: a steady climb since it started 26 min ago
+    web: demoTrend(now, 1310, (a) => 1310 - 31 * Math.min(a, 26) + wob(a)), // a leak: a steady climb since it started 26 min ago
     api: demoTrend(now, 1480, (a) => (a > 22 ? 700 + 60 * (30 - a) : 1180 + (22 - a) * 14) + wob(a), 1024), // warmed up, now creeping
     claude: demoTrend(now, 1720, (a) => 1720 - 22 * a + Math.sin(a * 2.2) * 120 + wob(a)),
     docs: demoTrend(now, 290, (a) => (a > 25 ? 120 + 34 * (30 - a) : 290) + wob(a)), // levelled off
@@ -226,9 +235,9 @@ function stats() {
     p(1022, 'postgres', 'Postgres', 160, 0.2, { mine: false, command: '/opt/homebrew/opt/postgresql@16/bin/postgres -D /opt/homebrew/var/postgresql@16', ports: ['5432'] }),
   ];
   const services = [
-    { id: 'api', name: 'shop-api (Spring Boot)', label: 'api', port: 8080, capMb: 1024, cwd: '~/code/shop/api', exists: true, running: true, starting: false, managed: true, rss: 1480 * MB, cpu: 12.5, pids: [52001], growth: 6, trend: T.api },
-    { id: 'web', name: 'shop-web (Next.js)', label: 'web', port: 3000, capMb: 2048, cwd: '~/code/shop/web', exists: true, running: true, starting: false, managed: true, rss: 1310 * MB, cpu: 18.2, pids: [53110], growth: 31, trend: T.web },
-    { id: 'admin', name: 'admin (Next.js)', label: 'admin', port: 3001, capMb: 1536, cwd: '~/code/shop/admin', exists: true, running: false, starting: false, managed: false, rss: 0, cpu: 0, pids: [], growth: null, trend: null },
+    { id: 'api', name: 'shop-api (Spring Boot)', label: 'api', port: 8080, capMb: 1024, cwd: '~/code/shop/api', exists: true, running: true, starting: false, managed: true, rss: 1480 * MB, top: 1480 * MB, cpu: 12.5, pids: [52001], growth: 6, trend: T.api },
+    { id: 'web', name: 'shop-web (Next.js)', label: 'web', kind: 'node', port: 3000, capMb: 2048, cwd: '~/code/shop/web', exists: true, running: true, starting: false, managed: true, rss: 1310 * MB, top: 1310 * MB, cpu: 18.2, pids: [53110], growth: 31, trend: T.web },
+    { id: 'admin', name: 'admin (Next.js)', label: 'admin', kind: 'node', port: 3001, capMb: 1536, cwd: '~/code/shop/admin', exists: true, running: false, starting: false, managed: false, rss: 0, top: 0, cpu: 0, pids: [], growth: null, trend: null },
   ];
   const detected = [
     { id: 'auto-57001', name: 'docs-site (Node)', label: 'docs-site', port: 4321, ports: [4321], cwd: `${H}/code/docs-site`, project: `${H}/code/docs-site`, cmd: 'npm run dev', kind: 'node', detected: true, exists: true, running: true, starting: false, managed: false, capMb: null, rss: 290 * MB, cpu: 1.4, pids: [57001], growth: 0.4, trend: T.docs },
@@ -403,6 +412,7 @@ const fixed = {
     servers: [{ id: 'web', name: 'shop-web (Next.js)', ports: [3000], visitors: 2, rss: 1310 * MB }, { id: 'api', name: 'shop-api (Spring Boot)', ports: [8080], visitors: 4, rss: 1480 * MB },
       { id: 'auto-57001', name: 'docs-site (Node)', ports: [4321], visitors: 0, rss: 220 * MB }] }),
   '/api/databases': () => ({
+    more: MYDB_DEMO(),
     postgres: DB_USERS(5432, { 1: ['shop', 'node'], 2: ['shop', 'node'], 3: ['shop', 'python3'], 4: [null, 'TablePlus'] }, [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4], PG.judge({ conns: 14, max: 100, reserved: 3, shared_buffers: '128MB', work_mem: '4MB', version: '16.14' }, PG_MORE(), { shop: 412 * MB, shop_test: 38 * MB, postgres: 7.4 * MB })),
     redis: DB_USERS(6379, { 1: ['shop', 'node'], 2: ['blog', 'ruby'] }, [1, 1, 1, 2, 2], RD.judge({ name: 'Redis', version: '8.4.0', run: 'demo', keys: 1284, expires: 1190, ops: 18, up: 3 * 86400, now: Math.floor(Date.now() / 1000), clients: 7, used: 3.21 * MB, peak: 5.02 * MB, max: 0, policy: 'noeviction', saveFailed: false, saved: Math.floor(Date.now() / 1000) - 1800, unsaved: 12, aof: false, refusedWrites: 0 }).view),
     docker: [{ name: 'shop-redis', mem: '12.4MiB / 7.6GiB', cpu: '0.21%' }, { name: 'shop-mailpit', mem: '18.9MiB / 7.6GiB', cpu: '0.05%' }],
@@ -496,6 +506,7 @@ http.createServer((req, res) => {
     const now = Date.now();
     return send(200, { name: 'next-server (v15.1.0)', group: 'Next.js', growth: 31, samples: Array.from({ length: 120 }, (_, i) => [now - (119 - i) * 5000, (900 + i * 3.4 + 40 * Math.sin(i / 6)) * MB]) });
   }
+  if (url.pathname === '/api/databases/log' && url.searchParams.get('of') === 'mysql') return send(200, { ok: true, file: true, last: false, where: '/opt/homebrew/var/mysql/demo-mac.err', ...LOGS.read('mysql', MY_LOG) });
   if (url.pathname === '/api/databases/log') { const pg = url.searchParams.get('of') !== 'redis'; return send(200, { ok: true, file: true, last: false, where: pg ? '/opt/homebrew/var/log/postgresql@16.log' : '/opt/homebrew/var/log/redis.log', ...(() => { const v = LOGS.read(pg ? 'postgres' : 'redis', pg ? PG_LOG : RD_LOG); const W = require('../../lib/databases/watch.js'); v.faults = v.faults.map((f) => ({ ...f, cause: W.cause(f, () => null) || undefined })); return v; })() }); }
   if (url.pathname === '/api/databases') { const v = fixed[url.pathname](), G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x });
     v.postgres.guide = G('postgres', { shared: '128MB', workMem: '4MB', max: 100, conns: 14, container: false, open: false }); v.redis.guide = G('redis', { max: 0, policy: 'noeviction', used: 3.2 * MB, container: true, open: false }); return send(200, v); }
@@ -509,13 +520,19 @@ function demoStacks() {
   const P = (pid, command, rss, extra = {}) => ({ pid, ppid: 1, command, rss, cpu: 0, etime: '02:14:09', mine: true, group: '', ...extra });
   const procs = [
     P(7001, '/opt/homebrew/bin/python3 -m ipykernel_launcher -f /Users/you/Library/Jupyter/runtime/kernel-1.json', 2.3 * GB), P(7002, '/opt/homebrew/bin/python3 -m ipykernel_launcher -f /Users/you/Library/Jupyter/runtime/kernel-2.json', 640 * MB),
-    P(7010, '/Users/you/code/ml/.venv/bin/python train.py --model llama-3-8b --batch 16', 6.4 * GB, { cpu: 180 }),
+    P(7003, '/opt/homebrew/bin/python3 /opt/homebrew/bin/jupyter-lab', 140 * MB),
+    P(7010, '/Users/you/code/ml/.venv/bin/python train.py --batch 16', 3.2 * GB, { cpu: 180 }), ...[7011, 7012].map((pid) => P(pid, '/Users/you/code/ml/.venv/bin/python -c from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=5, pipe_handle=7) --multiprocessing-fork', 420 * MB, { ppid: 7010, cpu: 20 })),
+    P(7020, '/Applications/Ollama.app/Contents/Resources/ollama serve', 90 * MB), P(7021, '/Applications/Ollama.app/Contents/Resources/ollama runner --model /Users/you/.ollama/models/blobs/sha256-0 --port 51234', 2.9 * GB, { ppid: 7020 }),
     P(7100, '/Users/you/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd Pixel_8_API_34 -netdelay none', 3.4 * GB),
     P(7200, '/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home/bin/java -Xmx2g -cp /Users/you/.gradle/wrapper/dists/gradle-8.7-bin/x/gradle-8.7/lib/gradle-launcher-8.7.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.7', 1.1 * GB),
     P(7201, '/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java -cp /Users/you/.gradle/wrapper/dists/gradle-8.10-bin/y/gradle-8.10/lib/gradle-launcher-8.10.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.10', 0.9 * GB),
     P(7300, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer', 2.1 * GB), P(7301, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer', 1.6 * GB),
-    P(7302, '/Users/you/go/bin/gopls', 480 * MB),
-    P(7400, '/Users/you/Library/Developer/CoreSimulator/Devices/AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE/data/Containers/Bundle/Application/x/Shop.app/Shop', 1.2 * GB),
+    P(7302, '/Users/you/go/bin/gopls', 480 * MB), P(7303, '/Users/you/go/bin/gopls ** telemetry **', 18 * MB, { ppid: 7302 }),
+    P(7304, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo check --workspace --message-format=json', 40 * MB, { ppid: 7300 }), P(7305, '/Users/you/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name ledger', 620 * MB, { ppid: 7304 }),
+    P(7306, 'go run ./cmd/api', 30 * MB), P(7307, '/Users/you/Library/Caches/go-build/go-build4021/b001/exe/api', 95 * MB, { ppid: 7306 }), P(7308, '/Users/you/go/bin/dlv debug --headless --listen=:2345', 40 * MB),
+    P(7400, '/Users/you/Library/Developer/CoreSimulator/Devices/AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE/data/Containers/Bundle/Application/x/Shop.app/Shop', 340 * MB, { ppid: 7401 }),
+    P(7401, 'launchd_sim /Users/you/Library/Developer/CoreSimulator/Devices/AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE/data/var/run/launchd_bootstrap.plist', 12 * MB), P(7402, '/Library/Developer/CoreSimulator/Volumes/iOS_21F79/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard', 860 * MB, { ppid: 7401 }),
+    P(7410, '/Applications/Xcode.app/Contents/MacOS/Xcode', 1.1 * GB), P(7411, '/Applications/Xcode.app/Contents/SharedFrameworks/SourceKit.framework/Versions/A/XPCServices/SourceKitService.xpc/Contents/MacOS/SourceKitService', 920 * MB),
   ];
   const caches = [{ kind: 'Rust build output', project: 'ledger', size: 14.2 * GB }, { kind: 'Rust build output', project: 'cli-tools', size: 6.1 * GB }, { kind: 'Go build cache', size: 3.4 * GB },
     { kind: 'Hugging Face models', size: 21 * GB }, { kind: 'pip cache', size: 2.2 * GB }, { kind: 'uv cache', size: 1.4 * GB }];
@@ -527,24 +544,35 @@ function demoStacks() {
   const dockerStats = [['a', '312MiB', '0.40%'], ['b', '38MiB', '0.20%'], ['c', '470MiB', '4.10%'], ['d', '1.42GiB', '6.00%']].map(([n, m, c]) => `{"id":"${cid(n)}","mem":"${m} / 7.66GiB","cpu":"${c}"}`).join('\n');
   const dockerDf = ['{"Type":"Images","TotalCount":"31","Active":"6","Size":"14.8GB","Reclaimable":"9.1GB (61%)"}', '{"Type":"Containers","TotalCount":"11","Active":"4","Size":"412MB","Reclaimable":"380MB (92%)"}',
     '{"Type":"Local Volumes","TotalCount":"9","Active":"3","Size":"6.2GB","Reclaimable":"2.4GB (38%)"}', '{"Type":"Build Cache","TotalCount":"212","Active":"0","Size":"7.3GB","Reclaimable":"7.3GB"}'].join('\n');
-  const pod = (name, owner, c, limit, extra = {}) => ({ metadata: { namespace: 'shop', name, ownerReferences: [{ kind: 'ReplicaSet', name: owner }] }, spec: { containers: [{ name: c, resources: limit ? { limits: { memory: limit } } : {} }] },
-    status: { phase: 'Running', containerStatuses: [{ name: c, restartCount: 0, ready: true, ...extra }] } });
-  const pods = { items: [pod('api-7c9d8f6b5-x2kq9', 'api-7c9d8f6b5', 'api', '256Mi', { restartCount: 4, lastState: { terminated: { reason: 'OOMKilled' } } }), pod('worker-5f6c7d8e9-ab12c', 'worker-5f6c7d8e9', 'worker', null), pod('web-6b7c8d9f0-zz9yy', 'web-6b7c8d9f0', 'web', '512Mi')] };
-  const top = 'shop api-7c9d8f6b5-x2kq9 120m 241Mi\nshop worker-5f6c7d8e9-ab12c 40m 388Mi\nshop web-6b7c8d9f0-zz9yy 15m 160Mi';
+  const pod = (name, hash, c, limit, extra = {}, status = {}) => ({ metadata: { namespace: 'shop', name: `${name}-${hash}-x2kq9`, labels: { 'pod-template-hash': hash }, ownerReferences: [{ kind: 'ReplicaSet', name: `${name}-${hash}`, controller: true }] }, spec: { containers: [{ name: c, resources: limit ? { limits: { memory: limit } } : {} }] },
+    status: { phase: 'Running', containerStatuses: [{ name: c, restartCount: 0, state: { running: {} }, ...extra }], ...status } });
+  const pods = { items: [pod('api', '7c9d8f6b5', 'api', '256Mi', { restartCount: 4, lastState: { terminated: { reason: 'OOMKilled', exitCode: 137, finishedAt: hours(0.2) } } }), pod('worker', '5f6c7d8e9', 'worker', null), pod('web', '6b7c8d9f0', 'web', '512Mi'),
+    pod('search', '8d7c6b5a4', 'search', '6Gi', {}, { phase: 'Pending', containerStatuses: [], conditions: [{ type: 'PodScheduled', status: 'False', reason: 'Unschedulable', message: '0/1 nodes are available: 1 Insufficient memory.', lastTransitionTime: hours(0.3) }] })] };
+  const top = 'shop api-7c9d8f6b5-x2kq9 api 120m 241Mi\nshop worker-5f6c7d8e9-x2kq9 worker 40m 388Mi\nshop web-6b7c8d9f0-x2kq9 web 15m 160Mi', KP = require('../../lib/kube/pods.js');
   const runtimes = JSON.stringify({ a: { identifier: '0E8A6C1B-1111-4A3B-9C1D-2E3F4A5B6C7D', version: '16.4', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7.4 * GB, lastUsedAt: '2025-11-02T10:00:00Z', deletable: true },
     b: { identifier: '1F9B7D2C-2222-4B4C-8D2E-3F4A5B6C7D8E', version: '17.5', platformIdentifier: 'com.apple.platform.iphonesimulator', sizeBytes: 7.9 * GB, lastUsedAt: new Date().toISOString(), deletable: true } });
   const booted = JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [{ name: 'iPhone 15 Pro', udid: 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', state: 'Booted' }] } });
   const st = stats();
+  // JavaScript: two dev servers, an editor with one window, tests, a bundler and a test worker that was left behind
+  const nm = '/Users/you/code/shop/web/node_modules', ts = '/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin) --max-old-space-size=3072 /Applications/Visual Studio Code.app/Contents/Resources/app/extensions/node_modules/typescript/lib/tsserver.js';
+  const js = [[...st.services, ...st.detected], [P(53110, 'next-server (v15.1.0)', 1310 * MB, { ppid: 53100 }), P(57001, 'node server.js', 290 * MB, { ppid: 56990 }), P(48711, ts, 880 * MB, { ppid: 48820 }), P(48712, ts, 210 * MB, { ppid: 48820 }), P(58001, 'node (vitest 1)', 340 * MB, { ppid: 58000 }), P(58002, 'node (vitest 2)', 310 * MB, { ppid: 58000 }), P(58100, `${nm}/@esbuild/darwin-arm64/bin/esbuild --service=0.25.0 --ping`, 46 * MB, { ppid: 58000 }), P(51200, `node ${nm}/jest-worker/build/workers/processChild.js`, 260 * MB)], true,
+    { total: 16 * GB, held: { 3000: [{ pid: 53110, host: '*' }], 4321: [{ pid: 57001, host: '127.0.0.1' }] }, versions: require('../../lib/node/versions.js').judge([{ name: 'docs-site', runs: '20.11.0', wants: { range: '22', file: '.nvmrc' } }]) }];
   const cards = [
     S('index').javaCard(st.jvms, true, st.builds, require('../../lib/java/builds.js').whySeveral(st.builds), [...require('../../lib/java/jdks.js').judge([{ version: '21.0.9', major: 21, vendor: 'Eclipse Adoptium', from: 'SDKMAN', arch: 'aarch64' }, { version: '17.0.17', major: 17, vendor: 'Homebrew', from: 'Homebrew', arch: 'aarch64' }],
-      [{ name: 'shop-api', wants: { major: 21, file: '.sdkmanrc' }, runs: 21, compiled: 21, dumps: [] }, { name: 'billing', wants: { major: 25, file: 'pom.xml' }, runs: null, compiled: null, dumps: [] }], String), { lv: '', text: 'Another app the size of shop-api would likely fit.', sub: 'It uses 1.4 GB, and 6.1 GB is available now. A new one can need more while it starts.' }]), S('index').nodeCard([...st.services, ...st.detected], procs, true),
-    S('python').judge({ procs, caches, installed: true }),
+      [{ name: 'shop-api', wants: { major: 21, file: '.sdkmanrc' }, runs: 21, compiled: 21, dumps: [] }, { name: 'billing', wants: { major: 25, file: 'pom.xml' }, runs: null, compiled: null, dumps: [] }], String), { lv: '', text: 'Another app the size of shop-api would likely fit.', sub: 'It uses 1.4 GB, and 6.1 GB is available now. A new one can need more while it starts.' }]), S('index').nodeCard(...js),
+    S('python').judge({ procs, caches, installed: true, total: 16 * GB, apple: true, quiet: (pids) => (pids[0] === 7002 ? { min: 0, worked: true } : { min: 52, worked: true }), folder: (pid) => ({ 7001: 'churn-study', 7002: 'reports', 7003: 'reports', 7010: 'ml' })[pid] || '', at: new Map([[7003, { ports: [8888], open: [] }]]) }),
+    S('localai').judge({ procs, total: 16 * GB, apple: true, installed: true, at: new Map([[7020, { ports: [11434], open: [] }]]), loaded: S('localai').readPs(JSON.stringify({ models: [{ name: 'qwen3:4b', size: 3.1 * GB, size_vram: 3.1 * GB, expires_at: new Date(Date.now() + 4 * 60e3).toISOString(), context_length: 4096 }] })) }),
     S('docker').judge({ state: 'running', lv: 'ok', say: '', info: { id: 'DEMO-ENGINE', version: '27.3.1', mem: 7.66 * GB, os: 'Docker Desktop' }, list: E.readList(dockerList), stats: E.readStats(dockerStats), df: E.readDf(dockerDf, '27.3.1'), seen: new Map() }, { vmRss: 7.1 * GB }),
-    S('kube').judge({ installed: true, context: 'kind-shop', pods: S('kube').parsePods(JSON.stringify(pods)), top: S('kube').parseTop(top) }),
-    S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, unavailable: 3 }),
-    S('gorust').judge({ procs, caches, gopath: true, installed: true }),
+    S('kube').judge({ installed: true, at: { ok: true, kind: 'kind', context: 'kind-shop' }, pods: KP.parsePods(JSON.stringify(pods)), top: KP.parseTop(top), nodes: [{ name: 'shop-control-plane', mem: 7.66 * GB, tight: false, ready: true }] }),
+    S('mobile').judge({ procs, booted: S('mobile').parseBooted(booted), runtimes: S('mobile').parseRuntimes(runtimes), avdRam: { Pixel_8_API_34: 4 * GB }, xcode: true, android: true, total: 16 * GB, close: new Set([7100]), caches: [{ kind: 'Xcode DerivedData', size: 8.4 * GB }], gone: ['iPhone 14', 'iPhone 14 Pro', 'iPad Air'].map((name) => ({ name })) }),
+    S('gorust').judge({ procs, caches, gopath: true, installed: true, go: true, mods: 5.2 * GB, dirs: { 7300: '/Users/you/code/ledger', 7301: '/Users/you/code/cli-tools' }, opens: { 7308: ['2345'] }, total: 16 * GB }),
   ];
   const G = (id, x) => require('../../lib/guide/index.js').guide(id, { total: 16 * GB, cpus: 8, linux: false, ...x }), card = (id) => cards.find((c) => c.id === id);
-  card('docker').guide = G('docker', { vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
+  card('docker').guide = G('docker', { kind: true, vm: 7.66 * GB, app: 'Docker Desktop', running: 4, bare: 2, noCheck: 2, open: [] }); card('java').guide = G('java', { heaps: [{ name: 'shop-api', max: GB }], helpers: [{ name: 'Gradle 8.10 build helper', xmx: '2g' }], debugOpen: [] });
+  card('kube').guide = G('kube', { kind: 'kind', context: 'kind-shop', open: false, ...card('kube').known }); delete card('kube').known;
+  card('gorust').guide = G('gorust', { gopls: 1, debugOpen: ['2345'] });
+  card('mobile').guide = G('mobile', { xcode: true, android: true, emulators: [{ name: 'Pixel_8_API_34', ram: 4 * GB }], on: 2, adb: false, runtimes: [{ size: 7.4 * GB }, { size: 7.9 * GB }] });
+  card('python').guide = G('python', { kernels: 2, jupyter: { running: true, open: [] } }); card('localai').guide = G('localai', { running: [7020], open: [], loaded: [{ size: 3.1 * GB, gpu: 3.1 * GB, context: 4096 }] });
+  card('node').guide = G('node', S('node').guideFacts(js[0], js[1], js[3]));
   return { t: Date.now(), prefs: {}, cachesMeasured: true, cards, others: [] };
 }

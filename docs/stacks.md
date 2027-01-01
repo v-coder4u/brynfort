@@ -4,7 +4,7 @@
 
 What Brynfort knows about each kind of development. Nothing is set up by hand: it finds what you run.
 
-![The Stacks page: what runs now, the most memory first, and the problem to start with](stacks.png?v=2026-12-31)
+![The Stacks page: what runs now, the most memory first, and the problem to start with](stacks.png?v=2027-01-01)
 
 ## Each stack
 
@@ -13,18 +13,20 @@ The Stacks page is one list of what is on your computer, databases included. Wha
 Memory can be counted in two rows: a database in a container is also part of what Docker holds. For Postgres the row shows its cache setting, not a measurement.
 
 - **Docker** (Docker Desktop, OrbStack, Colima, Podman): how much memory the VM holds against what your containers really use, and how to shrink it; containers that ran out of memory, keep starting again, fail their health check or are close to their own limit; build cache and unnamed images to clear with a button. Stopped containers and volumes can hold data, so Brynfort only shows the command. What it can't read is shown as unknown, never as 0. Containers of one Compose project stand together, with who waits for whom. It says when another program has the port a container wants, when a database in a container takes connections from other devices, and when a container can control Docker. It only talks to Docker on this computer: when Docker is set to another one, Brynfort says so and doesn't contact it. It never starts Docker, and it doesn't read a container's environment, where passwords often are.
-- **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop): pods killed for running out of memory with the `kubectl` command that raises the limit, crash loops with the command for their last log, pods near or without a limit. Read-only, and only local clusters: Brynfort never looks at a remote one.
-- **Python & ML**: Jupyter kernels that hold gigabytes after you closed the tab (stop the idle ones), pytest-xdist starting a worker per core, big training scripts, pip/uv/Hugging Face caches.
-- **iOS & Android**: booted simulators and what they use, Android emulators and the RAM they were given, simulator runtimes you haven't used in 90 days.
-- **Go & Rust**: rust-analyzer and gopls (one per editor window), Rust's `target/` folders, Go's caches.
+- **Kubernetes** (kind, minikube, k3d, Docker Desktop, OrbStack, Rancher Desktop, Colima, MicroK8s): pods that run out of memory now or did today, that keep crashing, can't start, or wait because the cluster has too little memory left; pods near or without a limit; and what each pod uses, when the cluster has metrics-server. It only reads, and only from a cluster on this computer. A name isn't enough for that: Brynfort checks the cluster's address and which program answers there first. A forward (`ssh -L`, `kubectl port-forward`), a proxy, a sign-in program or anything unclear means that it asks nothing and says why. It doesn't read a pod's environment. Fixes are `kubectl` commands to copy, and each names its cluster, so it can't hit another one. The memory of pods is part of what Docker or the virtual machine holds, not extra.
+- **Python & ML**: Jupyter kernels that hold gigabytes after you closed the tab, test workers, big training scripts with their worker processes, and pip, uv and Hugging Face caches. A kernel gets a Stop button only after 15 minutes without processor work, and Brynfort looks again when you press it. It says when a Jupyter server or a debugger takes connections from other devices, and never shows Jupyter's token. On Apple silicon the graphics chip uses the same memory, and part of that can be missing from the numbers.
+- **Local AI models** (Ollama, llama.cpp, LM Studio, MLX): which of these programs run and what they hold. For Ollama also which model is loaded and until when. For that Brynfort asks the Ollama on this computer, only while it runs and the Stacks page is open. It never reads or sends prompts.
+- **iOS & Android**: simulators that are on, with the app open in them, and what they use with all their system programs; Android emulators and the memory they are set to; the copies Xcode makes for parallel tests; Xcode, its code helper and its builds; Flutter's helpers. A simulator that runs tests gets no button. Closing an emulator asks that one emulator through adb, after checking its name, and never kills its process. By default an emulator saves its state when it closes; Brynfort can't see whether yours is set that way. Removing simulators whose iOS version is gone also deletes the apps and data in them, and the question before it says so. An iOS version is called unused only when Xcode says when it was last used. It also says when adb takes connections from other devices. Brynfort never starts adb's background server.
+- **Go, Rust & C++**: rust-analyzer, gopls and clangd, with the project each works in; builds with the compilers and linkers they start; your own programs under `cargo run`, `go run` or air; a Delve debugger other devices can reach; Rust's `target/` folders and Go's caches.
 - **Java**: which Java programs run and what they use, and the Gradle and Kotlin build helpers that stay after a build. A helper gets a Stop button only after 5 minutes without any sign of work, because ending one in the middle of a build breaks that build. It also lists the Java versions on this computer and which one each project asks for, and says when an app is compiled for a newer Java than it runs on, when its debug port takes connections from other devices, when a heap dump lies in a project and git doesn't ignore it, and whether another app of the same size would likely fit in memory.
-- **Node**: a summary that points to its detail on the Servers page.
+- **JavaScript & Node** (also Bun and Deno): your dev servers, the TypeScript and ESLint helpers of your editor, test runners and build tools. It says when a test or build process was left running, when a debug port takes connections from other devices, and when a project asks for another Node version than the one it runs on, or runs on one that gets no more updates. A heap limit counts for each Node process, not for a whole server.
+- **MySQL, MariaDB and MongoDB**: whether they run, what they hold, their port and who can reach it, which projects are connected, two servers running at once, and their own log with problems first. Brynfort doesn't log in, so it can't say how big a database is or which query is slow.
 
 ## Smart settings for your computer
 
-*New in 0.16.0.*
+*New in 0.16.0. Since 0.17.0 for every row.*
 
-The rows of Postgres, Redis, Docker and Java each hold a short list, **Smart settings for a 16 GB computer** (or 8, 32, 64: yours). It covers memory, speed, safety and your data: how much of the computer to give each one, what to limit, which ports to keep to yourself, what to back up first.
+Every row on the Stacks page holds a short list, **Smart settings for a 16 GB computer** (or 8, 32, 64: yours). It covers memory, speed, safety and your data: how much of the computer to give each one, what to limit, which ports to keep to yourself, what to back up first.
 
 - **It fits your memory.** On 8 GB the numbers are smaller than on 32 GB. The sizes are Brynfort's starting points for a computer you also work on, not measured benchmarks. What a tool does by itself comes from its maker's documentation, and each tip links to that page.
 - **It picks one.** When nothing is wrong and a setting is worth a look, the Overview tab names that one as your next step. **See how** opens it, with the reason and what to watch out for.
@@ -48,7 +50,7 @@ It reads the counters most JVMs publish (what `jstat` reads), so it starts no Ja
 
 The first time you open the dashboard it asks what you use the computer for: home and everyday (everyday use, a family computer, gaming), work and study, creative work (photo and design, video and music), software (Frontend, Backend, Full stack, Mobile, Systems), data and AI, or IT and security. Pick one or several, or skip it; change it any time under the logo. Your pages come first in the sidebar and the Overview's tiles follow; every other page is under "More pages", and "Show everything" puts it all back.
 
-![The role picker: Home and everyday, Work and study, Creative work, Software developer, Data and AI, IT and security](roles.png?v=2026-12-31)
+![The role picker: Home and everyday, Work and study, Creative work, Software developer, Data and AI, IT and security](roles.png?v=2027-01-01)
 
 ## Names it recognises
 

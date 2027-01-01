@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const J = require('../lib/jvm.js'), K = require('../lib/java/kinds.js'), B = require('../lib/java/builds.js');
-const { loadServer } = require('./helpers.js');
+const { loadServer, cpuMs } = require('./helpers.js');
 const S = loadServer('java', { notify: false, checkUpdates: false }), MB = 2 ** 20, GB = 2 ** 30, MIN = 6e4;
 const real = (f) => J.parsePerfData(fs.readFileSync(path.join(__dirname, 'java', `${f}.hsperf`)));
 
@@ -48,7 +48,7 @@ test('1,000 healthy runs: warming up, caches that fill, waves of work. None is c
   assert.equal(wrong.length, 0, `${wrong.length} wrong: ${JSON.stringify(wrong.slice(0, 5))}`);
 });
 test('a very long command doesn\'t hold up the guard', () => {
-  for (const c of ['mvn '.repeat(4e4), './gradlew -q '.repeat(2e4), 'npm run '.repeat(3e4), '/'.repeat(2e5)]) { const t = Date.now(); S.heavyOf(c); assert.ok(Date.now() - t < 200, `${c.slice(0, 12)}: ${Date.now() - t} ms`); }
+  for (const c of ['mvn '.repeat(4e4), './gradlew -q '.repeat(2e4), 'npm run '.repeat(3e4), '/'.repeat(2e5)]) { const ms = cpuMs(() => S.heavyOf(c)); assert.ok(ms < 200, `${c.slice(0, 12)}: ${ms} ms`); }
 });
 test('a leak of 25 MB and of 8 MB a minute is found, and called possible', () => {
   for (const collector of ['G1', 'Parallel']) for (const speed of [25, 8]) { let j; const r = run({ live: (m) => 200 + speed * m, max: 8192, collector, mins: 120, each: (x) => { j = x; } }); assert.ok(r && r.min >= 45 && r.min < 90, `${collector} ${speed}: ${JSON.stringify(r)}`); assert.match(r.say, /More stays after each clean-up/); assert.match(j.tips[0], /filling cache or a possible leak/); assert.doesNotMatch(JSON.stringify(j), /is a leak|how a heap leak looks/); }
@@ -152,7 +152,7 @@ test('would another app fit: from what it uses and what is available now', () =>
 });
 
 test('a Java server is never restarted by itself; another one well over its limit is', () => {
-  const s = { id: 'a', running: true, rss: 2 * GB, capMb: 1024, growth: 30 }; assert.equal(S.restartWorthy(s, { kind: 'node' }, []), true); assert.equal(S.restartWorthy(s, { kind: 'java' }, []), false); assert.equal(S.restartWorthy(s, { kind: 'other' }, [{ server: 'a' }]), false, 'started another way, but Java'); assert.equal(S.restartWorthy({ ...s, growth: null }, { kind: 'node' }), false);
+  const s = { id: 'a', running: true, rss: 2 * GB, capMb: 1024, growth: 30 }; assert.equal(S.restartWorthy({ ...s, top: 0.6 * GB }, { kind: 'node' }, []), false, 'the limit is for each process: four small ones are not over it'); assert.equal(S.restartWorthy({ ...s, top: 1.5 * GB }, { kind: 'node' }, []), true); assert.equal(S.restartWorthy(s, { kind: 'node' }, []), true); assert.equal(S.restartWorthy(s, { kind: 'java' }, []), false); assert.equal(S.restartWorthy(s, { kind: 'other' }, [{ server: 'a' }]), false, 'started another way, but Java'); assert.equal(S.restartWorthy({ ...s, growth: null }, { kind: 'node' }), false);
 });
 test('a build that only waits is busy: the gradle command is known in each of its forms', () => {
   const j = '/j/bin/java -Xmx64m -Xms64m -javaagent:/g/lib/agents/gradle-instrumentation-agent-9.9.4.jar', kind = (rest) => K.kindOfLine(`${j} ${rest}`).kind;

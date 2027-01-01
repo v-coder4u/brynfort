@@ -51,7 +51,7 @@ Claude Code asks you first, with Brynfort's reason. Codex and Gemini CLI can't a
 
 Everyday work (`rm -rf node_modules`, `curl localhost`, `ssh`, `git push`) isn't affected. It's a tripwire for the obvious moves, not a sandbox. You can [turn it off](#turning-protection-off) with your computer password.
 
-![The Coding agents page: sessions with their memory, and the guard with what it checks](claude-guard.png?v=2026-12-31)
+![The Coding agents page: sessions with their memory, and the guard with what it checks](claude-guard.png?v=2027-01-01)
 
 ## Work you could lose
 
