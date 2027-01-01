@@ -4,7 +4,7 @@
 .ag h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.08 !important; } .ag h2 span { display: block; }
 .ag-box { position: relative; margin-top: calc(1rem * var(--k)); }
 .ag .nw-q button { display: flex; align-items: center; justify-content: center; gap: calc(.6rem * var(--k)); } .ag .nw-q i { flex: none; width: calc(.75rem * var(--k)); height: calc(.75rem * var(--k)); border-radius: 50%; background: var(--v-dot); }
-.ag .nw-p { height: clamp(23rem * var(--k), (100svh - 23rem) * .86, 34rem * var(--k)); }
+.ag .nw-p { height: clamp(23rem * var(--k), (100svh - 22.3rem) * .86, 34rem * var(--k)); }
 .ag .nw-a { padding-top: calc(1.6rem * var(--k)); } .ag-h { display: none; } .ag-h.on { display: block; } .ag .nw-a h3 { font-size: calc(1.785rem * var(--t)); font-weight: 700; line-height: 1; letter-spacing: -.045em; text-wrap: balance; } .ag .nw-a p { margin-top: calc(.6rem * var(--k)); font-size: calc(0.88rem * var(--t)); line-height: 1.45; }
 .ag .nw-a .ag-tag { display: inline-flex; align-items: center; gap: calc(.45rem * var(--k)); margin: 0 0 calc(.7rem * var(--k)); padding: calc(.22rem * var(--k)) calc(.75rem * var(--k)); border-radius: 999px; background: var(--v-bg); box-shadow: 0 0 0 1px var(--v-line); font-size: calc(0.827rem * var(--t)); font-weight: 700; color: var(--v); }
 .ag .nw-a .ag-try { margin-top: calc(1rem * var(--k)); font-size: calc(0.8rem * var(--t)); font-weight: 600; color: var(--ink-brand); }

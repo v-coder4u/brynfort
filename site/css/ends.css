@@ -47,9 +47,9 @@
 @media (max-width: 640px) { .last .run { padding-left: calc(1.2rem * var(--k)); } .last .run code { font-size: calc(0.95rem * var(--t)) !important; } .donate-in { width: calc(100% - calc(2rem * var(--k))); } }
 
 /* the same space around every section; a link to one leaves its headline just below the header */
-main :is(.nw, .who, .drd, .sx, #stack) { padding-block: var(--gap); scroll-margin-top: calc(1.5rem - var(--gap)); }
+main :is(.nw, .who, .drd, .sx), #stack { padding-block: var(--gap); scroll-margin-top: calc(1.5rem - var(--gap)); }
 main :is(.sx-go, .who-go) a, main a.who-go:not(.last-go) { font-size: .93rem; }
 /* never too small to press */
-main .sx-pp { min-height: 1.5rem; } main .ag-c button, main .in-box button, main .pb [data-os] { min-height: 2rem; }
+main .sx-pp { min-height: 1.5rem; } main .drd h3 button { min-height: 1.75rem; } main .ag-c button, main .in-box button, main .pb [data-os] { min-height: 2rem; }
 @media (max-width: 1040px) { main .sx-pp, main .drd h3 button { min-height: 2rem; } }
 @media (max-width: 640px) { main .pb-sw :is(button, label) { font-size: .78rem; } }
