@@ -33,7 +33,7 @@ test('MySQL\'s own ways to write SQL', () => {
 });
 test('long and odd text is judged quickly', () => {
   for (const c of [`mysql -e "${"'\\\\".repeat(8000)}"`, `mysql -e "DELETE ${' '.repeat(20000)}x"`, `mysql -e "DELETE ${'a, '.repeat(8000)}"`, `mysql -e "${'/*! '.repeat(8000)}"`, `mysql -e "${'#'.repeat(20000)}"`, `mongosh --eval "${'db.runCommand({ '.repeat(3000)}"`, `mongosh --eval "${'.remove( '.repeat(5000)}"`]) {
-    const t = performance.now(); judge(c); assert.ok(performance.now() - t < 1000, `${c.slice(0, 40)}: ${Math.round(performance.now() - t)} ms`);
+    const ms = cpuMs(() => judge(c)); assert.ok(ms < 1000, `${c.slice(0, 40)}: ${ms} ms`); // processor time: a busy test machine can pause for a second
   }
 });
 test('quoted text that ends in a lone backslash takes time that grows with its length, not with its square', () => {
