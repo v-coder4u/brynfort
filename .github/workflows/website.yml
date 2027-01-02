@@ -4,9 +4,9 @@ name: website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'tools/site-docs.js', 'test/website-*.test.js', 'test/site-docs.test.js', '.github/workflows/website.yml']
+    paths: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'tools/site-docs.js', 'tools/site-release.js', 'test/website-*.test.js', 'test/site-docs.test.js', '.github/workflows/website.yml']
   pull_request:
-    paths: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'tools/site-docs.js', 'test/website-*.test.js', 'test/site-docs.test.js', '.github/workflows/website.yml']
+    paths: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'tools/site-docs.js', 'tools/site-release.js', 'test/website-*.test.js', 'test/site-docs.test.js', '.github/workflows/website.yml']
   workflow_dispatch:
 
 # read the code, nothing else: no secrets are used, nothing is published from here

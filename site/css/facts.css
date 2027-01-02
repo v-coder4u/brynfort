@@ -1,0 +1,4 @@
+/* the About and Releases pages, on top of article.css */
+article > h2:first-child { margin-top: 0; }
+article h3 { font-size: 1.2rem; margin: 2rem 0 .7rem; } article h3 small { font: 400 .95rem/1 var(--font-sans); letter-spacing: 0; color: var(--fg-2); }
+.lede b { color: var(--fg); font-weight: 600; }
