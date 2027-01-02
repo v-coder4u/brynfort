@@ -34,3 +34,17 @@ test('the pages describe one organisation, one program and one maker', () => {
   const org = nodes.filter((n) => n['@type'] === 'Organization'); assert.ok(org.every((n) => n.name === 'Brynfort' && n.url === 'https://brynfort.com/'));
   assert.ok(!/aggregateRating|"review"|Brainfort/.test(JSON.stringify(nodes)));
 });
+const everywhere = () => ['.', 'blog', 'docs', 'fix'].flatMap((d) => fs.readdirSync(path.join(R.SITE, d)).filter((f) => f.endsWith('.html') && f !== '404.html').map((f) => path.posix.join(d, f)))
+  .map((f) => [f, [...read(f).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))]);
+const nodesIn = (x) => (Array.isArray(x) ? x.flatMap(nodesIn) : x && typeof x === 'object' ? [x, ...Object.values(x).flatMap(nodesIn)] : []);
+test('every page means the same organisation and the same maker', () => {
+  for (const [f, ld] of everywhere()) for (const n of nodesIn(ld)) {
+    if (n['@type'] === 'Organization') { assert.equal(n['@id'], 'https://brynfort.com/#org', f); assert.equal(n.name, 'Brynfort', f); assert.equal(n.url, 'https://brynfort.com/', f); if (f !== 'index.html') assert.ok(!n.logo, `${f}: the logo is described on the home page only`); }
+    if (n['@type'] === 'Person') { assert.equal(n['@id'], 'https://brynfort.com/about#founder', f); assert.ok(read(f).replace(/<(script|style|head)\b[\s\S]*?<\/\1>/g, '').includes(n.name), `${f}: names a person that the page doesn't show`); }
+  }
+});
+test('the sitemap gives the date the page gives', () => {
+  const map = Object.fromEntries([...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)/g)].map((m) => [m[1], m[2]])); let n = 0;
+  for (const [f, ld] of everywhere()) { const d = nodesIn(ld).find((x) => x.dateModified && (x.mainEntityOfPage || x['@type'] === 'TechArticle') && !f.endsWith('blog/index.html')); if (!d) continue; n++; assert.equal(map['https://brynfort.com/' + f.replace(/\.html$/, '').replace(/^\.\//, '')], d.dateModified, f); }
+  assert.ok(n > 60, `${n} pages with a date`);
+});
