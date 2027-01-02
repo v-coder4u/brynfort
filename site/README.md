@@ -15,5 +15,6 @@ Upload this folder as it is. `_headers` sets the security policy and caching on 
 ## Before publishing
 
 - Every claim on the page must match the released Brynfort on npm. Features described here: script reading, the hook check when Brynfort is off, and data used per app ship in 0.10.0.
-- Update `softwareVersion` in `index.html` and `<lastmod>` in `sitemap.xml`.
+- After a release is out: add it at the top of `releases.json`, run `node tools/site-release.js --npm` (compares the list with npm and GitHub), then `node tools/site-release.js` (writes the version into the pages).
+- Update `<lastmod>` in `sitemap.xml` for the pages you changed.
 - `img/og.png` is the link preview (1200×630).

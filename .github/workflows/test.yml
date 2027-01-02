@@ -3,9 +3,9 @@ name: test
 on:
   push:
     branches: [main, 'security/**']
-    paths-ignore: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'tools/site-docs.js', 'test/website-*.test.js', 'test/site-docs.test.js', '.github/workflows/website.yml'] # website.yml tests these
+    paths-ignore: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'tools/site-docs.js', 'tools/site-release.js', 'test/website-*.test.js', 'test/site-docs.test.js', '.github/workflows/website.yml'] # website.yml tests these
   pull_request:
-    paths-ignore: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'tools/site-docs.js', 'test/website-*.test.js', 'test/site-docs.test.js', '.github/workflows/website.yml']
+    paths-ignore: ['site/**', 'worker/**', 'wrangler.jsonc', 'tools/site-css.js', 'tools/site-docs.js', 'tools/site-release.js', 'test/website-*.test.js', 'test/site-docs.test.js', '.github/workflows/website.yml']
   workflow_dispatch:
 
 # read the code, nothing else: no secrets are used, nothing is published from here

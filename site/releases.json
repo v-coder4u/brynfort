@@ -1,0 +1,13 @@
+[
+  { "version": "0.17.0", "date": "2027-01-01", "notes": ["Local AI models: whether Ollama, llama.cpp, LM Studio or MLX run, and what they hold in memory.", "MySQL, MariaDB and MongoDB: memory, port, connected projects and the database’s own log. Brynfort doesn’t log in.", "Smart settings for every row of the Stacks page, for 8, 16, 32 and 64 GB computers.", "A warning when Jupyter, a debugger or Android’s adb takes connections from other devices."] },
+  { "version": "0.16.0", "date": "2026-12-31", "notes": ["One Stacks page for everything you run, with more detail for Postgres, Redis, Docker and Java.", "A password in a dev server’s command is no longer shown or saved.", "What Brynfort couldn’t read is shown as unknown, never as 0."] },
+  { "version": "0.15.0", "date": "2026-12-30", "notes": ["“Why is it slow?” on the Overview: what was measured, what is likely, and what Brynfort can’t know.", "The guard stops before a coding agent loses your work, such as uncommitted changes, a project folder or a database.", "Versions 0.12 to 0.14 were not published on their own. Everything in them is here."] },
+  { "version": "0.11.1", "date": "2026-12-30", "notes": ["Safety fixes only. When the guard stops a script, your agent no longer sees the script’s line, which could hold a password.", "Stop checks first that the process is still the one you picked."] },
+  { "version": "0.11.0", "date": "2026-12-29", "notes": ["Update with one click from the dashboard.", "Simpler pages, put in order of what you use the computer for.", "Advice on which caches are safe to clear."] },
+  { "version": "0.10.2", "date": "2026-12-27", "github": false, "notes": ["Published on npm only, without notes of its own."] },
+  { "version": "0.10.1", "date": "2026-12-24", "notes": ["The guard sees through more disguised commands.", "Brynfort’s data folder is readable only by you."] },
+  { "version": "0.10.0", "date": "2026-12-23", "notes": ["The guard reads scripts before they run.", "Startup items and key files are checked every hour."] },
+  { "version": "0.9.2", "date": "2026-12-22", "notes": ["Security update. Turning protection off asks for your computer’s password, and AI agents are refused.", "The guard keeps checking when Brynfort isn’t running."] },
+  { "version": "0.9.1", "date": "2026-12-21", "github": false, "notes": ["Published on npm only, without notes of its own."] },
+  { "version": "0.9.0", "date": "2026-12-20", "notes": ["DevMon is now called Brynfort."] }
+]

@@ -13,10 +13,15 @@ Brynfort is not an antivirus and not a sandbox.
 - Different from Activity Monitor: groups processes by app, project and server, warns before memory runs out, and offers the fix
 - Privacy: runs on the user's own computer, with no analytics in the app. It makes one request a day to look for a new version, which can be turned off
 - Earlier name: DevMon
+- Say it: BRIN-fort
+- Made by: Vaibhav Varshney
+- Latest version: 0.17.0, 1 January 2027. All versions: https://brynfort.com/releases
 
 ## Product
 
 - [Home](https://brynfort.com/): what it does, questions and install
+- [About](https://brynfort.com/about): who makes it, how to say the name, limits and official sources
+- [Releases](https://brynfort.com/releases): the latest version and what changed
 - [How it works](https://brynfort.com/how): watch, judge, guard, fix and remember, with examples, what the hooks add to agent settings, and answers about speed, privacy and limits
 - [Stacks](https://brynfort.com/docs/stacks): what it shows about Docker, Kubernetes, Node, Python, Java, Go, Rust, iOS and Android, Postgres, Redis, MySQL, MariaDB, MongoDB and local AI models, with settings for 8, 16, 32 and 64 GB computers
 - [Documentation](https://brynfort.com/docs/): install, memory, coding agents, security, settings and privacy
