@@ -13,6 +13,21 @@ const os = require('os');
 
 const DIR = __dirname;
 const home = os.homedir();
+const GUARD_WAIT = 30; // seconds an agent waits for the guard; pretool.sh gives up after 20 and answers by itself
+// Claude Code's version, read from where it is installed (nothing is run): [2, 1, 358], or null when that doesn't show it
+function claudeVersion() {
+  const nums = (s) => { const m = String(s).match(/(\d+)\.(\d+)\.(\d+)/); return m && m.slice(1).map(Number); };
+  if (process.env.BRYNFORT_CLAUDE_VERSION) return nums(process.env.BRYNFORT_CLAUDE_VERSION);
+  for (const d of new Set([...String(process.env.PATH || '').split(':').filter(path.isAbsolute), path.join(home, '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin'])) {
+    let real; try { real = fs.realpathSync(path.join(d, 'claude')); } catch { continue; }
+    const i = real.lastIndexOf('/@anthropic-ai/claude-code/');
+    if (i >= 0) { try { return nums(JSON.parse(fs.readFileSync(real.slice(0, i) + '/@anthropic-ai/claude-code/package.json', 'utf8')).version); } catch { return null; } }
+    const v = real.match(/\/claude(?:-code[^/]*)?\/(?:versions\/)?(\d+\.\d+\.\d+)(?:\/|$)/); return v ? nums(v[1]) : null; // the native installer and Homebrew
+  }
+  return null;
+}
+// PreSkillShellCommand came with 2.1.332; an older version shows a warning at every start when the settings name it
+const seesSkills = (v) => v[0] !== 2 ? v[0] > 2 : v[1] !== 1 ? v[1] > 1 : v[2] >= 332;
 // Each agent's file, event names and hook-entry shape, from its documentation. Paths are read on every call,
 // so environment overrides set after loading this module (as the tests do) are respected.
 const AGENTS = {
@@ -20,8 +35,9 @@ const AGENTS = {
     name: 'Claude Code',
     file: () => process.env.CLAUDE_SETTINGS || path.join(home, '.claude', 'settings.json'),
     guard: { event: 'PreToolUse', matcher: 'Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep' }, // file tools too: the security check reads their paths
+    skill: { event: 'PreSkillShellCommand', matcher: 'Bash' }, // commands written into a skill: they run while it loads, and PreToolUse isn't called for them
     prompt: { event: 'UserPromptSubmit' },
-    entry: (command) => ({ type: 'command', command, timeout: 5 }), // seconds
+    entry: (command, kind) => ({ type: 'command', command, timeout: kind === 'guard' ? GUARD_WAIT : 5 }), // seconds
     statusLine: true,
     done: 'They apply to new Claude sessions.',
   },
@@ -30,7 +46,7 @@ const AGENTS = {
     file: () => process.env.CODEX_HOOKS || path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'hooks.json'),
     guard: { event: 'PreToolUse', matcher: 'Bash|apply_patch' },
     prompt: { event: 'UserPromptSubmit' },
-    entry: (command) => ({ type: 'command', command, timeout: 5 }), // seconds
+    entry: (command, kind) => ({ type: 'command', command, timeout: kind === 'guard' ? GUARD_WAIT : 5 }), // seconds
     done: 'Codex runs new hooks only after you trust them: open Codex and run /hooks.',
   },
   gemini: {
@@ -38,7 +54,7 @@ const AGENTS = {
     file: () => process.env.GEMINI_SETTINGS || path.join(home, '.gemini', 'settings.json'),
     guard: { event: 'BeforeTool', matcher: 'run_shell_command|read_file|read_many_files|write_file|replace|search_file_content' },
     prompt: { event: 'BeforeAgent' },
-    entry: (command, kind) => ({ name: `brynfort-${kind}`, type: 'command', command, timeout: 5000 }), // milliseconds
+    entry: (command, kind) => ({ name: `brynfort-${kind}`, type: 'command', command, timeout: (kind === 'guard' ? GUARD_WAIT : 5) * 1000 }), // milliseconds
     done: 'They apply to new Gemini CLI sessions (see /hooks panel).',
   },
   // cursor.com/docs/hooks, read 1 January 2027. Its hooks stand in the list directly, without a group around them.
@@ -50,7 +66,7 @@ const AGENTS = {
     guard: { event: 'beforeShellExecution' },
     files: { event: 'preToolUse', matcher: 'Read|Write|Delete|Grep' },
     flat: true,
-    entry: (command) => ({ command, timeout: 5 }), // seconds
+    entry: (command) => ({ command, timeout: GUARD_WAIT }), // seconds
     done: 'Cursor loads them by itself; Customize → Hooks shows them.',
   },
 };
@@ -87,7 +103,8 @@ function install(remove, port, agent = 'claude') {
   if (A.flat) s.version ||= 1;
   const on = A.files || A.guard; // the entry with a matcher
   const keep = ourMatcher(s, A), matcher = keep != null && covers(keep, on.matcher) ? keep : on.matcher;
-  const events = [A.guard, A.files, A.prompt].filter(Boolean).map((x) => x.event);
+  const v = A.skill && claudeVersion(), skills = A.skill && (v ? seesSkills(v) : ((s.hooks && s.hooks[A.skill.event]) || []).some((m) => entriesOf(m).some((h) => ours(h?.command)))); // version unknown: as it was
+  const events = [A.guard, A.files, A.skill, A.prompt].filter(Boolean).map((x) => x.event);
   // drop our old entries (wherever this folder was), then add the current ones
   for (const ev of events) {
     s.hooks[ev] = A.flat ? (s.hooks[ev] || []).filter((m) => !ours(m?.command)) : (s.hooks[ev] || []).map((m) => ({ ...m, hooks: (m.hooks || []).filter((h) => !ours(h.command)) }))
@@ -99,6 +116,7 @@ function install(remove, port, agent = 'claude') {
     s.hooks[A.files.event].push({ ...A.entry(q('pretool.sh', agent)), matcher });
   } else if (!remove) {
     s.hooks[A.guard.event].push({ matcher, hooks: [A.entry(q('pretool.sh', agent), 'guard')] });
+    if (skills) s.hooks[A.skill.event].push({ matcher: A.skill.matcher, hooks: [A.entry(q('pretool.sh', agent), 'guard')] });
     s.hooks[A.prompt.event].push({ hooks: [A.entry(q('prompt.sh', agent), 'prompt')] });
     if (A.statusLine && !otherStatus) s.statusLine = { type: 'command', command: q('statusline.sh'), refreshInterval: 10 };
   } else if (A.statusLine && !otherStatus) delete s.statusLine;
@@ -121,10 +139,12 @@ function status() {
     let t = ''; try { t = fs.readFileSync(file, 'utf8'); } catch {}
     const has = (f) => t.split('\n').some((line) => line.includes(`claude/${f}`) && (line.includes(DIR) || /(?:devmon|brynfort)[^/"]*\/(app\/)?claude\//.test(line)));
     // Brynfort scripts this agent runs that no longer exist (e.g. the folder was moved or an npx copy was cleaned up)
-    let cmds = [], files = false;
-    try { const j = JSON.parse(t); files = (j.hooks?.[on.event] || []).some((m) => covers(m.matcher, on.matcher) && entriesOf(m).some((h) => ours(h.command))); cmds = [...Object.values(j.hooks || {}).flat().flatMap((m) => entriesOf(m).map((h) => h.command)), j.statusLine && j.statusLine.command]; } catch {}
+    let cmds = [], files = false, skills = false;
+    try { const j = JSON.parse(t); files = (j.hooks?.[on.event] || []).some((m) => covers(m.matcher, on.matcher) && entriesOf(m).some((h) => ours(h.command))); skills = !!A.skill && (j.hooks?.[A.skill.event] || []).some((m) => covers(m.matcher, A.skill.matcher) && entriesOf(m).some((h) => ours(h.command))); cmds = [...Object.values(j.hooks || {}).flat().flatMap((m) => entriesOf(m).map((h) => h.command)), j.statusLine && j.statusLine.command]; } catch {}
     const missing = [...new Set(cmds.filter(ours).map((c) => (c.match(/"([^"]+\.sh)"/) || [])[1]).filter(Boolean))].filter((p) => !fs.existsSync(p));
+    const v = A.skill && !skills ? claudeVersion() : null;
     out[id] = { name: A.name, present: fs.existsSync(path.dirname(file)), guard: has('pretool.sh'), files, prompt: A.prompt ? has('prompt.sh') : null, // null: its hooks can't do this
+      ...(A.skill ? { skills: skills || (!v ? null : seesSkills(v) ? false : 'update') } : {}), // null: can't tell; 'update': Claude Code is too old for it
       ...(A.statusLine ? { statusLine: has('statusline.sh') } : {}), missing };
   }
   return out;
