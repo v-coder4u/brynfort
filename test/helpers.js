@@ -23,6 +23,7 @@ function loadServer(name, config, prepare) {
   process.env.CLAUDE_SETTINGS = path.join(dir, 'claude-settings.json');
   process.env.CODEX_HOOKS = path.join(dir, 'codex', 'hooks.json');
   process.env.GEMINI_SETTINGS = path.join(dir, 'gemini', 'settings.json');
+  process.env.CURSOR_HOOKS = path.join(dir, 'cursor', 'hooks.json');
   process.env.CLAUDE_PROJECTS = process.env.CLAUDE_PROJECTS || path.join(dir, 'claude-projects');
   // the disk map scans and trashes inside these, never the real home folder
   if (!process.env.DEVMON_DISK_HOME) { process.env.DEVMON_DISK_HOME = path.join(dir, 'disk-home'); fs.mkdirSync(process.env.DEVMON_DISK_HOME, { recursive: true }); }

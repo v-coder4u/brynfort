@@ -56,7 +56,7 @@ To remove it: `npx brynfort uninstall` (or `./uninstall.sh`). That removes the l
 | `brynfort install` / `uninstall` | Start at login (and the menu-bar icon on macOS), or undo that |
 | `brynfort status [--json]` | Memory, dev servers and agent sessions |
 | `brynfort guard -- <cmd>` | Run a command only if it isn't risky and memory allows (see [Any other tool](coding-agents.md#any-other-tool)) |
-| `brynfort hooks [claude\|codex\|gemini\|all]` | Connect a coding agent (`--remove` disconnects it) |
+| `brynfort hooks [claude\|codex\|gemini\|cursor\|all]` | Connect a coding agent (`--remove` disconnects it) |
 | `brynfort protection [on\|off]` | Show, or turn on or off, the security check for coding agents |
 | `brynfort security …` | `status`, `scan`, `incidents`, `quarantine`, `skip` and `trust-developer`: the Security page from a terminal. Run it alone for the full list |
 | `brynfort doctor [--json]` | Check the setup and print the fix for each problem |

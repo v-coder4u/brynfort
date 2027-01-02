@@ -4,7 +4,7 @@
 // brynfort install    start at login + menu-bar icon (+ hooks for the coding agents you have)
 // brynfort uninstall  undo install (asks for your password; --manual prints the steps instead)
 // brynfort protection [on|off]   the security check for coding agents: show it, or turn it on or off (off asks for your password)
-// brynfort hooks [claude|codex|gemini|all]   connect a coding agent (default claude; add --remove to disconnect: asks for your password)
+// brynfort hooks [claude|codex|gemini|cursor|all]   connect a coding agent (default claude; add --remove to disconnect: asks for your password)
 // brynfort status [--json]            memory, dev servers and agent sessions in the terminal
 // brynfort guard [--check] -- <cmd>   run <cmd> only if it isn't risky and memory allows (exit 2 if held back; --force skips the memory check only)
 // brynfort doctor [--json]            check the setup and say what to fix

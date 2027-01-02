@@ -45,7 +45,7 @@ You run two dev servers, a few containers, a browser full of tabs and two AI ses
 | Area | What it does |
 |---|---|
 | **[Memory and servers](docs/memory-and-servers.md)** | A warning before memory runs out, with buttons for what to stop. It tells a leak from a normal warm-up, limits your dev servers, and explains crashes. |
-| **[AI coding agents](docs/coding-agents.md)** | Checks commands and file access of Claude Code, Codex and Gemini CLI. Holds back builds that won't fit. Gives you the command to reopen a lost Claude session. |
+| **[AI coding agents](docs/coding-agents.md)** | Checks commands and file access of Claude Code, Codex, Gemini CLI and Cursor. Holds back builds that won't fit. Gives you the command to reopen a lost Claude session. |
 | **[Security](docs/security.md)** | What starts by itself, odd programs, exposed keys, risky project settings, and a file scan you start yourself. |
 | **[Disk and network](docs/disk-and-network.md)** | A map of what fills your disk, advice on which caches to clear, and data used by each app. |
 | **[Your stack](docs/stacks.md)** | Postgres, MySQL, MongoDB, Redis, Docker, local Kubernetes, Python, local AI models, Java, Node, Go, Rust, C++, iOS and Android, found by themselves. What runs and takes the most memory is on top, with settings that fit your computer. |
@@ -97,7 +97,8 @@ Everyday work such as `rm -rf node_modules`, `git push` or `curl localhost` isn'
 | Claude Code | asks you first | held back, or asks you | `npx brynfort hooks` |
 | Codex | stopped | held back | `npx brynfort hooks codex`, then `/hooks` in Codex |
 | Gemini CLI | stopped | held back | `npx brynfort hooks gemini` |
-| Cursor, Aider, scripts | stopped, if you put `brynfort guard --` in front | held back | nothing to connect |
+| Cursor (from 0.18.0) | asks you first; a risky file read or edit is stopped | held back, or asks you | `npx brynfort hooks cursor` |
+| Aider, scripts | stopped, if you put `brynfort guard --` in front | held back | nothing to connect |
 
 ## When it warns you
 
@@ -204,7 +205,7 @@ It's plain JavaScript with no dependencies and no build step, so you can read al
 
 **Is it an antivirus?** No. The file scan is an extra look, with [limits we list](docs/security.md#what-the-file-scan-cant-do).
 
-**Can I use it with Cursor or Aider?** Yes, by putting [`brynfort guard`](docs/coding-agents.md#any-other-tool) in front of a command. Cursor and Aider aren't checked by themselves.
+**Can I use it with Cursor or Aider?** Cursor, yes: `npx brynfort hooks cursor`, from 0.18.0. For Aider, put [`brynfort guard`](docs/coding-agents.md#any-other-tool) in front of a command; it isn't checked by itself.
 
 **Do I have to be a developer?** No. Memory, disk, network and security work for everyone. If you don't write code, the home and creative roles put those pages first.
 
