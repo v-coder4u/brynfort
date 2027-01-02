@@ -40,7 +40,7 @@ const nodesIn = (x) => (Array.isArray(x) ? x.flatMap(nodesIn) : x && typeof x ==
 test('every page means the same organisation and the same maker', () => {
   for (const [f, ld] of everywhere()) for (const n of nodesIn(ld)) {
     if (n['@type'] === 'Organization') { assert.equal(n['@id'], 'https://brynfort.com/#org', f); assert.equal(n.name, 'Brynfort', f); assert.equal(n.url, 'https://brynfort.com/', f); if (f !== 'index.html') assert.ok(!n.logo, `${f}: the logo is described on the home page only`); }
-    if (n['@type'] === 'Person') assert.equal(n['@id'], 'https://brynfort.com/about#founder', f);
+    if (n['@type'] === 'Person') { assert.equal(n['@id'], 'https://brynfort.com/about#founder', f); assert.ok(read(f).replace(/<(script|style|head)\b[\s\S]*?<\/\1>/g, '').includes(n.name), `${f}: names a person that the page doesn't show`); }
   }
 });
 test('the sitemap gives the date the page gives', () => {
