@@ -37,7 +37,6 @@ function write(list, read) {
   put('releases.html', /(<!-- latest -->\n)[\s\S]*?(\n<!-- \/latest -->)/, row(top));
   put('releases.html', /(<!-- older -->\n)[\s\S]*?(\n<!-- \/older -->)/, list.slice(1).map(row).join('\n'));
   put('llms.txt', /(- Latest version: )[^\n]*(\n)/, `${top.version}, ${long(top.date)}. All versions: https://brynfort.com/releases`);
-  put('sitemap.xml', /(<loc>https:\/\/brynfort\.com\/releases<\/loc><lastmod>)[^<]*(<)/, top.date);
   return out;
 }
 async function published(get = (u) => fetch(u, { signal: AbortSignal.timeout(15000) }).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); })) {
