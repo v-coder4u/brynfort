@@ -3138,9 +3138,10 @@ function drawGuard(d) {
   const row = (name, say, right, ic, product) => `<div class="ag-row">${tile(ic, '', product && brands()?.of(product))}<div class="ag-main"><b>${name}</b><p>${say}</p></div><div class="ag-act">${right}</div></div>`;
   const parts = [[h.guard, 'guard'], [h.statusLine, 'status line'], [h.prompt, 'low-memory note']], has = parts.filter(([x]) => x).map(([, n]) => n), not = parts.filter(([x]) => !x).map(([, n]) => n);
   const words = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`), cap = (t) => t[0].toUpperCase() + t.slice(1);
-  const full = !not.length && !filesOld;
+  const skillsOld = h.guard && !filesOld && (all.claude || {}).skills === false; // Claude Code can show us commands inside skills now
+  const full = !not.length && !filesOld && !skillsOld;
   const claude = row('Claude Code', !has.length ? 'Not checked: Brynfort can\'t see what it is about to do.'
-    : `${filesOld ? 'Connected before Brynfort checked file reads and edits. Connect again to add that.' : `${cap(words(has))}${not.length ? `. Missing: ${words(not)}` : ''}.`} ${hc.lastPretool ? `${Number(hc.pretool)} checks since Brynfort started, the last ${ago(hc.lastPretool)}.` : 'No checks yet since Brynfort started.'}`,
+    : `${filesOld ? 'Connected before Brynfort checked file reads and edits. Connect again to add that.' : skillsOld ? 'Commands written into a skill aren\'t checked yet. Connect again to add that.' : `${cap(words(has))}${not.length ? `. Missing: ${words(not)}` : ''}.`} ${hc.lastPretool ? `${Number(hc.pretool)} checks since Brynfort started, the last ${ago(hc.lastPretool)}.` : 'No checks yet since Brynfort started.'}`,
     full ? '<span class="ag-on">Connected</span>' : `<button type="button" class="primary" data-k="con-claude" onclick="connectAgent('claude','Claude Code','~/.claude/settings.json')">${has.length ? 'Connect again' : 'Connect'}</button>`, 'term', 'Claude Code');
   const others = Object.entries(all).filter(([id, a]) => id !== 'claude' && (a.present || a.guard || a.prompt)).map(([id, a]) => (a.guard && a.prompt !== false
     ? row(esc(a.name), `${a.prompt == null ? 'Guard.' : 'Guard and low-memory note.'}${id === 'codex' ? ' Codex asks you to trust them once: type /hooks in it.' : ''}`, `<span class="ag-on">Connected</span>`, 'chat', a.name)

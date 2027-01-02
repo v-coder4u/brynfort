@@ -21,7 +21,7 @@ You can also connect and disconnect them from the dashboard.
 
 | Agent | Settings file | Holds back heavy commands | Adds a note to your prompt | Status line |
 |---|---|---|---|---|
-| Claude Code | `~/.claude/settings.json` | `PreToolUse` (Bash) | `UserPromptSubmit` | yes |
+| Claude Code | `~/.claude/settings.json` | `PreToolUse`, and `PreSkillShellCommand` from Claude Code 2.1.332 | `UserPromptSubmit` | yes |
 | Codex | `~/.codex/hooks.json` | `PreToolUse` (Bash) | `UserPromptSubmit` | — |
 | Gemini CLI | `~/.gemini/settings.json` | `BeforeTool` (`run_shell_command`) | `BeforeAgent` | — |
 | Cursor | `~/.cursor/hooks.json` | `beforeShellExecution` | — | — |
@@ -31,6 +31,8 @@ You can also connect and disconnect them from the dashboard.
 - **Cursor** (now called Grok Build, new in 0.18.0): this is for its app, not its terminal version, its cloud agents or Tab completions. It asks you about a risky command. A risky file read, search, write or delete is stopped, because Cursor doesn't ask there yet. Cursor also runs Claude Code's hooks unless you switched that off; Brynfort notices, so you aren't asked twice.
 - **It reads scripts before they run.** `bash setup.sh`, `npm run setup`, `npm install` (your project's own install scripts) and `make install` are judged by what's in them, including scripts they call, and the question names the file and the line number (never the line itself, which could hold a password). It doesn't look into the packages npm downloads, or into compiled programs, and well-disguised code can still get past it: it's a safety net, not a sandbox.
 - When Brynfort isn't running, the hooks check the security rules by themselves, so a wipe or a downloaded script still needs your OK. Only the low-memory check stops, and Claude Code tells you so once an hour. What they catch meanwhile is added to the incident log when Brynfort is back.
+- On a very busy computer the check can be slow. From 0.18.0 the agents wait up to 30 seconds, and after 20 the guard answers by itself: Claude Code asks you, the other agents are told to try again. Before 0.18.0 the limit was 5 seconds, and then the command went ahead without an answer. If the guard's script is missing or can't start, the agent still carries on without it: `brynfort doctor` shows that.
+- From 0.18.0, commands written into a Claude Code skill (they run while the skill loads) are checked too. That needs Claude Code 2.1.332 or later. Nobody can be asked at that moment, so a risky one is refused.
 - To run a held-back command anyway, tell the agent to run it anyway. It prefixes the command with `BRYNFORT_FORCE=1`.
 
 ## Heavy commands wait

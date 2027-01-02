@@ -8,6 +8,7 @@ const { tempDir, ROOT } = require('./helpers');
 const dir = tempDir('hooks');
 const file = path.join(dir, 'settings.json');
 process.env.CLAUDE_SETTINGS = file;
+process.env.BRYNFORT_CLAUDE_VERSION = 'none'; // the hook for skills depends on it: test/guard-gaps.test.js
 process.env.CODEX_HOOKS = path.join(dir, 'codex', 'hooks.json');
 process.env.GEMINI_SETTINGS = path.join(dir, 'gemini', 'settings.json');
 process.env.CURSOR_HOOKS = path.join(dir, 'cursor', 'hooks.json');
@@ -90,7 +91,7 @@ test('installs into Codex hooks.json with the agent named, and removes cleanly',
   assert.equal(s.hooks.PreToolUse[0].matcher, 'Bash|apply_patch');
   assert.match(s.hooks.PreToolUse[0].hooks[0].command, /pretool\.sh" codex$/);
   assert.match(s.hooks.UserPromptSubmit[0].hooks[0].command, /prompt\.sh" codex$/);
-  assert.equal(s.hooks.PreToolUse[0].hooks[0].timeout, 5); // seconds
+  assert.equal(s.hooks.PreToolUse[0].hooks[0].timeout, 30); // seconds
   assert.equal(s.statusLine, undefined); // Codex has no status line hook
   const st = install.status().codex;
   assert.equal(st.guard && st.prompt, true);
@@ -108,7 +109,7 @@ test('installs into Gemini CLI settings with its own event names and millisecond
   assert.equal(s.hooks.BeforeTool.length, 2);
   const ours = s.hooks.BeforeTool[1];
   assert.equal(ours.matcher, 'run_shell_command|read_file|read_many_files|write_file|replace|search_file_content');
-  assert.equal(ours.hooks[0].timeout, 5000);
+  assert.equal(ours.hooks[0].timeout, 30000);
   assert.match(ours.hooks[0].command, /^DEVMON=http:\/\/127\.0\.0\.1:8123 ".*pretool\.sh" gemini$/);
   assert.match(s.hooks.BeforeAgent[0].hooks[0].command, /prompt\.sh" gemini$/);
   install(true, 7777, 'gemini');
@@ -122,7 +123,7 @@ test('installs into Cursor: two hooks without a group around them, yours kept, c
   install(false, 8123, 'cursor'); install(false, 8123, 'cursor');
   const s = JSON.parse(fs.readFileSync(f, 'utf8')), [mine, ours] = s.hooks.beforeShellExecution;
   assert.equal(s.version, 1); assert.equal(s.hooks.beforeShellExecution.length, 2); assert.equal(mine.command, './hooks/audit.sh'); assert.deepEqual(s.hooks.afterFileEdit, yours.hooks.afterFileEdit);
-  assert.match(ours.command, /^DEVMON=http:\/\/127\.0\.0\.1:8123 ".*pretool\.sh" cursor$/); assert.equal(ours.timeout, 5); assert.ok(!('failClosed' in ours));
+  assert.match(ours.command, /^DEVMON=http:\/\/127\.0\.0\.1:8123 ".*pretool\.sh" cursor$/); assert.equal(ours.timeout, 30); assert.ok(!('failClosed' in ours));
   assert.deepEqual(s.hooks.preToolUse.map((h) => h.matcher), ['Read|Write|Delete|Grep']); assert.equal(s.hooks.preToolUse[0].command, ours.command);
   const st = install.status().cursor; assert.deepEqual([st.guard, st.files, st.prompt, st.missing], [true, true, null, []]);
   s.hooks.preToolUse[0].matcher = 'Read|Write|Delete|Grep|Task'; fs.writeFileSync(f, JSON.stringify(s, null, 2)); install(false, 8123, 'cursor');
